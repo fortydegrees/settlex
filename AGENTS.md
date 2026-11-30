@@ -27,6 +27,18 @@ See [architecture](docs/architecture/overview.md) and
 - Record significant architectural decisions in
   [the project record](docs/agent/PROJECT_RECORD.md).
 
+## Sourcing game art and sound
+
+When a task calls for a new prop, terrain material, texture or sound, include
+the [Patch asset catalogue](https://patch.gg/create/toolbox/assets) in the
+search. Compare candidates with the current theme or sound family. For an
+asset we ship, keep a local copy and record its original source, per-asset
+licence and required credits.
+
+For Blender tasks such as UV mapping, texture baking, mesh cleanup or GLB
+export, consult the relevant [Patch Blender skill and demo](https://github.com/patch-gg/cloud-blender-skills#the-skills).
+Use it with local Blender when it fits the task (`--local` with their runner).
+
 ## Production
 
 Never deploy without explicit approval. Before a deployment, run
