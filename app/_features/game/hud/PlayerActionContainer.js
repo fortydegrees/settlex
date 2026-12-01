@@ -246,6 +246,7 @@ export const PlayerActionContainer = ({
       <div className="relative flex items-end">
         <div
           ref={playerHudRef}
+          data-discard-selecting={discardSelecting || undefined}
           className="absolute left-1/2 bottom-0 flex items-end pointer-events-auto -translate-x-1/2"
           style={{
             left: layoutOffsetX

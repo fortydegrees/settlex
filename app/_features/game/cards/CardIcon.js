@@ -38,20 +38,22 @@ export const CardIcon = ({
       data-resource-action-hand={resource}
       data-empty={discardControl && resourceCount === 0 ? "true" : undefined}
     >
-      <div className={`${compact ? "w-5 type-hud-resource-wide" : "w-7 type-hud-resource-desktop"} text-center select-none text-ink-hud-on-glass mr-ui-1 drop-shadow-[0_1.2px_1.2px_rgba(0,0,0,0.8)]`}>
-        <AnimatedCount
-          value={resourceCount}
-          className="resource-dock-count"
-          ariaLabel={`${resourceCount} ${resource}`}
+      <span className="resource-action-hand-content flex items-center">
+        <span className={`${compact ? "w-5 type-hud-resource-wide" : "w-7 type-hud-resource-desktop"} text-center select-none text-ink-hud-on-glass mr-ui-1 drop-shadow-[0_1.2px_1.2px_rgba(0,0,0,0.8)]`}>
+          <AnimatedCount
+            value={resourceCount}
+            className="resource-dock-count"
+            ariaLabel={`${resourceCount} ${resource}`}
+          />
+        </span>
+        <img
+          src={iconSrc}
+          alt=""
+          className={`${compact ? "h-6 w-6" : "h-10 w-10"} object-contain`}
+          draggable={false}
+          onError={(event) => handleThemeImageError(event, iconFallback)}
         />
-      </div>
-      <img
-        src={iconSrc}
-        alt=""
-        className={`${compact ? "h-6 w-6" : "h-10 w-10"} object-contain`}
-        draggable={false}
-        onError={(event) => handleThemeImageError(event, iconFallback)}
-      />
+      </span>
     </Container>
   );
 };

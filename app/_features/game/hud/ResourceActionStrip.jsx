@@ -21,6 +21,14 @@ const CARD_ART = {
 const cardPath = (resource) => `cards/resource/${CARD_ART[resource]}`;
 const presenceClass = "settlehex-ui-motion-presence resource-action-presence";
 
+function settleDiscardEntrance(hud) {
+  // A quick pick or Enter needs the final slot positions even during the shake.
+  if (!hud?.hasAttribute("data-discard-selecting")) return;
+  for (const animation of hud.getAnimations?.({ subtree: true }) ?? []) {
+    if (animation.animationName?.startsWith("discard-intro-")) animation.finish();
+  }
+}
+
 export function useResourceActionFlight(themeId) {
   const flightLayer = useRef(null);
   const flights = useRef(new Map());
@@ -54,6 +62,7 @@ export function useResourceActionFlight(themeId) {
     const slot = hud.querySelector(`[data-resource-action-slot="${index}"]`);
     if (!hand || !slot) return;
 
+    settleDiscardEntrance(hud);
     const prior = flights.current.get(index);
     const departingCard = slot.querySelector("img") ?? slot;
     const start = prior?.ghost.getBoundingClientRect() ?? (reverse ? departingCard : hand).getBoundingClientRect();
@@ -123,7 +132,9 @@ export function useResourceActionFlight(themeId) {
   const captureDiscardSlots = () => {
     // Enter can confirm while the last pick is still travelling into the tray.
     for (const { animation } of flights.current.values()) animation.finish();
-    const faces = flightLayer.current?.parentElement?.querySelectorAll(
+    const hud = flightLayer.current?.parentElement;
+    settleDiscardEntrance(hud);
+    const faces = hud?.querySelectorAll(
       '.resource-action-strip[data-open="true"] img[data-discard-resource]'
     );
     return Array.from(faces ?? [], (face) => ({
@@ -244,7 +255,9 @@ export function ResourceActionStrip({ current, lastAction, themeId, playFlight }
         data-discarded={confirmed || undefined}
         data-timeout={active && action.timeout ? "true" : undefined}
         onAnimationEnd={(event) => {
-          if (event.target === event.currentTarget && action.timeout) action.finishTimeout();
+          if (action.timeout && event.target === event.currentTarget && event.animationName === "resource-action-timeout-settle") {
+            action.finishTimeout();
+          }
         }}
         inert={!active || undefined}
       >
