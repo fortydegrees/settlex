@@ -94,6 +94,8 @@ const buildMetaPanels = ({
   playerID,
   chatMessages,
   sendChatMessage,
+  draft,
+  onDraftChange,
 }) => [
   {
     id: "log",
@@ -154,6 +156,8 @@ const buildMetaPanels = ({
         themeId={themeId}
         chatMessages={chatMessages}
         sendChatMessage={sendChatMessage}
+        draft={draft}
+        onDraftChange={onDraftChange}
         rootClassName="h-full w-full"
         panelClassName={desktopFeedPanelClassName}
         headerClassName={desktopFeedHeaderClassName}
@@ -167,6 +171,8 @@ const buildMetaPanels = ({
         themeId={themeId}
         chatMessages={chatMessages}
         sendChatMessage={sendChatMessage}
+        draft={draft}
+        onDraftChange={onDraftChange}
         rootClassName="h-full w-full"
         panelClassName={mobileFeedContentPanelClassName}
         headerClassName="sr-only"
@@ -226,6 +232,8 @@ const DesktopMetaDockComponent = ({
   themeId,
   playerID,
   bgioProps,
+  draft,
+  onDraftChange,
   logContext = bgioProps?.ctx,
   initialOpenPanels = defaultDesktopOpenPanels,
 }) => {
@@ -303,6 +311,8 @@ const DesktopMetaDockComponent = ({
         playerID,
         chatMessages,
         sendChatMessage,
+        draft,
+        onDraftChange,
       }),
     [
       entries,
@@ -319,6 +329,8 @@ const DesktopMetaDockComponent = ({
       playerID,
       chatMessages,
       sendChatMessage,
+      draft,
+      onDraftChange,
     ]
   );
   const logPanel = panels.find((panel) => panel.id === "log") ?? panels[0];
@@ -388,6 +400,8 @@ const MobileMetaRailComponent = ({
   themeId,
   playerID,
   bgioProps,
+  draft,
+  onDraftChange,
   logContext = bgioProps?.ctx,
   mobileActivePanel,
   onMobileActivePanelChange,
@@ -471,6 +485,8 @@ const MobileMetaRailComponent = ({
         playerID,
         chatMessages,
         sendChatMessage,
+        draft,
+        onDraftChange,
       }),
     [
       entries,
@@ -487,6 +503,8 @@ const MobileMetaRailComponent = ({
       playerID,
       chatMessages,
       sendChatMessage,
+      draft,
+      onDraftChange,
     ]
   );
 
@@ -511,8 +529,22 @@ DesktopMetaDock.displayName = "DesktopMetaDock";
 export const MobileMetaRail = React.memo(MobileMetaRailComponent);
 MobileMetaRail.displayName = "MobileMetaRail";
 
-const LeftMetaRailComponent = (props) =>
-  props.isPhoneLayout ? <MobileMetaRail {...props} /> : <DesktopMetaDock {...props} />;
+const LeftMetaRailComponent = (props) => {
+  const matchID = props.bgioProps?.matchID;
+  const playerID = props.playerID;
+  const [scopedDraft, setScopedDraft] = useState(() => ({ matchID, playerID, value: "" }));
+  const isCurrentScope = scopedDraft.matchID === matchID && scopedDraft.playerID === playerID;
+  // Reset before rendering either host, including transitions through read-only
+  // viewers. Returning to a previous viewer must not restore their old draft.
+  if (!isCurrentScope) setScopedDraft({ matchID, playerID, value: "" });
+  const draft = isCurrentScope ? scopedDraft.value : "";
+  const onDraftChange = useCallback((value) => {
+    setScopedDraft({ matchID, playerID, value });
+  }, [matchID, playerID]);
+  return props.isPhoneLayout
+    ? <MobileMetaRail {...props} draft={draft} onDraftChange={onDraftChange} />
+    : <DesktopMetaDock {...props} draft={draft} onDraftChange={onDraftChange} />;
+};
 
 export const LeftMetaRail = React.memo(LeftMetaRailComponent);
 LeftMetaRail.displayName = "LeftMetaRail";

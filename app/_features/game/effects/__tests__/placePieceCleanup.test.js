@@ -1,30 +1,32 @@
-import { describe, expect, it, vi } from "vitest";
-
-const timelines = [];
-
-vi.mock("gsap", () => ({
-  gsap: {
-    set: vi.fn(),
-    timeline: vi.fn((options = {}) => {
-      const timeline = {
-        add: vi.fn(() => timeline),
-        fromTo: vi.fn(() => timeline),
-        kill: vi.fn(),
-        onComplete: options.onComplete,
-        to: vi.fn(() => timeline)
-      };
-      timelines.push(timeline);
-      return timeline;
-    })
-  }
-}));
-
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { gsap } from "gsap";
+import { createGamePresentation } from "../gamePresentation";
 import { createPiecePlacementRunner } from "../placePiece";
 
+const runners = [];
+beforeEach(() => {
+  vi.stubGlobal("document", {
+    createElement: () => makeElement(),
+    hidden: false
+  });
+});
+afterEach(() => {
+  runners.splice(0).forEach((runner) => runner.cancelAll());
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
 function makeElement() {
-  const element = {
+  // Only the DOM boundary is substituted. Real GSAP animates these properties
+  // and invokes its own completion/interruption callbacks.
+  return {
     children: [],
     parentNode: null,
+    y: 0,
+    scale: 1,
+    scaleX: 1,
+    scaleY: 1,
+    opacity: 1,
     remove: vi.fn(function remove() {
       if (!this.parentNode) return;
       const index = this.parentNode.children.indexOf(this);
@@ -38,70 +40,113 @@ function makeElement() {
       return child;
     }
   };
-  return element;
 }
 
-function makeRunner(layerEl) {
-  return createPiecePlacementRunner({
+function makeRunner(layerEl, options = {}) {
+  const runner = createPiecePlacementRunner({
     getLayerEl: () => layerEl,
-    getLayout: () => ({
-      containerWidth: 100,
-      center: [0, 0],
-      size: 10
-    }),
+    getLayout: () => ({ containerWidth: 100, center: [0, 0], size: 10 }),
     getPlayerColor: () => "red",
-    getTiles: () => [
-      {
-        coordinate: [0, 0, 0],
-        tile: {
-          edges: {},
-          id: "tile-0",
-          nodes: { NORTH: 1 }
-        }
-      }
-    ],
+    getTiles: () => [{
+      coordinate: [0, 0, 0],
+      tile: { edges: { NORTHEAST: [1, 2] }, id: "tile-0", nodes: { NORTH: 1 } }
+    }],
     themeId: "classic",
-    useBoardSpace: true
+    useBoardSpace: true,
+    ...options
   });
+  runners.push(runner);
+  return runner;
 }
+
+function placementTimeline(layer) {
+  return gsap.getTweensOf(layer.children)[0].parent.pause();
+}
+
+const placements = [
+  ["settlement", 1, "a", 3],
+  ["city", 1, "a", 3],
+  ["city", 1, "b", 4],
+  ["road", "1,2", "a", 3]
+];
 
 describe("piece placement cleanup", () => {
-  it("cancels only effects owned by the placement runner", () => {
-    const previousDocument = global.document;
-    const layerA = makeElement();
-    const layerB = makeElement();
-    global.document = {
-      createElement: () => makeElement(),
-      hidden: false
-    };
+  it.each(placements)("releases interrupted %s nodes at %s for player %s", (pieceType, id, playerId, nodeCount) => {
+    const layer = makeElement();
+    const cue = vi.fn();
+    const runner = makeRunner(layer, { emitCue: cue, getViewerPlayerId: () => "a" });
+    runner({ id, pieceType, playerId });
+    expect(layer.children).toHaveLength(nodeCount);
+    const nodes = [...layer.children];
+    const timeline = placementTimeline(layer);
+    const kill = vi.spyOn(timeline, "kill");
 
+    timeline.kill();
+
+    expect(layer.children).toHaveLength(0);
+    expect(cue).not.toHaveBeenCalled();
+    runner.cancelAll();
+    runner.cancelAll();
+    expect(kill).toHaveBeenCalledOnce();
+    nodes.forEach((node) => expect(node.remove).toHaveBeenCalledOnce());
+  });
+
+  it("completes normally with its cue and retires cleanup before later cancellation", () => {
+    const layer = makeElement();
+    const cue = vi.fn();
+    const runner = makeRunner(layer, { emitCue: cue });
+    runner({ id: 1, pieceType: "settlement", playerId: "a" });
+    const nodes = [...layer.children];
+    const timeline = placementTimeline(layer);
+    const kill = vi.spyOn(timeline, "kill");
+
+    timeline.totalProgress(1);
+
+    expect(cue).toHaveBeenCalledOnce();
+    expect(cue).toHaveBeenCalledWith("build:settlement");
+    expect(layer.children).toHaveLength(0);
+    runner.cancelAll();
+    expect(kill).not.toHaveBeenCalled();
+    nodes.forEach((node) => expect(node.remove).toHaveBeenCalledOnce());
+  });
+
+  it("cancels only effects owned by the placement runner and tolerates repeated cancellation", () => {
+    const layer = makeElement();
+    const runnerA = makeRunner(layer);
+    const runnerB = makeRunner(layer);
+    runnerA({ id: 1, pieceType: "settlement", playerId: "a" });
+    const nodesA = [...layer.children];
+    runnerB({ id: 1, pieceType: "settlement", playerId: "b" });
+    const nodesB = layer.children.slice(3);
+    expect(layer.children).toHaveLength(6);
+
+    runnerA.cancelAll();
+    runnerA.cancelAll();
+
+    expect(layer.children).toEqual(nodesB);
+    nodesA.forEach((node) => expect(node.remove).toHaveBeenCalledOnce());
+    runnerB.cancelAll();
+    expect(layer.children).toHaveLength(0);
+    nodesB.forEach((node) => expect(node.remove).toHaveBeenCalledOnce());
+  });
+
+  it("releases placement nodes when the live presentation owner is destroyed without playing cues", () => {
+    const layer = makeElement();
+    const cue = vi.fn();
+    const runner = makeRunner(layer, { emitCue: cue });
+    const presentation = createGamePresentation({ isHidden: () => false });
     try {
-      const runnerA = makeRunner(layerA);
-      const runnerB = makeRunner(layerB);
+      presentation.run(() => runner({ id: 1, pieceType: "settlement", playerId: "a" }));
+      expect(layer.children).toHaveLength(3);
 
-      runnerA({ id: 1, pieceType: "settlement", playerId: "a" });
-      runnerB({ id: 1, pieceType: "settlement", playerId: "b" });
+      presentation.destroy();
+      presentation.destroy();
+      presentation.finish();
 
-      expect(layerA.children).toHaveLength(3);
-      expect(layerB.children).toHaveLength(3);
-      expect(timelines).toHaveLength(2);
-
-      runnerA.cancelAll();
-
-      expect(timelines[0].kill).toHaveBeenCalledOnce();
-      expect(timelines[1].kill).not.toHaveBeenCalled();
-      expect(layerA.children).toHaveLength(0);
-      expect(layerB.children).toHaveLength(3);
-
-      timelines[1].onComplete();
-      expect(layerB.children).toHaveLength(0);
+      expect(layer.children).toHaveLength(0);
+      expect(cue).not.toHaveBeenCalled();
     } finally {
-      timelines.length = 0;
-      if (previousDocument === undefined) {
-        delete global.document;
-      } else {
-        global.document = previousDocument;
-      }
+      presentation.destroy();
     }
   });
 });

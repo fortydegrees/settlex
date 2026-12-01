@@ -1,3 +1,4 @@
+import { ReplayPageClient } from "./ReplayPageClient";
 import { Profiler } from "react";
 import { ReplayPageClient } from "./ReplayPageClient";
 import { PostgameGameBoard } from "./PostgameGameBoard";
@@ -101,5 +102,23 @@ export const FrameFollowsCursor = {
     await waitFor(() => expect(screen.getByRole("slider", { name: "Seek through the match" })).toHaveValue("13"));
     // The first commit at the roll must already show its dice.
     expect(args.onDiceFrameCommit).toHaveBeenNthCalledWith(1, ["Die showing 4", "Die showing 3"]);
+  },
+};
+
+// A real neutral replay exercises feed access without mounting a local HUD.
+export const NeutralFeedAccess = {
+  parameters: { viewport: { defaultViewport: "settlehexMobile" } },
+  render: () => <ReplayPageClient replay={replay} record={record} initialFrameIndex={1200} />,
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement.ownerDocument.body);
+    const log = await screen.findByRole("button", { name: "Open game log", exact: true });
+    log.focus();
+    await userEvent.keyboard("{Enter}");
+    await expect(await screen.findByRole("tab", { name: "Game Log", exact: true })).toBeVisible();
+    await userEvent.click(screen.getByRole("tab", { name: "Chat", exact: true }));
+    await expect(screen.queryByRole("textbox", { name: "Chat message" })).not.toBeInTheDocument();
+    await expect(screen.queryByRole("button", { name: "Roll dice", exact: true })).not.toBeInTheDocument();
+    await expect(screen.queryByRole("button", { name: "Hold to end turn", exact: true })).not.toBeInTheDocument();
+    canvasElement.dataset.feedAssertions = "passed";
   },
 };

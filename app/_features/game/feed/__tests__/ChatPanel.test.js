@@ -4,6 +4,14 @@ import { describe, expect, it } from "vitest";
 import { ChatPanel } from "../ChatPanel";
 
 describe("ChatPanel", () => {
+  it("renders a caller-owned draft in the writable composer", () => {
+    const markup = renderToStaticMarkup(React.createElement(ChatPanel, {
+      playerID: "0", sendChatMessage: () => {},
+      draft: "Retained across hosts", onDraftChange: () => {},
+    }));
+    expect(markup).toContain('value="Retained across hosts"');
+  });
+
   it("renders live chat messages with a footer composer inside the chat panel", () => {
     const markup = renderToStaticMarkup(
       React.createElement(ChatPanel, {

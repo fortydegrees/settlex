@@ -14,6 +14,7 @@ import React, {
 import { markGameStartTransition } from "../game/effects/gameStartTransition.js";
 import { HomeDemoBoardPoster } from "./demo/HomeDemoBoardPoster";
 import { createHomeDemoPieceState } from "./demo/homeDemoSequence";
+import { getHomeDemoLayoutOptions } from "./demo/homeDemoLayout";
 import { useLobbyHomeActions } from "../matches/lobby/useLobbyHomeActions";
 import { useMatchAlerts } from "../matches/alerts/useMatchAlerts.js";
 import { consumePlayOnlineIntent } from "../matches/matchmaking/matchmakingRescue.js";
@@ -127,8 +128,7 @@ function FullBoardLayer({
 
 function HomeTableSurface({
   pieceState,
-  isCompact,
-  isPhone,
+  boardLayout,
   boardRef,
   placementLayerRef,
   placementRoadLayerRef,
@@ -156,8 +156,7 @@ function HomeTableSurface({
       {isBoardLayoutReady && isHomeDemoReady ? (
         <FullBoardLayer
           pieceState={pieceState}
-          reservedHeight={isPhone ? 360 : isCompact ? 276 : 158}
-          centerYOffset={isPhone ? -44 : isCompact ? -56 : 0}
+          {...boardLayout}
           boardRef={boardRef}
           placementLayerRef={placementLayerRef}
           placementRoadLayerRef={placementRoadLayerRef}
@@ -193,7 +192,7 @@ function HomeTableBoard({ initialAccount = null }) {
   const viewportWidth = useViewportWidth();
   const { variant: logoVariant, tone: logoTone } = useHomeBrandLogoOptions();
   const isBoardLayoutReady = viewportWidth > 0;
-  const isCompact = isBoardLayoutReady && viewportWidth < 760;
+  const boardLayout = getHomeDemoLayoutOptions(viewportWidth);
   const [pieceState, setPieceState] = useState(() => createHomeDemoPieceState());
   const [isBoardMeasured, setIsBoardMeasured] = useState(false);
   const [isHomeDemoReady, setIsHomeDemoReady] = useState(false);
@@ -215,8 +214,6 @@ function HomeTableBoard({ initialAccount = null }) {
     return Promise.resolve();
   };
   const handledPlayOnlineQueryRef = useRef(false);
-  const boardReservedHeight = isCompact ? 276 : 158;
-  const boardCenterYOffset = isCompact ? -56 : 0;
 
   useEffect(() => {
     const intent = consumePlayOnlineIntent({
@@ -286,8 +283,7 @@ function HomeTableBoard({ initialAccount = null }) {
     >
       <HomeTableSurface
         pieceState={pieceState}
-        isCompact={isCompact}
-        isPhone={isBoardLayoutReady && viewportWidth < 640}
+        boardLayout={boardLayout}
         boardRef={boardRef}
         placementLayerRef={placementLayerRef}
         placementRoadLayerRef={placementRoadLayerRef}
@@ -335,8 +331,7 @@ function HomeTableBoard({ initialAccount = null }) {
           <LazyHomeDemoEffectBridge
             placementLayerRef={placementLayerRef}
             placementRoadLayerRef={placementRoadLayerRef}
-            reservedHeight={boardReservedHeight}
-            centerYOffset={boardCenterYOffset}
+            {...boardLayout}
             onPieceStateChange={setPieceState}
           />
         </React.Suspense>

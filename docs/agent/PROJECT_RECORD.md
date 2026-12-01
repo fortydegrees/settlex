@@ -29,6 +29,18 @@ socket frame limits bound the amount of network input held by the server.
 Tests cover normal play and reconnects over the real game transport, spectator
 views and independent match seeds.
 
+## 2026-10-31: feed access and chat draft ownership
+
+`LeftMetaRail` owns unsent chat text for the actual match/viewer identity,
+above desktop and mobile feed hosts. Tabs, drawer dismissal and responsive
+host changes retain the draft; send and identity changes clear it. Standalone
+`ChatPanel` consumers retain local draft state.
+
+Feed hosts follow GameScreen's existing live 640px/replay 1024px layout choice.
+Compact neutral views reuse the cockpit's Log/Chat controls; a bottom opponent
+and the game-over cockpit keep those controls in layout flow. Gameplay command
+eligibility, mobile presence and feed scrolling retain their existing owners.
+
 ## 2026-10-31: live-game tab resume
 
 Hidden live-game updates now drain the existing effects queue and advance the

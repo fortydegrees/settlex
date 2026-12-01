@@ -1,7 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  getPublicVictoryPoints,
   getLongestRoadLength,
   getVictoryPoints,
 } from "@settlehex/game-core";
@@ -16,7 +15,7 @@ import { MiniDiceFace } from "./MiniDiceFace";
 import { MobilePrimaryTurnButton } from "./MobilePrimaryTurnButton";
 import { useLiveTurnTimer } from "./LiveTurnTimer";
 import { useLocalPlayerDockModel } from "./useLocalPlayerDockModel";
-import { getBuildPickupPieceType } from "./playerAction";
+import { useLocalPlayerCommands } from "./useLocalPlayerCommands";
 import { getPlayerColorOption } from "../../theme/playerColors";
 import {
   RESOURCE_ICON_FILES_BY_RESOURCE,
@@ -73,7 +72,7 @@ const ChatIcon = ({ className = mobileMetaButtonIconClassName } = {}) => (
   </svg>
 );
 
-const MobileMetaFeedTrigger = ({ activePanel, onOpen }) => (
+export const MobileMetaFeedTrigger = ({ activePanel, onOpen }) => (
   <div
     className="mobile-command-row__feed-trigger grid h-[3.85rem] grid-cols-2 overflow-hidden border max-[380px]:h-[3.25rem]"
     data-mobile-meta-feed-trigger="true"
@@ -133,18 +132,6 @@ const MobileCommandTimerBox = ({
       {displayTimerText}
     </div>
   );
-};
-
-const copyTriggerRect = (triggerRect) => {
-  if (!triggerRect) return null;
-  return {
-    left: triggerRect.left,
-    top: triggerRect.top,
-    width: triggerRect.width,
-    height: triggerRect.height,
-    right: triggerRect.right,
-    bottom: triggerRect.bottom,
-  };
 };
 
 const MobileStatChip = ({ id, iconSrc, label, value, isAwarded }) => (
@@ -218,44 +205,15 @@ export function MobilePlayerCockpit({
     [effectsBus]
   );
 
-  const startBuildPickup = useCallback(
-    (playerAction, triggerRect, preLaunchDelayMs = 0) => {
-      if (readOnly) return;
-      const pieceType = getBuildPickupPieceType(playerAction);
-      if (!pieceType) return;
-
-      setPlayerAction(playerAction);
-      setBuildPickup({
-        pieceType,
-        originRect: copyTriggerRect(triggerRect),
-        startedAtMs: Date.now(),
-        launchDelayMs: preLaunchDelayMs,
-      });
-    },
-    [readOnly, setBuildPickup, setPlayerAction]
-  );
-
-  const startDevCardPurchaseReveal = useCallback(
-    ({ triggerRect, preLaunchDelayMs = 0 } = {}) => {
-      if (readOnly) return;
-      const totalPoints = G.core ? getVictoryPoints(G.core, player.id) : 0;
-      const publicPoints = G.core ? getPublicVictoryPoints(G.core, player.id) : 0;
-
-      onDevCardPurchaseStart?.({
-        playerId: player.id,
-        triggerRect: copyTriggerRect(triggerRect),
-        preLaunchDelayMs,
-        beforeCards: Array.isArray(player.devCards) ? [...player.devCards] : [],
-        vpSnapshot: {
-          publicPoints,
-          totalPoints,
-        },
-        startedAtMs: Date.now(),
-      });
-      moves.buyDevCard();
-    },
-    [G.core, moves, onDevCardPurchaseStart, player.devCards, player.id, readOnly]
-  );
+  const { startBuildPickup, startDevCardPurchaseReveal } = useLocalPlayerCommands({
+    G,
+    player,
+    moves,
+    setPlayerAction,
+    setBuildPickup,
+    onDevCardPurchaseStart,
+    readOnly,
+  });
 
   const {
     activeDevCardType,
@@ -577,7 +535,14 @@ export function MobilePlayerCockpit({
               statusKind={gameStatus?.kind}
             />}
           </div>
-        ) : null}
+        ) : (
+          <div className="w-[5.75rem] min-[400px]:w-[6.25rem]">
+            <MobileMetaFeedTrigger
+              activePanel={activeMobileMetaPanel}
+              onOpen={onMobileMetaPanelOpen}
+            />
+          </div>
+        )}
       </div>
     </div>
   );

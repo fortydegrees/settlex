@@ -24,6 +24,8 @@ const ChatPanelComponent = ({
   chatMessages = [],
   arrivalMode = "live",
   sendChatMessage,
+  draft: controlledDraft,
+  onDraftChange,
   rootClassName = "w-full",
   headerClassName = "settlehex-ui-feed-header px-ui-4 py-ui-2 type-action-small text-ink-secondary",
   panelClassName =
@@ -31,7 +33,9 @@ const ChatPanelComponent = ({
   composerInputClassName = defaultComposerInputClassName,
   footerClassName = defaultFooterClassName,
 }) => {
-  const [draft, setDraft] = useState("");
+  const [localDraft, setLocalDraft] = useState("");
+  const draft = controlledDraft === undefined ? localDraft : controlledDraft;
+  const setDraft = controlledDraft === undefined ? setLocalDraft : onDraftChange;
   const [resumeAutoScrollKey, setResumeAutoScrollKey] = useState(0);
   const canSend = playerID != null && typeof sendChatMessage === "function";
 
@@ -54,7 +58,7 @@ const ChatPanelComponent = ({
           sendChatMessage,
         });
         if (result.sent) {
-          setDraft(result.nextDraft);
+          setDraft?.(result.nextDraft);
           setResumeAutoScrollKey((value) => value + 1);
         }
       }}
@@ -64,7 +68,7 @@ const ChatPanelComponent = ({
         value={draft}
         placeholder="Message..."
         maxLength={280}
-        onChange={(event) => setDraft(event.target.value)}
+        onChange={(event) => setDraft?.(event.target.value)}
         className={composerInputClassName}
         aria-label="Chat message"
       />

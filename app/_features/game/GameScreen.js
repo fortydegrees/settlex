@@ -45,7 +45,7 @@ import {
 import { EffectsBoardWrapper, useLatestPropsOnEffect } from "bgio-effects/react";
 
 import { PlayerActionContainer } from "./hud/PlayerActionContainer";
-import { MobilePlayerCockpit } from "./hud/MobilePlayerCockpit";
+import { MobileMetaFeedTrigger, MobilePlayerCockpit } from "./hud/MobilePlayerCockpit";
 import { MobileMatchMenu } from "./hud/MobileMatchMenu";
 import { OpponentPlayerBox } from "./hud/OpponentPlayerBox";
 import { GlassPillButton } from "../../ui/GlassPillButton";
@@ -1652,6 +1652,15 @@ export function GameScreen(bgioProps) {
         isPhoneLayout={isPhoneLayout}
       />
 
+      {isPhoneLayout && !player && !bottomOpponent && (
+        <div
+          className={`fixed left-ui-3 z-40 w-[5.75rem] min-[400px]:w-[6.25rem] ${isReplay ? "bottom-[calc(5.5rem+env(safe-area-inset-bottom))]" : "bottom-[calc(0.6rem+env(safe-area-inset-bottom))]"}`}
+          data-allow-interaction="true"
+        >
+          <MobileMetaFeedTrigger activePanel={mobileMetaPanel} onOpen={handleMobileMetaPanelChange} />
+        </div>
+      )}
+
       <GameSettingsDialog
         open={showGameSettings}
         onOpenChange={setShowGameSettings}
@@ -1783,7 +1792,12 @@ TODO: accurately colour it
               : undefined
           }}
         >
-          <div className="pointer-events-auto">
+          <div className={`pointer-events-auto ${isPhoneLayout ? "flex w-full min-w-0 max-w-full flex-col items-center gap-ui-2" : ""}`}>
+            {isPhoneLayout && (
+              <div className="w-[5.75rem] min-[400px]:w-[6.25rem]">
+                <MobileMetaFeedTrigger activePanel={mobileMetaPanel} onOpen={handleMobileMetaPanelChange} />
+              </div>
+            )}
             <OpponentPlayerBox
               player={bottomOpponent}
               compact={isPhoneLayout}

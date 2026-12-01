@@ -330,3 +330,17 @@ export const RevealedOpponentResources = {
     canvasElement.dataset.resourceLayout = 'passed';
   },
 };
+
+export const GameOverFeedOnly = {
+  args: { ...gameFixture(), showTurnControls: false, canEnd: false, canRoll: false },
+  render: (args) => <MobileFixture {...args} />,
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement.ownerDocument.body);
+    expect(await screen.findByRole("button", { name: "Open game log", exact: true })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Open chat", exact: true })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Roll dice", exact: true })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Hold to end turn", exact: true })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Timer unavailable")).not.toBeInTheDocument();
+    canvasElement.dataset.hudAssertions = "passed";
+  },
+};

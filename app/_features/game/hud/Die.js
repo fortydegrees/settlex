@@ -269,11 +269,11 @@ const DieView = ({
   );
 };
 
-const Die = memo(DieView);
+export const Die = memo(DieView);
 export const StaticDie = Die;
 
 /**
- * Use `useDie` to get a [`DieComponent`, `rollToFunction`] tuple.
+ * Returns [dieProps, rollTo]. Render dieProps with the stable Die component.
  */
 export const useDie = (initialValue= 1) => {
   const [props, setProps] = useState({
@@ -321,10 +321,5 @@ export const useDie = (initialValue= 1) => {
     }, plan.rollMs);
   }, [finishRoll]);
 
-  const ControlledDie = useCallback(
-    (dieProps) => <Die {...{ ...dieProps, ...props }} />,
-    [props]
-  );
-
-  return [ControlledDie, rollTo];
+  return [props, rollTo];
 };

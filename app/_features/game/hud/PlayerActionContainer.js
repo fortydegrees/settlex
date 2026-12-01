@@ -8,15 +8,11 @@ import { TurnControlCluster } from "./TurnControlCluster";
 import { CardIcon } from "../cards/CardIcon";
 import { getBadgeClasses } from "../cards/CardStackStyles";
 import React, { useCallback, useEffect } from "react";
-import { StaticDie, useDie } from "./Die";
+import { Die, useDie } from "./Die";
 import { getVisibleDiceRoll } from "../model/gameScreenCommandState";
 import { buildDiceAnimationPair } from "./diceAnimationPlan";
 import { useEffectListener } from "bgio-effects/react";
-import {
-  getVictoryPoints,
-  getPublicVictoryPoints,
-} from "@settlehex/game-core";
-import { getBuildPickupPieceType } from "./playerAction";
+import { useLocalPlayerCommands } from "./useLocalPlayerCommands";
 import { useLocalPlayerDockModel } from "./useLocalPlayerDockModel";
 import "../../theme/hudGlass.css";
 import {
@@ -25,19 +21,6 @@ import {
 
 const FALLBACK_DICE_ROLL_MS = 1000;
 const FALLBACK_DICE_SLOWDOWN_START_MS = 400;
-
-const copyTriggerRect = (triggerRect) => {
-  if (!triggerRect) return null;
-  return {
-    left: triggerRect.left,
-    top: triggerRect.top,
-    width: triggerRect.width,
-    height: triggerRect.height,
-    right: triggerRect.right,
-    bottom: triggerRect.bottom
-  };
-};
-
 
 export const PlayerActionContainer = ({
   effectsBus = null,
@@ -69,50 +52,18 @@ export const PlayerActionContainer = ({
   const { G, ctx, moves } = bgioProps;
   const SHOW_PLAYER_HAND_BADGES = false;
 
-  const startBuildPickup = useCallback(
-    (playerAction, triggerRect, preLaunchDelayMs = 0) => {
-      if (readOnly) return;
-      const pieceType = getBuildPickupPieceType(playerAction);
-      if (!pieceType) return;
+  const { startBuildPickup, startDevCardPurchaseReveal } = useLocalPlayerCommands({
+    G,
+    player,
+    moves,
+    setPlayerAction,
+    setBuildPickup,
+    onDevCardPurchaseStart,
+    readOnly,
+  });
 
-      setPlayerAction(playerAction);
-      setBuildPickup({
-        pieceType,
-        originRect: copyTriggerRect(triggerRect),
-        startedAtMs: Date.now(),
-        launchDelayMs: preLaunchDelayMs
-      });
-    },
-    [readOnly, setBuildPickup, setPlayerAction]
-  );
-
-  const startDevCardPurchaseReveal = useCallback(
-    ({
-      triggerRect,
-      preLaunchDelayMs = 0,
-    } = {}) => {
-      if (readOnly) return;
-      const totalPoints = G.core ? getVictoryPoints(G.core, player.id) : 0;
-      const publicPoints = G.core ? getPublicVictoryPoints(G.core, player.id) : 0;
-
-      onDevCardPurchaseStart?.({
-        playerId: player.id,
-        triggerRect: copyTriggerRect(triggerRect),
-        preLaunchDelayMs,
-        beforeCards: Array.isArray(player.devCards) ? [...player.devCards] : [],
-        vpSnapshot: {
-          publicPoints,
-          totalPoints,
-        },
-        startedAtMs: Date.now(),
-      });
-      moves.buyDevCard();
-    },
-    [G.core, moves, onDevCardPurchaseStart, player.devCards, player.id, readOnly]
-  );
-
-  const [Die, rollTo] = useDie(G.diceRoll[0]);
-  const [Die2, rollTo2] = useDie(G.diceRoll[1]);
+  const [firstDieProps, rollTo] = useDie(G.diceRoll[0]);
+  const [secondDieProps, rollTo2] = useDie(G.diceRoll[1]);
   const clientPlayerID = bgioProps.playerID;
   const isMe = clientPlayerID === player.id;
   const playerHudRef = React.useRef(null);
@@ -265,8 +216,8 @@ export const PlayerActionContainer = ({
 
   const rollContent = readOnly && !getVisibleDiceRoll(G) ? null : (
     <>
-      {readOnly ? <StaticDie face={G.diceRoll[0]} dieSize="3.15rem" /> : <Die dieSize="3.15rem" />}
-      {readOnly ? <StaticDie face={G.diceRoll[1]} dieSize="3.15rem" /> : <Die2 dieSize="3.15rem" />}
+      <Die {...(readOnly ? { face: G.diceRoll[0] } : firstDieProps)} dieSize="3.15rem" />
+      <Die {...(readOnly ? { face: G.diceRoll[1] } : secondDieProps)} dieSize="3.15rem" />
     </>
   );
   const handleEndTurn = useCallback(() => {

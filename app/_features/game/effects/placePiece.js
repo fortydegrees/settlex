@@ -338,20 +338,21 @@ export function createPiecePlacementRunner({
       elements,
       timeline: null
     };
+    const cleanup = () => {
+      if (!activeEffects.delete(effect)) return;
+      removeElements(elements);
+    };
 
     effect.timeline = gsap.timeline({
-      onComplete: () => {
-        activeEffects.delete(effect);
-        removeElements(elements);
-      }
+      onComplete: cleanup,
+      onInterrupt: cleanup
     });
     activeEffects.add(effect);
     return effect.timeline;
   };
   const cancelAll = () => {
-    activeEffects.forEach(({ elements, timeline }) => {
+    activeEffects.forEach(({ timeline }) => {
       timeline.kill();
-      removeElements(elements);
     });
     activeEffects.clear();
   };
