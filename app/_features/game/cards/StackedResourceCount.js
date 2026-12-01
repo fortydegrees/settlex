@@ -8,6 +8,7 @@ export const StackedResourceCount = ({
   resource,
   count,
   canQuickTrade,
+  discardControl,
   onResourceClick,
   themeId,
 }) => {
@@ -32,14 +33,17 @@ export const StackedResourceCount = ({
     </>
   );
 
-  if (canQuickTrade) {
+  if (canQuickTrade || discardControl) {
     return (
       <button
         type="button"
         id={`p${playerId}-${resource}`}
-        className="mobile-resource-count-trigger flex min-w-[1.9rem] flex-col items-center justify-end gap-ui-0.5 rounded-small px-ui-0.5 py-ui-1 transition min-[400px]:min-w-[2.2rem]"
+        className={`mobile-resource-count-trigger flex min-w-[1.9rem] flex-col items-center justify-end gap-ui-0.5 rounded-small px-ui-0.5 py-ui-1 transition min-[400px]:min-w-[2.2rem] ${discardControl ? "resource-action-hand settlehex-ui-focus" : ""}`}
         onClick={() => onResourceClick(resource)}
-        aria-label={`Trade ${resource}`}
+        disabled={discardControl && !discardControl.enabled}
+        aria-label={discardControl ? `Discard ${resource.toLowerCase()}, ${count} available` : `Trade ${resource}`}
+        data-resource-action-hand={discardControl ? resource : undefined}
+        data-empty={discardControl && count === 0 ? "true" : undefined}
         data-allow-interaction="true"
       >
         {content}

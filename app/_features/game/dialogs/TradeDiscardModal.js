@@ -3,7 +3,7 @@ import React, { useState, useMemo } from "react";
 import { Dialog } from "../../../ui/Dialog";
 import { Button } from "../../../ui/Button";
 import { STANDARD_RESOURCES } from "../../theme/gameAssets";
-import { countActionResources, reconcileResourceSelection } from "../hud/resourceActionSelection";
+import { countActionResources } from "../hud/resourceActionSelection";
 import {
   bestTradeRate,
   getMaritimeTradeReceiveCount,
@@ -21,14 +21,13 @@ const TradeDiscardForm = ({
   onConfirm, 
   onCancel,
   requiredDiscardCount, // For discard mode: how many cards MUST be discarded
-  discardDraft,
   G, // Need access to G and topology for trade rates
   tradePresetResource,
   themeId,
 }) => {
   // State for tracking selected resources
   // Format: { [ResourceType]: number }
-  const [formSelection, setSelected] = useState(() => {
+  const [selected, setSelected] = useState(() => {
     if (mode !== "trade" || !tradePresetResource || !G?.core || !G.coreTopology) return {};
     const rate = bestTradeRate(G.core, G.coreTopology, player.id, tradePresetResource);
     return rate > 0 ? { [tradePresetResource]: rate } : {};
@@ -45,10 +44,6 @@ const TradeDiscardForm = ({
     : isDevMonopoly ? 1 : 0;
 
   const playerResourceCounts = useMemo(() => countActionResources(player.resources), [player.resources]);
-  const discardCards = discardDraft
-    ? reconcileResourceSelection(discardDraft.cards, playerResourceCounts, requiredDiscardCount)
-    : null;
-  const selected = discardCards ? countActionResources(discardCards) : formSelection;
   const bankResourceCounts = useMemo(
     () => countActionResources(G?.core?.bank?.resources ?? []),
     [G?.core?.bank?.resources]
@@ -132,8 +127,7 @@ const TradeDiscardForm = ({
 
     if (current < maxAvailable) {
       if (isDiscard && totalSelected >= requiredDiscardCount) return;
-      if (discardCards) discardDraft.update([...discardCards, resource]);
-      else setSelected({ ...selected, [resource]: current + 1 });
+      setSelected({ ...selected, [resource]: current + 1 });
     }
   };
 
@@ -153,10 +147,7 @@ const TradeDiscardForm = ({
         setSelected({ ...selected, [resource]: Math.max(0, current - rate) });
         return;
       }
-      if (discardCards) {
-        const index = discardCards.lastIndexOf(resource);
-        discardDraft.update(discardCards.filter((_, i) => i !== index));
-      } else setSelected({ ...selected, [resource]: current - 1 });
+      setSelected({ ...selected, [resource]: current - 1 });
     }
   };
 
@@ -203,7 +194,7 @@ const TradeDiscardForm = ({
 
   const handleConfirm = () => {
     if (isDiscard) {
-      onConfirm(discardCards ?? selectedGiveResources);
+      onConfirm(selectedGiveResources);
     } else if (isTrade) {
       const selectedReceiveResources = [];
       Object.entries(selectedReceive).forEach(([res, count]) => {

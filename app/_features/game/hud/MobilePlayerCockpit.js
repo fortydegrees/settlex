@@ -18,6 +18,8 @@ import { getDiscardRequirement } from "../model/gameScreenCommandState";
 import { useLiveTurnTimer } from "./LiveTurnTimer";
 import { useLocalPlayerDockModel } from "./useLocalPlayerDockModel";
 import { useLocalPlayerCommands } from "./useLocalPlayerCommands";
+import { ResourceActionStrip, useResourceActionFlight } from "./ResourceActionStrip";
+import { useResourceAction } from "./useResourceAction";
 import { getPlayerColorOption } from "../../theme/playerColors";
 import {
   RESOURCE_ICON_FILES_BY_RESOURCE,
@@ -188,6 +190,7 @@ export function MobilePlayerCockpit({
   diceRoll = null,
   readOnly = false,
   replayStatusText = "Replay",
+  resourceAction = null,
 }) {
   const { G, ctx, moves } = bgioProps;
   const clientPlayerID = bgioProps.playerID;
@@ -296,13 +299,20 @@ export function MobilePlayerCockpit({
   );
   const isSeatWarning =
     presence?.status === "disconnected" || presence?.status === "idle";
+  const { flightLayer, playFlight, captureDiscardSlots } = useResourceActionFlight(themeId);
+  const { current: discard, lastAction } = useResourceAction({
+    action: readOnly || resourceAction?.kind !== "discard" ? null : resourceAction,
+    core: G.core, hand: player.resources, playFlight, captureDiscardSlots,
+  });
+  const danger = isOverLimit && (!discard || discard.selecting);
+  const canOpenDevTray = hasVisibleDevCards && !discard;
   const { discardCount } = getDiscardRequirement({ coreTurn: G.core?.turn, playerID: player.id, player });
 
   useEffect(() => {
-    if (!hasVisibleDevCards) {
+    if (!canOpenDevTray) {
       setIsDevTrayOpen(false);
     }
-  }, [hasVisibleDevCards]);
+  }, [canOpenDevTray]);
 
   const handleDevTrayToggle = useCallback(() => {
     if (!hasVisibleDevCards) return;
@@ -328,9 +338,10 @@ export function MobilePlayerCockpit({
   const handleMobileResourceClick = useCallback(
     (resource) => {
       emitHaptic({ name: "ui:action:press" });
-      handleResourceClick(resource);
+      if (discard) discard.pick(resource);
+      else handleResourceClick(resource);
     },
-    [emitHaptic, handleResourceClick]
+    [emitHaptic, handleResourceClick, discard]
   );
 
   return (
@@ -340,9 +351,11 @@ export function MobilePlayerCockpit({
         <div
           className="mobile-player-cockpit flex flex-col"
           data-mobile-player-cockpit="true"
+          data-discard-active={Boolean(discard) || undefined}
           data-allow-interaction="true"
         >
           <div
+            inert={Boolean(discard)}
             className={`relative flex h-[3.15rem] items-end justify-center gap-ui-4 overflow-visible ${
               isDevTrayOpen
                 ? "z-[70] -mb-ui-5"
@@ -357,12 +370,15 @@ export function MobilePlayerCockpit({
 
           <div
             className={`mobile-player-inventory relative flex min-w-0 flex-col border px-ui-2.5 pb-ui-2.5 pt-ui-5 settlehex-ui-motion-feedback ${
-              isOverLimit
+              danger
                 ? "mobile-player-inventory--danger"
                 : ""
             } ${isActive ? "mobile-player-inventory--active" : ""}`}
-            data-mobile-inventory-tone={isOverLimit ? "danger" : "default"}
+            data-mobile-inventory-tone={danger ? "danger" : "default"}
+            data-discard-selecting={discard?.selecting || undefined}
           >
+            {!readOnly && <ResourceActionStrip current={discard} lastAction={lastAction} themeId={themeId} playFlight={playFlight} />}
+            <div ref={flightLayer} className="resource-action-flight-layer" aria-hidden="true" />
             {isActive ? <MobileInventoryBorderGlide /> : null}
 
             <ResizeRegion data-mobile-devcard-expander={isDevTrayOpen && hasVisibleDevCards ? "open" : "closed"}>
@@ -389,11 +405,11 @@ export function MobilePlayerCockpit({
                 className={`mobile-player-avatar relative flex h-[3.65rem] w-[3.65rem] items-center justify-center bg-gradient-to-t settlehex-hud-avatar-compact-glyph ring-2 ${
                   isSeatWarning ? "seat-disconnected-avatar" : ""
                 } ${
-                  isOverLimit
+                  danger
                     ? "mobile-player-avatar--danger"
                     : ""
                 } ${avatarColor}`}
-                data-mobile-avatar-tone={isOverLimit ? "danger" : "default"}
+                data-mobile-avatar-tone={danger ? "danger" : "default"}
               >
                 {player.emoji || "🤠"}
                 <span className="mobile-player-vp-badge absolute left-0 top-0 z-10 flex h-5 min-w-5 -translate-x-[35%] -translate-y-1/2 transform items-center justify-center rounded-pill border px-ui-1 type-hud-vp-mobile">
@@ -410,7 +426,7 @@ export function MobilePlayerCockpit({
               </div>
             </div>
 
-            <div className="flex shrink-0 flex-col gap-ui-1 pr-ui-0">
+            <div className="mobile-player-awards flex shrink-0 flex-col gap-ui-1 pr-ui-0">
               <MobileStatChip
                 id={`p${player.id}-longest-road`}
                 iconSrc="/svgs/icon_longest_road.svg"
@@ -441,8 +457,9 @@ export function MobilePlayerCockpit({
                   key={resource}
                   playerId={player.id}
                   resource={resource}
-                  count={resourceCounts[resource] ?? 0}
-                  canQuickTrade={canQuickTradeResource(resource)}
+                  count={discard?.selecting ? discard.remaining(resource) : resourceCounts[resource] ?? 0}
+                  discardControl={discard?.selecting ? { enabled: discard.canPick(resource) } : undefined}
+                  canQuickTrade={!discard && canQuickTradeResource(resource)}
                   onResourceClick={handleMobileResourceClick}
                   themeId={themeId}
                 />
@@ -450,7 +467,7 @@ export function MobilePlayerCockpit({
             </div>
 
             <ResizeRegion axis="width">
-            {showMobileDevCardButton ? (
+            {showMobileDevCardButton && !discard ? (
               <MobileDevCardButton
                 cards={visibleDevCards}
                 playerId={player.id}

@@ -242,12 +242,12 @@ export const PlayerActionContainer = ({
   }, [endTurnEnabled, moves, readOnly, setBuildPickup, setPlayerAction]);
 
   return (
-    <div className="fixed bottom-ui-4 left-0 right-0 pointer-events-none px-ui-4">
-      <div className="relative flex items-end">
+    <div className="fixed bottom-ui-4 left-0 right-0 pointer-events-none px-ui-4" data-discard-hud={liveResourceAction?.kind === "discard" || undefined}>
+      <div className="player-action-layout relative flex items-end">
         <div
           ref={playerHudRef}
           data-discard-selecting={discardSelecting || undefined}
-          className="absolute left-1/2 bottom-0 flex items-end pointer-events-auto -translate-x-1/2"
+          className="player-action-hand absolute left-1/2 bottom-0 flex items-end pointer-events-auto -translate-x-1/2"
           style={{
             left: layoutOffsetX
               ? `calc(50% + ${Math.round(layoutOffsetX)}px)`
@@ -310,7 +310,7 @@ export const PlayerActionContainer = ({
                     </div>
                   )}
                 </div>
-                <ResizeRegion axis="width">
+                <ResizeRegion axis="width" className="player-action-dev-bay">
                   {showDevCardBay && (
                     <>
                       <span
@@ -363,7 +363,7 @@ export const PlayerActionContainer = ({
           <div ref={flightLayer} className="resource-action-flight-layer" aria-hidden="true" />
         </div>
 
-        <div className="pointer-events-none flex-1 flex items-end justify-end self-end pr-0">
+        <div className="player-action-turn-controls pointer-events-none flex-1 flex items-end justify-end self-end pr-0">
           {showTurnControls ? (
             <TurnControlCluster
               mode={readOnly ? "inactive" : turnControlMode}

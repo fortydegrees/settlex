@@ -48,7 +48,7 @@ import {
 import { EffectsBoardWrapper, useLatestPropsOnEffect } from "bgio-effects/react";
 
 import { PlayerActionContainer } from "./hud/PlayerActionContainer";
-import { getDesktopResourceActionState } from "./hud/resourceActionSelection";
+import { getResourceActionState } from "./hud/resourceActionSelection";
 import { useResourceActionDraft } from "./hud/useResourceAction";
 import { MobileMetaFeedTrigger, MobilePlayerCockpit } from "./hud/MobilePlayerCockpit";
 import { MobileMatchMenu } from "./hud/MobileMatchMenu";
@@ -266,8 +266,6 @@ export function GameScreen(bgioProps) {
   const { width, height, isMeasured } = useWindowSize();
   // Replay's side panel only has a reserved HUD lane from lg upwards.
   const isPhoneLayout = width > 0 && width < (bgioProps.isReplay === true ? 1024 : 640);
-  // The inline discard needs room beside the dice, turn clock and game log.
-  const useDiscardDialog = width < 1280;
   const useDesktopResult = width >= 1024;
   const boardLayoutReservedHeight = isPhoneLayout ? 0 : undefined;
   const leftMetaRailLayoutInset = 0;
@@ -1033,19 +1031,18 @@ export function GameScreen(bgioProps) {
   });
   const discardLog = bgioProps.G.gameLog;
   const turnNumber = bgioProps.ctx?.turn;
-  const desktopResourceActionsEnabled = !isReplay && !isPhoneLayout && !isGameOver && Boolean(player);
-  const activeDevPicker = devPlayModalVisible ? devPlayMode : null;
-  const desktopResourceActionState = useMemo(() => {
-    if (!desktopResourceActionsEnabled) return null;
-    const action = getDesktopResourceActionState({
+  const localResourceActionsEnabled = !isReplay && !isGameOver && Boolean(player);
+  const activeDevPicker = !isPhoneLayout && devPlayModalVisible ? devPlayMode : null;
+  const resourceActionState = useMemo(() => {
+    if (!localResourceActionsEnabled) return null;
+    return getResourceActionState({
       log: discardLog,
       playerId: playerID,
       turn: turnNumber,
       needsToDiscard,
       devPlayMode: activeDevPicker,
     });
-    return useDiscardDialog && action.kind === "discard" ? null : action;
-  }, [desktopResourceActionsEnabled, discardLog, playerID, turnNumber, needsToDiscard, activeDevPicker, useDiscardDialog]);
+  }, [localResourceActionsEnabled, discardLog, playerID, turnNumber, needsToDiscard, activeDevPicker]);
   const discardTurnTimer = !isReplay && !isGameOver && timerSnapshot?.stageKey === "main:robberDiscard"
     ? timerSnapshot
     : null;
@@ -1053,7 +1050,7 @@ export function GameScreen(bgioProps) {
   const submittedDiscard = useRef(null);
   useEffect(() => {
     submittedDiscard.current = null;
-  }, [matchID, playerID, turnNumber, useDiscardDialog]);
+  }, [matchID, playerID, turnNumber]);
 
   const handleDiscardConfirm = (resourcesToDiscard, slots) => {
     if (slots?.length) {
@@ -1165,7 +1162,7 @@ export function GameScreen(bgioProps) {
   const waitingFor = pendingDiscarders.length === 1
     ? nameMap[pendingDiscarders[0]] ?? `Player ${pendingDiscarders[0]}`
     : pendingDiscarders.length > 1 ? `${pendingDiscarders.length} players` : null;
-  const resourceActionBlocked = bgioProps.isConnected === false || showIdlePrompt ||
+  const resourceActionBlocked = bgioProps.isConnected === false || showIdlePrompt || Boolean(mobileMetaPanel) ||
     showGameSettings || showGameRules || showResignConfirm;
   const discardActionKey = `settlehex:discard:${matchID}:${playerID}:${turnNumber}`;
   const discardDraft = useResourceActionDraft(
@@ -1173,21 +1170,21 @@ export function GameScreen(bgioProps) {
     player && !isReplay && bgioProps.isMultiplayer !== false ? discardActionKey : null,
     !needsToDiscard,
   );
-  const { kind: desktopActionKind, completed: completedDiscard } = desktopResourceActionState ?? {};
-  const desktopResourceAction = desktopActionKind === "discard" ? {
+  const { kind: actionKind, completed: completedDiscard } = resourceActionState ?? {};
+  const resourceAction = actionKind === "discard" ? {
     key: discardActionKey,
     draft: discardDraft,
-    kind: desktopActionKind,
+    kind: actionKind,
     count: completedDiscard?.cards.length ?? discardCount,
     completed: completedDiscard,
     waitingFor,
     revision: bgioProps._stateID,
     onConfirm: handleDiscardConfirm,
     blocked: resourceActionBlocked,
-  } : desktopActionKind ? {
-    key: `${matchID}:${playerID}:${turnNumber}:${desktopActionKind}`,
-    kind: desktopActionKind,
-    count: desktopActionKind === "dev-yop" ? getYearOfPlentyResourceCount(core) : 1,
+  } : actionKind ? {
+    key: `${matchID}:${playerID}:${turnNumber}:${actionKind}`,
+    kind: actionKind,
+    count: actionKind === "dev-yop" ? getYearOfPlentyResourceCount(core) : 1,
     revision: bgioProps._stateID,
     onConfirm: handleDevPlayConfirm,
     blocked: resourceActionBlocked,
@@ -1864,6 +1861,7 @@ TODO: accurately colour it
             canEnd={canEnd}
             timerSnapshot={visibleTimerSnapshot}
             themeId={themeId}
+            resourceAction={resourceAction}
             activeMobileMetaPanel={mobileMetaPanel}
             onMobileMetaPanelOpen={handleMobileMetaPanelChange}
             showTurnControls={isReplay || !isGameOver}
@@ -1900,7 +1898,7 @@ TODO: accurately colour it
             timerSnapshot={visibleTimerSnapshot}
             themeId={themeId}
             layoutOffsetX={playfieldCenterOffsetX}
-            resourceAction={desktopResourceAction}
+            resourceAction={resourceAction}
             discardTimer={discardTurnTimer}
             showTurnControls={isReplay || !isGameOver}
             readOnly={isReplay}
@@ -1956,22 +1954,7 @@ TODO: accurately colour it
       </div>
 
       {/* MODALS */}
-      {/* 1. Force Discard Modal */}
-      {!!player && (
-        <LazyDialog
-          component={LazyTradeDiscardModal}
-          open={useDiscardDialog && !isReplay && needsToDiscard && !isGameOver}
-          mode="discard"
-          player={player}
-          requiredDiscardCount={discardCount}
-          discardDraft={discardDraft}
-          onConfirm={handleDiscardConfirm}
-          themeId={themeId}
-          // No cancel for forced discard
-        />
-      )}
-
-      {/* 2. Manual Trade Modal */}
+      {/* Manual trade */}
       {!!player && (
         <LazyDialog
           component={LazyTradeDiscardModal}

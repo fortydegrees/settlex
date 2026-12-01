@@ -46,23 +46,33 @@ export function useResourceActionFlight(themeId) {
     if (!pendingShift.current) return;
     const { hud, from, firstSlot, timing } = pendingShift.current;
     pendingShift.current = null;
-    from.forEach((left, offset) => {
+    from.forEach((before, offset) => {
       const card = hud.querySelector(`[data-resource-action-slot="${firstSlot + offset}"] img`);
       if (!card?.animate) return;
-      const shift = left - card.getBoundingClientRect().left;
-      card.animate([{ transform: `translateX(${shift}px)` }, { transform: "translateX(0)" }], timing);
+      const after = card.getBoundingClientRect();
+      card.animate([{ transform: `translate(${before.left - after.left}px, ${before.top - after.top}px)` }, { transform: "none" }], timing);
     });
   });
 
   const playFlight = useCallback((resource, index, reverse = false) => {
     const layer = flightLayer.current;
-    if (!layer || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!layer) return;
     const hud = layer.parentElement;
     const hand = hud.querySelector(`[data-resource-action-hand="${resource}"] img`);
     const slot = hud.querySelector(`[data-resource-action-slot="${index}"]`);
     if (!hand || !slot) return;
 
     settleDiscardEntrance(hud);
+    // Long hands can wrap inside a scrollable phone drawer. Reveal a new pick
+    // before measuring its landing point, including with reduced motion.
+    const lane = slot.closest(".resource-action-slots");
+    if (lane && lane.scrollHeight > lane.clientHeight) {
+      const bounds = lane.getBoundingClientRect();
+      const target = slot.getBoundingClientRect();
+      if (target.bottom > bounds.bottom) lane.scrollTop += target.bottom - bounds.bottom;
+      else if (target.top < bounds.top) lane.scrollTop += target.top - bounds.top;
+    }
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const prior = flights.current.get(index);
     const departingCard = slot.querySelector("img") ?? slot;
     const start = prior?.ghost.getBoundingClientRect() ?? (reverse ? departingCard : hand).getBoundingClientRect();
@@ -93,15 +103,16 @@ export function useResourceActionFlight(themeId) {
           const nextIndex = Number(nextSlot.dataset.resourceActionSlot);
           flights.current.get(nextIndex)?.animation.cancel();
           delete nextSlot.dataset.cardInFlight;
-          return [nextSlot.getBoundingClientRect().left];
+          return [nextSlot.querySelector("img").getBoundingClientRect()];
         });
       pendingShift.current = {
         hud, from, firstSlot: index,
         timing: { duration: Number.parseFloat(sheetStyle.getPropertyValue("--settlehex-ui-motion-resize")), easing },
       };
     }
-    const width = slot.getBoundingClientRect().width;
-    const height = slot.getBoundingClientRect().height;
+    const { width, height } = slot.getBoundingClientRect();
+    ghost.style.width = `${width}px`;
+    ghost.style.height = `${height}px`;
     const startScale = prior ? start.width / width : reverse ? 1 : 0.65;
     const at = (rect, scale) => (
       `translate(${rect.left + (rect.width - width) / 2 - layerRect.left}px, ${rect.top + (rect.height - height) / 2 - layerRect.top}px) scale(${scale})`
@@ -137,11 +148,14 @@ export function useResourceActionFlight(themeId) {
     const faces = hud?.querySelectorAll(
       '.resource-action-strip[data-open="true"] img[data-discard-resource]'
     );
-    return Array.from(faces ?? [], (face) => ({
-      resource: face.dataset.discardResource,
-      face,
-      rect: face.getBoundingClientRect(),
-    }));
+    const lane = faces?.[0]?.closest(".resource-action-slots");
+    const visible = lane && lane.scrollHeight > lane.clientHeight ? lane.getBoundingClientRect() : null;
+    return Array.from(faces ?? [], (face) => {
+      const rect = face.getBoundingClientRect();
+      // Cards in scrolled-away rows leave from the closest edge of the drawer.
+      const top = visible ? Math.max(visible.top, Math.min(rect.top, visible.bottom - rect.height)) : rect.top;
+      return { resource: face.dataset.discardResource, face, rect: { left: rect.left, top, width: rect.width, height: rect.height } };
+    });
   };
 
   return { flightLayer, playFlight, captureDiscardSlots };

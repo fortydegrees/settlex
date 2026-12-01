@@ -59,7 +59,7 @@ export function getDiscardedCards(log = [], playerId, turn) {
   return cards.length ? { id: entry.id, cards, forced: entry.forced === true } : null;
 }
 
-export function getDesktopResourceActionState({ log, playerId, turn, needsToDiscard, devPlayMode }) {
+export function getResourceActionState({ log, playerId, turn, needsToDiscard, devPlayMode }) {
   if (needsToDiscard) return { kind: "discard", completed: null };
   if (devPlayMode) return { kind: devPlayMode, completed: null };
   // Resolving the last discard can skip the robber stage entirely. Read the

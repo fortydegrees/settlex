@@ -2,8 +2,8 @@
 
 ## 1 December 2026 — desktop discard and postgame
 
-The game screen owns one discard draft per match, seat and turn. The drawer
-and compact dialog share the draft across viewport changes. The server
+The game screen owns one discard draft per match, seat and turn. The phone and desktop
+resource bars share the drawer and keep the draft across viewport changes. The server
 validates the submitted resources and supplies the cards actually discarded
 on timeout. Passive seats read their pending status from the same game state.
 

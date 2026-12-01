@@ -18,6 +18,7 @@
 
 .resource-action-strip-position {
   position: absolute;
+  pointer-events: none;
   bottom: calc(100% + var(--settlehex-ui-space-1));
   left: 50%;
   width: 29.5rem;
@@ -27,6 +28,7 @@
 }
 
 .resource-action-strip-position[data-kind="discard"] {
+  container: discard-drawer / inline-size;
   bottom: 100%;
   /* The lower part of the drawer stays behind the holder as it moves. */
   clip-path: inset(-100% -100% 0);
@@ -319,6 +321,95 @@
   inset: 0 auto auto 0;
   width: 2.75rem;
   height: 3.875rem;
+}
+
+.mobile-player-inventory > .resource-action-strip-position {
+  width: calc(100% - var(--settlehex-ui-space-6));
+  bottom: calc(100% + 1px);
+}
+
+[data-mobile-player-cockpit][data-discard-active] [data-mobile-action-dock],
+[data-mobile-player-cockpit][data-discard-active] .mobile-player-awards,
+[data-mobile-player-cockpit][data-discard-active] .mobile-player-divider {
+  display: none;
+}
+
+[data-mobile-player-cockpit][data-discard-active] .mobile-player-inventory {
+  padding-block: var(--settlehex-ui-space-2);
+}
+
+.mobile-player-inventory .resource-action-hand {
+  flex: 1;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  justify-content: center;
+}
+
+.mobile-player-inventory .resource-action-hand::before {
+  inset: 0 var(--settlehex-ui-space-0-5);
+}
+
+@media (max-width: 23.75rem) {
+  [data-mobile-player-cockpit][data-discard-active] .mobile-player-avatar {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+}
+
+/* Give the hand its own row when the desktop dice and clock would cover it. */
+@media (640px <= width < 1280px) {
+  [data-discard-hud] { z-index: 40; }
+  [data-discard-hud] .player-action-layout {
+    flex-direction: column;
+    align-items: center;
+    gap: var(--settlehex-ui-space-1);
+  }
+  [data-discard-hud] .player-action-hand {
+    position: relative;
+    left: auto;
+    transform: none;
+    max-width: 100%;
+  }
+  [data-discard-hud] .player-action-dev-bay,
+  [data-discard-hud] .turn-control-cluster__control-row {
+    display: none;
+  }
+  [data-discard-hud] .player-action-turn-controls { align-self: center; }
+  [data-discard-hud] .turn-control-strip { min-height: 2rem; }
+  [data-discard-hud] .resource-action-strip-position { width: min(100%, 29.5rem); }
+}
+
+@container discard-drawer (max-width: 27.5rem) {
+  .resource-action-strip[data-kind="discard"] {
+    grid-template-columns: minmax(0, 1fr) 2.75rem;
+    gap: var(--settlehex-ui-space-1) var(--settlehex-ui-space-2);
+    padding: var(--settlehex-ui-space-2);
+  }
+  .resource-action-copy {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--settlehex-ui-space-2);
+  }
+  .resource-action-confirm { width: 2.75rem; height: 2.75rem; }
+  .resource-action-slots {
+    flex-wrap: wrap;
+    row-gap: var(--settlehex-ui-space-1);
+    max-height: 6.5rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .resource-action-slot-rail,
+  .resource-action-slot-rail:last-child {
+    flex: 0 0 min(2.75rem, 20%);
+    height: 3.125rem;
+  }
+  .resource-action-slot { width: 100%; grid-template-rows: minmax(0, 1fr); }
+  .resource-action-slot:not([data-filled])::before { inset: 2px max(2px, calc((100% - 2rem) / 2)); }
+  .resource-action-selected img { object-fit: contain; }
+  .resource-action-selected:not(:disabled):hover { transform: none; }
+  .resource-action-selected:not(:disabled):hover .resource-action-remove { opacity: 0; }
 }
 
 .resource-action-hand {

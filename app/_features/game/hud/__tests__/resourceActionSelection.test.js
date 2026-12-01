@@ -3,7 +3,7 @@ import { createEmptyState } from "@settlehex/game-core";
 import {
   getResourceActionCapacity,
   getDiscardedCards,
-  getDesktopResourceActionState,
+  getResourceActionState,
   getResourceActionPayload,
   getResourceActionShortcut,
   reconcileResourceSelection,
@@ -59,13 +59,13 @@ describe("resource action selection", () => {
     const postRoll = {
       log, playerId: "0", turn: 18, needsToDiscard: false,
     };
-    expect(getDesktopResourceActionState(postRoll)).toEqual({
+    expect(getResourceActionState(postRoll)).toEqual({
       kind: "discard", completed: { id: 102, cards: ["Wood", "Wood", "Wood", "Ore"], forced: true },
     });
-    expect(getDesktopResourceActionState({ ...postRoll, devPlayMode: "dev-yop" })).toEqual({
+    expect(getResourceActionState({ ...postRoll, devPlayMode: "dev-yop" })).toEqual({
       kind: "dev-yop", completed: null,
     });
-    expect(getDesktopResourceActionState({ ...postRoll, turn: 19 })).toEqual({
+    expect(getResourceActionState({ ...postRoll, turn: 19 })).toEqual({
       kind: null, completed: null,
     });
   });
