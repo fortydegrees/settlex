@@ -277,7 +277,7 @@ export function ResourceActionStrip({ current, lastAction, themeId, playFlight }
       >
         <div className="resource-action-copy">
           <div className="type-hud-primary whitespace-nowrap">{title}</div>
-          <div className="type-hud-card-copy truncate" title={subtitle}>{subtitle}</div>
+          <div className="resource-action-subtitle type-hud-card-copy truncate" title={subtitle}>{subtitle}</div>
           <span className="sr-only" role="status" aria-live="polite">
             {action.selecting ? `${action.cards.length} of ${action.count} selected` : subtitle || title}
           </span>

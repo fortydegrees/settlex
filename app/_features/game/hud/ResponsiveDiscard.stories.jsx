@@ -32,6 +32,8 @@ export const ResizeDuringSelection = {
     };
     try {
       resize(390);
+      await screen.findByRole("button", { name: "Open game log" });
+      await expect(screen.getByText("Discarding 5", { exact: true })).toBeVisible();
       await userEvent.click(await screen.findByRole("button", { name: "Discard ore, 2 available" }));
       resize(1280);
       await expect(await screen.findByRole("button", { name: "Put back ore" })).toBeEnabled();
@@ -41,9 +43,9 @@ export const ResizeDuringSelection = {
       for (const resource of ["Wood", "Sheep", "Wheat", "Ore"]) {
         await userEvent.click(screen.getByRole("button", { name: new RegExp(`^Discard ${resource},`, "i") }));
       }
-      resize(1280);
       await userEvent.click(await screen.findByRole("button", { name: "Confirm discard" }));
       await expect(await screen.findByRole("button", { name: "Cards discarded" })).toBeVisible();
+      await expect(screen.getByText("Discarding 5", { exact: true })).toBeVisible();
     } finally {
       if (width) Object.defineProperty(win, "innerWidth", width);
       else delete win.innerWidth;

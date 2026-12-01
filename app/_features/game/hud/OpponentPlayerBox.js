@@ -48,7 +48,7 @@ const OpponentPlayerBoxComponent = ({
       className={`flex shrink-0 items-start ${
         revealHand
           ? `opponent-player-box--revealed ${compact ? "opponent-player-box--compact" : ""}`
-          : compact ? "origin-top scale-[0.78]" : ""
+          : compact ? "opponent-player-box--scaled" : ""
       }`}
     >
       <PlayerAvatarStats

@@ -3,15 +3,12 @@ export function getOpponentHudLayout({
   isNeutralViewer = false,
   isPhoneLayout = false,
   isReplay = false,
+  pendingDiscards,
 } = {}) {
-  if (isReplay && isNeutralViewer && opponents.length === 2) {
-    return { topOpponents: [opponents[1]], bottomOpponent: opponents[0] };
-  }
-  if (isPhoneLayout) {
-    return {
-      topOpponents: isReplay ? opponents : opponents.slice(0, 1),
-      bottomOpponent: null
-    };
+  if (isPhoneLayout && !isReplay) {
+    const visibleOpponent = opponents.find((opponent) => pendingDiscards?.includes(opponent.id))
+      ?? opponents[0];
+    return { topOpponents: visibleOpponent ? [visibleOpponent] : [], bottomOpponent: null };
   }
 
   if (isNeutralViewer && opponents.length === 2) {

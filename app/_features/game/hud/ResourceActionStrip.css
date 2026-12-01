@@ -328,6 +328,10 @@
   bottom: calc(100% + 1px);
 }
 
+.mobile-player-inventory .resource-action-strip[data-discarded] .resource-action-subtitle {
+  display: none;
+}
+
 [data-mobile-player-cockpit][data-discard-active] [data-mobile-action-dock],
 [data-mobile-player-cockpit][data-discard-active] .mobile-player-awards,
 [data-mobile-player-cockpit][data-discard-active] .mobile-player-divider {
@@ -387,10 +391,7 @@
   }
   .resource-action-copy {
     grid-column: 1 / -1;
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--settlehex-ui-space-2);
+    text-align: center;
   }
   .resource-action-confirm { width: 2.75rem; height: 2.75rem; }
   .resource-action-slots {

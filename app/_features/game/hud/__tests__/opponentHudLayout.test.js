@@ -51,4 +51,13 @@ describe("getOpponentHudLayout", () => {
       })
     ).toEqual({ topOpponents: [players[0]], bottomOpponent: null });
   });
+
+  it("shows a pending opponent in the live phone HUD and returns to the usual seat after discarding", () => {
+    const layout = (pendingDiscards) => getOpponentHudLayout({
+      opponents: players, isPhoneLayout: true, pendingDiscards,
+    }).topOpponents;
+    expect(layout(["local", "1", "2"])).toEqual([players[1]]);
+    expect(layout(["2"])).toEqual([players[2]]);
+    expect(layout([])).toEqual([players[0]]);
+  });
 });

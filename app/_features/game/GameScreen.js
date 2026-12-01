@@ -1140,8 +1140,9 @@ export function GameScreen(bgioProps) {
         isNeutralViewer: playerID == null,
         isPhoneLayout,
         isReplay,
+        pendingDiscards: coreTurn?.pendingDiscards,
       }),
-    [isPhoneLayout, isReplay, opponents, playerID]
+    [isPhoneLayout, isReplay, opponents, playerID, coreTurn?.pendingDiscards]
   );
   const localIdlePresence =
     playerID != null ? idleStateByPlayerId[playerID] ?? null : null;
@@ -2033,7 +2034,7 @@ TODO: accurately colour it
                   isActive={!isGameOver && gameStatus.activePlayerId === opponent.id}
                   statusType={gameStatus.statusType}
                   compact={isPhoneLayout}
-                  showDiscardPresence={!isGameOver && (!isPhoneLayout || isReplay || playerID == null)}
+                  showDiscardPresence={!isGameOver}
                   discardTimer={discardTurnTimer}
                   knightDisplayOverride={
                     knightDisplayOverrideByPlayerId[String(opponent.id)] ?? null
