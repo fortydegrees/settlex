@@ -26,9 +26,8 @@
   z-index: 3;
 }
 
-/* Seat the discard tray just inside the holder’s top edge. */
 .resource-action-strip-position[data-kind="discard"] {
-  bottom: calc(100% - var(--settlehex-ui-space-0-5));
+  bottom: 100%;
 }
 
 .resource-action-strip {
