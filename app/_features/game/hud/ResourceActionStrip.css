@@ -72,27 +72,41 @@
 @media (prefers-reduced-motion: no-preference) {
   [data-discard-selecting] {
     --discard-warning-duration: var(--settlehex-ui-motion-selection);
+    --discard-reveal-duration: 300ms;
+    --discard-shake-offset: -4px;
+  }
+
+  [data-discard-selecting],
+  [data-discard-selecting] .resource-action-hand {
     animation: discard-intro-shake var(--discard-warning-duration) ease-in-out;
+  }
+
+  /* Keep the resource buttons still while their holder moves underneath. */
+  .resource-action-hand {
+    --discard-shake-offset: 4px;
   }
 
   [data-discard-selecting] .resource-action-strip[data-open="true"] {
     transform-origin: bottom center;
     transition: none;
-    animation: discard-intro-reveal 300ms var(--discard-warning-duration) backwards;
+    animation: discard-intro-reveal var(--discard-reveal-duration) var(--discard-warning-duration) backwards;
   }
 
   .resource-action-hand > .resource-action-hand-content {
-    --discard-tilt: 3deg;
-    animation: discard-intro-wiggle var(--discard-warning-duration) ease-in-out;
+    --discard-tilt: 2.5deg;
+    transform-origin: 50% 65%;
+    animation: discard-choice-wiggle 340ms ease-in-out
+      calc(var(--discard-warning-duration) + var(--discard-reveal-duration)) infinite;
   }
 
   .resource-action-hand:nth-child(even) > .resource-action-hand-content {
-    --discard-tilt: -3deg;
+    --discard-tilt: -2.5deg;
+    animation-duration: 370ms;
   }
 
-  /* Using zero tilt keeps undo from restarting the wiggle on re-enable. */
   .resource-action-hand:disabled > .resource-action-hand-content {
     --discard-tilt: 0deg;
+    animation-play-state: paused;
   }
 
   .resource-action-hand::before {
@@ -106,15 +120,15 @@
 
 @keyframes discard-intro-shake {
   0%, 100% { translate: 0; }
-  22% { translate: -4px; }
-  50% { translate: 3px; }
-  77% { translate: -1.5px; }
+  22% { translate: var(--discard-shake-offset); }
+  50% { translate: calc(-0.75 * var(--discard-shake-offset)); }
+  77% { translate: calc(0.375 * var(--discard-shake-offset)); }
 }
 
-@keyframes discard-intro-wiggle {
-  0%, 100% { rotate: 0deg; }
-  30% { rotate: var(--discard-tilt); }
-  68% { rotate: calc(-0.65 * var(--discard-tilt)); }
+@keyframes discard-choice-wiggle {
+  0%, 50%, 100% { rotate: 0deg; animation-timing-function: ease-out; }
+  25% { rotate: var(--discard-tilt); animation-timing-function: ease-in; }
+  75% { rotate: calc(-1 * var(--discard-tilt)); animation-timing-function: ease-in; }
 }
 
 @keyframes discard-intro-reveal {
