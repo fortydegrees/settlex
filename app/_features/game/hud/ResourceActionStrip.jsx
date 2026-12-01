@@ -252,7 +252,7 @@ export function ResourceActionStrip({ current, lastAction, themeId, playFlight }
     : action.kind === "dev-yop" ? "Year of Plenty" : "Monopoly";
   const subtitle = discard
     ? !action.selecting ? action.waitingFor ? `Waiting for ${action.waitingFor}` : ""
-      : action.cards.length ? `${action.cards.length} of ${action.count}` : "Tap your cards below"
+      : action.cards.length ? "" : "Tap your cards below"
     : action.cards.length ? `${action.cards.length} of ${action.count}` : `Pick ${action.count}`;
   const canConfirm = active && action.canConfirm;
   const confirmed = discard && !action.selecting;
@@ -277,7 +277,7 @@ export function ResourceActionStrip({ current, lastAction, themeId, playFlight }
       >
         <div className="resource-action-copy">
           <div className="type-hud-primary whitespace-nowrap">{title}</div>
-          <div className="resource-action-subtitle type-hud-card-copy truncate" title={subtitle}>{subtitle}</div>
+          {subtitle && <div className="resource-action-subtitle type-hud-card-copy truncate" title={subtitle}>{subtitle}</div>}
           <span className="sr-only" role="status" aria-live="polite">
             {action.selecting ? `${action.cards.length} of ${action.count} selected` : subtitle || title}
           </span>
