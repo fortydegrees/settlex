@@ -71,6 +71,7 @@ function applyInitialPlacementResources(
 }
 
 export function recomputeCaches(state: GameState, board: BoardTopology): GameState {
+  if (!state.caches) return state;
   const isPlacement = state.phase === "placement";
   for (const playerId of state.players) {
     state.caches.buildableNodeIdsByPlayer[playerId] = buildableNodes(

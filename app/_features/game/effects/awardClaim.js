@@ -218,19 +218,21 @@ function runTokenTimeline({ timeline, token, target, start }) {
 export function createAwardClaimRunner({
   getLayerEl,
   getRoadsByEdgeId,
+  playWhileHidden = false,
+  afterPaint = (callback) => window.requestAnimationFrame(callback),
   getPlayerColor,
   getTargetEl,
   emitCue
 } = {}) {
   return function run(payload) {
     if (typeof document === "undefined") return;
-    if (isDocumentHidden()) return;
+    if (isDocumentHidden() && !playWhileHidden) return;
     if (shouldReduceMotion()) return;
     const awardConfig = AWARD_CONFIG_BY_TYPE[payload?.awardType];
     if (!awardConfig) return;
     if (!payload?.playerId) return;
 
-    window.requestAnimationFrame(() => {
+    afterPaint(() => {
       const layerEl =
         typeof getLayerEl === "function" ? getLayerEl(payload) : getLayerEl;
       if (!layerEl) return;

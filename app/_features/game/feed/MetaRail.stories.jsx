@@ -43,8 +43,6 @@ function RailFixture({ mobile = false, readOnly = false, uncontrolled = false })
   );
 }
 
-const frame = (canvas, id) => canvas.querySelector(`[data-meta-feed-frame="${id}"]`);
-const phase = (canvas, id, value) => waitFor(() => expect(frame(canvas, id)).toHaveAttribute("data-meta-feed-frame-phase", value));
 const done = (canvas) => { canvas.dataset.railAssertions = "passed"; };
 const start = (canvas) => { canvas.dataset.railAssertions = "running"; };
 const isolatedPrefs = () => {
@@ -69,33 +67,29 @@ export const DesktopPersistenceAndKeyboard = {
     minimize.focus();
     await expect(minimize).toHaveFocus();
     await userEvent.keyboard("{Enter}");
-    await phase(canvasElement, "chat", "closing-body");
-    await phase(canvasElement, "chat", "closing-width");
-    await phase(canvasElement, "chat", "closed");
-    await phase(canvasElement, "log", "open");
+    expect(screen.queryByRole("textbox", { name: "Chat message" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Minimize Game Log" })).toHaveAttribute("aria-expanded", "true");
     const restore = screen.getByRole("button", { name: "Chat", exact: true });
     restore.focus();
     await expect(restore).toHaveFocus();
     await userEvent.keyboard(" ");
-    await phase(canvasElement, "chat", "opening-width");
-    await phase(canvasElement, "chat", "opening-body");
-    await phase(canvasElement, "chat", "open");
+    expect(screen.getByRole("button", { name: "Minimize Chat" })).toHaveAttribute("aria-expanded", "true");
     await expect(composer).toHaveValue("Draft survives minimizing");
     await userEvent.clear(composer);
     await userEvent.type(composer, "Local rail message{enter}");
     await waitFor(() => expect(screen.getByText("Local rail message")).toBeVisible());
     await expect(composer).toHaveValue("");
     await userEvent.click(screen.getByRole("button", { name: "Minimize Game Log" }));
-    await phase(canvasElement, "log", "closed");
+    expect(screen.getByRole("button", { name: "Game Log", exact: true })).toHaveAttribute("aria-expanded", "false");
     await expect(JSON.parse(localStorage.getItem(LEFT_META_RAIL_DESKTOP_STORAGE_KEY)).openPanels).toEqual(["chat"]);
     await userEvent.click(screen.getByRole("button", { name: "Unmount rail" }));
     await userEvent.click(screen.getByRole("button", { name: "Mount rail" }));
-    await phase(canvasElement, "log", "closed");
-    await phase(canvasElement, "chat", "open");
+    expect(screen.getByRole("button", { name: "Game Log", exact: true })).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByRole("button", { name: "Minimize Chat" })).toHaveAttribute("aria-expanded", "true");
     const restoreLog = screen.getByRole("button", { name: "Game Log", exact: true });
     restoreLog.focus();
     await userEvent.keyboard("{Enter}");
-    await phase(canvasElement, "log", "open");
+    expect(screen.getByRole("button", { name: "Minimize Game Log" })).toHaveAttribute("aria-expanded", "true");
     done(canvasElement);
   },
 };
@@ -106,7 +100,9 @@ export const DesktopReadOnly = {
   render: () => <RailFixture readOnly />,
   play: async ({ canvasElement }) => {
     start(canvasElement);
-    await expect(await within(canvasElement).findByRole("textbox", { name: "Chat message" })).toBeDisabled();
+    const screen = within(canvasElement);
+    await expect(await screen.findByText("Good luck!")).toBeVisible();
+    expect(screen.queryByRole("textbox", { name: "Chat message" })).not.toBeInTheDocument();
     done(canvasElement);
   },
 };
@@ -122,9 +118,11 @@ const mobilePlay = async ({ canvasElement, args }) => {
   tab.focus();
   await expect(tab).toHaveFocus();
   await userEvent.click(screen.getByRole("tab", { name: "Chat", exact: true }));
-  const composer = screen.getByRole("textbox", { name: "Chat message" });
-  if (args.readOnly) await expect(composer).toBeDisabled();
-  else {
+  if (args.readOnly) {
+    await expect(await screen.findByText("Good luck!")).toBeVisible();
+    expect(screen.queryByRole("textbox", { name: "Chat message" })).not.toBeInTheDocument();
+  } else {
+    const composer = screen.getByRole("textbox", { name: "Chat message" });
     await userEvent.type(composer, "Mobile rail message{enter}");
     await waitFor(() => expect(screen.getByText("Mobile rail message")).toBeVisible());
     await expect(composer).toHaveValue("");
@@ -145,37 +143,21 @@ const mobilePlay = async ({ canvasElement, args }) => {
 export const MobileControlled = { args: { mobile: true }, render: (args) => <RailFixture {...args} />, play: mobilePlay };
 export const MobileUncontrolledReadOnly = { args: { mobile: true, uncontrolled: true, readOnly: true }, render: (args) => <RailFixture {...args} />, play: mobilePlay };
 
-// Real timers run; this adapter records stage/preload work so unmount can prove
-// it cancels the IDs it scheduled. It is installed/restored only during this play.
-export const UnmountCancelsScheduledWork = {
+export const MinimizedPanels = {
   parameters: { viewport: { defaultViewport: "settlehexDesktop" } },
   beforeEach: isolatedPrefs,
   render: () => <RailFixture />,
   play: async ({ canvasElement }) => {
     start(canvasElement);
     const screen = within(canvasElement);
-    await screen.findByRole("button", { name: "Unmount rail" });
-    const originalSet = window.setTimeout;
-    const originalClear = window.clearTimeout;
-    const scheduled = [];
-    const cancelled = new Set();
-    window.setTimeout = (callback, delay, ...args) => {
-      const id = originalSet(callback, delay, ...args);
-      if ([190, 210, 400].includes(delay)) scheduled.push(id);
-      return id;
-    };
-    window.clearTimeout = (id) => { cancelled.add(id); return originalClear(id); };
-    try {
-      await userEvent.click(screen.getByRole("button", { name: "Minimize Chat" }));
-      await phase(canvasElement, "chat", "closing-body");
-      expect(scheduled.length).toBeGreaterThan(0);
-      await userEvent.click(screen.getByRole("button", { name: "Unmount rail" }));
-      await waitFor(() => expect(frame(canvasElement, "chat")).toBeNull());
-      for (const id of scheduled) expect(cancelled.has(id)).toBe(true);
-    } finally {
-      window.setTimeout = originalSet;
-      window.clearTimeout = originalClear;
+    await userEvent.click(await screen.findByRole("button", { name: "Minimize Chat" }));
+    await userEvent.click(screen.getByRole("button", { name: "Minimize Game Log" }));
+    for (const name of ["Chat", "Game Log"]) {
+      expect(screen.getByRole("button", { name, exact: true })).toHaveAttribute("aria-expanded", "false");
     }
+    expect(screen.queryByRole("textbox", { name: "Chat message" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Unmount rail" }));
+    expect(screen.queryByRole("region", { name: "Game feed" })).not.toBeInTheDocument();
     done(canvasElement);
   },
 };

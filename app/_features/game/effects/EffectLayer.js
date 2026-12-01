@@ -13,7 +13,7 @@ export const EffectLayer = forwardRef(function EffectLayer(_, ref) {
         position: "fixed",
         inset: 0,
         pointerEvents: "none",
-        zIndex: 1000
+        zIndex: "var(--settlehex-ui-z-game-effect)"
       }}
     />
   );

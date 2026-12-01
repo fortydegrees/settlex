@@ -53,7 +53,7 @@ describe("duel board lab CLI", () => {
         "--run-id",
         "bad",
       ]),
-    ).toThrow("family must be official-spiral or freeform-random");
+    ).toThrow("family must be one of official-spiral, freeform-random, freeform-native-ports");
     expect(() =>
       parseGenerateOptions([
         "--family",

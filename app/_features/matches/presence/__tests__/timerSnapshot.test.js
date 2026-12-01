@@ -5,7 +5,7 @@ import {
 } from "../timerSnapshot";
 
 describe("timerSnapshot", () => {
-  it("normalizes server snapshots with local receipt time and server delay", () => {
+  it("timestamps server snapshots using local receipt time", () => {
     expect(
       normalizeTimerSnapshot(
         { kind: "stage", remainingMs: 10000 },
@@ -15,21 +15,13 @@ describe("timerSnapshot", () => {
     ).toEqual({
       kind: "stage",
       remainingMs: 10000,
-      receivedAtMs: 1000,
-      serverDelayMs: 100
+      receivedAtMs: 1000
     });
   });
 
-  it("clamps negative server delay caused by clock skew", () => {
-    expect(
-      normalizeTimerSnapshot(
-        { kind: "stage", remainingMs: 10000 },
-        1200,
-        1000
-      )
-    ).toMatchObject({
-      serverDelayMs: 0
-    });
+  it.each([1000, 121000])("counts the same duration when the browser clock reads %d", (receipt) => {
+    const snapshot = normalizeTimerSnapshot({ remainingMs: 10000 }, 61000, receipt);
+    expect(getTimerRemainingMs(snapshot, receipt + 1000)).toBe(9000);
   });
 
   it("returns null when no timer snapshot is available", () => {
@@ -39,11 +31,10 @@ describe("timerSnapshot", () => {
   it("computes visible remaining time and clamps elapsed snapshots to zero", () => {
     const snapshot = {
       remainingMs: 2000,
-      receivedAtMs: 1000,
-      serverDelayMs: 250
+      receivedAtMs: 1000
     };
 
-    expect(getTimerRemainingMs(snapshot, 1500)).toBe(1250);
+    expect(getTimerRemainingMs(snapshot, 1500)).toBe(1500);
     expect(getTimerRemainingMs(snapshot, 4000)).toBe(0);
     expect(getTimerRemainingMs(null, 4000)).toBe(null);
   });

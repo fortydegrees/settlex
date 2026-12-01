@@ -77,7 +77,7 @@ Readers reject unsupported format/version/rules identifiers, illegal actions and
 
 Keep existing meanings stable. Incompatible envelope changes require a new version; changed rule semantics require a new profile identifier. Unknown profiles must not fall back to a nearby supported mode. Supporting generic HAN syntax does not imply support for every action sequence or every Catan variant.
 
-Current source-export limits include forfeits, robber skips with no legal destination, and empty Year of Plenty. They produce an unavailable archive conversion, not an invented token. Expansions, midgame snapshot imports, resumption with an unrevealed future deck, cryptographic fairness and masked-record reconstruction are outside this version. The explicit board is authoritative for incidence; the reader validates membership/shape, while the source mapper and viewer perform additional topology/geometry checks.
+Current source-export limits include forfeits, robber skips with no legal destination, empty Year of Plenty, ending or cancelling Road Building while a free placement remains, and bank trades that give and receive the same resource. Such games use the archived move log for replay. Expansions, midgame snapshot imports, resumption with an unrevealed future deck, cryptographic fairness and masked-record reconstruction are outside this version. The explicit board is authoritative for incidence; the reader validates membership/shape, while the source mapper and viewer perform additional topology/geometry checks.
 
 The archive sidecar status, database IDs and operational error codes are application storage metadata, not additions to the interchange file. Record availability and legality are separate from authorization to distribute omniscient information.
 

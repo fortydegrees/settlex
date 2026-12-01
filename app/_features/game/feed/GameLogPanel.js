@@ -1,4 +1,5 @@
 import React, { useMemo } from "react";
+import { copyGameLogSelection, getGameLogCopyTokens } from "./gameLogCopy";
 import { buildGameLogRows } from "./gameLogRows";
 import { FeedPanel } from "./FeedPanel";
 import { FeedTokenRow } from "./FeedTokenRow";
@@ -9,6 +10,8 @@ const GameLogPanelComponent = ({
   playerMap = {},
   boardTiles,
   phase,
+  currentPlayerId,
+  currentTurn,
   themeId,
   activeEntryKey = null,
   onEntrySelect,
@@ -18,16 +21,19 @@ const GameLogPanelComponent = ({
   panelClassName = "settlehex-ui-hud flex h-[20vh] xl:h-[24vh] flex-col select-text overflow-hidden",
 }) => {
   const formattedEntries = useMemo(
-    () => buildGameLogRows(entries, playerMap, { tiles: boardTiles, phase }).map((row) => ({
+    () => buildGameLogRows(entries, playerMap, { tiles: boardTiles, phase,
+      currentPlayerId: arrivalMode === "live" ? currentPlayerId : null, currentTurn }).map((row) => ({
       ...row,
+      copyTokens: row.tokens ? getGameLogCopyTokens(row.tokens) : [],
       isActive: !row.isDivider && activeEntryKey != null && String(activeEntryKey) === row.key,
     })),
-    [entries, playerMap, boardTiles, phase, activeEntryKey]
+    [entries, playerMap, boardTiles, phase, currentPlayerId, currentTurn, arrivalMode, activeEntryKey]
   );
 
   return (
     <FeedPanel
       title="Game Log"
+      onCopy={copyGameLogSelection}
       rows={formattedEntries}
       arrivalMode={arrivalMode}
       activeRowKey={activeEntryKey}
@@ -68,11 +74,10 @@ const GameLogPanelComponent = ({
           } : undefined}
         >
           {entry.tokens.map((token, tokenIndex) => (
-            <FeedTokenRow
-              key={`${entry.key}-${tokenIndex}`}
-              token={token}
-              themeId={themeId}
-            />
+            <span key={`${entry.key}-${tokenIndex}`}
+              data-log-copy={token.kind === "text" || token.kind === "player" ? undefined : entry.copyTokens[tokenIndex]}>
+              <FeedTokenRow token={token} themeId={themeId} />
+            </span>
           ))}
         </SelectableRow>
       )}

@@ -112,6 +112,7 @@ const variables = {
   '--settlehex-ui-motion-settle': 'cubic-bezier(.2, .8, .2, 1)',
   '--settlehex-ui-duration-fast': '140ms', '--settlehex-ui-duration-dialog': '220ms', '--settlehex-ui-duration-exit': '160ms',
   '--settlehex-ui-ease-standard': 'cubic-bezier(.2, .9, .24, 1)', '--settlehex-ui-ease-bounce': 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+  '--settlehex-ui-z-game-effect': '60', '--settlehex-ui-z-game-preview': '61',
   '--settlehex-ui-z-dialog': '80', '--settlehex-ui-z-popover': '90', '--settlehex-ui-z-tooltip': '100', '--settlehex-ui-z-status': '120',
   '--settlehex-ui-shadow-panel': 'inset 0 1px 0 #fff, 0 16px 40px -24px rgb(30 64 175 / .28), 0 2px 6px rgb(30 64 175 / .06)',
   '--settlehex-ui-shadow-selected': '0 1px 2px rgb(15 23 42 / .08)',

@@ -77,6 +77,13 @@ describe("resolveAlertMatch", () => {
     ).resolves.toEqual({ status: "stale", match: null, seekerName: null });
   });
 
+  it("offers a seat vacated by a previous player", async () => {
+    const vacatedSeat = { id: 1, data: { participantType: "human", usernameSnapshot: "Previous player" } };
+    const match = { ...validWaitingMatch, players: [validWaitingMatch.players[0], vacatedSeat] };
+    const result = await resolveAlertMatch({ matchID: match.matchID, fetchImpl: async () => jsonResponse(match) });
+    expect(result).toMatchObject({ status: "open", seekerName: "Zak", match: { openSeat: vacatedSeat } });
+  });
+
   it.each([
     [
       "filled",

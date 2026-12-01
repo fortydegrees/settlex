@@ -117,11 +117,10 @@ export function createRuleset(spec: Ruleset): Ruleset {
 }
 
 export function resolveRuleset(id: RulesetId | string): Ruleset {
-  const ruleset = RULESETS[id as RulesetId];
-  if (!ruleset) {
+  if (!Object.prototype.hasOwnProperty.call(RULESETS, id)) {
     throw new Error(`Unknown ruleset: ${id}`);
   }
-  return ruleset;
+  return RULESETS[id as RulesetId];
 }
 
 export function createStandardRuleset(): Ruleset {

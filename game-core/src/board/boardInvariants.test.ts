@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { generateBoard } from "./generateBoard";
-import { makeDeterministicRng } from "../testUtils";
+import { makeDeterministicRng } from "../deterministicRng";
 import { ResourceType, TileTypes } from "../types";
 import { resolveBoardConfig } from "./boardConfigs";
 import { resolveBoardSpec } from "./boardSpecs";

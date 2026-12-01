@@ -46,13 +46,6 @@
     gap: var(--settlehex-ui-space-1);
   }
   
-  .dock-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: var(--settlehex-ui-radius-pill);
-    background-color: var(--settlehex-ui-surface-selected);
-  }
-  
 .card {
     position: relative;
     display: flex;

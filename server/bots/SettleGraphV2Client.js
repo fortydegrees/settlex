@@ -94,6 +94,7 @@ export class SettleGraphV2Client {
       if (text) this.logger.info?.(`[settlegraph-v2] ${text}`);
     });
     proc.on("error", (error) => this.handleWorkerFailure(proc, error));
+    proc.stdin.on("error", (error) => this.handleWorkerFailure(proc, error));
     proc.on("exit", (code, signal) => {
       this.handleWorkerFailure(
         proc,

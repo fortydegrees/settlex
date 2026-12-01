@@ -1,14 +1,22 @@
 import { describe, expect, it, vi } from "vitest";
 
+const timelineControls = vi.hoisted(() => ({ pendingCompletions: null }));
+
 vi.mock("gsap", () => {
   const makeTimeline = (options = {}) => {
+    const pending = timelineControls.pendingCompletions;
+    if (pending && options.onComplete) pending.push(options.onComplete);
     const timeline = {
+      kill: vi.fn(),
+      duration: () => 0,
+      time: () => 0,
+      set: vi.fn(() => timeline),
       call: vi.fn((callback) => {
         callback?.();
         return timeline;
       }),
       to: vi.fn(() => {
-        options.onComplete?.();
+        if (!pending) options.onComplete?.();
         return timeline;
       })
     };
@@ -30,6 +38,7 @@ import {
   getDevCardPlayParkPosition,
   getDevCardPlaySourceId
 } from "../devCardPlay";
+import { getHandDuringParkedDevCardPlay, removeStaleKnightActors } from "../devCardPlayPresentation.js";
 
 const makeElement = (rect) => ({
   style: {},
@@ -47,6 +56,56 @@ const makeElement = (rect) => ({
 });
 
 describe("devCardPlay runner", () => {
+  it("releases a parked Knight if the match resolves it without a resolve effect", () => {
+    const pending = { effectId: "knight-1", playerId: "1", cardType: "knight" };
+    const parkedEl = makeElement();
+    const resolvingEl = makeElement();
+    const intro = { kill: vi.fn() };
+    const actors = new Map([
+      [pending.effectId, { payload: pending, el: parkedEl, intro }],
+      ["knight-2", { payload: { ...pending, playerId: "0" }, el: resolvingEl, resolving: true }],
+      ["lab", { payload: { ...pending, debugReplay: true }, el: makeElement() }]
+    ]);
+    expect(removeStaleKnightActors(actors, pending)).toEqual([]);
+    expect(removeStaleKnightActors(actors, null)).toEqual(["1"]);
+    expect(parkedEl.remove).toHaveBeenCalledOnce();
+    expect(intro.kill).toHaveBeenCalledOnce();
+    expect(resolvingEl.remove).not.toHaveBeenCalled();
+    expect([...actors.keys()]).toEqual(["knight-2", "lab"]);
+  });
+
+  it("keeps an unplayed second Road Building but parks a pending choice card", () => {
+    expect(getHandDuringParkedDevCardPlay(["roadBuilding", "knight"], "roadBuilding"))
+      .toEqual(["roadBuilding", "knight"]);
+    expect(getHandDuringParkedDevCardPlay(["monopoly", "knight", "monopoly"], "monopoly"))
+      .toEqual(["knight", "monopoly"]);
+  });
+
+  it("shows the revealed opponent card and emits its cue under reduced motion", () => {
+    const rect = { left: 0, top: 0, bottom: 72, width: 52, height: 72 };
+    const layer = makeElement(rect);
+    const emitCue = vi.fn();
+    vi.stubGlobal("document", {
+      hidden: false,
+      getElementById: () => null,
+      createElement: (tag) => ({ ...makeElement(rect), tagName: tag.toUpperCase() }),
+    });
+    try {
+      const run = createDevCardPlayRunner({
+        layerEl: layer,
+        getSourceEl: () => makeElement(rect),
+        getPerspective: () => "opponent",
+        getMotionPolicy: () => "reduced",
+        emitCue,
+      });
+      run({ playerId: "1", effectId: "played", cardType: "knight", phase: "start" });
+      expect(layer.children[0].querySelector("img").src).toBe("/svgs/cards/development/knight.svg");
+      expect(emitCue.mock.calls).toEqual([["devcard:knight:flip"]]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("uses the local dev-card shell anchor for the local start perspective", () => {
     expect(
       getDevCardPlaySourceId({
@@ -140,11 +199,12 @@ describe("devCardPlay runner", () => {
     }
   });
 
-  it("runs non-Knight dev cards through a spent-card resolve", () => {
+  it("reveals the payout after the last resource card lands", () => {
     const previousDocument = global.document;
     const layer = makeElement({ left: 0, top: 0, width: 0, height: 0 });
     const source = makeElement({ left: 100, top: 200, width: 52, height: 72, bottom: 272 });
     const onResolveComplete = vi.fn();
+    const onPayoutComplete = vi.fn();
 
     global.document = {
       hidden: false,
@@ -173,12 +233,27 @@ describe("devCardPlay runner", () => {
       };
 
       run(payload);
-      run({ ...payload, phase: "resolve", resources: ["Wood"] });
+      const pending = [];
+      timelineControls.pendingCompletions = pending;
+      run({
+        payload: { ...payload, phase: "resolve", resources: ["Wood", "Wood"] },
+        onComplete: onPayoutComplete
+      });
 
-      expect(onResolveComplete).toHaveBeenCalled();
+      const [firstCardLands, secondCardLands, spentCardExits] = pending;
+      expect(onPayoutComplete).not.toHaveBeenCalled();
+      firstCardLands();
+      expect(onPayoutComplete).not.toHaveBeenCalled();
+      secondCardLands();
+      expect(onPayoutComplete).toHaveBeenCalledOnce();
+      expect(onResolveComplete).not.toHaveBeenCalled();
+      spentCardExits();
+      expect(onResolveComplete).toHaveBeenCalledOnce();
+      expect(onPayoutComplete).toHaveBeenCalledOnce();
       expect(actorStore.current.has(getDevCardPlayActorKey(payload))).toBe(false);
       expect(layer.children.length).toBeGreaterThanOrEqual(1);
     } finally {
+      timelineControls.pendingCompletions = null;
       if (previousDocument === undefined) {
         delete global.document;
       } else {

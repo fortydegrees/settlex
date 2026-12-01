@@ -94,26 +94,26 @@ describe("AudioManager", () => {
     global.document = { hidden: true };
     const bus = createEffectBus();
     const audio = createAudioManager({ bus,
-      theme: { one: { src: "/sounds/one.mp3", allowWhenHidden: true } },
+      theme: { one: { src: "/sounds/one.mp3" } },
       soundOverrides: { one: { src: "/sounds/two.mp3" } }
     });
     audio.unlock();
     bus.emit({ type: "cue", payload: { name: "one" } });
     bus.emit({ type: "cue", payload: { name: "turn:start" } });
-    expect(playLog).toEqual([]);
+    expect(playLog).toEqual(["/sounds/two.mp3"]);
     global.document.hidden = false;
     bus.emit({ type: "cue", payload: { name: "one" } });
-    expect(playLog).toEqual(["/sounds/two.mp3"]);
+    expect(playLog).toEqual(["/sounds/two.mp3", "/sounds/two.mp3"]);
     expect(audio.planCue("turn:start")).toBeNull();
     audio.destroy();
   });
 
-  it("keeps mute and hidden-tab decisions when an override preserves cue policy", () => {
+  it("respects mute for every cue while hidden, including overrides", () => {
     global.document = { hidden: true };
     for (const muted of [true, false]) {
       const bus = createEffectBus();
       const audio = createAudioManager({ bus, settings: { muted }, soundOverrides: {
-        "turn:start": { src: "/sounds/road.mp3", allowWhenHidden: true },
+        "turn:start": { src: "/sounds/road.mp3" },
         "build:settlement": { src: "/sounds/settle.mp3" }
       } });
       audio.unlock();
@@ -121,7 +121,7 @@ describe("AudioManager", () => {
       bus.emit({ type: "cue", payload: { name: "build:settlement" } });
       audio.destroy();
     }
-    expect(playLog).toEqual(["/sounds/road.mp3"]);
+    expect(playLog).toEqual(["/sounds/road.mp3", "/sounds/settle.mp3"]);
   });
 
   it("cancels overridden delayed layers and unsubscribes on destroy", () => {
@@ -189,7 +189,7 @@ describe("AudioManager", () => {
     audio.destroy();
   });
 
-  it("skips cues when document is hidden unless allowed", () => {
+  it("plays ordinary gameplay cues while hidden", () => {
     global.document = { hidden: true };
     const bus = createEffectBus();
     const audio = createAudioManager({
@@ -201,16 +201,16 @@ describe("AudioManager", () => {
     });
     audio.unlock();
     bus.emit({ type: "cue", payload: { name: "resource:pop:start" } });
-    expect(audio._debugLastPlay()).toBe(null);
+    expect(audio._debugLastPlay()).toBe("resource:pop:start");
   });
 
-  it("plays cues that are allowed when document is hidden", () => {
+  it("plays turn notifications while hidden", () => {
     global.document = { hidden: true };
     const bus = createEffectBus();
     const audio = createAudioManager({
       bus,
       theme: {
-        "turn:start": { src: "/sounds/shimmer.mp3", volume: 0.5, allowWhenHidden: true }
+        "turn:start": { src: "/sounds/shimmer.mp3", volume: 0.5 }
       },
       settings: { muted: false }
     });

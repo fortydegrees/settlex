@@ -74,7 +74,7 @@ describe("scenario API", () => {
     });
 
     try {
-      const response = await harness.GET();
+      const response = await harness.GET(new Request("http://localhost/api/scenarios"));
       const json = await response.json();
 
       expect(json.scenarios).toEqual([

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { generateBoard } from "../board/generateBoard";
-import { makeDeterministicRng } from "../testUtils";
+import { makeDeterministicRng } from "../deterministicRng";
 import { BoardTopology, buildTopology } from "../core/topology";
 import { createEmptyState } from "../core/state";
 import { buildableNodes, buildableEdges } from "./buildability";

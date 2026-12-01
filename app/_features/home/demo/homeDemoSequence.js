@@ -346,8 +346,6 @@ export function getHomeDemoSceneEvents(scene, options = {}) {
   return scene?.events ?? [];
 }
 
-export const HOME_DEMO_EVENTS = getHomeDemoSceneEvents(HOME_DEMO_SCENES[0]);
-
 function getHomeDemoPlayerSortIndex(playerId) {
   const playerIndex = HOME_DEMO_PLAYERS.findIndex((player) => player.id === playerId);
   return playerIndex === -1 ? Number.MAX_SAFE_INTEGER : playerIndex;

@@ -53,6 +53,24 @@ describe("turnFlow - discard", () => {
     expect(state.turn.phase).toBe("robberMove");
   });
 
+  it("rejects a discard payload that is not an array instead of throwing", () => {
+    const state = createEmptyState(["0", "1"]);
+    state.turn.phase = "robberDiscard";
+    state.turn.pendingDiscards = ["0"];
+    state.playerStateById["0"].resources = Array(8).fill(ResourceType.WOOD);
+
+    // The payload arrives from the network; the Resource[] type is compile-time only.
+    for (const payload of [undefined, null, { length: 4 }, "Wood"]) {
+      expect(applyDiscard(state, "0", payload as never)).toEqual({
+        ok: false,
+        error: "invalid-discard"
+      });
+    }
+    expect(state.playerStateById["0"].resources).toHaveLength(8);
+    expect(state.turn.pendingDiscards).toEqual(["0"]);
+    expect(state.turn.phase).toBe("robberDiscard");
+  });
+
   it("rejects discard when player is not pending", () => {
     const state = createEmptyState(["0"]);
     state.turn.phase = "robberDiscard";

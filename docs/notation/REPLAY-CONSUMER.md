@@ -16,10 +16,10 @@ complete example. Setup Prefix uses the same post-game board with a legal
 incomplete record. No database or external recording is needed.
 
 The complete game reconstructs 2,542 positions, including the initial position,
-and 3,785 gameplay log rows. Seek through the match, click a visible log entry to
-visit its resulting position, or change the replay perspective. Logs contain
-only the prefix through the selected action; all consequences of one action
-share its resulting board position.
+and 3,785 gameplay log rows. Seek through the match, click any log entry to
+visit its resulting position, or change the replay perspective. The log always
+shows the whole recorded transcript and highlights the selected entry; all
+consequences of one action share its resulting board position.
 
 Finished archived games use the existing game and replay routes described below.
 The private development recording library is not included in this repository;
@@ -39,7 +39,7 @@ The file is omniscient. Finished replays initially reveal all recorded hands. Tu
 
 ## Evidence and adoption boundary
 
-The retained complete example was opened in the actual local viewer: empty setup board, first placement, middle-game seeking, log-click rewind, player-perspective switching and terminal 10–2–2 results. Targeted tests cover timeline/log alignment, no future entries, steal masking, read-only controls, complete/prefix handling, malformed records and archive identity mapping. The independent native-log comparison remains documented in [LOG-PROOF.md](LOG-PROOF.md).
+The retained complete example was opened in the actual local viewer: empty setup board, first placement, middle-game seeking, log-click rewind, player-perspective switching and terminal 10–2–2 results. Targeted tests cover timeline/log alignment, full-transcript navigation, steal masking, read-only controls, complete/prefix handling, malformed records and archive identity mapping. The independent native-log comparison remains documented in [LOG-PROOF.md](LOG-PROOF.md).
 
 The finished-archive loaders now also use this reconstruction path; see below. No database migration, deployment or removal of legacy archives is included. Broader game-path coverage is still needed before removing the fallback.
 
@@ -57,4 +57,8 @@ These existing archive routes retain their full-information post-game access pol
 
 The retained long example measures 21,324 bytes as compact JSON, compared with 712,731,494 bytes if all frame/log prefixes were serialized. A real route-response test verifies the selected record plus participant/chat metadata stays below 25 KB and then reconstructs it through the client loader. This is why compact transport is part of this integration rather than a later optimization.
 
-Migration 0009 must be applied before releasing the updated archive readers. This integration has targeted getter, selector and route/page tests with controlled database adapters; those are not evidence of a production deployment or execution against real PostgreSQL. Existing archived rows default to `not-recorded`; no backfill occurs.
+Migration 0009 precedes the archive readers. Existing rows default to
+`not-recorded`. The complete example passed a write and read through the
+normal archive APIs on disposable PostgreSQL 16.2. The same check covered
+the historical default, an unavailable result and rejection of an invalid
+ready record. See the [verification record](../VERIFICATION.md).

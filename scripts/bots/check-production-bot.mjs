@@ -1,6 +1,6 @@
 import environment from "../../lib/config/environment.cjs";
 const { readEnvironment } = environment;
-import { pathToFileURL } from "node:url";
+import { isMainModule } from "../lib/is-main-module.mjs";
 import { SettleGraphV2Client } from "../../server/bots/SettleGraphV2Client.js";
 import { DEFAULT_BOT_WORKER_PATH, readBotModelSelection } from "../../lib/server/bots/modelSelection.js";
 
@@ -33,7 +33,7 @@ export async function checkProductionBot({
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMainModule(import.meta.url)) {
   try {
     console.log(JSON.stringify(await checkProductionBot({ requireEnabled: process.argv.includes("--require-enabled") })));
   } catch (error) {

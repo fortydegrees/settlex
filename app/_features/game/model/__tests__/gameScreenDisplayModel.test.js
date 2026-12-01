@@ -3,7 +3,8 @@ import { createEmptyState } from "@settlehex/game-core";
 import {
   buildGameScreenDisplayModel,
   getGameOverReasonCopy,
-  getGameOverTitle
+  getGameOverTitle,
+  getScoreboardWinner
 } from "../gameScreenDisplayModel";
 
 describe("gameScreenDisplayModel", () => {
@@ -137,5 +138,25 @@ describe("gameScreenDisplayModel", () => {
         winnerName: "Dana"
       })
     ).toBe("Dana wins!");
+  });
+
+  it("identifies the declared winner even when they are not the VP leader", () => {
+    // A resignation or forfeit can end the game with the winner behind on points.
+    const scoreboard = [
+      { id: "1", vp: 8, isWinner: false },
+      { id: "0", vp: 5, isWinner: true }
+    ];
+
+    expect(getScoreboardWinner(scoreboard)).toBe(scoreboard[1]);
+  });
+
+  it("falls back to the VP leader when no winner is recorded", () => {
+    const scoreboard = [
+      { id: "1", vp: 8, isWinner: false },
+      { id: "0", vp: 5, isWinner: false }
+    ];
+
+    expect(getScoreboardWinner(scoreboard)).toBe(scoreboard[0]);
+    expect(getScoreboardWinner([])).toBeNull();
   });
 });

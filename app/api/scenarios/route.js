@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
+import { isLocalDevRequest } from '../../../lib/server/dev/isLocalDevRequest.js';
 
 export const dynamic = "force-dynamic";
 
@@ -8,8 +9,11 @@ const SCENARIOS_DIR = path.join(process.cwd(), 'app', '_features', 'dev', 'scena
 
 const isDevelopment = () => process.env.NODE_ENV === 'development';
 
-const unavailableResponse = () =>
-  NextResponse.json({ error: 'Not found' }, { status: 404 });
+const checkAccess = (request) => {
+  if (!isDevelopment()) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+  if (!isLocalDevRequest(request)) return NextResponse.json({ error: 'Local access required' }, { status: 403 });
+  return null;
+};
 
 const ensureScenariosDirectory = () => {
   if (!fs.existsSync(SCENARIOS_DIR)) {
@@ -32,14 +36,16 @@ const extractScenarioState = (value) => {
   return null;
 };
 
-export async function GET() {
-  if (!isDevelopment()) return unavailableResponse();
+export async function GET(request) {
+  const denied = checkAccess(request);
+  if (denied) return denied;
 
   try {
     ensureScenariosDirectory();
     const files = fs.readdirSync(SCENARIOS_DIR);
     const scenarios = files
       .filter(file => file.endsWith('.json'))
+      .sort()
       .map(file => {
         const filePath = path.join(SCENARIOS_DIR, file);
         const content = fs.readFileSync(filePath, 'utf8');
@@ -68,20 +74,19 @@ export async function GET() {
 }
 
 export async function POST(request) {
-  if (!isDevelopment()) return unavailableResponse();
+  const denied = checkAccess(request);
+  if (denied) return denied;
 
+  const body = await request.json().catch(() => null);
+  const name = typeof body?.name === 'string' ? body.name.trim() : '';
+  const state = extractScenarioState(body?.data);
+  if (!name || !state) {
+    return NextResponse.json({ error: 'Name and scenario state are required' }, { status: 400 });
+  }
   try {
     ensureScenariosDirectory();
-    const body = await request.json();
-    const { name, data } = body;
-    const state = extractScenarioState(data);
 
-    if (!name || !state) {
-      return NextResponse.json({ error: 'Name and scenario state are required' }, { status: 400 });
-    }
-
-    // Sanitize filename roughly
-    const safeName = name.replace(/[^a-zA-Z0-9-_]/g, '-');
+    const safeName = name.replace(/[^a-zA-Z0-9_-]/g, '-');
     const filename = `${safeName}.json`;
     const filePath = path.join(SCENARIOS_DIR, filename);
 

@@ -1,7 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 import React, { useState } from "react";
 import { SQRT3, tilePixelVector } from "./coordinates";
-import { useDrag } from "react-dnd";
 import "./Tile.css";
 import {
   getClassicResourceIconPath,
@@ -102,8 +101,6 @@ function TileImpl({
   size = 50,
   absolute,
   boardCenter,
-  draggable,
-  droppable,
   number,
   isNodeHovered = false,
   hasNodeHover = false,
@@ -186,12 +183,6 @@ function TileImpl({
         : undefined,
   };
 
-  if (draggable) {
-    Object.assign(style, {
-      cursor: isDragging ? "move" : "grab",
-      opacity: isDragging ? 0.5 : 1,
-    });
-  }
   const [centerX, centerY] = boardCenter;
   const [x, y] = tilePixelVector(coordinate, size, centerX, centerY);
   if (absolute) {
@@ -205,7 +196,6 @@ function TileImpl({
   return (
     <>
       <div
-        ref={draggable ? drag : null}
         //key={coordinate}
         style={style}
       >
@@ -329,8 +319,10 @@ function TileImpl({
            </div>
         )}
         {canPlaceRobber && (
-          <div
+          <button
             ref={robberTargetRef}
+            type="button"
+            aria-label={`Move robber to ${resource}${number ? ` ${number}` : ""}`}
             //add shadow when placing settlement
             className={`[background-image:radial-gradient(50%_50%_at_50%_50%,_rgba(255,255,255,0.7)_0%,_rgba(255,255,255,0)_100%)] animation-pulse`}
             //className={flashing ? "hover-opacity bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-gray-300 to-transparent animation-pulse" : "hover-opacity"}
@@ -362,7 +354,7 @@ function TileImpl({
               setIsHovered(false);
               onRobberTargetHoverChange?.(null);
             }}
-          ></div>
+          />
         )}
       </div>
     </>

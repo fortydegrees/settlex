@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 
 import {
   buildRequiredChecks,
@@ -36,6 +38,23 @@ const approvedRelease2 = {
 };
 
 describe("release status", () => {
+  it("refuses to report a ready release when the comparison ref is missing", () => {
+    expect(() => getReleaseStatus({ baseRef: "refs/settlehex-tests/missing-base" }))
+      .toThrow(/missing-base/);
+  });
+
+  it("reports a missing explicit base instead of checking the default branch", () => {
+    const cli = fileURLToPath(new URL("../status.mjs", import.meta.url));
+    const result = spawnSync(process.execPath, [cli, "--base"], { encoding: "utf8" });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toMatch(/--base requires a Git ref/);
+  });
+
+  it.each(["infra/Caddyfile", "infra/scripts/start-game.sh", "infra/scripts/promote-bot.sh", ".dockerignore", "patches/updated.patch", "native/settlegraph/src/main.rs"])(
+    "requests the deployment checks for %s",
+    (file) => expect(hasDeploymentInfraChanged([file])).toBe(true)
+  );
+
   it("detects release-note and deployment-infra changes", () => {
     expect(hasReleaseNotesChanged(["app/_features/home/release-notes.json"])).toBe(true);
     expect(hasReleaseNotesChanged(["app/_features/home/VersionBadge.js"])).toBe(

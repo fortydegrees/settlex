@@ -62,13 +62,11 @@ describe("SettleHex metadata", () => {
         template: "%s · SettleHex",
       },
       description: expectedDescription,
-      alternates: { canonical: "/" },
       openGraph: {
         type: "website",
         siteName: "SettleHex",
         title: expectedTitle,
         description: expectedDescription,
-        url: "/",
         images: [
           expect.objectContaining({
             url: "/opengraph-image",
@@ -83,6 +81,21 @@ describe("SettleHex metadata", () => {
         description: expectedDescription,
         images: [expect.objectContaining({ url: "/opengraph-image" })],
       },
+    });
+    expect(metadata.SITE_METADATA.alternates?.canonical).toBeUndefined();
+    expect(metadata.SITE_METADATA.openGraph.url).toBeUndefined();
+    expect(metadata.HOME_METADATA).toMatchObject({
+      alternates: { canonical: "/" },
+      openGraph: { url: "/" },
+    });
+  });
+
+  it("shares a public profile at its own encoded URL", async () => {
+    const metadata = await loadMetadata();
+    expect(metadata.createProfileMetadata("A B")).toMatchObject({
+      title: "A B’s profile",
+      alternates: { canonical: "/u/A%20B" },
+      openGraph: { url: "/u/A%20B", title: "A B’s profile" },
     });
   });
 

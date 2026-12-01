@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { pathToFileURL } from "node:url";
+import { isMainModule } from "../lib/is-main-module.mjs";
 
 import {
   readReleaseNotesFile,
@@ -118,17 +118,19 @@ const getArgValue = (args, name) => {
 };
 
 export function runReleaseCheck(args = process.argv.slice(2)) {
-  const notes = validateReleaseNotes(readReleaseNotesFile());
+  const currentNotes = readReleaseNotesFile();
+  const notes = validateReleaseNotes(currentNotes);
   const bumpRef = getArgValue(args, "--require-bump-from");
   const requireApproved = args.includes("--require-approved");
 
   if (requireApproved) {
-    validateReleaseApproval(readReleaseNotesFile());
+    validateReleaseApproval(currentNotes);
   }
 
-  if (bumpRef) {
+  if (args.includes("--require-bump-from")) {
+    assert(bumpRef && !bumpRef.startsWith("-"), "--require-bump-from requires a Git ref");
     validateReleaseVersionBump(
-      readReleaseNotesFile(),
+      currentNotes,
       readReleaseNotesFromGitRef(bumpRef)
     );
   }
@@ -136,11 +138,7 @@ export function runReleaseCheck(args = process.argv.slice(2)) {
   return notes;
 }
 
-const isCli = process.argv[1]
-  ? import.meta.url === pathToFileURL(process.argv[1]).href
-  : false;
-
-if (isCli) {
+if (isMainModule(import.meta.url)) {
   try {
     const result = runReleaseCheck();
     process.stdout.write(`Release notes OK: v${result.currentVersion}\n`);

@@ -1,6 +1,7 @@
+import { createProfileMetadata } from "../../metadata.js";
+
 export { default } from "./page-content.js";
 
 export async function generateMetadata({ params }) {
-  params = await params;
-  return { title: params?.username ? `${params.username}’s profile` : "Profile" };
+  return createProfileMetadata((await params)?.username);
 }

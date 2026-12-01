@@ -7,6 +7,8 @@ const getWindowLocation = () => {
 };
 
 export const getLobbyServerOrigin = () => {
+  const lobbyOrigin = process.env.NEXT_PUBLIC_LOBBY_SERVER_ORIGIN?.trim();
+  if (lobbyOrigin) return lobbyOrigin;
   const configuredOrigin = getConfiguredOrigin();
   const location = getWindowLocation();
 

@@ -97,8 +97,9 @@ export const SETTLEHEX_THEMES = Object.freeze({
     id: "palette-b",
     label: "Palette B",
     assetBase: "/svgs",
-    assetOverrides: createPaletteAssetOverrides("option-b", {
-      includeResourceIcons: true,
+    assetOverrides: Object.freeze({
+      ...RETIRED_CLASSIC_ASSET_REDIRECTS,
+      ...createPaletteAssetOverrides("option-b", { includeResourceIcons: true }),
     }),
   },
   emoji: {

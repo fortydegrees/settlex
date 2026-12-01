@@ -79,6 +79,27 @@ export const DenseResources = {
   },
 };
 
+export const ReplayTurn = {
+  args: {
+    ...gameFixture({ stage: "preRoll" }),
+    canRoll: true,
+    readOnly: true,
+    replayStatusText: "Replay · Turn 12",
+    gameStatus: { title: "Roll the dice", showTimer: true },
+    timerSnapshot: { remainingMs: 20000, receivedAtMs: 1000 },
+  },
+  render: (args) => <MobileFixture {...args} />,
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement);
+    await expect(screen.getByText("Replay · Turn 12")).toBeVisible();
+    expect(screen.queryByText("Roll the dice")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/^Timer /)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /roll dice|hold to end turn/i })).not.toBeInTheDocument();
+    await expect(screen.getByRole("button", { name: "Open game log" })).toBeEnabled();
+    canvasElement.dataset.motionContract = "passed";
+  },
+};
+
 export const EmptyHandPreRoll = {
   args: { ...gameFixture({ stage: "preRoll" }), canRoll: true, canEnd: false },
   render: (args) => <MobileFixture {...args} />,
@@ -172,7 +193,7 @@ export const NamedDockAction = {
   args: { onAction: fn() },
   render: (args) => (
     <div className="min-h-screen p-ui-12" style={{ background: SETTLEHEX_TABLE_BACKGROUND }}>
-      <DockCard action={{ name: "road", img: "/svgs/icon_road.svg", count: 3, enabled: true, action: args.onAction }} />
+      <DockCard action={{ name: "road", img: "/svgs/pieces/road_red.svg", count: 3, enabled: true, action: args.onAction }} />
     </div>
   ),
   play: async ({ canvasElement, args }) => {

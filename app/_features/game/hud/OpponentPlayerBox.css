@@ -78,10 +78,16 @@
   display: flex;
   align-items: center;
   overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
   max-width: 3.25rem;
 }
 
 .replay-hand__extra .devcard-box--embedded {
+  /* The replay bay has room for one card. Exclude the dock's unused padding
+     from its scrollable footprint so a single stack fits without scrolling. */
+  max-width: max-content;
+  height: auto;
   padding: 0;
 }
 

@@ -23,6 +23,7 @@ export function OpenMatchRoom({
   openSeats,
   hasTakenSeats,
   playerName,
+  playerNameReadOnly = false,
   playerID,
   isLoadingMatch,
   joinPending,
@@ -100,6 +101,7 @@ export function OpenMatchRoom({
                     <Input
                       id="open-match-player-name"
                       value={playerName}
+                      readOnly={playerNameReadOnly}
                       onChange={(event) =>
                         onPlayerNameChange(event.target.value)
                       }

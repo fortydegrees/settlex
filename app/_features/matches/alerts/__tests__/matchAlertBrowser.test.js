@@ -109,8 +109,8 @@ describe("service-worker subscription helpers", () => {
     const registration = { pushManager: { getSubscription } };
     const navigatorLike = {
       serviceWorker: {
-        register: vi.fn().mockResolvedValue(registration),
-        ready: Promise.resolve(registration),
+        getRegistration: vi.fn().mockResolvedValue(registration),
+        register: vi.fn(),
       },
     };
 
@@ -118,6 +118,15 @@ describe("service-worker subscription helpers", () => {
       getCurrentPushSubscription({ navigatorLike })
     ).resolves.toBe(subscription);
     expect(getSubscription).toHaveBeenCalledOnce();
+    expect(navigatorLike.serviceWorker.register).not.toHaveBeenCalled();
+  });
+
+  it("reports no existing subscription without installing a worker, including in unsupported browsers", async () => {
+    const register = vi.fn();
+    const serviceWorker = { register, getRegistration: vi.fn().mockResolvedValue(undefined) };
+    await expect(getCurrentPushSubscription({ navigatorLike: { serviceWorker } })).resolves.toBeNull();
+    await expect(getCurrentPushSubscription({ navigatorLike: {} })).resolves.toBeNull();
+    expect(register).not.toHaveBeenCalled();
   });
 
   it("reuses an existing PushSubscription", async () => {
@@ -177,8 +186,7 @@ describe("service-worker subscription helpers", () => {
     };
     const navigatorLike = {
       serviceWorker: {
-        register: vi.fn().mockResolvedValue(registration),
-        ready: Promise.resolve(registration),
+        getRegistration: vi.fn().mockResolvedValue(registration),
       },
     };
 

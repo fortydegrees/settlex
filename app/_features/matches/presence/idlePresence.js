@@ -1,4 +1,7 @@
+import { getRemainingSinceReceipt } from "./timerSnapshot";
+
 const asFiniteNumber = (value) => {
+  if (value == null) return null;
   const number = Number(value);
   return Number.isFinite(number) ? number : null;
 };
@@ -17,11 +20,7 @@ export function readIdlePresenceSnapshot(
   return {
     ...snapshot,
     serverTimeMs: normalizedServerTimeMs,
-    receivedAtMs: normalizedReceivedAtMs,
-    serverDelayMs:
-      normalizedServerTimeMs == null
-        ? 0
-        : Math.max(0, normalizedReceivedAtMs - normalizedServerTimeMs)
+    receivedAtMs: normalizedReceivedAtMs
   };
 }
 
@@ -41,12 +40,7 @@ export function getIdleRemainingMs(snapshot, nowMs = Date.now()) {
 
   if (baselineRemainingMs == null) return null;
 
-  return Math.max(
-    0,
-    baselineRemainingMs -
-      (normalizedNowMs - receivedAtMs) -
-      (snapshot.serverDelayMs ?? 0)
-  );
+  return getRemainingSinceReceipt(baselineRemainingMs, receivedAtMs, normalizedNowMs);
 }
 
 export function getActiveIdleStateByPlayerId(

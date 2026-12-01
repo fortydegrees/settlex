@@ -1,9 +1,11 @@
+import { readMatchRequestBody, requireMatchID, requirePlayerID } from "../../../../lib/server/matches/matchRequest.js";
 import { NextResponse } from "next/server";
 import { getSessionAccount } from "../../../../lib/server/accounts/getSessionAccount.js";
 import { getLiveMatch } from "../../../../lib/server/matches/getLiveMatch.js";
 import { leaveMatchForAccount } from "../../../../lib/server/matches/leaveMatchForAccount.js";
 import { withMatchMutationLock } from "../../../../lib/server/matches/matchMutationLock.js";
 import { clearMatchCredentialCookie } from "../../../../lib/server/session/matchCredentialCookie.js";
+import { isLiveSeatOccupied } from "../../../../lib/shared/playerIdentity.js";
 
 const unauthorizedResponse = () =>
   NextResponse.json({ error: "You must create or restore an account first." }, { status: 401 });
@@ -23,7 +25,7 @@ const getPlayers = (match = {}) => {
 };
 
 const isOccupiedHumanSeat = (player = {}) =>
-  Boolean(player?.name || player?.data?.usernameSnapshot) &&
+  isLiveSeatOccupied(player) &&
   player?.data?.participantType !== "bot";
 
 const isFilledHumanDuelForAccount = ({ match, accountId, playerID }) => {
@@ -52,19 +54,21 @@ export const createMatchLeaveRoute =
         return unauthorizedResponse();
       }
 
-      const payload = await request.json();
+      const payload = await readMatchRequestBody(request);
+      const matchID = requireMatchID(payload.matchID);
+      const playerID = requirePlayerID(payload.playerID);
       const result = await withMatchMutationLockImpl({
-        matchID: payload?.matchID,
+        matchID,
         run: async () => {
           if (payload?.intent === "matchmaking_cancel") {
             const liveMatch = await getLiveMatchImpl({
-              matchID: payload?.matchID,
+              matchID,
             });
             if (
               isFilledHumanDuelForAccount({
                 match: liveMatch,
                 accountId: sessionAccount.account.id,
-                playerID: payload?.playerID,
+                playerID,
               })
             ) {
               throw Object.assign(
@@ -76,8 +80,8 @@ export const createMatchLeaveRoute =
 
           return leaveMatchForAccountImpl({
             account: sessionAccount.account,
-            matchID: payload?.matchID,
-            playerID: payload?.playerID,
+            matchID,
+            playerID,
             credentials: payload?.credentials,
           });
         },
@@ -85,8 +89,8 @@ export const createMatchLeaveRoute =
 
       const response = NextResponse.json(result);
       clearMatchCredentialCookie(response, {
-        matchID: payload?.matchID,
-        playerID: payload?.playerID,
+        matchID,
+        playerID,
       });
       return response;
     } catch (error) {

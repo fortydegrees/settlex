@@ -25,7 +25,7 @@ contract. Use the architecture guide for today's source paths.
 | --- | --- |
 | [`scripts/`](../scripts/) | Maintained commands invoked by `package.json`, including `pnpm docs:index` |
 | [`.storybook/`](../.storybook/) | Component stories and preview setup for `pnpm storybook` |
-| [`.github/workflows/`](../.github/workflows/) | Repository checks and the manually triggered production deployment |
+| [`.github/workflows/`](../.github/workflows/) | The manually triggered production deployment workflow, which runs the release checks first |
 
 Personal agent settings and optional design-converter configuration are local
 preferences, ignored by Git and not required to build or contribute to the game.

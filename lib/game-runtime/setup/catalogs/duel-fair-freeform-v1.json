@@ -1,0 +1,2808 @@
+{
+  "id": "duel-fair-freeform-v1",
+  "generator": {
+    "boardConfigId": "standard-random",
+    "family": "freeform-native-ports",
+    "version": "freeform-native-ports-v1"
+  },
+  "evaluator": {
+    "version": "duel-fair-v3",
+    "identity": {
+      "featureVersion": "duel-fair-v3-features-1",
+      "policyVersion": "duel-fair-v3",
+      "profileHash": "fefc1c6af6b4ba66c00db3b853feda73d3836ced33b1d9fc43467d17baf3cc05"
+    }
+  },
+  "source": {
+    "runId": "duel-fair-freeform-v1-source",
+    "startSeed": 1,
+    "count": 6000
+  },
+  "selection": {
+    "method": "top-overall-distinct-canonical-v1",
+    "size": 128
+  },
+  "entries": [
+    {
+      "rank": 1,
+      "seed": 5669,
+      "boardHash": "297d81ee30e6356578440f12e0e916917f26146b361640ad8345aaa343dd8ad1",
+      "canonicalSymmetryHash": "a999811e4ff17eae88eb4b98f3a6b04ada6cc9e08d306d4401d57a68755f2a13",
+      "overallScore": 97.105258,
+      "scores": {
+        "fairness": 99.912074,
+        "quality": 85.877997,
+        "interest": 97.348078
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "concentrated:Sheep",
+        "concentrated:Wheat",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Brick",
+        "scarce:Wood"
+      ]
+    },
+    {
+      "rank": 2,
+      "seed": 4585,
+      "boardHash": "f273ca34bc75417599992bad26f03670ccdf816ba031973f37b71307e3abc166",
+      "canonicalSymmetryHash": "17b5cdfa6edf0690ffdb8b6082139b81cb90a33a97a6b99f1608eb39760f5c48",
+      "overallScore": 97.067005,
+      "scores": {
+        "fairness": 99.670826,
+        "quality": 86.65172,
+        "interest": 98.249102
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "concentrated:Wheat",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Ore",
+        "scarce:Wheat"
+      ]
+    },
+    {
+      "rank": 3,
+      "seed": 4774,
+      "boardHash": "6eef7df706d92545f151b1c54d8f96aac9d005246f787dd93bdf5b19ea3eccf3",
+      "canonicalSymmetryHash": "5c770f4d54be57183f4a9691a38f2fa3b09c9995587cdf77e30aabf0f57262fc",
+      "overallScore": 96.965949,
+      "scores": {
+        "fairness": 99.651151,
+        "quality": 86.225139,
+        "interest": 99.677986
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Ore",
+        "concentrated:Sheep",
+        "concentrated:Wheat",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Wheat"
+      ]
+    },
+    {
+      "rank": 4,
+      "seed": 3491,
+      "boardHash": "07a3a15146c1abd47c9a75f77a1312c8124665105a48150c13cecab3c8abbb66",
+      "canonicalSymmetryHash": "312bf5cc1e5b2df66526aa4763a96414ca1dd24d0a9ef4e93575a340820b5358",
+      "overallScore": 96.958381,
+      "scores": {
+        "fairness": 99.732851,
+        "quality": 85.860499,
+        "interest": 99.741264
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "concentrated:Ore",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Ore",
+        "scarce:Wheat"
+      ]
+    },
+    {
+      "rank": 5,
+      "seed": 3700,
+      "boardHash": "606ee3dce545d135c06f5c8c63319bdde6ae782debe0ba5baca5fd4ef04ce49d",
+      "canonicalSymmetryHash": "1f00289c00febfae3fabd771b56351c77ccc501ca6c44b5c6c39b64f5b7a33c1",
+      "overallScore": 96.915078,
+      "scores": {
+        "fairness": 99.701904,
+        "quality": 85.767774,
+        "interest": 97.085097
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Sheep",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Ore",
+        "scarce:Sheep",
+        "scarce:Wood"
+      ]
+    },
+    {
+      "rank": 6,
+      "seed": 26,
+      "boardHash": "34b3983485c3cb6ac1acb0d6047bcf8898d35361100cd9157d9482706cc95074",
+      "canonicalSymmetryHash": "41453084fa6a358c197b28934b0c9b90f35d0db9e76ac75a60bcf0e383a6fd7b",
+      "overallScore": 96.91097,
+      "scores": {
+        "fairness": 99.826345,
+        "quality": 85.249468,
+        "interest": 96.416869
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Wheat",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Wood"
+      ]
+    },
+    {
+      "rank": 7,
+      "seed": 3474,
+      "boardHash": "8dbcdbfd0c1ec5c2892b224281031d547d5116c1fd8916db675ef9a48043db60",
+      "canonicalSymmetryHash": "5eee6736f519840bbb07cfe4904f3732fc19b48ca5275e26ed8a42ea594fa5ea",
+      "overallScore": 96.895665,
+      "scores": {
+        "fairness": 99.970935,
+        "quality": 84.594587,
+        "interest": 99.737323
+      },
+      "tags": [
+        "concentrated:Brick",
+        "concentrated:Ore",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Brick"
+      ]
+    },
+    {
+      "rank": 8,
+      "seed": 743,
+      "boardHash": "f3fec01c5183d463d77ac640648544fc3dfe2ee95c3eccc69606f78a75f18ff6",
+      "canonicalSymmetryHash": "23ce8e6b65470eb55715fec8619a96733bb8167a3cfdcb8cbdcfdcba9ae1f870",
+      "overallScore": 96.880268,
+      "scores": {
+        "fairness": 99.944986,
+        "quality": 84.621396,
+        "interest": 97.045957
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "concentrated:Ore",
+        "concentrated:Sheep",
+        "concentrated:Wheat",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Wheat",
+        "scarce:Wood"
+      ]
+    },
+    {
+      "rank": 9,
+      "seed": 3071,
+      "boardHash": "2707c128555f77257291c61d68bfced6a1d3dc4485f9ee1de4f444d88c2cd7f2",
+      "canonicalSymmetryHash": "7fb3e29004b164df2b92aa29ba7cf70198ef6a50ea41b92a506ba15db076fc0c",
+      "overallScore": 96.849857,
+      "scores": {
+        "fairness": 99.736365,
+        "quality": 85.303828,
+        "interest": 98.880808
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Brick",
+        "scarce:Sheep"
+      ]
+    },
+    {
+      "rank": 10,
+      "seed": 2427,
+      "boardHash": "861ab1ecc7dc52a70e634e152bfcd82a80515503f796e3e3e5c8ada2de1c90dc",
+      "canonicalSymmetryHash": "672cc95bbbea820daeb02b2e4e34908e09599ad04d583f99499ad2085fd84c26",
+      "overallScore": 96.839863,
+      "scores": {
+        "fairness": 99.943828,
+        "quality": 84.424005,
+        "interest": 99.73678
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Wheat"
+      ]
+    },
+    {
+      "rank": 11,
+      "seed": 3483,
+      "boardHash": "d9324685c071af3798567645e61f738a4f68988c1bd5b444399a150bad1d65cf",
+      "canonicalSymmetryHash": "468390b9676ff207cb3871ef249be07eaf7f497da67b7abc4d3de55239210508",
+      "overallScore": 96.835424,
+      "scores": {
+        "fairness": 99.874307,
+        "quality": 84.679893,
+        "interest": 99.10729
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Ore",
+        "concentrated:Wheat",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Sheep"
+      ]
+    },
+    {
+      "rank": 12,
+      "seed": 548,
+      "boardHash": "e0699175357e8578a1fbb8849bd31e3e41e080a6f059f2ead1bfa6c5a7bba700",
+      "canonicalSymmetryHash": "fe1e9cac4d546ab0575e7d89416f7cb45fc54be8264bc9499e372d49afed0512",
+      "overallScore": 96.832665,
+      "scores": {
+        "fairness": 99.75623,
+        "quality": 85.138405,
+        "interest": 97.420708
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Brick",
+        "scarce:Wheat"
+      ]
+    },
+    {
+      "rank": 13,
+      "seed": 1782,
+      "boardHash": "65d60fdff48d62b1b9b03bd8843d262157df36af4de3f6890cb60ee749989dbb",
+      "canonicalSymmetryHash": "e2a4e335c0a3055766db85167bdd0246f0bf9516e94460ef6d624e19f6eb154f",
+      "overallScore": 96.806215,
+      "scores": {
+        "fairness": 99.924091,
+        "quality": 84.334711,
+        "interest": 100
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "concentrated:Ore",
+        "concentrated:Wheat",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Ore"
+      ]
+    },
+    {
+      "rank": 14,
+      "seed": 2092,
+      "boardHash": "2ec74108501b883c687a2d6ab4289e0f4ae0288799dbc6d717815bd4f408d0e6",
+      "canonicalSymmetryHash": "6a2ab6b340911551b57267fbd04a277fa5f34b1003b737a0ef7e4a5941f840a0",
+      "overallScore": 96.77177,
+      "scores": {
+        "fairness": 99.505689,
+        "quality": 85.836095,
+        "interest": 99.288004
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Ore",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly"
+      ]
+    },
+    {
+      "rank": 15,
+      "seed": 646,
+      "boardHash": "3b7dfefb1fa5f8da6e85ec07120672de24579e8425186ed6a383136acab3a144",
+      "canonicalSymmetryHash": "320bab5d00fb9e0e1fe817f6f72ec143e3b321d9bccc71f57c4514d94bc7ff39",
+      "overallScore": 96.726099,
+      "scores": {
+        "fairness": 99.350791,
+        "quality": 86.22733,
+        "interest": 99.795276
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "concentrated:Ore",
+        "concentrated:Sheep",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Wheat"
+      ]
+    },
+    {
+      "rank": 16,
+      "seed": 5763,
+      "boardHash": "3b642bb54678b0e6d73ff12362548a5c2f5732b476d12cbd919ef04733c317dc",
+      "canonicalSymmetryHash": "3911bd190080b0bedd71c780aadcba428b650366c7d0254473eed4454f290ec9",
+      "overallScore": 96.716623,
+      "scores": {
+        "fairness": 99.726896,
+        "quality": 84.675529,
+        "interest": 99.437995
+      },
+      "tags": [
+        "concentrated:Wheat",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Wheat"
+      ]
+    },
+    {
+      "rank": 17,
+      "seed": 253,
+      "boardHash": "bd5686468390881113b6303c615181a51bb98fa1fa0fa43ce6bc8a9ff07f6387",
+      "canonicalSymmetryHash": "e0bb1db141c5ea5bd8df97c865ccbc15d87cd7f8b26154a49a6f89eea7df04ab",
+      "overallScore": 96.687727,
+      "scores": {
+        "fairness": 99.677783,
+        "quality": 84.7275,
+        "interest": 99.409973
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "concentrated:Ore",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Brick"
+      ]
+    },
+    {
+      "rank": 18,
+      "seed": 5930,
+      "boardHash": "e0f1f2a60b3e000ca30d42bddfcb64568831b90b049cdfe9dc93a06d058596fe",
+      "canonicalSymmetryHash": "db2b2df2137e7f8c8b29b4f18b9f29c1092a1895ddd5c39aeb79ec715878779d",
+      "overallScore": 96.685524,
+      "scores": {
+        "fairness": 99.336849,
+        "quality": 86.080223,
+        "interest": 91.80301
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Ore",
+        "concentrated:Wheat",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Ore"
+      ]
+    },
+    {
+      "rank": 19,
+      "seed": 3079,
+      "boardHash": "de0a0a4bc19edb47d3ed9d3e8b6519a85cb4f0d15fb3ce6794697ec5abbdabca",
+      "canonicalSymmetryHash": "ac200dde853e89812bd4a310916c86495934040d4f8b80ca9431273e10b2a855",
+      "overallScore": 96.682621,
+      "scores": {
+        "fairness": 99.475572,
+        "quality": 85.510817,
+        "interest": 99.415831
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Ore",
+        "concentrated:Sheep",
+        "concentrated:Wheat",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Sheep"
+      ]
+    },
+    {
+      "rank": 20,
+      "seed": 4092,
+      "boardHash": "0ebe8ba70d3da433f01ab9b41ff35959c6e82a5d2489be234ed99f795622c1aa",
+      "canonicalSymmetryHash": "3a2a4146c91711653341ef2c1df02aa24631e6509692f255aadb0abdb6fb7f0c",
+      "overallScore": 96.672456,
+      "scores": {
+        "fairness": 99.613075,
+        "quality": 84.909981,
+        "interest": 98.612436
+      },
+      "tags": [
+        "concentrated:Ore",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Brick",
+        "scarce:Ore",
+        "scarce:Wheat"
+      ]
+    },
+    {
+      "rank": 21,
+      "seed": 3214,
+      "boardHash": "5df80b0e8325cedf6c724a7dd59ac5dc5db94d2d30703e9bc2fec7928865d23b",
+      "canonicalSymmetryHash": "838adcae215aa370ad86816044409ba36c3262fc72e0167b628039cf160b4027",
+      "overallScore": 96.670253,
+      "scores": {
+        "fairness": 99.948026,
+        "quality": 83.559159,
+        "interest": 97.008388
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "concentrated:Sheep",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Sheep"
+      ]
+    },
+    {
+      "rank": 22,
+      "seed": 948,
+      "boardHash": "e4c51d36b3bd643b9d82feb06d498f94230e79cd3ad603e8a85c12d9b87570d8",
+      "canonicalSymmetryHash": "79db4b5cf6d1a05e4dceca9ceb05344e11a1537bc493b7e28cd9cf4df6a6246f",
+      "overallScore": 96.669102,
+      "scores": {
+        "fairness": 99.811559,
+        "quality": 84.099276,
+        "interest": 99.410554
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "concentrated:Wheat",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Ore"
+      ]
+    },
+    {
+      "rank": 23,
+      "seed": 5818,
+      "boardHash": "6c59d21cc62029ce6ec068ac9a13802d84d8d8d7bab31ba0d79c21efefc29332",
+      "canonicalSymmetryHash": "b9cd0bed687a0ebdca982e100e14719e2cfbe00e0042d560809b8b00df30e4eb",
+      "overallScore": 96.665281,
+      "scores": {
+        "fairness": 99.807843,
+        "quality": 84.095033,
+        "interest": 99.669722
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Ore",
+        "concentrated:Wheat",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Wood"
+      ]
+    },
+    {
+      "rank": 24,
+      "seed": 5302,
+      "boardHash": "4739aeeea7d61d3eb80a443f854a275cff3d2aaadf6384172c836814c3e1cd18",
+      "canonicalSymmetryHash": "67812fac9200e5ba5489cc31bd1e39321aa7180058fbb6928ddd1e498340cb40",
+      "overallScore": 96.66034,
+      "scores": {
+        "fairness": 99.861221,
+        "quality": 83.856818,
+        "interest": 97.350642
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Ore",
+        "concentrated:Sheep",
+        "concentrated:Wheat",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Sheep"
+      ]
+    },
+    {
+      "rank": 25,
+      "seed": 3706,
+      "boardHash": "6f6fd64e76a1e400e9c2bd91c08418a757a6adc9dbc8dd668b807a19009f4506",
+      "canonicalSymmetryHash": "82908179fd759a225c6e7bda4eb964e6f510776922721ac91a0b9c8cda95ddab",
+      "overallScore": 96.657778,
+      "scores": {
+        "fairness": 99.912916,
+        "quality": 83.637226,
+        "interest": 97.964226
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "concentrated:Ore",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile"
+      ]
+    },
+    {
+      "rank": 26,
+      "seed": 1631,
+      "boardHash": "9023a4905e3e838b9272de7821d99d6392692577588ade2ab2d1ce4a9d1a6b21",
+      "canonicalSymmetryHash": "8d938f34889d7c572113aeaf22bf88a3e91ebea945e15bdf51e6edaae1119de4",
+      "overallScore": 96.627556,
+      "scores": {
+        "fairness": 99.231679,
+        "quality": 86.211063,
+        "interest": 98.488932
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Ore",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Ore",
+        "scarce:Wheat"
+      ]
+    },
+    {
+      "rank": 27,
+      "seed": 2642,
+      "boardHash": "63798d642996993f55a454bba32a2a40a44eb0d0c60155d4718e56c42f4e8b8d",
+      "canonicalSymmetryHash": "543797d748c14b5b8c0f5e042f98b9bdea98da44fde355714ef291f8dd321263",
+      "overallScore": 96.627035,
+      "scores": {
+        "fairness": 99.667271,
+        "quality": 84.466091,
+        "interest": 99.886981
+      },
+      "tags": [
+        "concentrated:Brick",
+        "concentrated:Ore",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Brick",
+        "scarce:Sheep"
+      ]
+    },
+    {
+      "rank": 28,
+      "seed": 846,
+      "boardHash": "3efaa79d02ff43d3da3d18d3c28ae2a796dd3fdc22f2d75dd54a9f4782fd01a1",
+      "canonicalSymmetryHash": "d4d7b8751d86d6d8ec3136a875fa99dd867aa497deaf9ce2280433859a99673f",
+      "overallScore": 96.624939,
+      "scores": {
+        "fairness": 99.577018,
+        "quality": 84.816625,
+        "interest": 99.083687
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "concentrated:Ore",
+        "concentrated:Sheep",
+        "concentrated:Wheat",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Brick"
+      ]
+    },
+    {
+      "rank": 29,
+      "seed": 406,
+      "boardHash": "466f799e75afe963d841962288dc05b1fa6552c4fe7ef9075fc20ad88935dd57",
+      "canonicalSymmetryHash": "cb71b87fe4c8b9bd873234fcb81f67599ad424f3ae51f1534195913def88a076",
+      "overallScore": 96.612503,
+      "scores": {
+        "fairness": 99.649838,
+        "quality": 84.463164,
+        "interest": 99.418986
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Wheat"
+      ]
+    },
+    {
+      "rank": 30,
+      "seed": 4464,
+      "boardHash": "7f55ad3a5e3d121d2b56a8aa21233464a42b0d3c097e83a8ac71cc85a4380b88",
+      "canonicalSymmetryHash": "1f16dd0cd6b1a1a2301a15914346d0f60ac5db6fd5498d02ed7c44db0f32b7bd",
+      "overallScore": 96.60887,
+      "scores": {
+        "fairness": 99.86521,
+        "quality": 83.583511,
+        "interest": 99.11958
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Wheat",
+        "scarce:Wood"
+      ]
+    },
+    {
+      "rank": 31,
+      "seed": 3234,
+      "boardHash": "820e7253d4fbc9675958f55185cb5a3f5fb0ba8250d368c6fef4977ddd47ef75",
+      "canonicalSymmetryHash": "ee075368558c0524a9360e5b7538d078ba8794640788d366d77dd1bb5e145446",
+      "overallScore": 96.604147,
+      "scores": {
+        "fairness": 99.706579,
+        "quality": 84.194417,
+        "interest": 99.40645
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "concentrated:Ore",
+        "concentrated:Sheep",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Ore",
+        "scarce:Wheat"
+      ]
+    },
+    {
+      "rank": 32,
+      "seed": 3711,
+      "boardHash": "b646c2c87299664b709564de90899f48b8140145653cb47f1e99a298a68ffcd0",
+      "canonicalSymmetryHash": "f2ba4a6430acad5659594413de3cc3d9065200e5736e06d89520baa37d95b8dd",
+      "overallScore": 96.59462,
+      "scores": {
+        "fairness": 99.700628,
+        "quality": 84.170589,
+        "interest": 99.406052
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "concentrated:Ore",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Sheep"
+      ]
+    },
+    {
+      "rank": 33,
+      "seed": 4036,
+      "boardHash": "a309164d3b1888a7dedc9d5dc1e815be9d0ef95b256baf0f620464c75e82eac1",
+      "canonicalSymmetryHash": "1d5da318b8a3cff0ad8237de54eab856d4c536c12021fadf4fcc3447b950c0f1",
+      "overallScore": 96.584368,
+      "scores": {
+        "fairness": 99.440005,
+        "quality": 85.161822,
+        "interest": 96.220167
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Ore",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Sheep"
+      ]
+    },
+    {
+      "rank": 34,
+      "seed": 647,
+      "boardHash": "1474949aa9c87606063b46a820f1f678b719acec10275822c1eec9c29da78ef2",
+      "canonicalSymmetryHash": "748c10f907c1895a289c4d6b07419e9f79711af480bf4a4a7802a711e8a5c959",
+      "overallScore": 96.577105,
+      "scores": {
+        "fairness": 99.857974,
+        "quality": 83.453629,
+        "interest": 100
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Brick"
+      ]
+    },
+    {
+      "rank": 35,
+      "seed": 3643,
+      "boardHash": "e4f1c7b11436d00aa77e245eefa8781167ae8107677b5804204802d1ba8e5996",
+      "canonicalSymmetryHash": "92315e83aeddf687f9c331de78efc38b21167d8f8946251dc6146d7842ed1262",
+      "overallScore": 96.567959,
+      "scores": {
+        "fairness": 99.477549,
+        "quality": 84.929596,
+        "interest": 98.03272
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "concentrated:Ore",
+        "concentrated:Wheat",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Ore"
+      ]
+    },
+    {
+      "rank": 36,
+      "seed": 1767,
+      "boardHash": "a93ee59f2940a0e097339b648bbb730a5e3dfa42eac8736ca6d778d75f38bbe8",
+      "canonicalSymmetryHash": "fafe3661040cd320d164e4be301a2db2940ba103c5f46ac67e262c768be0bdb1",
+      "overallScore": 96.566707,
+      "scores": {
+        "fairness": 99.738821,
+        "quality": 83.878251,
+        "interest": 99.735143
+      },
+      "tags": [
+        "concentrated:Brick",
+        "concentrated:Ore",
+        "concentrated:Sheep",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile"
+      ]
+    },
+    {
+      "rank": 37,
+      "seed": 5092,
+      "boardHash": "d74df24fe8236797da49bc4b81f64e4dccf8610e6916c00c52a7f55818c297f4",
+      "canonicalSymmetryHash": "2c9804b46e6fa009a61441d96d2aef3b29d29cfbaa45839814606d808980c510",
+      "overallScore": 96.558837,
+      "scores": {
+        "fairness": 99.988191,
+        "quality": 82.841422,
+        "interest": 99.534411
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Ore",
+        "concentrated:Wheat",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Brick",
+        "scarce:Wood"
+      ]
+    },
+    {
+      "rank": 38,
+      "seed": 980,
+      "boardHash": "26b060ea78b9c1002b2fd4d02c30b6ffd4f3b04fd5ed1252a7544fb3220e2a88",
+      "canonicalSymmetryHash": "21e106bbf7df507d6ef86d0b00c8e5fe300a9b49bccbe255408772d220677769",
+      "overallScore": 96.556884,
+      "scores": {
+        "fairness": 99.806859,
+        "quality": 83.556985,
+        "interest": 99.667596
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Ore",
+        "concentrated:Sheep",
+        "concentrated:Wheat",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Brick",
+        "scarce:Sheep",
+        "scarce:Wood"
+      ]
+    },
+    {
+      "rank": 39,
+      "seed": 3403,
+      "boardHash": "df1b2552fa47c8afa6ec15f2f80f222c4ede0e438ffd96975f04686967943a7d",
+      "canonicalSymmetryHash": "7c4e54029f2ede23fda5661f4c1947e55092a6c5c210343a7c96e950ada7ba5f",
+      "overallScore": 96.55116,
+      "scores": {
+        "fairness": 99.293681,
+        "quality": 85.581075,
+        "interest": 98.920615
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "concentrated:Ore",
+        "concentrated:Sheep",
+        "concentrated:Wheat",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Brick"
+      ]
+    },
+    {
+      "rank": 40,
+      "seed": 3793,
+      "boardHash": "0382647d1bfdc6bf179ea2669deab06f9884921c4c52ea19870b5645824f5ef6",
+      "canonicalSymmetryHash": "2064fdd930dcc719c64677eb04b5c9e8a7e9241714176c140d0051ec12bb95b2",
+      "overallScore": 96.545863,
+      "scores": {
+        "fairness": 99.917381,
+        "quality": 83.059792,
+        "interest": 94.284503
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "concentrated:Ore",
+        "concentrated:Sheep",
+        "concentrated:Wheat",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Ore",
+        "scarce:Wheat"
+      ]
+    },
+    {
+      "rank": 41,
+      "seed": 4848,
+      "boardHash": "40c05e42d98540024009faf865e9d8bfedba2d79efcc0da806c9ae4706bed564",
+      "canonicalSymmetryHash": "7bf94db07ca60973c14cbf589e8b3b36b9b50036ab69f86bf67021da827a4789",
+      "overallScore": 96.545509,
+      "scores": {
+        "fairness": 99.581145,
+        "quality": 84.402961,
+        "interest": 99.40805
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Wheat",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Brick",
+        "scarce:Ore"
+      ]
+    },
+    {
+      "rank": 42,
+      "seed": 3298,
+      "boardHash": "511bae901b3e9d0dbefe67881761a8df8115fba86b5a0007e9c47338d717bb80",
+      "canonicalSymmetryHash": "9ea1b2015c770970202199faf904be2ee94824113491c30e1b19b459d2c07fb0",
+      "overallScore": 96.53631,
+      "scores": {
+        "fairness": 99.872776,
+        "quality": 83.190443,
+        "interest": 94.256694
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Ore",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Sheep",
+        "scarce:Wood"
+      ]
+    },
+    {
+      "rank": 43,
+      "seed": 4411,
+      "boardHash": "423cd55a8304ad83d01afc86b25257efad7e184357bb3e202a06818cc7f54604",
+      "canonicalSymmetryHash": "131bf5a044743238f3b192356b815670f26b0ab2e811cea1a74a87c7807fa167",
+      "overallScore": 96.533422,
+      "scores": {
+        "fairness": 99.344186,
+        "quality": 85.290367,
+        "interest": 96.094612
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "concentrated:Ore",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Ore"
+      ]
+    },
+    {
+      "rank": 44,
+      "seed": 49,
+      "boardHash": "96c7e28b0c0ec45126bd91eb9aa525ea1d17ae1488ed1fab49b1c0f6f3e2c639",
+      "canonicalSymmetryHash": "7aec47b0e5050f69962baa1d11eb6c93eba6d29213f9e5b9ee46e3a06f7d3ee5",
+      "overallScore": 96.531341,
+      "scores": {
+        "fairness": 99.679218,
+        "quality": 83.939831,
+        "interest": 99.278408
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "concentrated:Ore",
+        "concentrated:Sheep",
+        "concentrated:Wheat",
+        "dev-friendly",
+        "road-friendly",
+        "scarce:Ore",
+        "scarce:Sheep"
+      ]
+    },
+    {
+      "rank": 45,
+      "seed": 5442,
+      "boardHash": "e9046444678087a1aa16af57145476c5588220d1ed7effbd3cf1f02b5e6055e3",
+      "canonicalSymmetryHash": "cc31233948748ac3709bd63f3485e3f318bf83396472608cf639d1778819c6bb",
+      "overallScore": 96.527213,
+      "scores": {
+        "fairness": 99.677666,
+        "quality": 83.925401,
+        "interest": 95.88059
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "concentrated:Ore",
+        "concentrated:Sheep",
+        "concentrated:Wheat",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Wood"
+      ]
+    },
+    {
+      "rank": 46,
+      "seed": 1535,
+      "boardHash": "0d3c4a27294d2f544ce554e9e314be1149db0dc407c13707a806bc89c28abbb7",
+      "canonicalSymmetryHash": "7ad228fbad94c55aaf8e4191a80051d345e4c4c4de02c150fcb21e36ac67ef65",
+      "overallScore": 96.525502,
+      "scores": {
+        "fairness": 99.536706,
+        "quality": 84.480683,
+        "interest": 99.145817
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "concentrated:Ore",
+        "concentrated:Wheat",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Brick",
+        "scarce:Ore"
+      ]
+    },
+    {
+      "rank": 47,
+      "seed": 4058,
+      "boardHash": "5076d9a876546a998d83cbf4ff7bb83da9156e593dddd53be98694b82b71c53d",
+      "canonicalSymmetryHash": "323ca5006fc789e9bd772f77aab5910adcd96c72d2c538a64eb885eef531489e",
+      "overallScore": 96.522911,
+      "scores": {
+        "fairness": 99.620219,
+        "quality": 84.133679,
+        "interest": 99.075667
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Ore",
+        "concentrated:Wheat",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Ore"
+      ]
+    },
+    {
+      "rank": 48,
+      "seed": 1426,
+      "boardHash": "fc6de8d494231f91acd38e22c652188f6801cd1011a086239354905a98e28a97",
+      "canonicalSymmetryHash": "c7b74abaf1b4727e87f29b925631b3a0fc9fa9cf8d03fb0438441f3c08a3a2d3",
+      "overallScore": 96.518816,
+      "scores": {
+        "fairness": 99.391526,
+        "quality": 85.027976,
+        "interest": 99.738934
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Sheep",
+        "concentrated:Wheat",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Sheep",
+        "scarce:Wood"
+      ]
+    },
+    {
+      "rank": 49,
+      "seed": 3593,
+      "boardHash": "f25c87c3b06042d9f75118d1cbb76970dd1839227dc62d6e43d375074c573c81",
+      "canonicalSymmetryHash": "aa6b0317f2a8bb16f87217a309bb4655505f9df032d25781445f96442441e0c8",
+      "overallScore": 96.5123,
+      "scores": {
+        "fairness": 99.690439,
+        "quality": 83.799747,
+        "interest": 94.301754
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "concentrated:Ore",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Brick",
+        "scarce:Ore"
+      ]
+    },
+    {
+      "rank": 50,
+      "seed": 3534,
+      "boardHash": "9a291a467e867e14ea91af87ec6aae12486d64a17fa38ab4a531d6b2d9b5a652",
+      "canonicalSymmetryHash": "a9954c295761690ade5b50fcc15dda2c6c49d3a3142b5b68a6a8fb041e063611",
+      "overallScore": 96.490759,
+      "scores": {
+        "fairness": 99.646583,
+        "quality": 83.867463,
+        "interest": 97.583282
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "concentrated:Wheat",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Sheep",
+        "scarce:Wheat"
+      ]
+    },
+    {
+      "rank": 51,
+      "seed": 2040,
+      "boardHash": "e5233fed3c5cbbbaccc7d371076c0b3ac2427604cc728e32c4e4a2a17ff68f0d",
+      "canonicalSymmetryHash": "df9aa0a045861e28ae9626c794c835a0f007779806c679927bae4c32bb8f5874",
+      "overallScore": 96.473586,
+      "scores": {
+        "fairness": 99.414946,
+        "quality": 84.708148,
+        "interest": 100
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Ore",
+        "concentrated:Sheep",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Brick"
+      ]
+    },
+    {
+      "rank": 52,
+      "seed": 988,
+      "boardHash": "3a0e2e86e9a8849a0630320c0dac8827d76d003d22ab3fc809ec885d44c236a4",
+      "canonicalSymmetryHash": "15f87b829fc94cbca8327b6624131a1665f52cc701552a25a006cbb7406f85a4",
+      "overallScore": 96.472674,
+      "scores": {
+        "fairness": 99.168715,
+        "quality": 85.688508,
+        "interest": 99.949135
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "concentrated:Wheat",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Brick"
+      ]
+    },
+    {
+      "rank": 53,
+      "seed": 362,
+      "boardHash": "78a2c7bdd80c24971a5592fc47a325f145803caca6671f38bbe999fd57b83a17",
+      "canonicalSymmetryHash": "6d9d720c144ff2c450efca54e40170d45e2e69f4c922c4f411ca600312ea3b65",
+      "overallScore": 96.471391,
+      "scores": {
+        "fairness": 99.666663,
+        "quality": 83.690305,
+        "interest": 100
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "concentrated:Sheep",
+        "concentrated:Wheat",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Wheat"
+      ]
+    },
+    {
+      "rank": 54,
+      "seed": 760,
+      "boardHash": "5cc7a8186717351805a640cd20ede8a10f50a79b2de69fb4c98862db714e153f",
+      "canonicalSymmetryHash": "0e34ed0306e469f5826e8be2cbb2035762dd89f3fac445f543a2072314d37599",
+      "overallScore": 96.46673,
+      "scores": {
+        "fairness": 99.996662,
+        "quality": 82.347003,
+        "interest": 99.821134
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Ore",
+        "concentrated:Wheat",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Sheep"
+      ]
+    },
+    {
+      "rank": 55,
+      "seed": 300,
+      "boardHash": "749587cf72f6213a396ec9f2c08b855fdc591bf92436afacd2e8abe860e57ed8",
+      "canonicalSymmetryHash": "8af692094e5e28a92604a703fe72c0b71df0ff8245eba6a58853de5fe4e750b7",
+      "overallScore": 96.458761,
+      "scores": {
+        "fairness": 99.450302,
+        "quality": 84.492595,
+        "interest": 98.743195
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Wheat",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Brick",
+        "scarce:Wood"
+      ]
+    },
+    {
+      "rank": 56,
+      "seed": 4819,
+      "boardHash": "147a75290c4fabfa3bdd248d1c230884a74e03ffbd39c139b71bd4654107575d",
+      "canonicalSymmetryHash": "bc65739afaf33d7a6df7ffc7e857a1422c95ae0d634c72b09e04a8f6d1760523",
+      "overallScore": 96.445442,
+      "scores": {
+        "fairness": 99.880529,
+        "quality": 82.705094,
+        "interest": 98.371714
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "concentrated:Ore",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Brick",
+        "scarce:Wheat"
+      ]
+    },
+    {
+      "rank": 57,
+      "seed": 3664,
+      "boardHash": "bd733cc5d2d9815a49b3fc1b8452361cfb3c8958491cfe1666a54d1fc4a3542b",
+      "canonicalSymmetryHash": "541431f42a327b6ef45a892ca7b685b1037d8ac28e78a4d0961d938bcef6e014",
+      "overallScore": 96.432813,
+      "scores": {
+        "fairness": 99.521901,
+        "quality": 84.076463,
+        "interest": 98.584934
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Ore"
+      ]
+    },
+    {
+      "rank": 58,
+      "seed": 3459,
+      "boardHash": "d0cb774f79ed0444f713df0b4ac5e748c9d0e04432114adbc90cd77d9df95a44",
+      "canonicalSymmetryHash": "0cb4209f4043de6f19d0cdf56e8e9a6165b73c523ef799dc3f474c320e3c810b",
+      "overallScore": 96.43281,
+      "scores": {
+        "fairness": 99.379373,
+        "quality": 84.646556,
+        "interest": 98.166525
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Wheat",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "scarce:Brick",
+        "scarce:Wood"
+      ]
+    },
+    {
+      "rank": 59,
+      "seed": 2582,
+      "boardHash": "6ef19dcd9cec4b5d8194a1c24c655bddf742dbed12daaa16b4cc82cdd6eb7f3c",
+      "canonicalSymmetryHash": "3d848519836754a4446c37706cc1ad0e77bb2461f6445195e6fa1c63f09d2d09",
+      "overallScore": 96.425447,
+      "scores": {
+        "fairness": 99.231773,
+        "quality": 85.200146,
+        "interest": 99.128918
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "concentrated:Wheat",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Brick",
+        "scarce:Sheep"
+      ]
+    },
+    {
+      "rank": 60,
+      "seed": 3834,
+      "boardHash": "4f596e94a34a2651d7f7fb88d0555291ed3dd6fe22a107529e27164da9f8e429",
+      "canonicalSymmetryHash": "4615c03d8c29aead0dc3c1eeb13fe23d84e63d961a2b7638d497906e8704454f",
+      "overallScore": 96.423046,
+      "scores": {
+        "fairness": 99.447583,
+        "quality": 84.324899,
+        "interest": 96.182601
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "concentrated:Ore",
+        "concentrated:Sheep",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Brick",
+        "scarce:Sheep"
+      ]
+    },
+    {
+      "rank": 61,
+      "seed": 2504,
+      "boardHash": "354bcb7d3b626b6561ed53a63d89d31ae506fc92ba9cfbd456b6f753d26b04ce",
+      "canonicalSymmetryHash": "5cf3e4b125dc435fa21f108c2b8bb7d2c40de56718c70e543ef8aec0848f217f",
+      "overallScore": 96.422814,
+      "scores": {
+        "fairness": 99.122792,
+        "quality": 85.622903,
+        "interest": 99.740874
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "concentrated:Ore",
+        "concentrated:Wheat",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Sheep"
+      ]
+    },
+    {
+      "rank": 62,
+      "seed": 4079,
+      "boardHash": "ce010f931195cebc1175befdd645263552cfb31082ab2ef771ee17ed7e7fb404",
+      "canonicalSymmetryHash": "ef563c2cfce4fe49356d79614d0f87cbfa9d15153222701f659974b18589a49c",
+      "overallScore": 96.41536,
+      "scores": {
+        "fairness": 99.36815,
+        "quality": 84.6042,
+        "interest": 95.534731
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "concentrated:Wheat",
+        "dev-friendly",
+        "road-friendly",
+        "scarce:Wheat"
+      ]
+    },
+    {
+      "rank": 63,
+      "seed": 3591,
+      "boardHash": "a6ffcb5b8ffaaa42c22a3b9e82a279b4bb30e87ec59d0c0866d29d7284d39e3f",
+      "canonicalSymmetryHash": "b50448a24cf4fef8856035653cd3c121db7a9de83096344fd9dd8b21340192f7",
+      "overallScore": 96.412674,
+      "scores": {
+        "fairness": 99.138995,
+        "quality": 85.50739,
+        "interest": 95.58797
+      },
+      "tags": [
+        "concentrated:Ore",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Brick",
+        "scarce:Ore"
+      ]
+    },
+    {
+      "rank": 64,
+      "seed": 546,
+      "boardHash": "7343c6976893a9b06d6de8a0547c4855f46101e21aaebc745885983093cabaa0",
+      "canonicalSymmetryHash": "f48e7fe8af094d5cb60ed0c21f2d4bb46540d24e5f1c3afe5f2fcdefa65401dc",
+      "overallScore": 96.411262,
+      "scores": {
+        "fairness": 99.184744,
+        "quality": 85.317334,
+        "interest": 99.662241
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "concentrated:Ore",
+        "concentrated:Sheep",
+        "concentrated:Wheat",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Brick"
+      ]
+    },
+    {
+      "rank": 65,
+      "seed": 2403,
+      "boardHash": "f3f1b9a7acea7d12b46c7e76ccc8d5e201216fb834687b5bf500aea974e5d3af",
+      "canonicalSymmetryHash": "921bd3a39b458423cba4ddbe972754f25aaa5e6e04e9da82e372f96dafb5b734",
+      "overallScore": 96.410098,
+      "scores": {
+        "fairness": 99.404579,
+        "quality": 84.432172,
+        "interest": 98.758177
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "concentrated:Sheep",
+        "concentrated:Wheat",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Wheat"
+      ]
+    },
+    {
+      "rank": 66,
+      "seed": 4963,
+      "boardHash": "3cbe3f8206fcf74e8a43f142c6375bd5dc9bac1c9690ebdee6a1c11bbbe2f843",
+      "canonicalSymmetryHash": "51dc770b363cbb1da5c400319baa854c8a5b648b024c55fc5113cafcdf7ab44e",
+      "overallScore": 96.404447,
+      "scores": {
+        "fairness": 99.469006,
+        "quality": 84.146208,
+        "interest": 95.514751
+      },
+      "tags": [
+        "concentrated:Brick",
+        "concentrated:Wheat",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile"
+      ]
+    },
+    {
+      "rank": 67,
+      "seed": 3161,
+      "boardHash": "83921d5c48be457d4221807c64942d84bc2aeb1972c543332cd1df03cc40c7d2",
+      "canonicalSymmetryHash": "06f148c57e644769e1d62d6e5de66c5c059edb711371f27de5a15b450c8d5592",
+      "overallScore": 96.402166,
+      "scores": {
+        "fairness": 99.094383,
+        "quality": 85.6333,
+        "interest": 95.913159
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "concentrated:Ore",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Wheat"
+      ]
+    },
+    {
+      "rank": 68,
+      "seed": 1685,
+      "boardHash": "946a7cc192357104602a679af437526bfb4357bbe19ef766ee5018e686ebbbb0",
+      "canonicalSymmetryHash": "ba021cf4398d74208a36609d4dc78a3db7ecf8ddcd8321aabe429f8c34052e1a",
+      "overallScore": 96.400517,
+      "scores": {
+        "fairness": 99.499684,
+        "quality": 84.003849,
+        "interest": 99.735755
+      },
+      "tags": [
+        "adjacent-red",
+        "dev-friendly",
+        "road-friendly",
+        "scarce:Brick",
+        "scarce:Sheep"
+      ]
+    },
+    {
+      "rank": 69,
+      "seed": 3769,
+      "boardHash": "bddc1322c245e0c565a4da4e2b29701105565a67f222d65e3a543dcd108d180e",
+      "canonicalSymmetryHash": "1f390b863d8f782fa69c2b0b3a9ca3597534aec97021912bde3dd5369e898935",
+      "overallScore": 96.394737,
+      "scores": {
+        "fairness": 99.435279,
+        "quality": 84.232569,
+        "interest": 99.406764
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "concentrated:Ore",
+        "concentrated:Sheep",
+        "dev-friendly",
+        "road-friendly",
+        "scarce:Brick",
+        "scarce:Sheep"
+      ]
+    },
+    {
+      "rank": 70,
+      "seed": 5294,
+      "boardHash": "a99002b3079cbd16158775eb7d025ecf2025b051f5e43d8ca75870dbb8faa776",
+      "canonicalSymmetryHash": "0b8c0489b8f8800a4c2e5c9d5dcea70f9cebc48df818bab2e354caeb847e8a57",
+      "overallScore": 96.393572,
+      "scores": {
+        "fairness": 99.822667,
+        "quality": 82.677193,
+        "interest": 97.849702
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Sheep",
+        "concentrated:Wheat",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Sheep",
+        "scarce:Wheat"
+      ]
+    },
+    {
+      "rank": 71,
+      "seed": 795,
+      "boardHash": "862cb364dbf8d4f1bcba256a23c6d958dda6efd2eb78d8bb9e301b7830c57fbb",
+      "canonicalSymmetryHash": "b6aef0988e760b58f9ce7a49c1e6996e0098bbb93b4cbf081a9b821e1cf0f17b",
+      "overallScore": 96.385014,
+      "scores": {
+        "fairness": 99.734897,
+        "quality": 82.985482,
+        "interest": 99.063202
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "concentrated:Sheep",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "scarce:Brick",
+        "scarce:Wood"
+      ]
+    },
+    {
+      "rank": 72,
+      "seed": 2058,
+      "boardHash": "0e20e90554e3fa424265a0e98d1d121931631761b014dd7fdc654c81893bad87",
+      "canonicalSymmetryHash": "c75550e1a4759003a29d3d001ffa4c2fdf47292655140bbe22daaeefec2d4844",
+      "overallScore": 96.38056,
+      "scores": {
+        "fairness": 99.339092,
+        "quality": 84.546431,
+        "interest": 99.540989
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Wheat",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Ore",
+        "scarce:Wheat",
+        "scarce:Wood"
+      ]
+    },
+    {
+      "rank": 73,
+      "seed": 975,
+      "boardHash": "06b9be991def0af4848a4d62feecf802cc0b337bbab12e884e9c914d79fb9eb9",
+      "canonicalSymmetryHash": "6216b606ebe805998fc2c8db35988862840612b724a2439c163b9076c61d84e4",
+      "overallScore": 96.379908,
+      "scores": {
+        "fairness": 99.404528,
+        "quality": 84.281429,
+        "interest": 97.627188
+      },
+      "tags": [
+        "concentrated:Sheep",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Wood"
+      ]
+    },
+    {
+      "rank": 74,
+      "seed": 3186,
+      "boardHash": "0a606c2663d353c3b49e405ef5285446814aa728e6757378202e04680e9db918",
+      "canonicalSymmetryHash": "65716f2e47c14c9e5cdcc4121654367e8b72d6d3bfea9abb455892baecea8ff3",
+      "overallScore": 96.378118,
+      "scores": {
+        "fairness": 99.526124,
+        "quality": 83.786096,
+        "interest": 99.735041
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "concentrated:Ore",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile"
+      ]
+    },
+    {
+      "rank": 75,
+      "seed": 3345,
+      "boardHash": "98d8f2caefdb05294b1bc0f3a04f5076285d4b00634c0e537861364bd3ffda55",
+      "canonicalSymmetryHash": "cab228c38ef08bca81fe51ad3e4b02efa73c7a42c501b8d3b3012797892ccd07",
+      "overallScore": 96.372518,
+      "scores": {
+        "fairness": 99.24889,
+        "quality": 84.867028,
+        "interest": 99.910216
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "concentrated:Wheat",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Ore"
+      ]
+    },
+    {
+      "rank": 76,
+      "seed": 4844,
+      "boardHash": "7e6097cf500073952e5a283f25133b8a9339c0537d4f82360c8001792481f6cd",
+      "canonicalSymmetryHash": "db305661342ae6b08768b29f00cb0842c45f22e5f4def8d0dba6c3daa419576b",
+      "overallScore": 96.370702,
+      "scores": {
+        "fairness": 99.476157,
+        "quality": 83.948882,
+        "interest": 97.289267
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Sheep",
+        "concentrated:Wheat",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Wheat"
+      ]
+    },
+    {
+      "rank": 77,
+      "seed": 2890,
+      "boardHash": "247b8ddabffa564ee8375b76054b8c4a585c4005d9bd4c1ab7b1cd523c709fb0",
+      "canonicalSymmetryHash": "c77732ccdc626fcfc272bddfdb82839eb7b8fb0e44566de0e1eff1e5d3b2ab6e",
+      "overallScore": 96.369123,
+      "scores": {
+        "fairness": 99.901394,
+        "quality": 82.24004,
+        "interest": 96.960071
+      },
+      "tags": [
+        "adjacent-red",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Wood"
+      ]
+    },
+    {
+      "rank": 78,
+      "seed": 865,
+      "boardHash": "6b4f98beec9e0b6c900dd83a604c4de7fead6987701c08d4884ca40d78c54eaa",
+      "canonicalSymmetryHash": "3539187fc4c5c85a054c6a2dea56d0f50533f71d0fc286f1d6ffb0dcd8833b08",
+      "overallScore": 96.362551,
+      "scores": {
+        "fairness": 99.749854,
+        "quality": 82.813339,
+        "interest": 94.613465
+      },
+      "tags": [
+        "adjacent-red",
+        "dev-friendly",
+        "road-friendly",
+        "scarce:Wheat"
+      ]
+    },
+    {
+      "rank": 79,
+      "seed": 183,
+      "boardHash": "ee7e5dc058a2e2dc966bce9c482ad253b9731a43605065db9277e043d802be92",
+      "canonicalSymmetryHash": "03bd69e6d1d4d4235ce562a27f8e5f4e8ce0fd4cca6755d4da9d817cbb070f66",
+      "overallScore": 96.352592,
+      "scores": {
+        "fairness": 99.427108,
+        "quality": 84.054527,
+        "interest": 97.33197
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Wheat",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Ore"
+      ]
+    },
+    {
+      "rank": 80,
+      "seed": 2783,
+      "boardHash": "978231956bd1d5f62fd9e4bbf89ca16ccee1c113a66d062174b58093b43cc001",
+      "canonicalSymmetryHash": "829b37071702f0957b1b3a076dfb03c1c747eec88a68d891150619647110cb7b",
+      "overallScore": 96.345277,
+      "scores": {
+        "fairness": 99.665833,
+        "quality": 83.063053,
+        "interest": 96.323615
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "concentrated:Sheep",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Wood"
+      ]
+    },
+    {
+      "rank": 81,
+      "seed": 5809,
+      "boardHash": "57f828a5bc5727e28f002c1520a5deba48bff40eed1dfe4e4b8b65b21be3f328",
+      "canonicalSymmetryHash": "9c043ab579ab3dd54446505c82909dab73820dec77a0637cb6f3a1cecb5160ca",
+      "overallScore": 96.343467,
+      "scores": {
+        "fairness": 99.231647,
+        "quality": 84.790751,
+        "interest": 98.515085
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Ore",
+        "scarce:Sheep"
+      ]
+    },
+    {
+      "rank": 82,
+      "seed": 674,
+      "boardHash": "cf86273383ec8f970c534cfaf113ba469e1f621d45b097f183686494d77528da",
+      "canonicalSymmetryHash": "d5372705570862544323f99a81d82fb2415f65db3607373c43e4806dc99172cd",
+      "overallScore": 96.338042,
+      "scores": {
+        "fairness": 99.712059,
+        "quality": 82.841973,
+        "interest": 97.563755
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Ore",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Wheat",
+        "scarce:Wood"
+      ]
+    },
+    {
+      "rank": 83,
+      "seed": 3942,
+      "boardHash": "855b2f6760c8e8100b16e3c1cf91b2204f92a50605e3cb03e0baa4da23eb8f1b",
+      "canonicalSymmetryHash": "c03b96da12b8ecf33ca36d96a26206efd5168cd98384a2d5a062e9d87ea3f69c",
+      "overallScore": 96.328565,
+      "scores": {
+        "fairness": 99.202523,
+        "quality": 84.832733,
+        "interest": 97.053403
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Ore",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile"
+      ]
+    },
+    {
+      "rank": 84,
+      "seed": 3292,
+      "boardHash": "54a456452d6971325d3c506b9d2c4fa5cf163f0fc7b7dd03560a69e10256ff85",
+      "canonicalSymmetryHash": "efca89065149d2b215f28985076e06b35d285c586f1f0083f023cd6f6787fe1b",
+      "overallScore": 96.327898,
+      "scores": {
+        "fairness": 99.805189,
+        "quality": 82.418736,
+        "interest": 99.43007
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Ore",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Sheep",
+        "scarce:Wood"
+      ]
+    },
+    {
+      "rank": 85,
+      "seed": 4102,
+      "boardHash": "9cc1ba71f8f1556936dbd6d1e65e56660d9f5ac0ade375fbc768bc5263e8a523",
+      "canonicalSymmetryHash": "d8be876e885c09f3c6d4b6edf43905320ce8d1d5c26d3906d3ffa0bcd77eada6",
+      "overallScore": 96.326259,
+      "scores": {
+        "fairness": 99.011739,
+        "quality": 85.584341,
+        "interest": 99.455886
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Wheat"
+      ]
+    },
+    {
+      "rank": 86,
+      "seed": 4211,
+      "boardHash": "ab0b3c4025316f54c82d18787b61cf27b523809158ef757c46f48fd1ce2a8940",
+      "canonicalSymmetryHash": "ceb1e5d43e9ade5d8cabc3e83df3c772c67639b24e3ab3bde568e64eca74f7c6",
+      "overallScore": 96.315232,
+      "scores": {
+        "fairness": 99.721469,
+        "quality": 82.690283,
+        "interest": 98.790704
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Ore",
+        "concentrated:Sheep",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Brick",
+        "scarce:Wheat"
+      ]
+    },
+    {
+      "rank": 87,
+      "seed": 5877,
+      "boardHash": "fcc03a9413d3c528a16d312836a12f434ce776c5617ccc5ab248e38821959942",
+      "canonicalSymmetryHash": "0004a8ab3ffa1265261ee1c1139dfe1e9f16e36608edc67c0e5ae8b40285e0c2",
+      "overallScore": 96.31419,
+      "scores": {
+        "fairness": 99.452712,
+        "quality": 83.760102,
+        "interest": 98.368829
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Ore",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile"
+      ]
+    },
+    {
+      "rank": 88,
+      "seed": 3420,
+      "boardHash": "a275f0c87d4eeedaba845c1bfe83f9aead25b1f3902442e0f7fe523dcafeb698",
+      "canonicalSymmetryHash": "2506c9e17a93308cfad05a2373889ef95fb28b0f95d41e8a2be33b222b45963f",
+      "overallScore": 96.313816,
+      "scores": {
+        "fairness": 98.875244,
+        "quality": 86.068104,
+        "interest": 93.859794
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "concentrated:Sheep",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile"
+      ]
+    },
+    {
+      "rank": 89,
+      "seed": 3851,
+      "boardHash": "9ea24c7901a75cbec78e734d8effd1798765a6757e870e2473eea49c4dcf9a4b",
+      "canonicalSymmetryHash": "0e539bac2162fe95b743dd5c8230b5feca7bb11901c6159248db54067f00ea5c",
+      "overallScore": 96.309212,
+      "scores": {
+        "fairness": 99.411848,
+        "quality": 83.898666,
+        "interest": 97.961557
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Ore",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Ore",
+        "scarce:Sheep"
+      ]
+    },
+    {
+      "rank": 90,
+      "seed": 2187,
+      "boardHash": "95373a54cc1e71ad6c95a42b50b98125231c3785c048de49d9fa5b456177cee6",
+      "canonicalSymmetryHash": "78c7bf21f43a55f056ffba7b6a948ed96060b8f0170b218cfa7dcd320d96aef5",
+      "overallScore": 96.30854,
+      "scores": {
+        "fairness": 99.89552,
+        "quality": 81.96062,
+        "interest": 99.15453
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Sheep",
+        "dev-friendly",
+        "road-friendly",
+        "scarce:Wheat"
+      ]
+    },
+    {
+      "rank": 91,
+      "seed": 4700,
+      "boardHash": "6cae0e90e65da33f1f55726b89cb2cca7c101c080e52c6e7a47986dd39c1c414",
+      "canonicalSymmetryHash": "f7e5a88d00d8b3de8d1f17e376ff786d73a0668aa6e59ffb4557c2beb59c4e0c",
+      "overallScore": 96.30682,
+      "scores": {
+        "fairness": 99.76394,
+        "quality": 82.478339,
+        "interest": 74.850786
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Ore",
+        "concentrated:Sheep",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Sheep",
+        "scarce:Wheat"
+      ]
+    },
+    {
+      "rank": 92,
+      "seed": 1463,
+      "boardHash": "be123ac266719242386174ef99ab4cce2c27d13f1d13de8039ba12bca6f45231",
+      "canonicalSymmetryHash": "c321139e07b10fdbf6be33c82da48d60c507be5669c09430ac6a7945ffe6a3be",
+      "overallScore": 96.299471,
+      "scores": {
+        "fairness": 99.20193,
+        "quality": 84.689634,
+        "interest": 99.669921
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "concentrated:Wheat",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Wood"
+      ]
+    },
+    {
+      "rank": 93,
+      "seed": 4759,
+      "boardHash": "2bda76f630c8f87235709c3f50a4500ace27bf9629dcabb704fbca1d02d400b7",
+      "canonicalSymmetryHash": "f6cd93724fd0318e5c5ae03d43e2ff08dd71e602fad2ee0c67b3e2fbbfbce8ee",
+      "overallScore": 96.296291,
+      "scores": {
+        "fairness": 99.521716,
+        "quality": 83.394592,
+        "interest": 97.002222
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "concentrated:Sheep",
+        "concentrated:Wheat",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Brick"
+      ]
+    },
+    {
+      "rank": 94,
+      "seed": 5305,
+      "boardHash": "0c0b03b45df26ca453686f08cae4e3c21f887724db025638564efa0c490c9a35",
+      "canonicalSymmetryHash": "a3e794623401595b6e92d786dd8289afc53ef999dd46f61d783e647e70d6ef92",
+      "overallScore": 96.295212,
+      "scores": {
+        "fairness": 98.95865,
+        "quality": 85.641461,
+        "interest": 99.491182
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "concentrated:Ore",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Sheep"
+      ]
+    },
+    {
+      "rank": 95,
+      "seed": 1337,
+      "boardHash": "1ff9398b7b83aea0c24cf5922842cdf56251105578f08ec944d91458ff79ae7a",
+      "canonicalSymmetryHash": "5f4e4930b1caf0cbedab2e297a0a0dde2d6b121e4796af628c9be3f24a740820",
+      "overallScore": 96.290298,
+      "scores": {
+        "fairness": 99.384247,
+        "quality": 83.914501,
+        "interest": 97.020916
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Ore",
+        "concentrated:Wheat",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Ore",
+        "scarce:Wheat"
+      ]
+    },
+    {
+      "rank": 96,
+      "seed": 1650,
+      "boardHash": "f4ddc664a009cdd3b84054bfdf81d08e9508d2c4978f108c1034b548dbd2fde8",
+      "canonicalSymmetryHash": "4c1b19e96e090185eec8b4318f27a747f00a33397904e59016ebf4783b0ec343",
+      "overallScore": 96.288633,
+      "scores": {
+        "fairness": 99.239913,
+        "quality": 84.483513,
+        "interest": 99.601033
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Ore",
+        "concentrated:Sheep",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Brick"
+      ]
+    },
+    {
+      "rank": 97,
+      "seed": 5468,
+      "boardHash": "77cde4855e73fbd409cf30f6ccaa031f0b0f1fec07394491206e0810bb2f4d48",
+      "canonicalSymmetryHash": "eebe89e23de3830156bae52fd716df7f95233317136cbe49c88a8c0a74625e36",
+      "overallScore": 96.281574,
+      "scores": {
+        "fairness": 99.807774,
+        "quality": 82.176775,
+        "interest": 97.394216
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "concentrated:Ore",
+        "concentrated:Sheep",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Sheep"
+      ]
+    },
+    {
+      "rank": 98,
+      "seed": 1331,
+      "boardHash": "1b191547c869261657ad87359cbe5d0158ce92b82da8552c6fff913cc44ce578",
+      "canonicalSymmetryHash": "43ddf802cbee276ce134cf610bc021593dbc683ab106b398df351fb0e58a4a8b",
+      "overallScore": 96.28093,
+      "scores": {
+        "fairness": 99.157318,
+        "quality": 84.77538,
+        "interest": 99.949989
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "concentrated:Wheat",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Ore",
+        "scarce:Wood"
+      ]
+    },
+    {
+      "rank": 99,
+      "seed": 2069,
+      "boardHash": "4b5d541dd34243f6d0fe6729cebaaeb3e8a02f6e21272a8ea3a5b0e8d3e2b543",
+      "canonicalSymmetryHash": "8e0efd8cceb641013d0463330415721e9209443303879a63a1ffcf0004a75986",
+      "overallScore": 96.278995,
+      "scores": {
+        "fairness": 99.791262,
+        "quality": 82.229926,
+        "interest": 95.033715
+      },
+      "tags": [
+        "concentrated:Brick",
+        "concentrated:Sheep",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly"
+      ]
+    },
+    {
+      "rank": 100,
+      "seed": 2994,
+      "boardHash": "3a76b369265e8bc188967a0db38c5b5144700ddcf661093b03398092f9da9d64",
+      "canonicalSymmetryHash": "1c102c83933509f754b0da78cfae706dd8460638d87f41fcd235e7c6734f6eb4",
+      "overallScore": 96.275545,
+      "scores": {
+        "fairness": 99.795781,
+        "quality": 82.194598,
+        "interest": 96.959556
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "concentrated:Ore",
+        "concentrated:Sheep",
+        "concentrated:Wheat",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "scarce:Ore",
+        "scarce:Sheep"
+      ]
+    },
+    {
+      "rank": 101,
+      "seed": 558,
+      "boardHash": "6de672f709e6e7b797339232da106ee33679022319f8f27f996ae64f05666b4f",
+      "canonicalSymmetryHash": "a0661f8f09069ce256af36ff7364fbe59eff723378c17d54ceb67904e7ba2e03",
+      "overallScore": 96.272407,
+      "scores": {
+        "fairness": 99.63455,
+        "quality": 82.823834,
+        "interest": 98.157478
+      },
+      "tags": [
+        "concentrated:Brick",
+        "concentrated:Ore",
+        "concentrated:Sheep",
+        "concentrated:Wheat",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Brick"
+      ]
+    },
+    {
+      "rank": 102,
+      "seed": 4985,
+      "boardHash": "6c95ab71224a2942ba699ec8911a82461c218957020c9d767d3814a9833bdd56",
+      "canonicalSymmetryHash": "5d049b35a4945fafe69c27f116a0fe6e6bcb29519a267ddf3178f206ed3e7ef8",
+      "overallScore": 96.271418,
+      "scores": {
+        "fairness": 99.226263,
+        "quality": 84.452041,
+        "interest": 99.080313
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "concentrated:Ore",
+        "concentrated:Wheat",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Wheat"
+      ]
+    },
+    {
+      "rank": 103,
+      "seed": 4354,
+      "boardHash": "6b10ebe4a4f27577acf130ec801d231aa846a6963af5a2f4f067a706ffcccc84",
+      "canonicalSymmetryHash": "e850a7dba799cb75c97ddf3a0cb1f9dd8d662d921b5c02d18db4c0de8af0920c",
+      "overallScore": 96.254811,
+      "scores": {
+        "fairness": 99.639754,
+        "quality": 82.715042,
+        "interest": 97.514889
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "concentrated:Ore",
+        "concentrated:Sheep",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Sheep",
+        "scarce:Wood"
+      ]
+    },
+    {
+      "rank": 104,
+      "seed": 86,
+      "boardHash": "dc5234c6269a7d6a9dcfefe89cbf61a81c2fdf39bc96a2d55eae391bed0aff7e",
+      "canonicalSymmetryHash": "210ffa7cc6e617f44e99a9bb7c83fc98bd9e15e0a55f8a2f6c92cab7f5070176",
+      "overallScore": 96.2487,
+      "scores": {
+        "fairness": 99.610842,
+        "quality": 82.800133,
+        "interest": 99.947432
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "concentrated:Ore",
+        "concentrated:Sheep",
+        "dev-friendly",
+        "road-friendly",
+        "scarce:Brick",
+        "scarce:Wheat"
+      ]
+    },
+    {
+      "rank": 105,
+      "seed": 1745,
+      "boardHash": "5160043fbeb23153d0ad1e50e3e6e2d0137884e363b1306bd406a0c55a9f13dc",
+      "canonicalSymmetryHash": "a94671c21ea40a27872b4d427b1ff7ffb86fef22597c69cad47e45ce8bf62ee4",
+      "overallScore": 96.231611,
+      "scores": {
+        "fairness": 99.013068,
+        "quality": 85.105782,
+        "interest": 98.07862
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "concentrated:Ore",
+        "concentrated:Sheep",
+        "concentrated:Wheat",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Brick",
+        "scarce:Ore"
+      ]
+    },
+    {
+      "rank": 106,
+      "seed": 3694,
+      "boardHash": "81a0783994799b8bb5391e773431c1f288d182ce24579a386ca6a082e4c5a574",
+      "canonicalSymmetryHash": "4818949b79d281083807d447e853f3f3ce5d963b99d059f169dff058af9ee78a",
+      "overallScore": 96.229608,
+      "scores": {
+        "fairness": 99.068688,
+        "quality": 84.87329,
+        "interest": 97.05937
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Ore",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Ore",
+        "scarce:Wheat"
+      ]
+    },
+    {
+      "rank": 107,
+      "seed": 2575,
+      "boardHash": "c3230018ab1110dee855c42d4cd133762721b2ee675aaf13b88c56d21d189efa",
+      "canonicalSymmetryHash": "63c9a8f1d8c5b45c800bb240e4e372248eebe8394760961ce276447089227f87",
+      "overallScore": 96.228641,
+      "scores": {
+        "fairness": 99.81112,
+        "quality": 81.898727,
+        "interest": 98.741837
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Ore",
+        "concentrated:Sheep",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Ore"
+      ]
+    },
+    {
+      "rank": 108,
+      "seed": 4957,
+      "boardHash": "1ce9d8fd840d5f2d0dc59af984d82c282af70af1c584f715230aa5e1c5113b20",
+      "canonicalSymmetryHash": "476eb5403b278106ddcab119ea584c05882af58bdb670ac23cd3af63305a9838",
+      "overallScore": 96.216022,
+      "scores": {
+        "fairness": 99.38991,
+        "quality": 83.520469,
+        "interest": 96.674226
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "concentrated:Ore",
+        "concentrated:Sheep",
+        "concentrated:Wheat",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Sheep",
+        "scarce:Wheat"
+      ]
+    },
+    {
+      "rank": 109,
+      "seed": 2357,
+      "boardHash": "ae0c920eec1024d99e9a281423cdc4235ae814d688b7739acc3ddcfc175fee89",
+      "canonicalSymmetryHash": "d263583e4846776a01350b7a7aa3c36cad6e014c68988da1356b71b59b0ccc6a",
+      "overallScore": 96.214611,
+      "scores": {
+        "fairness": 99.62179,
+        "quality": 82.585899,
+        "interest": 100
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Ore",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Sheep"
+      ]
+    },
+    {
+      "rank": 110,
+      "seed": 863,
+      "boardHash": "89646390b0fe015fa6da897929a4b42b591057d67d53df1a64b077e8d2b49271",
+      "canonicalSymmetryHash": "c95120f2059974829b936c5d01524dcb1503e792f8beb6e9e423326663302e16",
+      "overallScore": 96.213385,
+      "scores": {
+        "fairness": 99.42175,
+        "quality": 83.379925,
+        "interest": 100
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "concentrated:Ore",
+        "concentrated:Sheep",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Sheep",
+        "scarce:Wood"
+      ]
+    },
+    {
+      "rank": 111,
+      "seed": 4675,
+      "boardHash": "44c4cfb44029c2921f6ff927e241aab8e814013cef5e16e05a8cf73205f19f8c",
+      "canonicalSymmetryHash": "a590ccffe3cbfc2f63f5beff0a47be40bc94f6603e6da26ad67968951cded19b",
+      "overallScore": 96.212949,
+      "scores": {
+        "fairness": 99.516431,
+        "quality": 82.999018,
+        "interest": 78.631209
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "concentrated:Ore",
+        "concentrated:Wheat",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Ore",
+        "scarce:Wood"
+      ]
+    },
+    {
+      "rank": 112,
+      "seed": 2592,
+      "boardHash": "ae468e6b3a364d11401a81f39c48c70988fc2f15597606eeb7482bb7b737ab8d",
+      "canonicalSymmetryHash": "1adb9f2c3dab064e32bbac40e3919cb13485b0ef65907d4a58b2f01a84b97c3b",
+      "overallScore": 96.211099,
+      "scores": {
+        "fairness": 99.695463,
+        "quality": 82.273644,
+        "interest": 99.392359
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Ore",
+        "scarce:Wheat"
+      ]
+    },
+    {
+      "rank": 113,
+      "seed": 4084,
+      "boardHash": "b48e020da1eb01098d683176b4f9c1fbb8a6fd18d786cf6c97105cfeeff31861",
+      "canonicalSymmetryHash": "a255eab17a9df6d69f83035e5d76fbf6536ac29beda359ed988a100d504df888",
+      "overallScore": 96.210271,
+      "scores": {
+        "fairness": 99.364376,
+        "quality": 83.593852,
+        "interest": 99.958845
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "concentrated:Ore",
+        "concentrated:Sheep",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Brick"
+      ]
+    },
+    {
+      "rank": 114,
+      "seed": 1225,
+      "boardHash": "ee7972544f1b592f6483512d2741324012bb790b2e165f99be633e46a309531f",
+      "canonicalSymmetryHash": "83cead66457ffafc18abda6a9f728f6ec8cd92a48a549b40ed858c8c8055f4e9",
+      "overallScore": 96.209756,
+      "scores": {
+        "fairness": 98.754074,
+        "quality": 86.032488,
+        "interest": 100
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Sheep",
+        "concentrated:Wheat",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Sheep",
+        "scarce:Wood"
+      ]
+    },
+    {
+      "rank": 115,
+      "seed": 4226,
+      "boardHash": "ede4eeaa2a1b8e81e73e02948466b611bb55ec4e5c6dacd92bd50038a47651b6",
+      "canonicalSymmetryHash": "884a3525cc315676677a93bf580d3af2bda9551581eca55381edd8aaa4061519",
+      "overallScore": 96.203427,
+      "scores": {
+        "fairness": 99.293368,
+        "quality": 83.843663,
+        "interest": 99.404234
+      },
+      "tags": [
+        "concentrated:Brick",
+        "concentrated:Ore",
+        "concentrated:Wheat",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "scarce:Sheep"
+      ]
+    },
+    {
+      "rank": 116,
+      "seed": 4577,
+      "boardHash": "6563ec04b5f09b29585717ae78392140dec2f3081e9d152f27c204b2730f3ec9",
+      "canonicalSymmetryHash": "e01f4a4bc398cdf3363b58351315e4177e35549a77f2584aa2d439eb10bcb0b8",
+      "overallScore": 96.199111,
+      "scores": {
+        "fairness": 98.946299,
+        "quality": 85.210356,
+        "interest": 98.322313
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "concentrated:Sheep",
+        "concentrated:Wheat",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Brick"
+      ]
+    },
+    {
+      "rank": 117,
+      "seed": 185,
+      "boardHash": "e1be32efea38db3960c27e587c591855cdb98af84245c183d3e8eb28eb184d00",
+      "canonicalSymmetryHash": "b3198c89756a2e6725761ba2cfaa66885fdb2d6e73ce22af74f7edb73b0da001",
+      "overallScore": 96.192824,
+      "scores": {
+        "fairness": 99.763874,
+        "quality": 81.908623,
+        "interest": 99.985746
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Ore",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "scarce:Sheep",
+        "scarce:Wheat"
+      ]
+    },
+    {
+      "rank": 118,
+      "seed": 3149,
+      "boardHash": "d9a399ef4e0b6da6c5847d082008cd2506ae600c5f4b625bf6288426f694e3a8",
+      "canonicalSymmetryHash": "fa7acfdef8b9bd0b825d10eb65f565fc80f9606366ae2bb14128aa16a593ca91",
+      "overallScore": 96.19072,
+      "scores": {
+        "fairness": 99.569883,
+        "quality": 82.674066,
+        "interest": 95.551554
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Ore",
+        "concentrated:Sheep",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Brick",
+        "scarce:Ore"
+      ]
+    },
+    {
+      "rank": 119,
+      "seed": 4295,
+      "boardHash": "58a66dc46375400441226d41fd161335ca348ff78d716258fa2d6a0d72ea175c",
+      "canonicalSymmetryHash": "114b79e649f4e6a162c918e4e24f8bdfba798f9a4f11876b172d60945de0d6be",
+      "overallScore": 96.189772,
+      "scores": {
+        "fairness": 99.001943,
+        "quality": 84.941087,
+        "interest": 99.873143
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Ore",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Sheep",
+        "scarce:Wood"
+      ]
+    },
+    {
+      "rank": 120,
+      "seed": 1826,
+      "boardHash": "2f47b1b1ac08a3fe393c3df1c59993b3203846b2b9fa7256ff61450970402d29",
+      "canonicalSymmetryHash": "3e49d670df11dac7834e3cff3945ec820db62cd4baefef417920b2adfde2d062",
+      "overallScore": 96.183164,
+      "scores": {
+        "fairness": 99.339779,
+        "quality": 83.556703,
+        "interest": 97.340692
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "concentrated:Ore",
+        "concentrated:Sheep",
+        "concentrated:Wheat",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Brick",
+        "scarce:Wood"
+      ]
+    },
+    {
+      "rank": 121,
+      "seed": 1069,
+      "boardHash": "3bba849cd0ce173f34626480546744884c4800040f38de3c11e05de136cbc562",
+      "canonicalSymmetryHash": "96f98e17b6ef88370b17bed4de6a690f865b27b3693b13edbb9653aed0d3069a",
+      "overallScore": 96.180088,
+      "scores": {
+        "fairness": 99.755925,
+        "quality": 81.876738,
+        "interest": 99.331411
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Sheep",
+        "concentrated:Wheat",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile"
+      ]
+    },
+    {
+      "rank": 122,
+      "seed": 3469,
+      "boardHash": "6f075000c5b13620872b670e70c928f7efd12cf87ace7bf9e59a63240d27b6ad",
+      "canonicalSymmetryHash": "adde7fee1716213c5d4726669fd9fe7d8fe8ef7493ce345e6e959309f558087f",
+      "overallScore": 96.178993,
+      "scores": {
+        "fairness": 98.795576,
+        "quality": 85.712663,
+        "interest": 99.741298
+      },
+      "tags": [
+        "adjacent-red",
+        "dev-friendly",
+        "road-friendly",
+        "scarce:Brick"
+      ]
+    },
+    {
+      "rank": 123,
+      "seed": 425,
+      "boardHash": "5f3e89895d28963415b5bc0ff8973181465bdd6a5f72ba5df06ffa074bb38eb7",
+      "canonicalSymmetryHash": "6bc61caa3c9c3d9b6913aed0c6b4866560210b372db089b46ccb3496067d99da",
+      "overallScore": 96.172937,
+      "scores": {
+        "fairness": 99.021367,
+        "quality": 84.779215,
+        "interest": 99.130723
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile"
+      ]
+    },
+    {
+      "rank": 124,
+      "seed": 3506,
+      "boardHash": "d9b7f79ba816074fb387ec430fa112c17e2636934d4cbc9574d5ca186eea6d7a",
+      "canonicalSymmetryHash": "6a0db5f71d7b5bea660a37c59bf5134f5141610bf2b04fb7331770b430bd5f6e",
+      "overallScore": 96.155491,
+      "scores": {
+        "fairness": 99.80455,
+        "quality": 81.559256,
+        "interest": 96.049122
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "concentrated:Wheat",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Sheep"
+      ]
+    },
+    {
+      "rank": 125,
+      "seed": 4592,
+      "boardHash": "09eb568808cc001eb2e0a60da094254dafafcde993757325fbcea2b9cc976654",
+      "canonicalSymmetryHash": "3f402e348515ab6659342772390af0079ea0927ab1ff2cde783407b5fc66a652",
+      "overallScore": 96.151696,
+      "scores": {
+        "fairness": 99.421898,
+        "quality": 83.070885,
+        "interest": 99.747375
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Ore",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Wheat"
+      ]
+    },
+    {
+      "rank": 126,
+      "seed": 2060,
+      "boardHash": "323a7829240181637297dd71d7fae031aaee11db86178fcf2d7b177a432e6c59",
+      "canonicalSymmetryHash": "8297d50f94422adb028e0c03012f7ed9adbb35fea5c9e5270dabc405a71eaee4",
+      "overallScore": 96.148752,
+      "scores": {
+        "fairness": 99.758908,
+        "quality": 81.708126,
+        "interest": 99.728147
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Ore",
+        "concentrated:Wheat",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Ore",
+        "scarce:Wheat"
+      ]
+    },
+    {
+      "rank": 127,
+      "seed": 1287,
+      "boardHash": "58d874a0db99c612eb5f6bb6d6a96e6d844323bbb36657ff8397cc73bd8d6829",
+      "canonicalSymmetryHash": "f91d772ce05b42193f0a07013ebdcdd64ec3993a9f09c01d30e8d1fb15b453d6",
+      "overallScore": 96.146956,
+      "scores": {
+        "fairness": 99.873084,
+        "quality": 81.242446,
+        "interest": 96.580813
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "concentrated:Sheep",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Brick",
+        "scarce:Sheep",
+        "scarce:Wood"
+      ]
+    },
+    {
+      "rank": 128,
+      "seed": 3156,
+      "boardHash": "509a7a6b2f0c5bd7a85a948344b143b5bb1760733e49df2a61daaa0bfec5b74d",
+      "canonicalSymmetryHash": "a18dff3fca6598d0b91a27350dd2309e5848599aad27bdedaf2ba095349d5204",
+      "overallScore": 96.144341,
+      "scores": {
+        "fairness": 98.823653,
+        "quality": 85.427093,
+        "interest": 100
+      },
+      "tags": [
+        "adjacent-red",
+        "concentrated:Brick",
+        "concentrated:Sheep",
+        "concentrated:Wheat",
+        "concentrated:Wood",
+        "dev-friendly",
+        "road-friendly",
+        "robber-fragile",
+        "scarce:Ore",
+        "scarce:Wood"
+      ]
+    }
+  ]
+}

@@ -1,8 +1,8 @@
 import { formatLogEntry, getGameLogEntryKey } from '../../../../lib/shared/gameText';
 
-// Turn ends are boundaries, not events to select. Delay the next heading until
-// an incoming player's action: a trailing end/result must not invent a new turn.
-export function buildGameLogRows(entries = [], playerMap = {}, { tiles = [], phase: currentPhase } = {}) {
+// Turn ends are boundaries, not events to select. History uses the next action;
+// live callers can supply authoritative turn state to show the heading earlier.
+export function buildGameLogRows(entries = [], playerMap = {}, { tiles = [], phase: currentPhase, currentPlayerId, currentTurn } = {}) {
   const rows = [];
   let pendingTurn = true;
   let phase = 'main';
@@ -42,7 +42,7 @@ export function buildGameLogRows(entries = [], playerMap = {}, { tiles = [], pha
       const adjacent = tiles.filter(({ type, tile }) => type === 'Land' &&
         Object.values(tile?.nodes ?? {}).some(id => String(id) === String(entry.data.nodeId)));
       if (adjacent.length) {
-        tokens.push({ kind: 'text', text: ' beside ' });
+        tokens.push({ kind: 'text', text: ' on ' });
         adjacent.forEach(({ tile }, tileIndex) => {
           if (tileIndex) tokens.push({ kind: 'text', text: ' ' });
           tokens.push({ kind: 'tileDestination', resource: tile.resource, number: tile.number });
@@ -75,5 +75,14 @@ export function buildGameLogRows(entries = [], playerMap = {}, { tiles = [], pha
     }
     rows.push({ key, entry, tokens, isServerEntry });
   });
+  // Live authoritative turn state is available before any pre-roll action.
+  // Historical/replay callers omit it; never project a future or terminal turn.
+  if (!finished && currentPhase === 'main' && currentPlayerId != null &&
+      Number.isFinite(currentTurn) && (sourceTurn == null || currentTurn > sourceTurn) &&
+      rows.length && !rows[rows.length - 1].isPhase) {
+    rows.push({ key: `pending-turn-${currentTurn}`, isDivider: true,
+      animateArrival: false, phase: 'main', turn: currentTurn,
+      player: formatLogEntry({ type: 'roll', actorId: currentPlayerId }, playerMap)[0] });
+  }
   return rows;
 }

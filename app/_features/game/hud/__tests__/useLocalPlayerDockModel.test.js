@@ -25,6 +25,16 @@ function renderTradeModel(overrides = {}) {
 }
 
 describe("useLocalPlayerDockModel helpers", () => {
+  it("disables Road Building when the player has no legal edge", () => {
+    const core = createEmptyState(["0", "1"]);
+    core.phase = "normal";
+    core.playerStateById["0"].devCards = ["roadBuilding"];
+    const model = renderTradeModel({
+      G: { core, coreTopology: buildTopology([]) },
+      player: { ...core.playerStateById["0"], id: "0" },
+    });
+    expect(model.devPlayableCountsByType.roadBuilding).toBe(0);
+  });
   it("opens ordinary trade without treating dock animation data as a resource preset", () => {
     const onTradeClick = vi.fn();
     const model = renderTradeModel({ onTradeClick });
@@ -48,6 +58,18 @@ describe("useLocalPlayerDockModel helpers", () => {
     model.handleResourceClick(ResourceType.WOOD);
     expect(model.canQuickTradeResource(ResourceType.WOOD)).toBe(false);
     expect(onTradeClick).not.toHaveBeenCalled();
+  });
+
+  it("marks only the picked-up build piece as selected", () => {
+    const selectedNames = (model) =>
+      model.dynamicActions
+        .filter((action) => action?.selected)
+        .map((action) => action.name);
+
+    expect(selectedNames(renderTradeModel())).toEqual([]);
+    expect(
+      selectedNames(renderTradeModel({ buildPickup: { pieceType: "road" } }))
+    ).toEqual(["road"]);
   });
 
   it("forces every dock capability off in replay", () => {

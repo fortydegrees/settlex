@@ -1,9 +1,50 @@
 # Third-party notices
 
-Bundled third-party source and font notices are listed below. Package-manager
-dependencies retain their respective licenses.
+Bundled third-party source, artwork and font notices are listed below, followed
+by authorship records for project assets. Package-manager dependencies retain
+their respective licenses.
 
-## Outfit fonts
+## Microsoft Fluent Emoji artwork
+
+This repository includes artwork from
+[Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji),
+copyright (c) Microsoft Corporation, under the MIT License. The complete
+[Microsoft MIT notice](../LICENSES/Microsoft-Fluent-Emoji-MIT.txt) is retained
+for these assets and adaptations of them.
+
+The following shipped SVGs match upstream files at revision
+[`1ffb34c752ecf5d402f04cfb4b392c77f57c54bc`](https://github.com/microsoft/fluentui-emoji/tree/1ffb34c752ecf5d402f04cfb4b392c77f57c54bc/assets),
+checked on 10 November 2026. Upstream paths are relative to `assets/`.
+
+| Shipped file | Upstream file |
+| --- | --- |
+| `public/svgs/palette-themes/emoji/icon_desert.svg` | `Cactus/Flat/cactus_flat.svg` |
+| `public/svgs/palette-themes/emoji/icon_ore.svg` | `Rock/Flat/rock_flat.svg` |
+| `public/svgs/palette-themes/emoji/icon_sheep.svg` | `Ewe/Flat/ewe_flat.svg` |
+| `public/svgs/palette-themes/emoji/icon_wheat.svg` | `Sheaf of rice/Flat/sheaf_of_rice_flat.svg` |
+| `public/svgs/palette-themes/emoji/icon_wood.svg` | `Wood/Flat/wood_flat.svg` |
+| `public/svgs/plus/check_mark_button.svg` | `Check mark button/Color/check_mark_button_color.svg` |
+| `public/svgs/plus/circled_m.svg` | `Circled m/Color/circled_m_color.svg` |
+| `public/svgs/plus/plus.svg` | `Plus/Color/plus_color.svg` |
+
+`public/svgs/plus/circled_plus_green copy.svg` also retains path geometry from
+Fluent Emoji's Plus and Circled m artwork, with local composition and colour
+changes. The upstream notice applies to the retained Microsoft artwork.
+This mapping records verified sources; it is not a complete provenance inventory
+for every SVG in the repository.
+
+## Fredoka and Outfit web fonts
+
+The site serves local variable fonts from `app/fonts/`. The WOFF2 files
+are losslessly compressed from the full upstream TrueType fonts at Google
+Fonts revision `7af0d90b4d532ffa4b041937b560c6df4e7b1e95`.
+
+- Fredoka is copyright 2016 The Fredoka Project Authors and distributed
+  under SIL Open Font License 1.1. [Source](https://github.com/google/fonts/tree/7af0d90b4d532ffa4b041937b560c6df4e7b1e95/ofl/fredoka) · [Included notice](../public/fonts/Fredoka-OFL.txt)
+- Outfit is copyright 2021 The Outfit Project Authors and distributed
+  under SIL Open Font License 1.1. [Source](https://github.com/google/fonts/tree/7af0d90b4d532ffa4b041937b560c6df4e7b1e95/ofl/outfit) · [Included notice](../public/fonts/Outfit-OFL.txt)
+
+## Static Outfit fonts
 
 Files: `public/fonts/Outfit-Bold.ttf`, `Outfit-Black.ttf`, and
 `Outfit-Medium.ttf`.
@@ -29,6 +70,11 @@ notice for that source, not a selection of the overall project's license.
 ## Other source and assets
 
 David Pratt created the current settlement, city and road artwork in Inkscape.
+He also confirmed on 10 November 2026 that he created all currently shipped
+sounds in `public/sounds/`. This supersedes the earlier uncertainty about the
+authorship of the older effects; the private synthesis kit is not the source
+of every clip.
+
 See the custom [display font source](../public/fonts/settlehex-display/README.md)
 and [native source provenance](../native/settlegraph/PROVENANCE.md).
 These notices do not select an overall project license or resolve all asset terms.

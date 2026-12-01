@@ -1,5 +1,63 @@
 # Project record and provenance
 
+## 18 November 2026 — seat recovery and concurrent writes
+
+Seat occupancy follows the live lobby name. A released seat can keep its old
+account snapshot for history. The next occupant receives a new seat credential
+scoped to the game's canonical URL. Legacy replay links redirect there so a
+signed-out participant can still recover their seat perspective.
+
+Match mutations use a dedicated PostgreSQL connection pool for advisory locks.
+Nested locks share the outer transaction. Migrations also serialize, and
+account renames update the current name and its history under a row lock.
+Archived results preserve both seat snapshots when an account has disappeared.
+These paths were exercised on disposable PostgreSQL 16.2.
+
+New matches persist `G.runtimeVersion` in the initial game state. The live
+reducer and archive reader use it to keep the same rules for the life of a
+match. Unversioned games retain their historical setup, robber and turn
+progression. The replay tests include the next recorded move after each point
+where earlier rules produced a different state.
+
+## 2026-11-17: live game transport and per-match seed
+
+The live socket validates match access, move ownership and payloads before
+forwarding them to the game runtime. Sync replies include the current player
+view. Each match has an independent server-generated seed. Chat storage and
+socket frame limits bound the amount of network input held by the server.
+
+Tests cover normal play and reconnects over the real game transport, spectator
+views and independent match seeds.
+
+## 2026-10-31: live-game tab resume
+
+Hidden live-game updates now drain the existing effects queue and advance the
+board immediately. Owned GSAP effects finish through normal completion cleanup;
+deferred paint work belongs to the same scope. Returning clears overdue queued
+work and settles active effects silently, rather than replaying a backlog.
+Dice and purchase reveals settle locally. All audio cues remain eligible while
+hidden; the former per-cue `allowWhenHidden` policy is removed. Browser audio
+unlock/mute and OS suspension still apply.
+
+This is separate from the homepage's intentional visible-time pause/resume
+scheduler. No global GSAP changes, replacement queue, polling, transport changes
+or feed-scroll changes were introduced. See the game README and PROGRESS.md.
+
+## 2026-10-31: manual discard clears idle grace
+
+Idle presence recognises a server-accepted `discardResources` move outside the
+roller's turn. It resets the discarding human's strikes and cancels their idle
+forfeit timer; the normal presence snapshot closes the client warning. Automatic
+and rejected discards do not acknowledge presence, and the roller's turn keeps
+its own human/automatic activity accounting.
+
+## 2026-10-31: game overlay and resign feedback correction
+
+Game effects and placement previews now use named layers below shared dialogs.
+Danger buttons inherit primary-style hover feedback through the shared recipe;
+desktop Resign uses the same game-utility material as the top-left controls.
+See DESIGN_SYSTEM.md for the maintained contract and PROGRESS.md for checks.
+
 This maintained record links contributor guidance and source identity. Add concise architectural decisions, verification outcomes and outstanding provenance questions here. Keep detailed private operations and research receipts in their owning private archive. Historical originals remain preserved in the private recovery ledger; this record does not replace their evidence.
 
 ## Contributor guidance
@@ -29,7 +87,7 @@ server, browser and replay. `app/_features/game/board/README.md` describes board
 geometry and placement previews; GameScreen remains the screen composition owner.
 See [notation](../notation/README.md) for the maintained experimental reader,
 exporter and additive archive sidecar. Attribution and format limits remain part
-of those contracts; migration 0009 still needs real-PostgreSQL qualification.
+of those contracts. Migration 0009 passed the [local database checks](../VERIFICATION.md).
 
 ## Artwork credit and reference cleanup — 21 October 2026
 
@@ -236,3 +294,20 @@ Verified a source-only build, automatic database setup, browser-to-browser frien
 joining and settlement propagation, public matchmaking, timer/idle API access,
 and restart with accounts retained and no pending migrations. This qualifies
 the local quickstart on Linux arm64, not a production release or a full game audit.
+
+## 2026-12-01: freeform boards for new public and bot duels
+
+New public 1v1 tables and SettleGraph games share the `duel-fair-freeform-v1`
+catalogue. The existing `duel-fair-v3` evaluator ranked 6,000 seeded
+freeform boards with the SettleGraph harbour layout already applied.
+The catalogue contains the top 128 symmetry-distinct boards. The ranking
+uses heuristic balance estimates and allows adjacent red numbers. The
+runtime and native worker still read the official-spiral board ID for
+saved matches.
+
+Regenerate the catalogue from the repository root.
+
+```sh
+pnpm board:lab:generate --family freeform-native-ports --count 6000 --run-id duel-fair-freeform-v1-source
+pnpm board:lab:catalog --run-id duel-fair-freeform-v1-source --family freeform-native-ports --catalog-id duel-fair-freeform-v1 --size 128 --data-output lib/game-runtime/setup/catalogs/duel-fair-freeform-v1.json --runtime-output lib/game-runtime/setup/catalogs/duelFairFreeformV1.generated.js
+```

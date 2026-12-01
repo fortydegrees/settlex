@@ -35,10 +35,12 @@ export function createTimerPubSub(
     chatStore,
     finishedMatchRetentionManager,
     stateLoader,
+    getConnectedPlayerIDs,
   } = {}
 ) {
   const base = new InMemoryPubSub();
   const latestStateByMatch = new Map();
+  const pendingStateLoads = new Map();
 
   const isStateLike = (value) =>
     Boolean(value && typeof value === "object" && (value.G || value.ctx));
@@ -121,6 +123,7 @@ export function createTimerPubSub(
 
   const rememberState = (matchID, state, deltalog = null) => {
     if (!state) return;
+    pendingStateLoads.delete(matchID);
     latestStateByMatch.set(matchID, state);
     timerManager.onState(matchID, state, deltalog);
     disconnectManager?.onState?.(matchID, state, deltalog);
@@ -138,11 +141,39 @@ export function createTimerPubSub(
     );
   };
 
+  const loadInitialState = async (channelId, matchID) => {
+    if (!stateLoader || pendingStateLoads.has(matchID)) return;
+    const request = {};
+    pendingStateLoads.set(matchID, request);
+    try {
+      const loaded = await stateLoader(matchID);
+      // A game update or cleanup can supersede the read while it is in flight.
+      if (pendingStateLoads.get(matchID) !== request) return;
+      const state = loaded?.state ?? loaded;
+      if (isStateLike(state)) rebroadcastState(channelId, matchID, state);
+    } catch {
+      // A later matchData event can retry the read.
+    } finally {
+      if (pendingStateLoads.get(matchID) === request) pendingStateLoads.delete(matchID);
+    }
+  };
+
   return {
     publish(channelId, payload) {
       if (channelId.startsWith(MATCH_PREFIX)) {
         const matchID = channelId.slice(MATCH_PREFIX.length);
         if (payload?.type === "matchData") {
+          const connected = getConnectedPlayerIDs?.(matchID);
+          if (connected) {
+            // boardgame.io reports the most recent socket transition for a
+            // seat. Presence and retention need the status across all its tabs.
+            const seats = payload.args[1].map((seat) =>
+              seat.isConnected === undefined && !connected.has(String(seat.id))
+                ? seat
+                : { ...seat, isConnected: connected.has(String(seat.id)) }
+            );
+            payload = { ...payload, args: [matchID, seats] };
+          }
           botManager?.syncMatchBotsFromMatchData?.(matchID, payload.args?.[1]);
         }
         if (payload?.type === "chat") {
@@ -167,14 +198,8 @@ export function createTimerPubSub(
           base.publish(channelId, payload);
           if (cachedState) {
             rebroadcastState(channelId, matchID, cachedState);
-          } else if (typeof stateLoader === "function") {
-            Promise.resolve(stateLoader(matchID))
-              .then((loaded) => {
-                const loadedState = loaded?.state ?? loaded ?? null;
-                if (!loadedState) return;
-                rebroadcastState(channelId, matchID, loadedState);
-              })
-              .catch(() => {});
+          } else {
+            void loadInitialState(channelId, matchID);
           }
           return;
         }
@@ -192,6 +217,7 @@ export function createTimerPubSub(
     },
     deleteMatch(matchID) {
       const key = String(matchID);
+      pendingStateLoads.delete(key);
       latestStateByMatch.delete(key);
       base.unsubscribeAll(`${MATCH_PREFIX}${key}`);
     }

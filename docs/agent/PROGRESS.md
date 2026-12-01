@@ -1,5 +1,49 @@
 # Current integration progress
 
+## 2026-10-31: background gameplay and resume
+
+Added behavioral coverage with the installed bgio-effects emitter and real GSAP:
+held pre-roll state advances to discard without an animation frame; a 30-second
+resume does not replay the roll; only owned animations/deferred work finish;
+normal foreground timing and silent resume cleanup remain distinct. The revised
+audio tests cover hidden gameplay cues, overrides, mute and unlock.
+
+The game UI plus homepage-demo suite passed 501 tests in 98 files; the additional
+silent-resume case brings the focused presentation suite to seven passing tests.
+Focused lint and whitespace checks passed. In the in-app sandbox with controlled
+visibility, hidden rolls updated dice/resources/controls; deferred and active
+robber movement restored the static robber; hidden Knight play/resolve and local
+card purchase cleaned up before returning. No console errors in those flows.
+These checks do not qualify physical Safari suspension, real network interruption
+or mobile OS sleep. Homepage playback and feed autoscroll sources were preserved.
+Local only; no push or deployment.
+
+## 2026-10-31: accepted discard dismisses idle warning
+
+Fixed server idle tracking ignoring a human's manual discard during another
+player's turn. The accepted move clears that player's idle strikes/deadline and
+cancels the pending forfeit; the published snapshot removes the client prompt.
+Red/green coverage includes the real game reducer, server pubsub and client
+presence reader, rejected and automatic discards, and independent roller activity.
+32 focused tests passed; `pnpm test:server` passed 654 tests (18 skipped), focused
+lint and diff whitespace checks passed. Scrollbar history/styles were inspected
+only; no scrollbar changes, push or deployment.
+
+## 2026-10-31: resign dialog layering and button feedback
+
+Reproduced the robber preview over the resign dialog in `/dev/sandbox` at
+1440x900. Verified the corrected preview at 61 and real roll distribution
+(three animated cards) at 60 beneath the dialog at 80. Danger hover lift/wash,
+pressed depth, keyboard outline and reduced-motion suppression were observed.
+Desktop Resign and audio utility have matching computed material/shadow.
+The phone menu-to-resign flow fits at 390x844 without horizontal overflow.
+Building previews use the same layer token; their active placement state was
+not visually qualified in this pass. UI policy, focused lint and all 34
+UI-policy/display-font tests passed. The local server also logged unavailable
+database/auth API requests (including a match-alert error-response RangeError);
+these flows were not qualified by the sandbox checks. Local changes only;
+no push/deployment.
+
 2026-10-26: curated maintained product motion/feed/replay changes into the cleaned
 feature owners, retaining source commit attribution. Shared UI stays in app/ui;
 game text and replay/runtime models retain independent library ownership.
@@ -53,7 +97,7 @@ Tests now protect the desired full-log contract rather than the integrated prefi
 implementation. Red/green: three failing cases then nine passing props tests;
 19 focused props/notation/log-row tests pass, and the complete app runner passes.
 Rendered desktop and 390x844 phone: future-row seeking and rewind work; desktop
-rewind to Event3 retains247 rows including final win, and current settlement row
+rewind to Event 3 retains 247 rows including final win, and current settlement row
 is highlighted. Board perspective with reveal off hides stolen resource identity.
 Known separate existing issue: final win may map to a hidden trailing turn marker
 and have no highlighted row. Local Next dev indicator can cover the phone log
@@ -63,3 +107,27 @@ The broader source inventory and behavioural coverage ledger are private at
 .superpowers/sdd/consolidation-behaviour-audit-20261027/. They explicitly distinguish
 reviewed retirements, exact source matches, behavioural differences and unverified
 flows. This is ongoing consolidation assurance, not a repository-wide all-clear.
+
+## 1 December — Knight animation, roll payouts, dock landing and duel boards
+
+At 1280×720 in the development sandbox, the opponent Knight exited after a
+quick robber move. A rolled payout kept its acquisition rows hidden until
+the last resource card reached the dock. The first purchased development
+card landed at the centre of its slot after the dock opened.
+
+The game UI, match routes, runtime and board-lab suites passed 939 tests.
+The native snapshot suite passed nine tests with one external-model test
+ignored. The local SettleGraph 009 worker returned a legal opening from
+every board in the new catalogue. Production deployment remains pending.
+
+## 1 December — sync log results with dice and card arrivals
+
+The live feed shows the desktop dice result when both dice settle. Rolled
+payouts, starting resources, Year of Plenty, and Monopoly update after the last
+resource card reaches the dock. Action entries appear at the start of their
+effects. Phone dice are static and follow the same snapshot as the feed.
+
+Verified in the development sandbox at 1280×720 and checked the phone log at
+390×844. The starting-resource and development-card checks used temporary
+sandbox setup adjustments to reach the second placement and keep the correct
+choice stage active. Both sandbox files were restored byte-for-byte afterward.

@@ -160,18 +160,20 @@ export function createRobberMoveRunner({
   getLayout,
   getTiles,
   viewerPlayerId,
+  playWhileHidden = false,
+  afterPaint = (callback) => window.requestAnimationFrame(callback),
   emitCue,
   themeId
 } = {}) {
   return function run(payload) {
     if (typeof document === "undefined") return;
-    if (isDocumentHidden()) return;
+    if (isDocumentHidden() && !playWhileHidden) return;
     if (shouldReduceMotion()) return;
     if (payload?.fromTileId == null || payload?.toTileId == null) return;
     if (String(payload.fromTileId) === String(payload.toTileId)) return;
     if (shouldSkipForViewer({ payload, viewerPlayerId })) return;
 
-    window.requestAnimationFrame(() => {
+    afterPaint(() => {
       const layerEl =
         typeof getLayerEl === "function" ? getLayerEl(payload) : getLayerEl;
       const layout = getLayout?.();

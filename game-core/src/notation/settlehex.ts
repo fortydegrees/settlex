@@ -206,7 +206,11 @@ function translate(before: SourceFrame, after: SourceFrame, m: BoardMapping): Ev
   const oldLog = before.state.G.gameLog ?? [],
     newLog = after.state.G.gameLog ?? [];
   insist(Array.isArray(oldLog) && Array.isArray(newLog) && newLog.length >= oldLog.length, 'source gameLog missing or truncated');
-  for (let i = 0; i < oldLog.length; i++) insist(JSON.stringify(oldLog[i]) === JSON.stringify(newLog[i]), `source gameLog was rewritten at ${i}`);
+  if (oldLog !== newLog) {
+    for (let i = 0; i < oldLog.length; i++) {
+      if (oldLog[i] !== newLog[i]) insist(JSON.stringify(oldLog[i]) === JSON.stringify(newLog[i]), `source gameLog was rewritten at ${i}`);
+    }
+  }
   const added = newLog.slice(oldLog.length);
   for (let i = 0; i < added.length; i++) insist(added[i]?.id === oldLog.length + i + 1, `source gameLog sequence gap at frame ${after.index}`);
   const entries = (type: string) => added.filter((e: AnyRecord) => e.type === type);

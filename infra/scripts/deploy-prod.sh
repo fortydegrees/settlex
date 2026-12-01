@@ -38,7 +38,6 @@ required_env_keys=(
   NEXT_PUBLIC_GAME_SERVER_ORIGIN
   GAME_SERVER_INTERNAL_URL
   SITE_HOST
-  SESSION_SECRET
   BETTER_AUTH_SECRET
   BETTER_AUTH_URL
   VAPID_SUBJECT
@@ -91,8 +90,11 @@ compose up -d --wait postgres
 backup_dir="${SETTLEHEX_DB_BACKUP_DIR:-backups}"
 mkdir -p "$backup_dir"
 backup_path="${backup_dir}/prod-before-$(date -u +"%Y%m%dT%H%M%SZ")-$$.sql"
-(umask 077; compose exec -T postgres \
-  sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' > "${backup_path}.tmp")
+if ! (umask 077; compose exec -T postgres \
+  sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' </dev/null > "${backup_path}.tmp"); then
+  rm -f "${backup_path}.tmp"
+  exit 1
+fi
 mv "${backup_path}.tmp" "$backup_path"
 echo "Wrote database backup: ${backup_path}"
 

@@ -1,7 +1,6 @@
-import { createReadStream } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { createInterface } from "node:readline";
+import { readJsonLines } from "../lib/readJsonLines.mjs";
 import { buildBoardContextV3 } from "../analysis/boardContextV3.mjs";
 import { buildBoardFacts } from "../analysis/boardFacts.mjs";
 import { DUEL_FAIR_V3_PROFILE } from "../analysis/duelFairV3Profile.mjs";
@@ -21,11 +20,7 @@ function fairnessFromAdvantage(advantage) {
 }
 
 async function readCandidateRecord(runDir, candidateIndex) {
-  const input = createReadStream(join(runDir, "candidates.jsonl"), { encoding: "utf8" });
-  const lines = createInterface({ input, crlfDelay: Infinity });
-  for await (const line of lines) {
-    if (!line.trim()) continue;
-    const record = JSON.parse(line);
+  for await (const record of readJsonLines(join(runDir, "candidates.jsonl"))) {
     if (record.candidateIndex === candidateIndex) return record;
   }
   throw new Error(`inspection-invalid: candidate-${candidateIndex}-not-found`);

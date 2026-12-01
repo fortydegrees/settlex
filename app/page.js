@@ -1,6 +1,9 @@
 import { headers } from "next/headers";
 import { getSessionAccount } from "../lib/server/accounts/getSessionAccount.js";
 import { HomeTableClient } from "./_features/home/HomeTableClient";
+import { HOME_METADATA } from "./metadata";
+
+export const metadata = HOME_METADATA;
 
 async function getInitialHomeAccount() {
   try {

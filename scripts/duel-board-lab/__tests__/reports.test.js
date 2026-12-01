@@ -132,6 +132,20 @@ async function buildSingleBoardReport({ tiles, diagnosticV2, selectionGroups = [
 }
 
 describe("duel board reports", () => {
+  it("preserves the v2 review count in the saved summary and HTML", async () => {
+    const runDir = await temporaryRunDir();
+    const records = ["pass", "review", "review"].map((verdict, candidateIndex) => ({
+      candidateIndex, verdict, rejectionCodes: [], overallScore: 80
+    }));
+    await writeFile(join(runDir, "candidates.jsonl"), records.map(row => JSON.stringify(row)).join("\n") + "\n");
+
+    const { reportPath } = await buildReport(runDir);
+    const saved = JSON.parse(await readFile(join(runDir, "summary.json"), "utf8"));
+
+    expect(saved.verdicts).toMatchObject({ pass: 1, review: 2 });
+    expect(await readFile(reportPath, "utf8")).toContain("<dt>Review</dt><dd>2</dd>");
+  });
+
   it("summarises verdicts and rejection codes", () => {
     const summary = summariseRecords([
       { verdict: "pass", rejectionCodes: [], overallScore: 88 },

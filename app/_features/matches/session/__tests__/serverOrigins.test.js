@@ -30,6 +30,19 @@ afterEach(() => {
 });
 
 describe("serverOrigins", () => {
+  it("uses the custom local lobby listener independently of the game socket", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("NEXT_PUBLIC_GAME_SERVER_ORIGIN", "http://localhost:8029");
+    vi.stubEnv("NEXT_PUBLIC_LOBBY_SERVER_ORIGIN", "http://localhost:8129");
+    try {
+      const { getGameServerOrigin, getLobbyServerOrigin } = await loadServerOrigins();
+      expect(getLobbyServerOrigin()).toBe("http://localhost:8129");
+      expect(getGameServerOrigin()).toBe("http://localhost:8029");
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("uses the configured public origin for lobby and game clients", async () => {
     process.env.NODE_ENV = "production";
     process.env.NEXT_PUBLIC_GAME_SERVER_ORIGIN = "https://settlex.example";

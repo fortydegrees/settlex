@@ -10,7 +10,6 @@ import {
   getPlayableDevCardCounts,
 } from "@settlehex/game-core";
 import { getMaritimeTradeRateIfTradable } from "./trade";
-import { getBuildPickupPieceType } from "./playerAction";
 import { getTurnControlMode } from "./turnControlMode";
 import {
   getClassicSvgPath,
@@ -52,7 +51,6 @@ export function useLocalPlayerDockModel({
   themeId,
   readOnly = false,
 }) {
-  const activePickupPieceType = buildPickup?.pieceType ?? null;
   const stage = ctx?.activePlayers?.[player.id];
   const isDevStage = stage === "preRoll" || stage === "postRoll";
   const devPlayActive = G.devCardPlay && G.devCardPlay.playerId === player.id;
@@ -67,8 +65,8 @@ export function useLocalPlayerDockModel({
 
   const devPlayableCountsByType = useMemo(() => {
     if (!G.core || !player?.devCards || !canStartDev) return {};
-    return getPlayableDevCardCounts(G.core, player.id);
-  }, [G.core, player?.devCards, player.id, canStartDev]);
+    return getPlayableDevCardCounts(G.core, player.id, G.coreTopology);
+  }, [G.core, G.coreTopology, player?.devCards, player.id, canStartDev]);
 
   const resourceCounts = useMemo(() => {
     const counts = {};
@@ -211,16 +209,14 @@ export function useLocalPlayerDockModel({
     () =>
       actions.map((action) => {
         if (!action) return null;
-        const pieceType = getBuildPickupPieceType(
-          `place${action.name[0]?.toUpperCase() ?? ""}${action.name.slice(1)}`
-        );
         return {
           ...action,
           enabled: Boolean(actionAvailability[action.name]),
-          selected: action.selected ?? pieceType === activePickupPieceType,
+          // Only build pieces can be picked up; trade and dev card are never "selected".
+          selected: Boolean(action.selected),
         };
       }),
-    [actions, activePickupPieceType, actionAvailability]
+    [actions, actionAvailability]
   );
 
   const canTradeNow = !readOnly && actionAvailability.trade;

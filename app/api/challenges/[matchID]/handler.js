@@ -1,3 +1,4 @@
+import { isMatchId } from "../../../../lib/shared/matchIdentifiers.js";
 import { NextResponse } from "next/server";
 import {
   FRIEND_CHALLENGE_EXPIRED_MESSAGE,
@@ -21,6 +22,8 @@ export const createChallengeDetailsRoute =
     if (!matchID) {
       return NextResponse.json(expiredPayload(null));
     }
+
+    if (!isMatchId(matchID)) return NextResponse.json({ error: "Invalid match ID." }, { status: 400 });
 
     try {
       const liveMatch = await getLiveMatchImpl({ matchID });

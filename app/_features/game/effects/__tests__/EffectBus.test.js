@@ -23,6 +23,22 @@ describe("EffectBus", () => {
     expect(handler).toHaveBeenCalledTimes(1);
   });
 
+  it("delivers different event types that share an effectId", () => {
+    // A dev-card play uses one effectId for its start and its resolve.
+    const bus = createEffectBus({ dedupeWindowMs: 1000 });
+    const start = vi.fn();
+    const resolve = vi.fn();
+    bus.on("devcard:play:start", start);
+    bus.on("devcard:play:resolve", resolve);
+
+    bus.emit({ type: "devcard:play:start", effectId: "devcard:monopoly:1:turn-5" });
+    bus.emit({ type: "devcard:play:resolve", effectId: "devcard:monopoly:1:turn-5" });
+    bus.emit({ type: "devcard:play:resolve", effectId: "devcard:monopoly:1:turn-5" });
+
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(resolve).toHaveBeenCalledTimes(1);
+  });
+
   it("drops stale effect IDs from the dedupe cache", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-06-13T12:00:00.000Z"));

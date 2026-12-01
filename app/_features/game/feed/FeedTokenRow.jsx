@@ -41,7 +41,7 @@ export const FeedTokenRow = ({ token, themeId }) => {
     const nameStyle = nameColor ? { color: nameColor } : undefined;
     return (
       <span className={`inline-flex max-w-full items-center gap-ui-1 ${token.variant === "turn" ? "type-caption" : "type-action-small"} align-baseline`}>
-        {token.emoji ? <span aria-hidden="true">{token.emoji}</span> : null}
+        {token.emoji ? <span aria-hidden="true" data-log-copy="">{token.emoji}</span> : null}
         <span
           className={nameColor ? "min-w-0" : "min-w-0 text-ink-primary"}
           style={nameStyle}

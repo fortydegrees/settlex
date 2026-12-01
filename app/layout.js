@@ -1,11 +1,16 @@
 import './globals.css'
-import { Outfit } from 'next/font/google'
+import localFont from 'next/font/local'
 import { GlobalReconnectBanner } from './_features/matches/session/GlobalReconnectBanner'
 import { MatchAlertProvider } from './_features/matches/alerts/MatchAlertProvider'
 import { SITE_METADATA } from './metadata.js'
 import { FocusModality } from './ui/FocusModality'
 
-const outfit = Outfit({ subsets: ['latin'], variable: '--font-outfit' })
+const outfit = localFont({
+  src: './fonts/Outfit-Variable.woff2',
+  weight: '100 900',
+  variable: '--font-outfit',
+  display: 'swap',
+})
 
 export const metadata = SITE_METADATA
 

@@ -27,7 +27,7 @@ const nonNegativeInteger = (value, name) => {
 
 const validFamily = (family) => {
   if (!FAMILY_VALUES.has(family)) {
-    throw new Error("family must be official-spiral or freeform-random");
+    throw new Error(`family must be one of ${[...FAMILY_VALUES].join(", ")}`);
   }
   return family;
 };

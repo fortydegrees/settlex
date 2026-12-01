@@ -1,142 +1,46 @@
-import fs from "node:fs";
-import path from "node:path";
-import { createElement as h } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-import { fileURLToPath, pathToFileURL } from "node:url";
 import { describe, expect, it, vi } from "vitest";
+import { createReplayPage } from "../replays/[replayId]/page-content.js";
+import { createGMatchPage } from "../g/[matchID]/page-content.js";
+import { getMatchCredentialCookieName, readMatchCredentialCookie } from "../../lib/server/session/matchCredentialCookie.js";
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const repoRoot = path.resolve(__dirname, "..", "..");
-const replayPagePath = path.join(repoRoot, "app", "replays", "[replayId]", "page-content.js");
-
-const loadReplayPageModule = async () => {
-  expect(fs.existsSync(replayPagePath)).toBe(true);
-  const href = pathToFileURL(replayPagePath).href
-    .replaceAll("%5B", "[")
-    .replaceAll("%5D", "]");
-  return import(`${href}?t=${Date.now()}`);
+const archivedMatch = {
+  match: { replayId: "r1", bgioMatchId: "m1" },
+  participants: [{ seatId: "0" }, { seatId: "1" }],
+  initialState: {}, finalState: {}, log: [],
 };
 
-describe("replay page", () => {
-  it("loads archived replay data and passes frames into the replay client", async () => {
-    const { createReplayPage } = await loadReplayPageModule();
-    const getArchivedReplay = vi.fn().mockResolvedValue({
-      match: {
-        archivedMatchId: "arch_3",
-        bgioMatchId: "match_3",
-        replayId: "rpl_3",
-        gameName: "catan",
-      },
-      participants: [],
-      initialState: {
-        G: { score: 0 },
-        ctx: { gameover: null },
-      },
-      finalState: {
-        G: { score: 5 },
-        ctx: { gameover: { winner: "0" } },
-      },
-      log: [{ action: { type: "score", payload: { increment: 5 } } }],
+describe("old replay links", () => {
+  it.each(["scoped", "legacy", "outsider"])("preserves the %s signed-out perspective through the canonical game URL", async (viewer) => {
+    const redirect = vi.fn(url => url);
+    const legacyPage = createReplayPage({
+      getMatchIdForReplay: async id => id === "r1" ? "m1" : null,
+      notFoundImpl: () => "missing",
+      redirectImpl: redirect,
     });
-    const buildReplayFrames = vi.fn().mockReturnValue([
-      { index: 0, state: { G: { score: 0 }, ctx: { gameover: null } } },
-      { index: 1, state: { G: { score: 5 }, ctx: { gameover: { winner: "0" } } } },
-    ]);
-    const ReplayPageClient = ({ replay, frames }) =>
-      h(
-        "div",
-        null,
-        `Replay ${replay.match.replayId} has ${frames.length} frame(s)`
-      );
-
-    const Page = createReplayPage({
-      getArchivedReplay,
-      buildReplayFrames,
-      ReplayPageClient,
-      notFoundImpl: () => {
-        throw new Error("not found");
-      },
+    const destination = await legacyPage({ params: Promise.resolve({ replayId: "r1" }) });
+    expect(destination).toBe("/g/m1");
+    const cookieStore = new Map();
+    if (viewer !== "outsider") {
+      cookieStore.set(getMatchCredentialCookieName({ matchID: "m1", playerID: "1" }), { value: "seat-one-secret" });
+    }
+    const canonicalPage = createGMatchPage({
+      getMatchPageData: async () => ({ kind: "archived", archivedMatch }),
+      getSessionAccount: async () => null,
+      headers: () => new Headers(),
+      readSeatCredential: seat => readMatchCredentialCookie({ ...seat, cookieStore }),
+      buildReplayFrames: () => [{ state: {}, index: 0 }],
+      ReplayPageClient: () => null,
     });
-
-    const element = await Page({
-      params: Promise.resolve({ replayId: "rpl_3" }),
-    });
-    const html = renderToStaticMarkup(element);
-
-    expect(getArchivedReplay).toHaveBeenCalledWith("rpl_3");
-    expect(buildReplayFrames).toHaveBeenCalledWith({
-      initialState: {
-        G: { score: 0 },
-        ctx: { gameover: null },
-      },
-      log: [{ action: { type: "score", payload: { increment: 5 } } }],
-      finalState: {
-        G: { score: 5 },
-        ctx: { gameover: { winner: "0" } },
-      },
-    });
-    expect(html).toContain("Replay rpl_3 has 2 frame(s)");
+    const element = await canonicalPage({ params: { matchID: destination.split("/").pop() } });
+    expect(element.props.initialPerspectivePlayerID).toBe(viewer === "outsider" ? null : "1");
   });
 
-  it("uses the current archived participant as the legacy replay perspective", async () => {
-    const { createReplayPage } = await loadReplayPageModule();
-    const ReplayPageClient = ({ initialPerspectivePlayerID }) =>
-      h("div", null, `Perspective ${initialPerspectivePlayerID}`);
-    const Page = createReplayPage({
-      getArchivedReplay: vi.fn().mockResolvedValue({
-        match: {
-          replayId: "rpl_seated",
-          bgioMatchId: "match_seated",
-        },
-        participants: [
-          { seatId: "0", accountId: "account_other" },
-          { seatId: "1", accountId: "account_me" },
-        ],
-        initialState: { G: {}, ctx: {} },
-        finalState: { G: {}, ctx: {} },
-        log: [],
-      }),
-      buildReplayFrames: vi.fn().mockReturnValue([
-        { index: 0, state: { G: {}, ctx: {} } },
-      ]),
-      ReplayPageClient,
-      getSessionAccount: async ({ headers }) =>
-        headers.get("cookie") === "session=account_me"
-          ? { account: { id: "account_me" } }
-          : null,
-      headers: async () => new Headers({ cookie: "session=account_me" }),
-      readSeatCredential: vi.fn().mockResolvedValue(null),
+  it("returns not found for an unknown replay ID", async () => {
+    const page = createReplayPage({
+      getMatchIdForReplay: async () => null,
+      notFoundImpl: () => "missing",
+      redirectImpl: vi.fn(),
     });
-
-    const html = renderToStaticMarkup(
-      await Page({ params: { replayId: "rpl_seated" } })
-    );
-
-    expect(html).toContain("Perspective 1");
-  });
-
-  it("renders an invalid status when archived frames cannot be rebuilt", async () => {
-    const { createReplayPage } = await loadReplayPageModule();
-    const replay = {
-      match: { replayId: "rpl_bad", bgioMatchId: "m_bad" },
-      participants: [],
-      initialState: { G: {}, ctx: {} },
-      log: [],
-    };
-    const ReplayStatusPage = ({ matchID, status }) =>
-      h("div", null, `Replay status ${status} for ${matchID}`);
-    const Page = createReplayPage({
-      getArchivedReplay: vi.fn().mockResolvedValue(replay),
-      buildReplayFrames: vi.fn().mockImplementation(() => {
-        throw new Error("invalid archive");
-      }),
-      ReplayStatusPage,
-    });
-
-    const element = await Page({ params: { replayId: "rpl_bad" } });
-    const html = renderToStaticMarkup(element);
-
-    expect(html).toContain("Replay status invalid for m_bad");
+    expect(await page({ params: { replayId: "unknown" } })).toBe("missing");
   });
 });

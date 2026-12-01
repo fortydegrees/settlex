@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { BOARD_SOURCE_IDS } from "../../../../lib/shared/gameModes.js";
 
 import { getSessionAccount } from "../../../../lib/server/accounts/getSessionAccount.js";
 import { cancelPublicMatchmakingForAccount } from "../../../../lib/server/matches/cancelPublicMatchmakingForAccount.js";
@@ -34,7 +35,11 @@ const resolvePublicMatchmakingMode = (modeId = "duel") => {
       status: 400,
     });
   }
-  return resolveMatchCreationMode({ modeId, numPlayers: 2 });
+  return resolveMatchCreationMode({
+    modeId,
+    numPlayers: 2,
+    setupData: { boardSourceId: BOARD_SOURCE_IDS.DUEL_FAIR_FREEFORM_V1 },
+  });
 };
 
 export const createPublicMatchmakingRoute =

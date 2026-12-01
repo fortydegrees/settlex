@@ -24,6 +24,7 @@ const getCenterCardWidth = () => {
 
 export function DevCardPurchaseReveal({
   reveal,
+  getDestinationRect,
   onComplete,
   effectsBus,
   flipVariant = "3d",
@@ -74,8 +75,6 @@ export function DevCardPurchaseReveal({
 
     const startX = reveal.triggerRect.left + reveal.triggerRect.width / 2;
     const startY = reveal.triggerRect.top + reveal.triggerRect.height / 2;
-    const endX = reveal.destinationRect.left + reveal.destinationRect.width / 2;
-    const endY = reveal.destinationRect.top + reveal.destinationRect.height / 2;
     const centerX =
       reveal.centerPoint?.x ??
       (typeof window === "undefined" ? startX : window.innerWidth / 2);
@@ -84,10 +83,7 @@ export function DevCardPurchaseReveal({
       (typeof window === "undefined" ? startY : window.innerHeight * 0.44);
     const centerCardWidth = getCenterCardWidth();
     const centerCardHeight = centerCardWidth * CARD_ASPECT_RATIO;
-    const destinationScale = Math.max(
-      0.42,
-      Math.min(1, reveal.destinationRect.height / centerCardHeight)
-    );
+    let destination = reveal.destinationRect;
     const prefersReducedMotion =
       typeof window !== "undefined" &&
       window.matchMedia?.(REDUCED_MOTION_QUERY)?.matches;
@@ -213,23 +209,32 @@ export function DevCardPurchaseReveal({
     }
     timeline.to({}, { duration: durations.holdOnFace });
     timeline.call(() => {
+      // A first purchase expands the centered dock. Measure after the dock
+      // has opened, just before the card heads into it.
+      destination = getDestinationRect?.() ?? reveal.destinationRect;
       effectsBus?.emit({
         type: "cue",
         payload: { name: "devcard:reveal:travel" },
       });
     });
     timeline.to(actorNode, {
-      x: endX,
-      y: endY,
-      scale: destinationScale,
+      x: () => destination.left + destination.width / 2,
+      y: () => destination.top + destination.height / 2,
+      scale: () => Math.max(0.42, Math.min(1, destination.height / centerCardHeight)),
       duration: durations.travelToHand,
       ease: "power2.out",
     });
 
+    const settle = () => {
+      if (document.hidden) timeline.totalProgress(1);
+    };
+    document.addEventListener("visibilitychange", settle);
+    settle();
     return () => {
+      document.removeEventListener("visibilitychange", settle);
       timeline.kill();
     };
-  }, [effectsBus, isMidpointFlip, reveal, revealCardSrc]);
+  }, [effectsBus, getDestinationRect, isMidpointFlip, reveal, revealCardSrc]);
 
   if (!reveal) return null;
 

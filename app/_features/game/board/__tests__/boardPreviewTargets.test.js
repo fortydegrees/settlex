@@ -3,7 +3,8 @@ import {
   buildLandRobberPreviewTiles,
   buildMagneticBuildTargets,
   buildMagneticRobberTargets,
-  getValidRobberTiles
+  getValidRobberTiles,
+  getRobberMoveArgs,
 } from "../boardPreviewTargets";
 import { TileTypes } from "../../../theme/gameAssets";
 
@@ -16,6 +17,13 @@ vi.mock("@settlehex/game-core", async () => {
 });
 
 describe("boardPreviewTargets", () => {
+  it("submits an unambiguous tile directly and waits for a legal choice on a shared tile", () => {
+    expect(getRobberMoveArgs(0, [])).toEqual([0]);
+    expect(getRobberMoveArgs(0, ["2"])).toEqual([0]);
+    expect(getRobberMoveArgs(0, ["1", "2"])).toBeNull();
+    expect(getRobberMoveArgs(0, ["1", "2"], "3")).toBeNull();
+    expect(getRobberMoveArgs(0, ["1", "2"], "2")).toEqual([0, { victimId: "2" }]);
+  });
   it("filters valid robber target tiles through core placement rules", () => {
     expect(
       getValidRobberTiles({

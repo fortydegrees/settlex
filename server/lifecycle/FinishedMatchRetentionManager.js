@@ -6,7 +6,8 @@ const areAllTrackedPlayersDisconnected = (matchData = []) => {
     ? matchData.filter((seat) => seat?.id != null)
     : [];
 
-  return seats.length > 0 && seats.every((seat) => seat?.isConnected === false);
+  // Bot seats never open a socket, so boardgame.io leaves isConnected unset on them.
+  return seats.length > 0 && seats.every((seat) => seat?.isConnected !== true);
 };
 
 const createRecord = () => ({

@@ -329,6 +329,7 @@ export function createPiecePlacementRunner({
   getViewerPlayerId,
   emitCue,
   useBoardSpace = false,
+  playWhileHidden = false,
   themeId
 } = {}) {
   const activeEffects = new Set();
@@ -357,7 +358,7 @@ export function createPiecePlacementRunner({
 
   const run = (payload) => {
     if (typeof document === "undefined") return;
-    if (isDocumentHidden()) return;
+    if (isDocumentHidden() && !playWhileHidden) return;
     if (!payload) return;
 
     const layerEl =

@@ -6,7 +6,6 @@ describe("soundThemes", () => {
     expect(DEFAULT_THEME["game:start"]).toEqual({
       src: "/sounds/game-start.mp3",
       volume: 0.7,
-      allowWhenHidden: true,
     });
   });
 
@@ -33,7 +32,6 @@ describe("soundThemes", () => {
   it("maps the SettleHex family cues to their shipped assets", () => {
     expect(DEFAULT_THEME["turn:start"]).toMatchObject({
       src: "/sounds/your-turn.mp3",
-      allowWhenHidden: true
     });
     expect(DEFAULT_THEME["turn:end"]).toMatchObject({
       src: "/sounds/turn-end.mp3"
@@ -49,7 +47,6 @@ describe("soundThemes", () => {
     });
     expect(DEFAULT_THEME["discard:required"]).toMatchObject({
       src: "/sounds/discard-required.mp3",
-      allowWhenHidden: true
     });
     expect(DEFAULT_THEME["game:lose"]).toMatchObject({
       src: "/sounds/game-lose.mp3"

@@ -24,7 +24,6 @@ const joinClassNames = (...parts) => parts.filter(Boolean).join(" ");
 
 const panelIds = new Set(["log", "chat"]);
 const defaultDesktopOpenPanels = ["log", "chat"];
-export const LEFT_META_RAIL_DESKTOP_WIDTH_PX = 0;
 
 const mobileButtonIconClassName = "h-6 w-6 drop-shadow-[0_1px_0_rgba(255,255,255,0.22)]";
 const desktopButtonIconClassName = "h-6 w-6 shrink-0";
@@ -85,6 +84,8 @@ const buildMetaPanels = ({
   entries,
   boardTiles,
   phase,
+  currentPlayerId,
+  currentTurn,
   activeEntryKey,
   onEntrySelect,
   logArrivalMode,
@@ -108,6 +109,8 @@ const buildMetaPanels = ({
         entries={entries}
         boardTiles={boardTiles}
         phase={phase}
+        currentPlayerId={currentPlayerId}
+        currentTurn={currentTurn}
         activeEntryKey={activeEntryKey}
         onEntrySelect={onEntrySelect}
         playerMap={logPlayerMap}
@@ -123,6 +126,8 @@ const buildMetaPanels = ({
         entries={entries}
         boardTiles={boardTiles}
         phase={phase}
+        currentPlayerId={currentPlayerId}
+        currentTurn={currentTurn}
         activeEntryKey={activeEntryKey}
         onEntrySelect={onEntrySelect}
         playerMap={logPlayerMap}
@@ -221,6 +226,7 @@ const DesktopMetaDockComponent = ({
   themeId,
   playerID,
   bgioProps,
+  logContext = bgioProps?.ctx,
   initialOpenPanels = defaultDesktopOpenPanels,
 }) => {
   const [desktopPrefs, setDesktopPrefs] = useState(() =>
@@ -286,7 +292,9 @@ const DesktopMetaDockComponent = ({
       buildMetaPanels({
         entries,
         boardTiles: bgioProps?.G?.tiles,
-        phase: bgioProps?.ctx?.phase,
+        phase: logContext?.phase,
+        currentPlayerId: logContext?.gameover ? null : logContext?.currentPlayer,
+        currentTurn: logContext?.turn,
         activeEntryKey,
         onEntrySelect,
         logArrivalMode,
@@ -299,7 +307,10 @@ const DesktopMetaDockComponent = ({
     [
       entries,
       bgioProps?.G?.tiles,
-      bgioProps?.ctx?.phase,
+      logContext?.phase,
+      logContext?.currentPlayer,
+      logContext?.turn,
+      logContext?.gameover,
       activeEntryKey,
       onEntrySelect,
       logArrivalMode,
@@ -326,7 +337,7 @@ const DesktopMetaDockComponent = ({
   const stackHeight = `min(calc(100vh - 12rem), calc(${desktopFeedCollapsedHeight} + ${desktopFeedStackGap} + ${currentChatHeight}))`;
   return (
     <div
-      className="pointer-events-none fixed left-4 top-1/2 z-30 hidden lg:block"
+      className="pointer-events-none fixed left-4 top-1/2 z-30"
       data-meta-left-rail-shell="true"
     >
       <section
@@ -377,6 +388,7 @@ const MobileMetaRailComponent = ({
   themeId,
   playerID,
   bgioProps,
+  logContext = bgioProps?.ctx,
   mobileActivePanel,
   onMobileActivePanelChange,
   initialActivePanel = null,
@@ -448,7 +460,9 @@ const MobileMetaRailComponent = ({
       buildMetaPanels({
         entries,
         boardTiles: bgioProps?.G?.tiles,
-        phase: bgioProps?.ctx?.phase,
+        phase: logContext?.phase,
+        currentPlayerId: logContext?.gameover ? null : logContext?.currentPlayer,
+        currentTurn: logContext?.turn,
         activeEntryKey,
         onEntrySelect,
         logArrivalMode,
@@ -461,7 +475,10 @@ const MobileMetaRailComponent = ({
     [
       entries,
       bgioProps?.G?.tiles,
-      bgioProps?.ctx?.phase,
+      logContext?.phase,
+      logContext?.currentPlayer,
+      logContext?.turn,
+      logContext?.gameover,
       activeEntryKey,
       onEntrySelect,
       logArrivalMode,
@@ -494,12 +511,8 @@ DesktopMetaDock.displayName = "DesktopMetaDock";
 export const MobileMetaRail = React.memo(MobileMetaRailComponent);
 MobileMetaRail.displayName = "MobileMetaRail";
 
-const LeftMetaRailComponent = (props) => (
-  <>
-    <DesktopMetaDock {...props} />
-    <MobileMetaRail {...props} />
-  </>
-);
+const LeftMetaRailComponent = (props) =>
+  props.isPhoneLayout ? <MobileMetaRail {...props} /> : <DesktopMetaDock {...props} />;
 
 export const LeftMetaRail = React.memo(LeftMetaRailComponent);
 LeftMetaRail.displayName = "LeftMetaRail";

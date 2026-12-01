@@ -2,6 +2,17 @@ import { describe, expect, it, vi } from "vitest";
 import * as friendChallengeClient from "./friendChallengeClient";
 
 describe("friend challenge guest identity provisioning", () => {
+  it("keeps an existing account's name and avatar when joining an invite", async () => {
+    const account = { currentUsername: "Alice", avatarEmoji: "🦊", avatarColor: "sky" };
+    const ensureAnonymousSession = vi.fn();
+    const upsertGuestIdentity = vi.fn();
+    await expect(friendChallengeClient.provisionFriendChallengeGuestIdentity({
+      loadCurrentAccount: async () => ({ account }),
+      ensureAnonymousSession, upsertGuestIdentity,
+    })).resolves.toEqual({ account });
+    expect(upsertGuestIdentity).not.toHaveBeenCalled();
+    expect(ensureAnonymousSession).not.toHaveBeenCalled();
+  });
   it("awaits anonymous session establishment before writing the guest profile", async () => {
     expect(
       friendChallengeClient.provisionFriendChallengeGuestIdentity
@@ -25,11 +36,12 @@ describe("friend challenge guest identity provisioning", () => {
 
     const provision =
       friendChallengeClient.provisionFriendChallengeGuestIdentity({
+        loadCurrentAccount: async () => ({ account: null }),
         ensureAnonymousSession,
         upsertGuestIdentity,
       });
+    await vi.waitFor(() => expect(ensureAnonymousSession).toHaveBeenCalledOnce());
     expect(upsertGuestIdentity).not.toHaveBeenCalled();
-
     finishSession();
     await expect(provision).resolves.toEqual({
       account: { currentUsername: "BoldTraderYM" },
@@ -42,6 +54,7 @@ describe("friend challenge guest identity provisioning", () => {
 
     await expect(
       friendChallengeClient.provisionFriendChallengeGuestIdentity({
+        loadCurrentAccount: async () => ({ account: null }),
         ensureAnonymousSession: vi
           .fn()
           .mockRejectedValue(new Error("Session unavailable")),

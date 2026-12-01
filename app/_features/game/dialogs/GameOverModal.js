@@ -5,6 +5,7 @@ import { Dialog } from "../../../ui/Dialog";
 import { Button } from "../../../ui/Button";
 import { DisplayText } from "../../../ui/DisplayText";
 import { getPlayerNameHex } from "../../theme/playerColors.js";
+import { getScoreboardWinner } from "../model/gameScreenDisplayModel";
 import {
   createGameOverModalActionHandlers,
   getMatchAlertResumeControlState,
@@ -33,7 +34,7 @@ export function GameOverModal({
   onRetryMatchAlertResume,
   onContinueWithoutMatchAlerts,
 }) {
-  const winner = scoreboard.find((row) => row.isWinner) ?? scoreboard[0] ?? null;
+  const winner = getScoreboardWinner(scoreboard);
   const secondaryRows =
     winner == null
       ? scoreboard.slice(1)

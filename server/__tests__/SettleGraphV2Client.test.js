@@ -281,4 +281,28 @@ describe("SettleGraphV2Client", () => {
     client.close();
     vi.useRealTimers();
   });
+
+  it("treats a worker stdin error as a worker failure instead of an unhandled stream error", async () => {
+    const proc = createWorkerStub(() => undefined);
+    proc.stdin = new Writable({ write(_chunk, _encoding, callback) { callback(); } });
+    const client = new SettleGraphV2Client({
+      workerPath: "/tmp/settlegraph-v2-worker",
+      modelPath: "/tmp/accepted-v2.ctnn",
+      timeoutMs: 1000,
+      spawnImpl: () => proc
+    });
+
+    const pending = client.decide({ playerId: "1", state: {} });
+    pending.catch(() => {});
+    await new Promise((resolve) => setImmediate(resolve));
+
+    try {
+      // An "error" event with no listener throws from emit(); on the live server
+      // that is an uncaught exception that ends the game-server process.
+      expect(() => proc.stdin.emit("error", new Error("write EPIPE"))).not.toThrow();
+      await expect(pending).rejects.toThrow("write EPIPE");
+    } finally {
+      client.close();
+    }
+  });
 });

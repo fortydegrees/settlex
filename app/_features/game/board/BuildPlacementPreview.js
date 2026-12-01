@@ -722,7 +722,7 @@ export function BuildPlacementPreview({
         width: previewFrame.width,
         height: previewFrame.height,
         pointerEvents: "none",
-        zIndex: 1001,
+        zIndex: "var(--settlehex-ui-z-game-preview)",
         opacity: hasPosition ? 1 : 0,
         filter: "drop-shadow(0 8px 18px rgba(15, 23, 42, 0.2))"
       }}

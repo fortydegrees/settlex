@@ -12,18 +12,18 @@ use catan_core::state::{
     DEV_DECK_SIZE, DEV_KNIGHT, DEV_MONOPOLY, DEV_ROAD_BUILDING, DEV_VICTORY_POINT,
     DEV_YEAR_OF_PLENTY, NUM_DEV_CARD_TYPES, NUM_RESOURCES,
 };
-use catan_env_contract::{encode_obs_v2, fill_action_mask, NUM_ACTIONS, OBS_V2_DIM};
+use catan_env_contract::{fill_action_mask, NUM_ACTIONS};
 
 use crate::protocol::{WebsiteGameLogEntry, WebsiteSnapshot, WebsiteTile};
 use crate::topology::{TopologyMap, WebsiteLandTile};
 
 pub const EXPECTED_BOARD_SOURCE_ID: &str = "settlegraph-v2-native-v1";
+const FREEFORM_DUEL_BOARD_SOURCE_ID: &str = "duel-fair-freeform-v1";
 
 pub struct ImportedSnapshot {
     pub game: CatanGame,
     pub topology: TopologyMap,
     pub actor: usize,
-    pub observation: [f32; OBS_V2_DIM],
     pub action_mask: [bool; NUM_ACTIONS],
 }
 
@@ -199,9 +199,11 @@ fn validate_contract(snapshot: &WebsiteSnapshot) -> Result<(), String> {
     if game.mode_id != "duel" || game.ruleset_id != "duel" {
         return Err("SettleGraph V2 requires the duel mode and duel ruleset".to_owned());
     }
-    if game.board_source_id != EXPECTED_BOARD_SOURCE_ID {
+    if game.board_source_id != EXPECTED_BOARD_SOURCE_ID
+        && game.board_source_id != FREEFORM_DUEL_BOARD_SOURCE_ID
+    {
         return Err(format!(
-            "SettleGraph V2 requires board source {EXPECTED_BOARD_SOURCE_ID:?}, received {:?}",
+            "SettleGraph V2 received unsupported board source {:?}",
             game.board_source_id
         ));
     }
@@ -676,8 +678,6 @@ pub fn import_snapshot(
         ));
     }
 
-    let mut observation = [0.0; OBS_V2_DIM];
-    encode_obs_v2(&game, actor, &mut observation);
     let mut action_mask = [false; NUM_ACTIONS];
     let mut action_scratch = Vec::with_capacity(NUM_ACTIONS);
     fill_action_mask(&game, &mut action_scratch, &mut action_mask);
@@ -686,7 +686,6 @@ pub fn import_snapshot(
         game,
         topology: topology_map,
         actor,
-        observation,
         action_mask,
     })
 }

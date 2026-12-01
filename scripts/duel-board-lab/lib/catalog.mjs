@@ -1,12 +1,12 @@
 import { readFile, mkdir, writeFile } from "node:fs/promises";
 import { basename, dirname, resolve } from "node:path";
+import { readJsonLines } from "./readJsonLines.mjs";
+import { BOARD_FAMILIES, EVALUATOR_VERSIONS, GENERATOR_VERSIONS } from "../constants.mjs";
 
-const EXPECTED_MANIFEST = Object.freeze({
-  family: "official-spiral",
-  generatorVersion: "official-spiral-v1",
-  evaluatorVersion: "duel-fair-v3"
+const CATALOG_BOARD_CONFIGS = Object.freeze({
+  [BOARD_FAMILIES.OFFICIAL_SPIRAL]: "standard-official-spiral",
+  [BOARD_FAMILIES.FREEFORM_NATIVE_PORTS]: "standard-random"
 });
-const OFFICIAL_BOARD_CONFIG_ID = "standard-official-spiral";
 
 function assertNonEmptyString(value, name) {
   if (typeof value !== "string" || value.length === 0) {
@@ -30,12 +30,19 @@ function assertPublishableManifest(manifest) {
   if (manifest?.status !== "complete") {
     throw new Error("Source manifest must be complete");
   }
-  for (const [key, expected] of Object.entries(EXPECTED_MANIFEST)) {
-    if (manifest[key] !== expected) {
-      throw new Error(`Source manifest ${key} must be ${expected}`);
-    }
+  if (!Object.hasOwn(CATALOG_BOARD_CONFIGS, manifest.family)) {
+    throw new Error(`Source manifest family ${manifest.family} cannot be published`);
   }
-  assertPositiveInteger(manifest.startSeed, "Source manifest startSeed");
+  const generatorVersion = GENERATOR_VERSIONS[manifest.family];
+  if (manifest.generatorVersion !== generatorVersion) {
+    throw new Error(`Source manifest generatorVersion must be ${generatorVersion}`);
+  }
+  if (manifest.evaluatorVersion !== EVALUATOR_VERSIONS.V3) {
+    throw new Error(`Source manifest evaluatorVersion must be ${EVALUATOR_VERSIONS.V3}`);
+  }
+  if (!Number.isInteger(manifest.startSeed) || manifest.startSeed < 0) {
+    throw new Error("Source manifest startSeed must be a non-negative integer");
+  }
   assertPositiveInteger(manifest.count, "Source manifest count");
   assertNonEmptyString(manifest.v3FeatureVersion, "Source manifest v3FeatureVersion");
   assertNonEmptyString(manifest.v3PolicyVersion, "Source manifest v3PolicyVersion");
@@ -51,18 +58,18 @@ function assertScores(scores) {
   }
 }
 
-function assertRankedRecord(record) {
+function assertRankedRecord(record, manifest) {
   if (!Number.isInteger(record.seed) || record.seed < 0) {
     throw new Error("Ranked record seed must be a non-negative integer");
   }
-  if (record.generatorFamily !== EXPECTED_MANIFEST.family) {
-    throw new Error(`Ranked record generatorFamily must be ${EXPECTED_MANIFEST.family}`);
+  if (record.generatorFamily !== manifest.family) {
+    throw new Error(`Ranked record generatorFamily must be ${manifest.family}`);
   }
-  if (record.generatorVersion !== EXPECTED_MANIFEST.generatorVersion) {
-    throw new Error(`Ranked record generatorVersion must be ${EXPECTED_MANIFEST.generatorVersion}`);
+  if (record.generatorVersion !== manifest.generatorVersion) {
+    throw new Error(`Ranked record generatorVersion must be ${manifest.generatorVersion}`);
   }
-  if (record.evaluatorVersion !== EXPECTED_MANIFEST.evaluatorVersion) {
-    throw new Error(`Ranked record evaluatorVersion must be ${EXPECTED_MANIFEST.evaluatorVersion}`);
+  if (record.evaluatorVersion !== manifest.evaluatorVersion) {
+    throw new Error(`Ranked record evaluatorVersion must be ${manifest.evaluatorVersion}`);
   }
   assertNonEmptyString(record.boardHash, "Ranked record boardHash");
   assertNonEmptyString(record.canonicalSymmetryHash, "Ranked record canonicalSymmetryHash");
@@ -93,23 +100,23 @@ function toEntry(record, index) {
   };
 }
 
-export function buildCatalog({ catalogId, runId, manifest, records, size }) {
+function validateCatalogInputs({ catalogId, runId, manifest, size }) {
   assertNonEmptyString(catalogId, "catalogId");
   assertNonEmptyString(runId, "runId");
   assertPositiveInteger(size, "size");
-  if (!Array.isArray(records)) throw new Error("records must be an array");
   assertPublishableManifest(manifest);
+}
 
-  const bestByCanonicalHash = new Map();
-  for (const record of records) {
-    if (record.status !== "ranked") continue;
-    assertRankedRecord(record);
-    const existing = bestByCanonicalHash.get(record.canonicalSymmetryHash);
-    if (!existing || compareRankedRecords(record, existing) < 0) {
-      bestByCanonicalHash.set(record.canonicalSymmetryHash, record);
-    }
+function considerRankedRecord(bestByCanonicalHash, record, manifest) {
+  if (record.status !== "ranked") return;
+  assertRankedRecord(record, manifest);
+  const existing = bestByCanonicalHash.get(record.canonicalSymmetryHash);
+  if (!existing || compareRankedRecords(record, existing) < 0) {
+    bestByCanonicalHash.set(record.canonicalSymmetryHash, record);
   }
+}
 
+function catalogFromRankedRecords({ catalogId, runId, manifest, size }, bestByCanonicalHash) {
   const selected = [...bestByCanonicalHash.values()]
     .sort(compareRankedRecords)
     .slice(0, size);
@@ -120,7 +127,7 @@ export function buildCatalog({ catalogId, runId, manifest, records, size }) {
   return {
     id: catalogId,
     generator: {
-      boardConfigId: OFFICIAL_BOARD_CONFIG_ID,
+      boardConfigId: CATALOG_BOARD_CONFIGS[manifest.family],
       family: manifest.family,
       version: manifest.generatorVersion
     },
@@ -143,6 +150,14 @@ export function buildCatalog({ catalogId, runId, manifest, records, size }) {
     },
     entries: selected.map(toEntry)
   };
+}
+
+export function buildCatalog({ records, ...options }) {
+  validateCatalogInputs(options);
+  if (!Array.isArray(records)) throw new Error("records must be an array");
+  const ranked = new Map();
+  for (const record of records) considerRankedRecord(ranked, record, options.manifest);
+  return catalogFromRankedRecords(options, ranked);
 }
 
 const quote = (value) => JSON.stringify(value);
@@ -169,13 +184,6 @@ export function renderRuntimeCatalog(catalog) {
   ].join("\n");
 }
 
-function parseCandidateRecords(value) {
-  return value
-    .split("\n")
-    .filter(Boolean)
-    .map((line) => JSON.parse(line));
-}
-
 export async function publishCatalog({
   runDir,
   catalogId,
@@ -184,19 +192,27 @@ export async function publishCatalog({
   runtimeOutput
 }) {
   const resolvedRunDir = resolve(runDir);
-  const manifest = JSON.parse(await readFile(resolve(resolvedRunDir, "manifest.json"), "utf8"));
-  const records = parseCandidateRecords(
-    await readFile(resolve(resolvedRunDir, "candidates.jsonl"), "utf8")
-  );
-  const catalog = buildCatalog({
-    catalogId,
-    runId: basename(dirname(resolvedRunDir)),
-    manifest,
-    records,
-    size
-  });
   const resolvedDataOutput = resolve(dataOutput);
   const resolvedRuntimeOutput = resolve(runtimeOutput);
+  if (resolvedDataOutput === resolvedRuntimeOutput) {
+    throw new Error("Catalog data and runtime module need different output paths");
+  }
+  const manifest = JSON.parse(await readFile(resolve(resolvedRunDir, "manifest.json"), "utf8"));
+  const options = { catalogId, runId: basename(dirname(resolvedRunDir)), manifest, size };
+  validateCatalogInputs(options);
+  const ranked = new Map();
+  let count = 0;
+  for await (const record of readJsonLines(resolve(resolvedRunDir, "candidates.jsonl"))) {
+    if (record.candidateIndex !== count || record.seed !== manifest.startSeed + count) {
+      throw new Error(`Candidate ${count} does not match the source manifest`);
+    }
+    considerRankedRecord(ranked, record, manifest);
+    count++;
+  }
+  if (count !== manifest.count) {
+    throw new Error(`Expected ${manifest.count} source candidates, found ${count}`);
+  }
+  const catalog = catalogFromRankedRecords(options, ranked);
   await Promise.all([
     mkdir(dirname(resolvedDataOutput), { recursive: true }),
     mkdir(dirname(resolvedRuntimeOutput), { recursive: true })

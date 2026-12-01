@@ -6,6 +6,10 @@ export function getRobberPlacementPresentationState({
   authoritativeTileId = null
 } = {}) {
   const pendingTargetId = pendingPlacement?.tileId ?? null;
+  if (!isPlacementActive && pendingTargetId != null && authoritativeTileId != null &&
+      String(authoritativeTileId) !== String(pendingTargetId)) {
+    return { previewActive: false, hiddenStaticTileId: null, handoffComplete: true };
+  }
   const handoffComplete =
     pendingTargetId != null &&
     pendingPlacement?.settled === true &&

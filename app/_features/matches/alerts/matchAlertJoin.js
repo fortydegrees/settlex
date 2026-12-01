@@ -1,4 +1,5 @@
 import { readBrowserStorage, writeBrowserStorage, removeBrowserStorage } from "../../../../lib/client/browserStorage.js";
+import { isLiveSeatOccupied } from "../../../../lib/shared/playerIdentity.js";
 import {
   clearLastActiveMatch,
   getCredentialsStorageKey,
@@ -24,9 +25,6 @@ const getPlayers = (match) =>
     : Object.values(match?.players ?? {}))
     .filter(Boolean)
     .sort((a, b) => Number(a?.id ?? 0) - Number(b?.id ?? 0));
-
-const isOccupied = (player) =>
-  Boolean(player?.name || player?.data?.usernameSnapshot);
 
 const getPublicName = (player) => {
   const value = player?.name ?? player?.data?.usernameSnapshot;
@@ -59,7 +57,7 @@ const normalizeMatch = (raw) => {
     ...raw,
     setupData,
     players,
-    openSeat: players.find((player) => !isOccupied(player)) ?? null,
+    openSeat: players.find((player) => !isLiveSeatOccupied(player)) ?? null,
   };
 };
 
@@ -79,9 +77,8 @@ const isOpenHumanDuel = (match, matchID) => {
   }
 
   if (match.players.length !== 2) return false;
-  const occupants = match.players.filter(isOccupied);
-  const openSeats = match.players.filter((player) => !isOccupied(player));
-  if (occupants.length !== 1 || openSeats.length !== 1) return false;
+  const occupants = match.players.filter(isLiveSeatOccupied);
+  if (occupants.length !== 1 || !match.openSeat) return false;
   return occupants[0]?.data?.participantType === "human";
 };
 
@@ -104,7 +101,7 @@ export async function resolveAlertMatch({
     const match = normalizeMatch(await response.json());
     if (!isOpenHumanDuel(match, matchID)) return staleResult();
 
-    const seeker = match.players.find(isOccupied);
+    const seeker = match.players.find(isLiveSeatOccupied);
     return {
       status: "open",
       match,

@@ -2,7 +2,7 @@
 
 Next route files load these implementations. `_features` is private to the app;
 its directory names do not define URLs. Existing `/dev/*` routes remain
-thin development-only adapters, and `/settlehex` still redirects to `/`.
+thin development-only adapters, and `/catana` still redirects to `/`.
 
 | Change | Owner |
 | --- | --- |

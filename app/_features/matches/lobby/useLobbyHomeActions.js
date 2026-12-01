@@ -1,7 +1,7 @@
 "use client";
 import { writeBrowserStorage } from "../../../../lib/client/browserStorage.js";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "../../../../lib/client/authClient";
 import { useMatchAlerts } from "../alerts/useMatchAlerts.js";
@@ -10,7 +10,6 @@ import { normalizePlayerColorId } from "../../theme/playerColors";
 import {
   clearLastActiveMatch,
   getCredentialsStorageKey,
-  readLastActiveMatch,
   writeLastActiveMatch
 } from "../session/activeMatchStorage";
 import {
@@ -150,14 +149,12 @@ export function useLobbyHomeActions({
   const [error, setError] = useState("");
   const [showIdentity, setShowIdentity] = useState(false);
   const [entryModal, setEntryModal] = useState(CLOSED_ENTRY_MODAL);
-  const [challengeState, setChallengeState] = useState(null);
   const [activeActionId, setActiveActionId] = useState(null);
+  const [isGameNavigationPending, startGameNavigation] = useTransition();
   const [authOptions, setAuthOptions] = useState(DEFAULT_AUTH_OPTIONS);
   const [accountReady, setAccountReady] = useState(false);
 
-  const pendingActionRef = useRef(null);
   const pendingEntryActionRef = useRef(null);
-  const mountedRef = useRef(true);
   const playerNameRef = useRef(playerName);
   playerNameRef.current = playerName;
 
@@ -307,18 +304,6 @@ export function useLobbyHomeActions({
     });
   }, [upsertGuestIdentity]);
 
-  const requireIdentity = useCallback(
-    (action) => {
-      if (hasIdentity) {
-        action();
-        return;
-      }
-      pendingActionRef.current = action;
-      setShowIdentity(true);
-    },
-    [hasIdentity]
-  );
-
   const finishEntryAction = useCallback(() => {
     const action = pendingEntryActionRef.current;
     pendingEntryActionRef.current = null;
@@ -387,11 +372,6 @@ export function useLobbyHomeActions({
         await upsertGuestIdentity({ name, emoji, color, usernameSource });
         setShowIdentity(false);
         setError("");
-        if (pendingActionRef.current) {
-          const action = pendingActionRef.current;
-          pendingActionRef.current = null;
-          setTimeout(action, 0);
-        }
       } catch (err) {
         setError(err?.message || "Failed to save account.");
       }
@@ -400,7 +380,6 @@ export function useLobbyHomeActions({
   );
 
   const closeIdentity = useCallback(() => {
-    pendingActionRef.current = null;
     setShowIdentity(false);
   }, []);
 
@@ -497,13 +476,6 @@ export function useLobbyHomeActions({
   ]);
 
   useEffect(() => {
-    mountedRef.current = true;
-    return () => {
-      mountedRef.current = false;
-    };
-  }, []);
-
-  useEffect(() => {
     let cancelled = false;
 
     const restorePendingChallengeState = async () => {
@@ -533,63 +505,6 @@ export function useLobbyHomeActions({
       cancelled = true;
     };
   }, [router]);
-
-  useEffect(() => {
-    if (!challengeState?.matchID || challengeState.phase !== "waiting") return;
-
-    const poll = async () => {
-      try {
-        const challenge = await appRequest({
-          route: `/api/challenges/${challengeState.matchID}`
-        });
-
-        if (challenge?.status === "accepted") {
-          clearPendingFriendChallenge(window.localStorage);
-          router.push(`/g/${challengeState.matchID}`);
-          return;
-        }
-
-        if (challenge?.status === "expired") {
-          try {
-            if (challengeState.playerCredentials) {
-              await appRequest({
-                route: `/api/challenges/${challengeState.matchID}/cancel`,
-                init: {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({
-                    credentials: challengeState.playerCredentials
-                  })
-                }
-              });
-            }
-          } catch (err) {
-            /* ignore cleanup errors */
-          }
-
-          clearPendingFriendChallenge(window.localStorage);
-          const activeMatch = readLastActiveMatch(window.localStorage);
-          if (
-            activeMatch?.matchID === challengeState.matchID &&
-            activeMatch?.playerID === String(challengeState.playerID)
-          ) {
-            clearLastActiveMatch(window.localStorage);
-          }
-
-          setChallengeState((current) =>
-            current && current.matchID === challengeState.matchID
-              ? { ...current, phase: "expired" }
-              : current
-          );
-        }
-      } catch (err) {
-        /* keep polling */
-      }
-    };
-
-    const id = setInterval(poll, 1500);
-    return () => clearInterval(id);
-  }, [challengeState, router]);
 
   const persistJoinedSeat = useCallback(
     ({ matchID, playerID, credentials, playerName: nextPlayerName }) => {
@@ -687,13 +602,15 @@ export function useLobbyHomeActions({
         playerID: created.playerID
       });
 
-      router.push(`/g/${created.matchID}`);
+      startGameNavigation(() => {
+        router.push(`/g/${created.matchID}`);
+        setActiveActionId(null);
+      });
     } catch (err) {
       setError(err?.message || "Failed to create challenge.");
-    } finally {
       setActiveActionId(null);
     }
-  }, [ensureAccountSession, persistJoinedSeat, router]);
+  }, [ensureAccountSession, persistJoinedSeat, router, startGameNavigation]);
 
   const playAgainstBot = useCallback(async () => {
     setError("");
@@ -719,52 +636,18 @@ export function useLobbyHomeActions({
         account,
         persistJoinedSeat,
         markGameStart: onGameStartTransition,
-        navigate: (href) => router.push(href),
+        navigate: (href) => startGameNavigation(() => {
+          router.push(href);
+          setActiveActionId(null);
+        }),
       });
     } catch (err) {
       setError(err?.message || "Failed to start bot match.");
-    } finally {
       setActiveActionId(null);
     }
-  }, [ensureGeneratedGuestAccount, onGameStartTransition, persistJoinedSeat, router]);
-
-  const cancelChallengeInvite = useCallback(async () => {
-    if (!challengeState) {
-      return;
-    }
-
-    try {
-      if (challengeState.playerCredentials) {
-        await appRequest({
-          route: `/api/challenges/${challengeState.matchID}/cancel`,
-          init: {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              credentials: challengeState.playerCredentials
-            })
-          }
-        });
-      }
-    } catch (err) {
-      /* ignore cleanup errors */
-    }
-
-    clearPendingFriendChallenge(window.localStorage);
-
-    const activeMatch = readLastActiveMatch(window.localStorage);
-    if (
-      activeMatch?.matchID === challengeState.matchID &&
-      activeMatch?.playerID === String(challengeState.playerID)
-    ) {
-      clearLastActiveMatch(window.localStorage);
-    }
-
-    setChallengeState(null);
-  }, [challengeState]);
+  }, [ensureGeneratedGuestAccount, onGameStartTransition, persistJoinedSeat, router, startGameNavigation]);
 
   const openIdentity = useCallback(() => {
-    pendingActionRef.current = null;
     setShowIdentity(true);
   }, []);
 
@@ -787,7 +670,6 @@ export function useLobbyHomeActions({
       return;
     }
 
-    pendingActionRef.current = null;
     writeStoredPlayerIdentity(window.localStorage, {});
     clearPendingFriendChallenge(window.localStorage);
     clearLastActiveMatch(window.localStorage);
@@ -798,7 +680,6 @@ export function useLobbyHomeActions({
     setPlayerColor("");
     setShowIdentity(false);
     setEntryModal(CLOSED_ENTRY_MODAL);
-    setChallengeState(null);
     playerNameRef.current = "";
   }, [
     completeMatchAlertSignOut,
@@ -852,11 +733,7 @@ export function useLobbyHomeActions({
       emoji: currentAccount?.avatarEmoji ?? playerEmoji,
       color: currentAccount?.avatarColor ?? playerColor
     },
-    isBusy: Boolean(
-      searchState ||
-        challengeState ||
-        activeActionId
-    ),
+    isBusy: Boolean(searchState || activeActionId || isGameNavigationPending),
     activeActionId,
     showIdentity,
     entryModal,
@@ -864,7 +741,6 @@ export function useLobbyHomeActions({
     searchElapsedSeconds,
     isSearchCancelPending,
     createdNewPublicDuel: Boolean(searchState?.createdNewPublicDuel),
-    challengeState,
     authOptions,
     actions: {
       playOnline: () => requirePlayIdentity({ intent: "online", action: play }),
@@ -888,8 +764,7 @@ export function useLobbyHomeActions({
       handleAuthEmailSignUp,
       closeIdentity,
       closeEntryModal,
-      cancelSearch,
-      cancelChallengeInvite
+      cancelSearch
     }
   };
 }

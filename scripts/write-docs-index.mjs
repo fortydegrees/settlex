@@ -1,6 +1,6 @@
 import { promises as fs } from "node:fs";
 import { dirname, relative, resolve, sep } from "node:path";
-import { fileURLToPath } from "node:url";
+import { isMainModule } from "./lib/is-main-module.mjs";
 
 const GENERATED_HEADER = `# SettleHex Docs Index
 
@@ -77,9 +77,7 @@ async function main() {
   console.log(`Wrote ${toPosixPath(relative(process.cwd(), outPath))}`);
 }
 
-const isCli = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
-
-if (isCli) {
+if (isMainModule(import.meta.url)) {
   main().catch((error) => {
     console.error(error.message);
     process.exit(1);

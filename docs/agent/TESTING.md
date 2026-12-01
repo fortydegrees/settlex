@@ -6,6 +6,12 @@ implementation happens to be written.
 
 ## Test selection
 
+`pnpm verify` builds and tests the rules, runs the server, library, script and
+application tests, then runs lint and the UI policy checks. `pnpm test:scripts`
+runs the board lab, notation, release and contributor-tool tests on their own.
+The [database instructions](../getting-started.md) and
+[native worker guide](../../native/settlegraph/README.md) describe the optional integration fixtures.
+
 Use the smallest layer that proves the requirement:
 
 1. Engine rules and state transitions: deterministic engine or real

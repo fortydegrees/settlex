@@ -1,3 +1,4 @@
+import { readMatchRequestBody, requireMatchID, requirePlayerID } from "../../../../lib/server/matches/matchRequest.js";
 import { NextResponse } from "next/server";
 import { getSessionAccount } from "../../../../lib/server/accounts/getSessionAccount.js";
 import {
@@ -47,19 +48,21 @@ export const createMatchJoinRoute =
         return unauthorizedResponse();
       }
 
-      const payload = await request.json();
+      const payload = await readMatchRequestBody(request);
       if (payload?.participantType === "bot") {
         return NextResponse.json(
           { error: "Bot seats are created with bot matches." },
           { status: 403 }
         );
       }
+      const matchID = requireMatchID(payload.matchID);
+      const playerID = requirePlayerID(payload.playerID);
       const participantType = "human";
       const matchMutation = {
-        matchID: payload?.matchID,
+        matchID,
         run: async () => {
           const liveMatch = await getLiveMatchImpl({
-            matchID: payload?.matchID,
+            matchID,
           });
 
           if (isBotMatch(liveMatch)) {
@@ -101,9 +104,9 @@ export const createMatchJoinRoute =
           const reservation = await reserveAlertsBeforeHumanJoinImpl({
             liveMatch,
             joiningAccountId: sessionAccount.account.id,
-            joiningPlayerId: payload?.playerID,
+            joiningPlayerId: playerID,
             participantType,
-            matchID: payload?.matchID,
+            matchID,
           });
 
           let result;
@@ -118,8 +121,8 @@ export const createMatchJoinRoute =
             };
             result = await joinMatchForAccountImpl({
               account: sessionAccount.account,
-              matchID: payload?.matchID,
-              playerID: payload?.playerID,
+              matchID,
+              playerID,
               ...mutationIdentity,
             });
           } catch (error) {
@@ -128,13 +131,13 @@ export const createMatchJoinRoute =
                 await restoreAlertsAfterFailedHumanJoinImpl({
                   reservation,
                   joiningAccountId: sessionAccount.account.id,
-                  joiningPlayerId: payload?.playerID,
-                  matchID: payload?.matchID,
+                  joiningPlayerId: playerID,
+                  matchID,
                   joinError: error,
                 });
               } catch (restoreError) {
                 logger.error("Failed to restore match alerts after rejected human join", {
-                  matchID: payload?.matchID,
+                  matchID,
                   accountId: sessionAccount.account.id,
                   error: restoreError,
                 });
@@ -148,7 +151,7 @@ export const createMatchJoinRoute =
               await finalizeAlertsAfterHumanJoinImpl({ reservation });
             } catch (finalizeError) {
               logger.warn("Failed to finalize match alert pause after human join", {
-                matchID: payload?.matchID,
+                matchID,
                 accountId: sessionAccount.account.id,
                 error: finalizeError,
               });
@@ -168,8 +171,8 @@ export const createMatchJoinRoute =
 
       const response = NextResponse.json(result);
       writeMatchCredentialCookie(response, {
-        matchID: payload?.matchID,
-        playerID: result?.playerID ?? payload?.playerID,
+        matchID,
+        playerID: result?.playerID ?? playerID,
         credentials: result?.playerCredentials,
       });
       return response;

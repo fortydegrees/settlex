@@ -38,15 +38,11 @@ export const SITE_METADATA = {
   },
   description: ROOT_DESCRIPTION,
   applicationName: BRAND_NAME,
-  alternates: {
-    canonical: "/",
-  },
   openGraph: {
     type: "website",
     siteName: BRAND_NAME,
     title: ROOT_TITLE,
     description: ROOT_DESCRIPTION,
-    url: "/",
     images: [SHARE_IMAGE],
   },
   twitter: {
@@ -56,6 +52,25 @@ export const SITE_METADATA = {
     images: [SHARE_TWITTER_IMAGE],
   },
 };
+
+export const HOME_METADATA = {
+  alternates: { canonical: "/" },
+  openGraph: { ...SITE_METADATA.openGraph, url: "/" },
+};
+
+export function createProfileMetadata(username) {
+  if (!username) return { title: "Profile" };
+  const title = `${username}’s profile`;
+  const description = `SettleHex match history and results for ${username}.`;
+  const url = `/u/${encodeURIComponent(username)}`;
+  return {
+    title,
+    description,
+    alternates: { canonical: url },
+    openGraph: { ...SITE_METADATA.openGraph, title, description, url },
+    twitter: { ...SITE_METADATA.twitter, title, description },
+  };
+}
 
 export const createMatchMetadata = (matchID) => {
   const encodedMatchID = encodeURIComponent(String(matchID ?? ""));

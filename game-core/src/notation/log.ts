@@ -22,8 +22,7 @@ function gains(before: State, after: State, player: string): Formula {
     .filter(([, count]) => Number(count) > 0));
 }
 
-export function projectHANLog(record: HANRecord): HANLogEntry[] {
-  const trace = replayHANTrace(record);
+export function projectHANLog(record: HANRecord, trace = replayHANTrace(record)): HANLogEntry[] {
   const rows: HANLogEntry[] = [];
   for (const step of trace.steps) {
     const { event, before, after, actionIndex, tokenStart, tokenEnd } = step;

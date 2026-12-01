@@ -14,7 +14,6 @@ const PORT_MARKER_Y_OFFSET_RATIO = 0.03;
 const PORT_BADGE_WIDTH_RATIO = 0.46;
 const PORT_BADGE_HEIGHT_RATIO = 0.18;
 const PORT_BADGE_TOP_RATIO = 0.11;
-const PORT_PIER_SCALE = 0.3;
 
 function getConnectorStyle({ x, y, w, h, nodeDirection }) {
   switch (nodeDirection) {

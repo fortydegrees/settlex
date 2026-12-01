@@ -1,5 +1,6 @@
 import { createElement as h } from "react";
 import { SETTLEHEX_TABLE_BACKGROUND } from "../theme/backgrounds";
+import { getPlayerNameHex } from "../theme/playerColors.js";
 
 const formatDate = (value) =>
   new Intl.DateTimeFormat("en-GB", {
@@ -67,7 +68,7 @@ const renderRecentMatch = (match) =>
         {
           className: "break-words type-action-small text-ink-primary",
         },
-        `${match.gameName} · ${match.playerCount} players`
+        `${match.gameName === "catan" ? "SettleHex" : match.gameName} · ${match.playerCount} players`
       ),
       h(
         "p",
@@ -130,7 +131,7 @@ export function PublicProfileView({ profile }) {
               {
                 className:
                   "settlehex-ui-avatar-profile flex h-16 w-16 shrink-0 items-center justify-center rounded-pill",
-                style: { backgroundColor: account.avatarColor },
+                style: { backgroundColor: getPlayerNameHex(account.avatarColor) ?? undefined },
               },
               h(
                 "span",

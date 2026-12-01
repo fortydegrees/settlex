@@ -3,9 +3,9 @@ export function createEffectBus({ dedupeWindowMs = 500 } = {}) {
   const recent = new Map();
 
   const pruneRecent = (now) => {
-    recent.forEach((seenAt, effectId) => {
+    recent.forEach((seenAt, key) => {
       if (now - seenAt >= dedupeWindowMs) {
-        recent.delete(effectId);
+        recent.delete(key);
       }
     });
   };
@@ -21,9 +21,11 @@ export function createEffectBus({ dedupeWindowMs = 500 } = {}) {
     if (effectId) {
       const now = Date.now();
       pruneRecent(now);
-      const last = recent.get(effectId);
+      // Paired events (a dev-card start and its resolve) share one effectId on purpose.
+      const key = `${type}|${effectId}`;
+      const last = recent.get(key);
       if (last != null && now - last < dedupeWindowMs) return;
-      recent.set(effectId, now);
+      recent.set(key, now);
     }
     handlers.get(type)?.forEach((fn) => fn(event));
   };

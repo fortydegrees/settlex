@@ -165,7 +165,7 @@ describe("resolveReconnectBannerCandidate", () => {
     const fetchImpl = vi.fn().mockResolvedValue(
       okJson({
         matchID: "m1",
-        players: [{ id: 0, name: "Alice" }, { id: 1, name: "" }],
+        players: [{ id: 0, name: "Alice" }, { id: 1, data: { usernameSnapshot: "Former invitee" } }],
         metadata: {
           setupData: {
             matchKind: "friend_challenge",
@@ -186,6 +186,30 @@ describe("resolveReconnectBannerCandidate", () => {
 
     expect(result).toBeNull();
     expect(storage.getItem(ACTIVE_MATCH_STORAGE_KEY)).not.toBeNull();
+  });
+
+  it("retires the saved seat when its name was cleared on departure", async () => {
+    const storage = seededStorageForMatch("m1", "0", "Alice");
+    const result = await resolveReconnectBannerCandidate({
+      pathname: "/", storage,
+      fetchImpl: async () => okJson({ matchID: "m1", players: [{ id: 0, data: { usernameSnapshot: "Alice" } }] }),
+    });
+    expect(result).toBeNull();
+    expect(storage.getItem(ACTIVE_MATCH_STORAGE_KEY)).toBeNull();
+  });
+
+  it.each([true, false])("ignores an old lookup after another tab selects a new match (old match exists: %s)", async (exists) => {
+    const storage = seededStorageForMatch("m1", "0", "Alice");
+    const nextMatch = JSON.stringify({ matchID: "m2", playerID: "1", savedAtMs: 123 });
+    const result = await resolveReconnectBannerCandidate({
+      pathname: "/", storage,
+      fetchImpl: async () => {
+        storage.setItem(ACTIVE_MATCH_STORAGE_KEY, nextMatch);
+        return exists ? okJson({ matchID: "m1", players: [{ id: 0, name: "Alice" }] }) : { ok: false, status: 404 };
+      },
+    });
+    expect(result).toBeNull();
+    expect(storage.getItem(ACTIVE_MATCH_STORAGE_KEY)).toBe(nextMatch);
   });
 
   it("keeps a recoverable seat when credential storage cannot be read", async () => {
@@ -215,7 +239,8 @@ describe("resolveReconnectBannerCandidate", () => {
 
   it.each([
     ["server error", { ok: false, status: 503 }],
-    ["invalid JSON", { ok: true, json: async () => { throw new Error("invalid JSON"); } }]
+    ["invalid JSON", { ok: true, json: async () => { throw new Error("invalid JSON"); } }],
+    ["missing seat metadata", okJson({ matchID: "m1" })],
   ])("keeps a recoverable seat on %s", async (_name, response) => {
     const storage = seededStorageForMatch("m1", "0", "Alice");
     const saved = storage.getItem(ACTIVE_MATCH_STORAGE_KEY);

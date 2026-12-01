@@ -186,7 +186,8 @@ export const archiveFinishedMatch = async ({
           player_count,
           summary_json
         )
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
+                (SELECT id FROM accounts WHERE id = $11 FOR KEY SHARE), $12, $13, $14)
       `,
       [
         archivedMatchId,
@@ -220,7 +221,7 @@ export const archiveFinishedMatch = async ({
             avatar_color_snapshot,
             result
           )
-          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+          VALUES ($1, $2, $3, (SELECT id FROM accounts WHERE id = $4 FOR KEY SHARE), $5, $6, $7, $8, $9)
         `,
         [
           archivedMatchId,

@@ -66,10 +66,13 @@ Private information must be filtered at every client-visible boundary, including
 effects as well as game state. The cleanup's effects-plugin player-view filtering
 protects purchased development-card types for opponents and spectators. A renderer
 hiding a value would not provide that protection. State, logs, archives and replay
-perspectives remain separate contracts worth testing.
+perspectives remain separate contracts worth testing. The socket itself is a
+boundary too: `server/transport/gameSocketGuard.js` validates every packet before
+boardgame.io handles it and withholds the stored initial state, which the library
+would otherwise send through no player view.
 
 Public matchmaking treats a lost HTTP response as uncertain, not proof that no
-seat was created. `lobby/usePublicMatchmaking.js` retains mutation identity for
+seat was created. `matchmaking/usePublicMatchmaking.js` retains mutation identity for
 reconciliation. Request generations reject old responses; a separate search
 lifetime guards the continuation from cancellation into bot creation. Sign-out,
 unmount or a newer search invalidate obsolete work without clearing a newer seat.
@@ -96,8 +99,7 @@ lobby-to-game transition.
 | How can I replace art or one sound? | [Customization guide](../customization/themes-and-sounds.md) |
 | What should a test prove? | [Testing policy](../agent/TESTING.md) |
 
-The optional native bot worker and Python serving adapters have additional model
-and runtime requirements. They are not prerequisites for human games or component
-previews. Expansions, a standalone client SDK and a portable notation are separate
+The optional native bot worker has additional model and runtime requirements. It
+is not a prerequisite for human games or component previews. Expansions, a standalone client SDK and a portable notation are separate
 future decisions. No repository split is needed to understand or improve the
 current engine/server/presentation boundaries.

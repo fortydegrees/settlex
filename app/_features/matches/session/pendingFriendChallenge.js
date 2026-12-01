@@ -32,9 +32,14 @@ const safeJson = async (response) => {
   }
 };
 
+export const getFriendChallengeCancellationStatus = (result) => {
+  if (result?.status === "accepted") return "accepted";
+  return result?.canceled === true ? "canceled" : "cancel-failed";
+};
+
 const postChallengeCancel = async ({ fetchImpl, matchID, credentials }) => {
   if (!credentials) {
-    return { ok: false };
+    return "cancel-failed";
   }
 
   try {
@@ -43,12 +48,11 @@ const postChallengeCancel = async ({ fetchImpl, matchID, credentials }) => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ credentials })
     });
-    if (!response?.ok) return { ok: false };
-    const result = await safeJson(response);
-    return { ok: true, status: result?.status ?? null };
+    if (!response?.ok) return "cancel-failed";
+    return getFriendChallengeCancellationStatus(await safeJson(response));
   } catch (error) {
     /* ignore cleanup failures */
-    return { ok: false };
+    return "cancel-failed";
   }
 };
 
@@ -105,10 +109,10 @@ const cancelPendingChallenge = async ({
     credentials
   });
 
-  if (cancellation.status === "accepted") {
+  if (cancellation === "accepted") {
     return restoreAcceptedChallenge(storage, record);
   }
-  if (cancellation.ok) {
+  if (cancellation === "canceled") {
     clearChallengeResumeState(storage, record);
     return { status: "canceled" };
   }

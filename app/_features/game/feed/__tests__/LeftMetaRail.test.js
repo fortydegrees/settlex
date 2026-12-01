@@ -1,16 +1,23 @@
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { DesktopMetaDock } from "../LeftMetaRail";
+import { DesktopMetaDock, LeftMetaRail } from "../LeftMetaRail";
 
 vi.mock("../../../../ui/Tooltip", () => ({
   Tooltip: ({ children }) => children,
 }));
 vi.mock("../GameLogPanel", () => ({
-  GameLogPanel: () => React.createElement("button", null, "Replay event"),
+  GameLogPanel: ({ currentPlayerId, currentTurn }) => React.createElement("button", {
+    "data-player": currentPlayerId, "data-turn": currentTurn,
+  }, "Replay event"),
 }));
 
 describe("DesktopMetaDock interaction availability", () => {
+  it("renders the desktop transcript only for a desktop feed layout", () => {
+    const render = (isPhoneLayout) => renderToStaticMarkup(React.createElement(LeftMetaRail, { isPhoneLayout }));
+    expect(render(false)).toContain('aria-label="Game feed"');
+    expect(render(true)).not.toContain('aria-label="Game feed"');
+  });
   it.each(["log", "chat"])("makes the minimized %s panel inert", (panelId) => {
     const markup = renderToStaticMarkup(
       React.createElement(DesktopMetaDock, { initialOpenPanels: [] })
@@ -36,4 +43,12 @@ describe("DesktopMetaDock interaction availability", () => {
     expect(panelTag).not.toContain("inert=");
     expect(panelTag).not.toContain("aria-hidden=");
   });
+});
+
+it('uses the live log context even while the board is displaying an older turn', () => {
+  const markup = renderToStaticMarkup(React.createElement(DesktopMetaDock, {
+    bgioProps: { ctx: { phase: 'main', turn: 4, currentPlayer: '0' } },
+    logContext: { phase: 'main', turn: 5, currentPlayer: '1' },
+  }));
+  expect(markup).toContain('data-player="1" data-turn="5"');
 });

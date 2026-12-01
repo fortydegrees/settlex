@@ -1,3 +1,4 @@
+import { requireMatchID, readMatchRequestBody } from "../../../../../lib/server/matches/matchRequest.js";
 import { NextResponse } from "next/server";
 import { getSessionAccount } from "../../../../../lib/server/accounts/getSessionAccount.js";
 import {
@@ -8,6 +9,7 @@ import {
 import { getLiveMatch } from "../../../../../lib/server/matches/getLiveMatch.js";
 import { withMatchMutationLock } from "../../../../../lib/server/matches/matchMutationLock.js";
 import { leaveMatchForAccount } from "../../../../../lib/server/matches/leaveMatchForAccount.js";
+import { isLiveSeatOccupied } from "../../../../../lib/shared/playerIdentity.js";
 
 const unauthorizedResponse = () =>
   NextResponse.json({ error: "You must create or restore an account first." }, { status: 401 });
@@ -18,23 +20,12 @@ const errorResponse = (error) =>
     { status: error?.status ?? 500 }
   );
 
-const safeJson = async (request) => {
-  try {
-    return await request.json();
-  } catch (error) {
-    return {};
-  }
-};
-
 const findPlayerBySeatId = (match, seatId) => {
   const players = Array.isArray(match?.players)
     ? match.players
     : Object.values(match?.players ?? {});
   return players.find((player) => String(player?.id) === String(seatId)) ?? null;
 };
-
-const isSeatOccupied = (player = {}) =>
-  Boolean(player?.name || player?.data?.usernameSnapshot);
 
 export const createChallengeCancelRoute =
   ({
@@ -54,8 +45,8 @@ export const createChallengeCancelRoute =
         return unauthorizedResponse();
       }
 
-      const matchID = (await params)?.matchID;
-      const payload = await safeJson(request);
+      const matchID = requireMatchID((await params)?.matchID);
+      const payload = request.body === null ? {} : await readMatchRequestBody(request);
       return await withMatchMutationLockImpl({
         matchID,
         run: async () => {
@@ -86,7 +77,7 @@ export const createChallengeCancelRoute =
           }
 
           const inviterPlayer = findPlayerBySeatId(liveMatch, inviterSeatId);
-          if (!isSeatOccupied(inviterPlayer)) {
+          if (!isLiveSeatOccupied(inviterPlayer)) {
             return NextResponse.json({ matchID, canceled: true, status: "expired" });
           }
 

@@ -72,7 +72,10 @@ export async function getMatchAlertRegistration({
 export async function getCurrentPushSubscription({
   navigatorLike = globalThis.navigator,
 } = {}) {
-  const registration = await getMatchAlertRegistration({ navigatorLike });
+  const serviceWorker = navigatorLike?.serviceWorker;
+  if (!serviceWorker) return null;
+  const registration = await serviceWorker.getRegistration("/");
+  if (!registration) return null;
   if (typeof registration?.pushManager?.getSubscription !== "function") {
     throw new Error("Push subscriptions are not available in this browser.");
   }

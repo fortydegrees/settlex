@@ -12,7 +12,7 @@ Deterministic, testable game engine shared by server and UI.
 - Tests required for rule changes.
   - Run targeted tests after changes.
 
-## Commands (once the package exists)
+## Commands
 - Build: `pnpm -C game-core build`
 - Test: `pnpm -C game-core test`
 - Typecheck: `pnpm -C game-core typecheck`

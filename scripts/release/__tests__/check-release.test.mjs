@@ -1,6 +1,11 @@
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync, symlinkSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
+  runReleaseCheck,
   validateReleaseApproval,
   validateReleaseNotes,
   validateReleaseVersionBump
@@ -31,6 +36,24 @@ const validNotes = {
 };
 
 describe("release note validation", () => {
+  it("prints the release version when the entrypoint is a symlink", () => {
+    const dir = mkdtempSync(join(tmpdir(), "settlehex-release-cli-"));
+    try {
+      const entry = join(dir, "read-version.mjs");
+      symlinkSync(new URL("../read-release-notes.mjs", import.meta.url), entry);
+      expect(execFileSync(process.execPath, [entry], { encoding: "utf8" }).trim())
+        .toBe(String(readReleaseNotesFile().currentVersion));
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("requires a real ref for an explicitly requested version comparison", () => {
+    expect(() => runReleaseCheck(["--require-bump-from"])).toThrow(/ref/i);
+    expect(() => runReleaseCheck(["--require-bump-from", "refs/settlehex-tests/missing-base"]))
+      .toThrow(/missing-base/);
+  });
+
   it("accepts a current release with user-facing highlights", () => {
     const result = validateReleaseNotes(validNotes);
 

@@ -12,12 +12,15 @@ this owner directly. Deterministic rules and notation remain in `game-core/`.
 | `log/` | Log construction and recipient filtering shared with replay presentation |
 | `Moves.js` | Existing aggregate move exports used by compatibility and sandbox consumers |
 
-The factory retains three independent options: `includeDebugMoves` (defaulting
-to the existing environment check), `includeEffects` (default `true`) and
-`includeServerMoves` (default `false`). `server/serverGame.js` creates separate
-privileged and socket-facing definitions. Archive reconstruction in
-`lib/server/replays/buildReplayFrames.js` disables effects. Those choices govern
-behavior; callers should keep their existing options when changing imports.
+The factory accepts `includeDebugMoves` (enabled in development and tests),
+`includeEffects` (default `true`) and `includeServerMoves` (default `false`).
+`server/serverGame.js` creates separate privileged and socket-facing
+definitions. New matches persist `G.runtimeVersion` from setup. Live
+restarts and archive reconstruction use that version for deterministic
+gameplay. Unversioned matches use the original robber draws, setup-road
+timeouts, discard stages and turn-opening victory timing. Archive
+reconstruction additionally enables `replayLegacyMoves` for their historical
+development-card no-ops and resignation records.
 
 Board setup consumes boardgame.io's injected random API. The runtime imports
 only the rules package, boardgame.io/effects plugins and the neutral mode/timing

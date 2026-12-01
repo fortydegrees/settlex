@@ -1,6 +1,5 @@
 import { Howl } from "howler";
 import { DEFAULT_THEME } from "./soundThemes";
-import { isDocumentHidden } from "../../../../lib/client/visibility";
 
 export function createAudioManager({ bus, theme = DEFAULT_THEME, soundOverrides, settings = {} } = {}) {
   // Replace whole cue entries; omitted cues retain the selected base map.
@@ -325,7 +324,7 @@ export function createAudioManager({ bus, theme = DEFAULT_THEME, soundOverrides,
       return;
     }
     const entry = sounds[cueName];
-    if (!entry || (isDocumentHidden() && !entry.allowWhenHidden)) {
+    if (!entry) {
       onComplete?.();
       return;
     }

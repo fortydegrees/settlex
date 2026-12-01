@@ -414,7 +414,7 @@ export function RobberPlacementPreview({
         width: size,
         height: size,
         pointerEvents: "none",
-        zIndex: 1001,
+        zIndex: "var(--settlehex-ui-z-game-preview)",
         opacity: hasPosition ? 1 : 0,
         filter: "drop-shadow(0 8px 16px rgba(15, 23, 42, 0.18))"
       }}

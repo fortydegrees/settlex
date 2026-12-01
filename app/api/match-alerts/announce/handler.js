@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSessionAccount } from "../../../../lib/server/accounts/getSessionAccount.js";
 import { announceWaitingDuel } from "../../../../lib/server/matchAlerts/announceWaitingDuel.js";
-
-const MAX_MATCH_ID_LENGTH = 256;
+import { isMatchId } from "../../../../lib/shared/matchIdentifiers.js";
 
 const unauthorizedResponse = () =>
   NextResponse.json(
@@ -39,7 +38,7 @@ export const createMatchAlertAnnouncePostRoute =
       }
       const matchID =
         typeof payload?.matchID === "string" ? payload.matchID.trim() : "";
-      if (!matchID || matchID.length > MAX_MATCH_ID_LENGTH) {
+      if (!isMatchId(matchID)) {
         return invalidMatchResponse();
       }
 

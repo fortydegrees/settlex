@@ -1,6 +1,7 @@
-import { describe, it, expect, vi } from "vitest";
+import { it, expect, vi } from "vitest";
 import { BotManager } from "../bots/BotManager.js";
 import { IdlePresenceManager } from "../presence/IdlePresenceManager";
+import { DisconnectPresenceManager } from "../presence/DisconnectPresenceManager";
 import { TimerManager } from "../timers/TimerManager";
 import { createTimerPubSub } from "../timers/timerPubSub";
 
@@ -198,6 +199,34 @@ it("forwards matchData to disconnect presence and rebroadcasts cached state with
   vi.useRealTimers();
 });
 
+it("starts the disconnect grace period only after the last tab for a seat closes", () => {
+  vi.useFakeTimers();
+  try {
+    const dispatch = vi.fn();
+    const disconnectManager = new DisconnectPresenceManager({ dispatch, disconnectTimeoutMs: 50 });
+    const connected = new Set(["0", "1"]);
+    const received = vi.fn();
+    const pubSub = createTimerPubSub({ onState() {}, getTimerSnapshot() {} }, {
+      disconnectManager, getConnectedPlayerIDs: () => connected,
+    });
+    pubSub.subscribe("MATCH-tabs", received);
+    const publish = (isConnected) => pubSub.publish("MATCH-tabs", {
+      type: "matchData", args: ["tabs", [{ id: 0, isConnected: true }, { id: 1, isConnected }]],
+    });
+    publish(true);
+    publish(false);
+    vi.advanceTimersByTime(50);
+    expect(dispatch).not.toHaveBeenCalled();
+    expect(received.mock.lastCall[0].args[1][1].isConnected).toBe(true);
+    connected.delete("1");
+    publish(false);
+    vi.advanceTimersByTime(50);
+    expect(dispatch).toHaveBeenCalledOnce();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it("loads current state on matchData when no cached state exists", async () => {
   const timerManager = {
     onState: vi.fn(),
@@ -263,6 +292,33 @@ it("loads current state on matchData when no cached state exists", async () => {
           "server:reconnect"
       )
   ).toBe(true);
+});
+
+it.each(["a live update", "cleanup"])("ignores a pending state read after %s", async (change) => {
+  const manager = { onState: vi.fn(), getTimerSnapshot: () => null };
+  let finishRead;
+  const read = new Promise((resolve) => { finishRead = resolve; });
+  const stateLoader = vi.fn(() => read);
+  const pubSub = createTimerPubSub(manager, { stateLoader });
+  const presence = { type: "matchData", args: ["1", []] };
+  const oldState = { _stateID: 2, G: {}, ctx: { turn: 1 } };
+  const newState = { _stateID: 3, G: {}, ctx: { turn: 2 } };
+  const received = vi.fn();
+  pubSub.subscribe("MATCH-1", received);
+  pubSub.publish("MATCH-1", presence);
+  pubSub.publish("MATCH-1", presence);
+  if (change === "a live update") {
+    pubSub.publish("MATCH-1", { type: "update", args: ["1", newState] });
+  } else {
+    pubSub.deleteMatch("1");
+  }
+
+  finishRead(oldState);
+  await new Promise((resolve) => setImmediate(resolve));
+  expect(manager.onState).not.toHaveBeenCalledWith("1", oldState, null);
+  const states = received.mock.calls.map(([p]) => p).filter((p) => p.type === "update");
+  expect(states.map((p) => p.args[1]._stateID)).toEqual(change === "a live update" ? [3] : []);
+  expect(stateLoader).toHaveBeenCalledTimes(1);
 });
 
 it("forwards state and matchData to idle presence and attaches idle snapshots", () => {

@@ -1,4 +1,4 @@
-import { ResourceType, TileTypes } from "../types";
+import { TileTypes } from "../types";
 import type { Resource } from "../types";
 import { EdgeId, NodeId, edgeId } from "./ids";
 

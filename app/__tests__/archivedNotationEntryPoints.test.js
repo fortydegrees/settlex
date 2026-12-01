@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { createGMatchPage } from "../g/[matchID]/page-content.js";
-import { createReplayPage } from "../replays/[replayId]/page-content.js";
 import { getPostgameReplayPayload } from "../../lib/server/replays/getPostgameReplayPayload.js";
 import { createElement as h } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -45,13 +44,6 @@ describe.each(["ready", "unavailable"])("archived notation entry points: %s", st
     const Page = createGMatchPage({ ...deps, getMatchPageData: async () => ({ kind: "archived", archivedMatch: archived(status) }) });
     const element = await Page({ params: { matchID: "m1" } });
     expect(element.type).toBe(ReplayClient);
-    expect(element.props.initialPerspectivePlayerID).toBe("1");
-    check(element.props, deps);
-  });
-  it("uses the same selection on legacy replay links with the account perspective", async () => {
-    const deps = dependencies();
-    const Page = createReplayPage({ ...deps, getArchivedReplay: async () => archived(status) });
-    const element = await Page({ params: { replayId: "r1" } });
     expect(element.props.initialPerspectivePlayerID).toBe("1");
     check(element.props, deps);
   });

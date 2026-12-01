@@ -135,6 +135,10 @@ describe("SettleHex theme assets", () => {
   });
 
   it("keeps the compatibility asset targets on disk", () => {
+    for (const theme of Object.keys(SETTLEHEX_THEMES)) {
+      const desert = getThemedSvgPath(theme, "tile_desert.svg");
+      expect(fs.existsSync(path.join(process.cwd(), "public", desert)), desert).toBe(true);
+    }
     [
       "board_underlay_standard.svg",
       "tile_empty.svg",

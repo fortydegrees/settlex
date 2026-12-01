@@ -7,7 +7,8 @@ import {
   handleFeedPanelFocus,
   handleFeedPanelMouseEnter,
   handleFeedPanelMouseLeave,
-  markFeedPanelManualScroll,
+  interruptFeedPanelAutoScroll,
+  handleFeedPanelScroll,
   runFeedPanelAutoScrollIfNeeded,
   scrollFeedPanelRowIntoView,
 } from "./FeedPanelScrollState";
@@ -23,6 +24,7 @@ const FeedPanelComponent = ({
   title = "Feed",
   rows = [],
   renderRow,
+  onCopy,
   footer = null,
   footerClassName = "settlehex-ui-feed-footer px-ui-3 py-ui-3",
   autoScrollKey = rows.length,
@@ -128,7 +130,7 @@ const FeedPanelComponent = ({
       };
 
   return (
-    <div className={rootClassName} data-allow-interaction="true">
+    <div className={rootClassName} data-allow-interaction="true" onCopy={onCopy}>
       <div className={panelClassName} {...panelInteractionProps}>
         <div className={joinClassNames(headerClassName, "select-none")}>
           {title}
@@ -141,8 +143,15 @@ const FeedPanelComponent = ({
               fadeClassName,
               scrollViewportClassName
             )}
-            onWheel={() => markFeedPanelManualScroll(stateRef.current)}
-            onTouchMove={() => markFeedPanelManualScroll(stateRef.current)}
+            onScroll={(event) => handleFeedPanelScroll(stateRef.current, event.currentTarget)}
+            onWheel={() => interruptFeedPanelAutoScroll(stateRef.current)}
+            onTouchMove={() => interruptFeedPanelAutoScroll(stateRef.current)}
+            onPointerDown={() => interruptFeedPanelAutoScroll(stateRef.current)}
+            onKeyDown={(event) => {
+              if (["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "].includes(event.key)) {
+                interruptFeedPanelAutoScroll(stateRef.current);
+              }
+            }}
             {...viewportInteractionProps}
           >
             {hasRows ? (

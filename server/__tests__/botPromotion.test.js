@@ -20,6 +20,16 @@ const health = (sha256, overrides = {}) => ({ modelSha256: sha256, contract: {
 const transport = (result) => () => ({ start: async () => result, close() {} });
 afterEach(() => roots.splice(0).forEach((root) => fs.rmSync(root, { recursive: true, force: true })));
 describe("bot promotion", () => {
+  it("keeps the rollback target when a completed promotion is retried", async () => {
+    const options = fixture();
+    const createClient = transport(health(options.sha256));
+    for (const checkpoint of ["007", "008", "008"]) {
+      await promoteBotModel({ ...options, checkpoint, createClient });
+    }
+    await rollbackBotModel({ directory: options.directory, workerPath: options.workerPath, createClient });
+    expect(JSON.parse(fs.readFileSync(path.join(options.directory, "current.json"))).checkpoint).toBe("007");
+  });
+
   it("restores the previous selection through a verified rollback command", async () => {
     const options = fixture();
     await promoteBotModel({ ...options, checkpoint: "007", createClient: transport(health(options.sha256)) });

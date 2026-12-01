@@ -6,6 +6,7 @@ import { createCatanGame } from "../../../lib/game-runtime/Game.js";
 import { buildReplayFrames } from "../../../lib/server/replays/buildReplayFrames.js";
 import { buildableEdges, buildableNodes } from "../index";
 import {
+  countHANCheckpoints,
   exportSettleHexNotationArchive,
   replayHAN,
   validateHANSyntax,
@@ -57,6 +58,14 @@ function shortAuthoritativeArchive() {
 }
 
 describe("maintained HAN notation", () => {
+  it("counts validated checkpoints for catalogue summaries, including paid-placement pairs", () => {
+    const record = JSON.parse(readFileSync(retainedRecordPath, "utf8")) as HANRecord;
+    expect(countHANCheckpoints(record)).toBe(2542);
+    expect(countHANCheckpoints({ ...record, actions: [], coverage: "prefix", result: null })).toBe(1);
+    expect(() => countHANCheckpoints({ ...record, actions: ["E"] })).toThrow(/HAN action 1/);
+    expect(() => countHANCheckpoints({ ...record, actions: [] })).toThrow(/winner/);
+  });
+
   it("validates retained complete HAN syntax without applying the game", () => {
     const record = JSON.parse(readFileSync(retainedRecordPath, "utf8")) as HANRecord;
     expect(() => validateHANSyntax(record)).not.toThrow();

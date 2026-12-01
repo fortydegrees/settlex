@@ -3,7 +3,7 @@ import { exportSettleHexNotationArchive } from "@settlehex/game-core";
 import { buildReplayFrames } from "../../../lib/server/replays/buildReplayFrames.js";
 
 try {
-  const { record } = exportSettleHexNotationArchive(workerData, buildReplayFrames);
+  const { record } = exportSettleHexNotationArchive(workerData, source => buildReplayFrames({ ...source, readOnly: true }));
   parentPort.postMessage({ status: "ready", record });
 } catch {
   // Source details may include hidden hands and deck order. Keep worker diagnostics fixed.

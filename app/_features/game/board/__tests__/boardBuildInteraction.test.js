@@ -66,6 +66,13 @@ const mainCtx = {
 };
 
 describe("board build interaction helpers", () => {
+  it("keeps the selected player's replay perspective read-only during board placement", () => {
+    expect(getBoardInteractionState({
+      ctx: { phase: "placement", currentPlayer: "0", activePlayers: { "0": "settlement" } },
+      playerID: "0",
+      readOnly: true,
+    })).toMatchObject({ isInteractiveStageOwner: false, isPlacementSettlementStage: false });
+  });
   it("derives local stage ownership without requiring activePlayers", () => {
     expect(
       getBoardInteractionState({

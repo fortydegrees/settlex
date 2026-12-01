@@ -36,6 +36,30 @@ describe("TimerManager", () => {
     });
   });
 
+  it("keeps a bot's original deadline when presence rebroadcasts the same turn", () => {
+    const dispatch = vi.fn();
+    const manager = new TimerManager({ dispatch, isBotPlayer: () => true, botMoveDelayMs: 250 });
+    const state = baseState({ _stateID: 5 });
+    manager.onState("bot", state);
+    vi.advanceTimersByTime(200);
+    manager.onState("bot", state);
+    vi.advanceTimersByTime(50);
+    expect(dispatch).toHaveBeenCalledOnce();
+    manager.onState("bot", state);
+    vi.advanceTimersByTime(250);
+    expect(dispatch).toHaveBeenCalledOnce();
+  });
+
+  it("starts the next turn with its own budget after a bonus move ends the previous turn", () => {
+    const manager = new TimerManager({ dispatch: vi.fn() });
+    manager.onState("turns", baseState({ ctx: { phase: "placement", turn: 5, currentPlayer: "1", activePlayers: { 1: "road" } } }));
+    manager.onState("turns", baseState({ ctx: { phase: "main", turn: 6, currentPlayer: "0", activePlayers: { 0: "preRoll" } } }), [
+      { action: { type: "MAKE_MOVE", payload: { type: "placeRoad", playerID: "1" } } },
+    ]);
+    manager.onState("turns", baseState({ ctx: { phase: "main", turn: 6, currentPlayer: "0", activePlayers: { 0: "postRoll" } } }));
+    expect(manager.getTimerSnapshot("turns").remainingMs).toBe(45_000);
+  });
+
   it("auto-places settlement after placement stage timeout", () => {
     const dispatch = vi.fn();
     const manager = new TimerManager({ dispatch });

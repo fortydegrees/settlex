@@ -12,9 +12,11 @@ repository; they are not required to run or customize SettleHex.
 The public tree retains the active `public/sounds/` clips. Older root sample collections and unselected public
 audio studies are preserved privately; historical sample names are not current
 checkout instructions. Extend the cue map and audition a reviewed source rather
-than recovering an arbitrary old clip. The material layer's original creation
-method and redistribution terms remain unresolved; “recording” below describes
-the design account, not verified provenance. The private kit does not reproduce every shipped clip.
+than recovering an arbitrary old clip. David Pratt confirmed on 10 November
+2026 that he created all currently shipped sounds; see
+[asset authorship](../../../third-party-notices.md#other-source-and-assets).
+“Recording” below describes the design account rather than a verified production
+method. The private kit does not reproduce every shipped clip.
 
 ## The two-layer soundscape
 
@@ -83,16 +85,18 @@ Everything is in **D major**, built from the Glasslift game-start anchor.
 | game:lose | game-lose.mp3 | exact mirror: D–G–F falling → settle → sink |
 
 Wiring lives in `app/_features/game/effects/soundThemes.js` (theme map; unknown cue
-names no-op; `allowWhenHidden` for cues that must reach background tabs) and
+names no-op; every cue remains eligible in background tabs, subject to mute,
+audio unlock and browser suspension) and
 emitters in `GameEffects.js` (bgio-effect listeners and state-transition
 effects plus fresh-board game-start consumption), `GameScreen.js` (discard
-prompt and live match identity), `components/LowTimerCue.js` (owns its own
+prompt and live match identity), `app/_features/game/hud/LowTimerCue.js` (owns its own
 ticker so GameScreen never re-renders), and the transition arming/preload path
-in `home/HomeTableClient.js` and `lobby/useLobbyHomeActions.js`. Card transfers support a per-transfer `cueName`
+in `app/_features/home/HomeTableClient.js` and
+`app/_features/matches/lobby/useLobbyHomeActions.js`. Card transfers support a per-transfer `cueName`
 override (`effects/cardTransfer.js`) — the route for premixed woosh+glyph
 variants.
-Tests: `__tests__/effects/soundThemes.test.js` (mapping assertions) and
-`__tests__/effects/SoundCueWiring.source.test.js` (emitter source checks).
+Tests: `app/_features/game/effects/__tests__/soundThemes.test.js` (mapping assertions) and
+`app/_features/game/effects/__tests__/SoundCueWiring.source.test.js` (emitter source checks).
 
 ## The working process (with David)
 

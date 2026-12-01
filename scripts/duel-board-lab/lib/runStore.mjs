@@ -1,9 +1,8 @@
-import { once } from "node:events";
-import { createReadStream } from "node:fs";
-import { mkdir, open, readFile, truncate, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, open, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { createInterface } from "node:readline";
 import { DUEL_FAIR_V1_PROFILE } from "../analysis/duelFairV1Profile.mjs";
+import { EVALUATOR_VERSIONS } from "../constants.mjs";
+import { readJsonLines } from "./readJsonLines.mjs";
 
 const TAIL_BYTES = 64 * 1024;
 const MANIFEST_KEYS = [
@@ -77,14 +76,7 @@ export async function createRunStore({ runDir, manifest }) {
   }
   const candidatesPath = join(runDir, "candidates.jsonl");
   return {
-    append: async (record) => {
-      const handle = await open(candidatesPath, "a");
-      try {
-        await handle.write(`${JSON.stringify(record)}\n`);
-      } finally {
-        await handle.close();
-      }
-    },
+    append: (record) => appendFile(candidatesPath, `${JSON.stringify(record)}\n`),
     writeBoard: async (name, board) => writeFile(
       join(runDir, "boards", `${name}.json`),
       `${JSON.stringify(board, null, 2)}\n`
@@ -112,13 +104,20 @@ async function truncatePartialLine(candidatesPath) {
   try {
     const { size } = await handle.stat();
     if (size === 0) return;
-    const length = Math.min(size, TAIL_BYTES);
-    const buffer = Buffer.alloc(length);
-    await handle.read(buffer, 0, length, size - length);
-    if (buffer[length - 1] === 10) return;
-    const finalNewline = buffer.lastIndexOf(10);
-    const truncateAt = finalNewline === -1 ? size - length : size - length + finalNewline + 1;
-    await truncate(candidatesPath, truncateAt);
+    const buffer = Buffer.alloc(Math.min(size, TAIL_BYTES));
+    let end = size;
+    while (end > 0) {
+      const start = Math.max(0, end - buffer.length);
+      const { bytesRead } = await handle.read(buffer, 0, end - start, start);
+      const newline = buffer.subarray(0, bytesRead).lastIndexOf(10);
+      if (newline !== -1) {
+        const completeBytes = start + newline + 1;
+        if (completeBytes < size) await handle.truncate(completeBytes);
+        return;
+      }
+      end = start;
+    }
+    await handle.truncate(0);
   } finally {
     await handle.close();
   }
@@ -126,6 +125,10 @@ async function truncatePartialLine(candidatesPath) {
 
 function selectionRanks(record) {
   if (record.status === "invalid") return { invalid: record.candidateIndex };
+  if (record.evaluatorVersion === EVALUATOR_VERSIONS.V2) {
+    if (Number.isFinite(record.overallScore)) return { top: -record.overallScore, bottom: record.overallScore };
+    return { [`${record.verdict}-example`]: record.candidateIndex };
+  }
   if (record.status === "ranked" && Number.isFinite(record.overallScore)) {
     return {
       "overall-high": -record.overallScore,
@@ -198,32 +201,23 @@ export async function scanRun(runDir, { shortlistSize = 20 } = {}) {
     nextCandidateIndex: 0,
     lastRecord: null,
     counts: { ranked: 0, pass: 0, review: 0, reject: 0, invalid: 0 },
-    selections: createEmptySelections(),
-    seenCanonicalHashes: new Set()
+    selections: createEmptySelections()
   };
-  let input;
   try {
-    input = createReadStream(candidatesPath, { encoding: "utf8" });
-    await once(input, "open");
-  } catch (error) {
-    if (error.code === "ENOENT") return state;
-    throw error;
-  }
-  const lines = createInterface({ input, crlfDelay: Infinity });
-  for await (const line of lines) {
-    if (!line) continue;
-    const record = JSON.parse(line);
-    if (record.candidateIndex !== state.nextCandidateIndex) {
-      throw new Error(
-        `Non-contiguous candidate index: expected ${state.nextCandidateIndex}, found ${record.candidateIndex}`
-      );
+    for await (const record of readJsonLines(candidatesPath)) {
+      if (record.candidateIndex !== state.nextCandidateIndex) {
+        throw new Error(
+          `Non-contiguous candidate index: expected ${state.nextCandidateIndex}, found ${record.candidateIndex}`
+        );
+      }
+      state.nextCandidateIndex += 1;
+      state.lastRecord = record;
+      const countKey = record.status ?? record.verdict;
+      state.counts[countKey] = (state.counts[countKey] ?? 0) + 1;
+      updateBoundedRecordSelections(state.selections, record, shortlistSize);
     }
-    state.nextCandidateIndex += 1;
-    state.lastRecord = record;
-    const countKey = record.status ?? record.verdict;
-    state.counts[countKey] = (state.counts[countKey] ?? 0) + 1;
-    if (record.canonicalSymmetryHash) state.seenCanonicalHashes.add(record.canonicalSymmetryHash);
-    updateBoundedRecordSelections(state.selections, record, shortlistSize);
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
   }
   return state;
 }

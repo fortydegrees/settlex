@@ -131,7 +131,7 @@ export class TimerManager {
       this.startTurnTimer(matchID, state, prev);
     }
 
-    if (bonusMs > 0 && prev.turnRemainingMs != null) {
+    if (!turnChanged && bonusMs > 0 && prev.turnRemainingMs != null) {
       if (prev.turnTimeoutId) {
         this.pauseTurnTimer(prev);
       }
@@ -360,40 +360,17 @@ export class TimerManager {
       return;
     }
 
-    if (stage === "main:robberDiscard") {
-      const playerID = getStagePlayers(state, stage)[0];
-      if (
-        playerID == null ||
-        !this.isBotPlayer({ matchID, playerID: String(playerID), state })
-      ) {
-        this.clearAllBotDispatches(record);
-        return;
-      }
-      this.clearAllBotDispatches(record);
-      this.scheduleBotDispatch(
-        matchID,
-        record,
-        stage,
-        stateID,
-        String(playerID)
-      );
-      return;
-    }
-
-    const playerID = state.ctx?.currentPlayer;
-    if (playerID == null) {
-      this.clearAllBotDispatches(record);
-      return;
-    }
-
-    const isBot = this.isBotPlayer({ matchID, playerID, state });
+    const playerID = getStagePlayers(state, stage)[0];
+    const isBot = playerID != null && this.isBotPlayer({ matchID, playerID, state });
     const isBotStage = isBotActionStage(stage);
     if (!isBot || !isBotStage) {
       this.clearAllBotDispatches(record);
       return;
     }
 
-    this.clearAllBotDispatches(record);
+    for (const scheduledId of Object.keys(record.botDispatchKeys ?? {})) {
+      if (scheduledId !== String(playerID)) this.clearBotDispatch(record, scheduledId);
+    }
     this.scheduleBotDispatch(matchID, record, stage, stateID, playerID);
   }
 }

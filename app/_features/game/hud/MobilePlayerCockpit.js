@@ -198,6 +198,7 @@ export function MobilePlayerCockpit({
   showTurnControls = true,
   diceRoll = null,
   readOnly = false,
+  replayStatusText = "Replay",
 }) {
   const { G, ctx, moves } = bgioProps;
   const clientPlayerID = bgioProps.playerID;
@@ -285,7 +286,7 @@ export function MobilePlayerCockpit({
     readOnly,
   });
 
-  const showPrimaryAction = turnControlMode !== "inactive";
+  const showPrimaryAction = !readOnly && turnControlMode !== "inactive";
   const showCommandRow = showTurnControls;
   const hasVisibleDevCards = visibleDevCards.length > 0;
   const showMobileDevCardButton =
@@ -305,11 +306,11 @@ export function MobilePlayerCockpit({
     [dynamicActions, emitHaptic]
   );
   const passiveCommandDice =
-    showPrimaryAction || statusType !== "thinking"
+    showPrimaryAction || (!readOnly && statusType !== "thinking")
       ? null
       : normalizeCommandDice(diceRoll);
   const passiveCommandLabel =
-    gameStatus?.title ??
+    readOnly ? replayStatusText : gameStatus?.title ??
     (activePlayerName != null ? `${activePlayerName}'s turn` : "Waiting");
   const avatarColor = player.color
     ? getPlayerColorOption(player.color).gradient
@@ -535,7 +536,10 @@ export function MobilePlayerCockpit({
               />
             ) : (
               <div
-                className="mobile-command-row__status flex h-[3.85rem] min-w-0 items-center justify-center border px-ui-3 text-center type-hud-status max-[380px]:h-[3.25rem] max-[380px]:type-hud-status-compact"
+                className={joinClassNames(
+                  "mobile-command-row__status flex h-[3.85rem] min-w-0 items-center justify-center border px-ui-3 text-center type-hud-status max-[380px]:h-[3.25rem] max-[380px]:type-hud-status-compact",
+                  readOnly && "col-span-2"
+                )}
                 data-mobile-command-status="true"
                 data-allow-interaction="true"
               >
@@ -566,12 +570,12 @@ export function MobilePlayerCockpit({
                 </span>
               </div>
             )}
-            <MobileCommandTimerBox
+            {!readOnly && <MobileCommandTimerBox
               timerSnapshot={timerSnapshot}
               showTimer={gameStatus?.showTimer !== false}
               statusType={statusType}
               statusKind={gameStatus?.kind}
-            />
+            />}
           </div>
         ) : null}
       </div>

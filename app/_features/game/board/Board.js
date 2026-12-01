@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
+import { getRobberStealTargets } from "@settlehex/game-core";
+import { LazyDialog } from "../../../ui/LazyDialog";
 
 import { Tile } from "./Tile";
 import { Node } from "./Node";
@@ -35,6 +37,7 @@ import {
   buildLandRobberPreviewTiles,
   buildMagneticBuildTargets,
   buildMagneticRobberTargets,
+  getRobberMoveArgs,
   getValidRobberTiles
 } from "./boardPreviewTargets";
 
@@ -74,6 +77,8 @@ const BuildPlacementPreview = React.lazy(() =>
   }))
 );
 
+const RobberVictimDialog = React.lazy(() => import("../dialogs/RobberVictimDialog"));
+
 //this is our board that simply renders the gameState
 /*
 render all tiles
@@ -99,12 +104,14 @@ export function CatanBoard({
   boardLayoutReservedHeight,
   themeId,
   isMobile,
+  isReplay,
   playerID,
   ctx,
   G,
   moves,
   isActive,
   playerColorMap,
+  playerNames,
   boardRef,
   placementLayerRef,
   placementRoadLayerRef,
@@ -117,8 +124,10 @@ export function CatanBoard({
   //we do this so that the board updates while the cardContainer is waiting to be updated after animation
   //(single hook call: each instance re-renders once per props change on its own)
   const latestEffectProps = useLatestPropsOnEffect("distributeCardsFromTile");
-  G = latestEffectProps.G;
-  ctx = latestEffectProps.ctx;
+  if (!isReplay) {
+    G = latestEffectProps.G;
+    ctx = latestEffectProps.ctx;
+  }
 
   //from https://github.com/blunket/camelot/blob/master/src/Board.jsx
   // let isMyTurn = this.props.playerID === this.props.ctx.currentPlayer;
@@ -142,9 +151,11 @@ export function CatanBoard({
   const [suppressBuildHighlights, setSuppressBuildHighlights] = useState(false);
   const [localPendingCityNodeId, setLocalPendingCityNodeId] = useState(null);
   const [pendingRobberPlacement, setPendingRobberPlacement] = useState(null);
+  const [robberChoiceTileId, setRobberChoiceTileId] = useState(null);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const [hasCoarsePointer, setHasCoarsePointer] = useState(false);
 
+  const boardReadOnly = isReplay || Boolean(ctx.gameover || G.core?.gameOver);
   const {
     playerStage,
     isCurrentPlayerPerspective,
@@ -152,8 +163,8 @@ export function CatanBoard({
     isPlacementSettlementStage,
     isPlacementRoadStage
   } = useMemo(
-    () => getBoardInteractionState({ ctx, playerID }),
-    [ctx, playerID]
+    () => getBoardInteractionState({ ctx, playerID, readOnly: boardReadOnly }),
+    [ctx, playerID, boardReadOnly]
   );
   const mainBuildableNodes = useMemo(() => {
     return getMainBuildableNodes({
@@ -200,6 +211,13 @@ export function CatanBoard({
     activeBuildPickupPieceType === explicitBuildPieceType;
   const isRobberPlacementActive =
     isInteractiveStageOwner && playerStage === "moveRobber";
+  const robberVictims = isRobberPlacementActive && robberChoiceTileId != null
+    ? getRobberStealTargets(G.core, G.coreTopology, robberChoiceTileId, playerID)
+    : [];
+  const robberChoiceOpen = robberVictims.length > 1;
+  useEffect(() => {
+    if (!robberChoiceOpen && robberChoiceTileId != null) setRobberChoiceTileId(null);
+  }, [robberChoiceOpen, robberChoiceTileId]);
   const activeBuildPresentationTargetId = buildPickupPresentation.showTargetPreview
     ? buildPickupPresentation.targetId
     : null;
@@ -381,10 +399,10 @@ export function CatanBoard({
       getPassiveBuildTargets({
         G,
         ctx,
-        playerID,
+        playerID: isCurrentPlayerPerspective ? playerID : null,
         playerAction
       }),
-    [G, ctx, playerAction, playerID]
+    [G, ctx, playerAction, playerID, isCurrentPlayerPerspective]
   );
 
   const passiveCityNodeSet = useMemo(
@@ -569,13 +587,21 @@ export function CatanBoard({
   }, []);
 
   const handleRobberPlace = useCallback(
-    (tileId) => {
+    (tileId, victimId) => {
+      if (!isRobberPlacementActive) return;
+      const victims = getRobberStealTargets(G.core, G.coreTopology, tileId, playerID);
+      const args = getRobberMoveArgs(tileId, victims, victimId);
+      if (!args) {
+        setRobberChoiceTileId(tileId);
+        return;
+      }
+      setRobberChoiceTileId(null);
       if (resolvedRobberPlacementMotionMode === "playful") {
         setPendingRobberPlacement({ tileId, settled: false });
       }
-      moves.moveRobber(tileId);
+      moves.moveRobber(...args);
     },
-    [moves, resolvedRobberPlacementMotionMode]
+    [G.core, G.coreTopology, isRobberPlacementActive, moves, playerID, resolvedRobberPlacementMotionMode]
   );
 
   const handleRobberPreviewSettled = useCallback((tileId) => {
@@ -1123,6 +1149,14 @@ export function CatanBoard({
 
         {buildings}
         {actions}
+        <LazyDialog
+          component={RobberVictimDialog}
+          open={robberChoiceOpen}
+          victims={robberVictims}
+          playerNames={playerNames}
+          onChoose={(victimId) => handleRobberPlace(robberChoiceTileId, victimId)}
+          onCancel={() => setRobberChoiceTileId(null)}
+        />
 
         {/* <Robber
           center={center}

@@ -11,7 +11,8 @@ export class ArchiveManager {
     this.cleanupEnabled = cleanupEnabled;
     this.graceMs = graceMs;
     this.logger = logger;
-    this.archivingMatchIDs = new Set();
+    this.archivingMatchIDs = new Map();
+    this.archiveRetries = new Map();
     this.archivedMatchIDs = new Set();
     this.cleanupTimers = new Map();
     this.matchDataByMatch = new Map();
@@ -30,7 +31,10 @@ export class ArchiveManager {
       return;
     }
 
-    this.archivingMatchIDs.add(matchID);
+    const pending = this.archiveRetries.get(matchID);
+    if (pending) clearTimeout(pending.timer);
+    const attempt = {};
+    this.archivingMatchIDs.set(matchID, attempt);
 
     try {
       await this.archiveFinishedMatch?.({
@@ -39,19 +43,24 @@ export class ArchiveManager {
         matchData: this.matchDataByMatch.get(matchID) ?? [],
       });
 
+      if (this.archivingMatchIDs.get(matchID) !== attempt) return;
+      this.archiveRetries.delete(matchID);
       this.archivedMatchIDs.add(matchID);
       if (this.cleanupEnabled) {
         this.scheduleCleanup(matchID);
       }
     } catch (error) {
-      // Leave the match unarchived so a later state publish retries; a
-      // rejection here would otherwise crash the process mid-archive.
+      if (this.archivingMatchIDs.get(matchID) !== attempt) return;
+      const delayMs = Math.min(60_000, (pending?.delayMs ?? 500) * 2);
+      const timer = setTimeout(() => { void this.onState(matchID, state); }, delayMs);
+      timer.unref?.();
+      this.archiveRetries.set(matchID, { timer, delayMs });
       this.logger?.error?.("ArchiveManager failed to archive match", {
         matchID,
         error,
       });
     } finally {
-      this.archivingMatchIDs.delete(matchID);
+      if (this.archivingMatchIDs.get(matchID) === attempt) this.archivingMatchIDs.delete(matchID);
     }
   }
 
@@ -79,6 +88,8 @@ export class ArchiveManager {
       clearTimeout(cleanupTimer);
     }
     this.cleanupTimers.delete(key);
+    clearTimeout(this.archiveRetries.get(key)?.timer);
+    this.archiveRetries.delete(key);
     this.archivingMatchIDs.delete(key);
     this.archivedMatchIDs.delete(key);
     this.matchDataByMatch.delete(key);

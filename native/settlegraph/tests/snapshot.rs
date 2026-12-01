@@ -2,6 +2,7 @@ use catan_core::game::{Action, GamePhase, TurnPhase};
 use catan_env_contract::codec::NUM_ACTIONS;
 use catan_env_contract::obs::{SELF_PRIVATE, VERTEX_STRIDE, VERTICES};
 use catan_env_contract::obs_v2::{OPPONENT_RESOURCES, RECENT_ROLLS};
+use catan_env_contract::{encode_obs_v2, OBS_V2_DIM};
 use serde_json::{json, Value};
 use settlegraph_v2::decision::{
     collect_discard_plan_with, plan_for_action, select_highest_legal, DecisionEngine,
@@ -288,16 +289,18 @@ fn imports_post_roll_state_history_ports_observation_and_legality() {
     assert_eq!(imported.game.public_history.dev_plays_by_player[0][0], 1);
     assert_eq!(imported.game.public_history.dev_buys_this_turn, 2);
 
+    let mut observation = [0.0; OBS_V2_DIM];
+    encode_obs_v2(&imported.game, imported.actor, &mut observation);
     assert_eq!(
-        &imported.observation[OPPONENT_RESOURCES..OPPONENT_RESOURCES + 5],
+        &observation[OPPONENT_RESOURCES..OPPONENT_RESOURCES + 5],
         &[1.0, 1.0, 1.0, 0.0, 0.0]
     );
-    assert_eq!(imported.observation[RECENT_ROLLS + 3 * 12 + 5], 1.0);
-    assert_eq!(imported.observation[RECENT_ROLLS + 4 * 12 + 7], 1.0);
-    assert_eq!(imported.observation[VERTICES + 2], 1.0);
-    assert_eq!(imported.observation[VERTICES + 7 * VERTEX_STRIDE + 1], 1.0);
+    assert_eq!(observation[RECENT_ROLLS + 3 * 12 + 5], 1.0);
+    assert_eq!(observation[RECENT_ROLLS + 4 * 12 + 7], 1.0);
+    assert_eq!(observation[VERTICES + 2], 1.0);
+    assert_eq!(observation[VERTICES + 7 * VERTEX_STRIDE + 1], 1.0);
     assert_eq!(
-        imported.observation[SELF_PRIVATE..SELF_PRIVATE + 5],
+        observation[SELF_PRIVATE..SELF_PRIVATE + 5],
         [1.0 / 19.0, 1.0 / 19.0, 1.0 / 19.0, 2.0 / 19.0, 3.0 / 19.0]
     );
 
@@ -305,6 +308,17 @@ fn imports_post_roll_state_history_ports_observation_and_legality() {
     assert!(imported.action_mask[240]); // Brick -> Wheat is legal with the 2:1 port.
     assert!(imported.action_mask[295]); // Buy development card.
     assert!(imported.action_mask[298]); // End turn.
+}
+
+#[test]
+fn accepts_the_freeform_duel_source_and_rejects_arbitrary_board_sources() {
+    let mut snapshot = base_snapshot();
+    snapshot.game.board_source_id = "duel-fair-freeform-v1".to_owned();
+    import_snapshot(&snapshot, "1").expect("import freeform duel snapshot");
+
+    snapshot.game.board_source_id = "generated-random-v1".to_owned();
+    let error = import_snapshot(&snapshot, "1").err().expect("unsupported source");
+    assert!(error.contains("board source"), "{error}");
 }
 
 #[test]

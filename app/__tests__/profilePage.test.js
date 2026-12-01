@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { getPlayerNameHex } from "../_features/theme/playerColors.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -61,15 +62,17 @@ describe("public profile page", () => {
     expect(getPublicProfile).toHaveBeenCalledWith("Ada");
     expect(html).toContain("Ada");
     expect(html).toContain("🤠");
+    // Stored avatar colours are palette ids ("sky"), not CSS colours.
+    expect(html).toContain(`background-color:${getPlayerNameHex("sky")}`);
     expect(html).toContain("Joined");
     expect(html).toContain("Total games");
     expect(html).toContain("/g/match_3");
     expect(html).not.toContain("/replays/rpl_3");
   });
-});
 
- it("names the profile in metadata when route params are asynchronous", async () => {
-  const { generateMetadata } = await import("../u/[username]/page.js");
-  expect(await generateMetadata({ params: Promise.resolve({ username: "Ada" }) }))
-    .toEqual({ title: "Ada’s profile" });
- });
+  it("names and links the profile when route params are asynchronous", async () => {
+    const { generateMetadata } = await import("../u/[username]/page.js");
+    expect(await generateMetadata({ params: Promise.resolve({ username: "Ada" }) }))
+      .toMatchObject({ title: "Ada’s profile", alternates: { canonical: "/u/Ada" } });
+  });
+});

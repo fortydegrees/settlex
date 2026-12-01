@@ -1,9 +1,10 @@
+import { Profiler } from "react";
 import { ReplayPageClient } from "./ReplayPageClient";
 import { PostgameGameBoard } from "./PostgameGameBoard";
 import { buildNotationReplayFile } from "../../../lib/replays/notationReplay";
 import { MatchAlertContext } from "../matches/alerts/MatchAlertProvider";
 import record from "../../../docs/notation/examples/settlehex-complete.han.json";
-import { expect, userEvent, waitFor, within } from "@storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "@storybook/test";
 
 const participants = ["HarbourFox", "BrickAndMortar", "RoadScholar"].map((name, index) => ({
   seatId: String(index),
@@ -66,4 +67,39 @@ delete prefix.annotations;
 const prefixPayload = buildNotationReplayFile(prefix);
 export const SetupPrefix = {
   render: () => <PostgameGameBoard initialReplayPayload={prefixPayload} initialFrameIndex={12} />,
+};
+
+const firstRollPayload = buildNotationReplayFile({
+  ...prefix,
+  actions: record.actions.slice(0, 18),
+});
+
+export const FrameFollowsCursor = {
+  args: { onDiceFrameCommit: fn() },
+  render: ({ onDiceFrameCommit }, { canvasElement }) => (
+    <Profiler
+      id="Archived replay"
+      onRender={() => {
+        const cursor = canvasElement.querySelector('input[aria-label="Seek through the match"]');
+        if (cursor?.value !== "13") return;
+        const dice = canvasElement.querySelectorAll('[role="img"][aria-label^="Die showing"]');
+        onDiceFrameCommit(Array.from(dice, (die) => die.getAttribute("aria-label")));
+      }}
+    >
+      <PostgameGameBoard
+        initialReplayPayload={firstRollPayload}
+        initialFrameIndex={12}
+        initialPerspectivePlayerID={firstRollPayload.replay.participants[0].seatId}
+      />
+    </Profiler>
+  ),
+  play: async ({ args, canvasElement }) => {
+    const screen = within(canvasElement);
+    expect(screen.getByRole("slider", { name: "Seek through the match" })).toHaveValue("12");
+    args.onDiceFrameCommit.mockClear();
+    await userEvent.keyboard("{ArrowRight}");
+    await waitFor(() => expect(screen.getByRole("slider", { name: "Seek through the match" })).toHaveValue("13"));
+    // The first commit at the roll must already show its dice.
+    expect(args.onDiceFrameCommit).toHaveBeenNthCalledWith(1, ["Die showing 4", "Die showing 3"]);
+  },
 };

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { execFileSync } from "node:child_process";
-import { pathToFileURL } from "node:url";
+import { isMainModule } from "../lib/is-main-module.mjs";
 import { isDeepStrictEqual } from "node:util";
 
 import {
@@ -18,11 +18,14 @@ import {
 
 const deploymentInfraPaths = new Set([
   ".github/workflows/deploy-prod.yml",
+  ".dockerignore",
   "Dockerfile.game",
   "Dockerfile.web",
+  "infra/Caddyfile",
   "infra/docker-compose.prod.yml",
-  "infra/scripts/deploy-prod.sh",
-  "infra/scripts/deploy-prod-from-git.sh",
+  "next.config.js",
+  "game-core/package.json",
+  "pnpm-workspace.yaml",
   "package.json",
   "pnpm-lock.yaml"
 ]);
@@ -40,9 +43,12 @@ export function hasReleaseNotesChanged(
 }
 
 export function hasDeploymentInfraChanged(changedPaths) {
-  return changedPaths.some((filePath) =>
-    deploymentInfraPaths.has(normalizePath(filePath))
-  );
+  return changedPaths.some((filePath) => {
+    const normalized = normalizePath(filePath);
+    return deploymentInfraPaths.has(normalized) ||
+      normalized.startsWith("infra/scripts/") || normalized.startsWith("patches/") ||
+      (normalized.startsWith("native/settlegraph/") && /(?:\.rs|Cargo\.toml|Cargo\.lock)$/.test(normalized));
+  });
 }
 
 export function getChangedPaths(baseRef = "origin/main") {
@@ -66,8 +72,8 @@ export function getChangedPaths(baseRef = "origin/main") {
         `${trackedOutput}\n${untrackedOutput}`.split(/\r?\n/).filter(Boolean)
       )
     ];
-  } catch {
-    return [];
+  } catch (error) {
+    throw new Error(`Cannot compare the checkout with ${baseRef}: ${error.message}`, { cause: error });
   }
 }
 
@@ -168,27 +174,19 @@ export function formatReleaseStatus(status) {
   return `${lines.join("\n")}\n`;
 }
 
-const getArgValue = (args, name) => {
-  const index = args.indexOf(name);
-  return index >= 0 ? args[index + 1] : null;
-};
-
-const isCli = process.argv[1]
-  ? import.meta.url === pathToFileURL(process.argv[1]).href
-  : false;
-
-if (isCli) {
+if (isMainModule(import.meta.url)) {
   const args = process.argv.slice(2);
-  const baseRef = getArgValue(args, "--base") || "origin/main";
-  const status = getReleaseStatus({ baseRef });
-
-  if (args.includes("--json")) {
-    process.stdout.write(`${JSON.stringify(status, null, 2)}\n`);
-  } else {
-    process.stdout.write(formatReleaseStatus(status));
-  }
-
-  if (!status.ok) {
-    process.exit(1);
+  try {
+    const baseIndex = args.indexOf("--base");
+    const baseRef = baseIndex === -1 ? "origin/main" : args[baseIndex + 1];
+    if (!baseRef || baseRef.startsWith("-")) throw new Error("--base requires a Git ref");
+    const status = getReleaseStatus({ baseRef });
+    process.stdout.write(args.includes("--json")
+      ? `${JSON.stringify(status, null, 2)}\n`
+      : formatReleaseStatus(status));
+    if (!status.ok) process.exitCode = 1;
+  } catch (error) {
+    process.stderr.write(`Release status failed: ${error.message}\n`);
+    process.exitCode = 1;
   }
 }

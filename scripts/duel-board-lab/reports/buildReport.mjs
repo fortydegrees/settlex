@@ -1,7 +1,7 @@
-import { createReadStream } from "node:fs";
 import { readFile, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { createInterface } from "node:readline";
+import { readJsonLines } from "../lib/readJsonLines.mjs";
+import { EVALUATOR_VERSIONS } from "../constants.mjs";
 import { buildBoardFacts } from "../analysis/boardFacts.mjs";
 import { DUEL_FAIR_V2_PROFILE } from "../analysis/duelFairV2Profile.mjs";
 import { evaluateDuelBoard } from "../analysis/evaluateDuelBoard.mjs";
@@ -15,14 +15,6 @@ import {
   createEmptySummary,
   finaliseSummary
 } from "./summary.mjs";
-
-async function* readJsonLines(path) {
-  const input = createReadStream(path, { encoding: "utf8" });
-  const lines = createInterface({ input, crlfDelay: Infinity });
-  for await (const line of lines) {
-    if (line.trim()) yield JSON.parse(line);
-  }
-}
 
 async function readJsonIfPresent(path) {
   try {
@@ -285,6 +277,7 @@ function renderSummary(summary) {
     + '<dl class="counts">'
     + `<div><dt>Total</dt><dd>${escapeHtml(summary.count)}</dd></div>`
     + `<div><dt>Pass</dt><dd>${escapeHtml(summary.verdicts.pass)}</dd></div>`
+    + (summary.verdicts.review === undefined ? "" : `<div><dt>Review</dt><dd>${escapeHtml(summary.verdicts.review)}</dd></div>`)
     + `<div><dt>Reject</dt><dd>${escapeHtml(summary.verdicts.reject)}</dd></div>`
     + `<div><dt>Invalid</dt><dd>${escapeHtml(summary.verdicts.invalid)}</dd></div>`
     + "</dl>"
@@ -312,6 +305,7 @@ function renderV2AuditSummary(v2Audited) {
 
 function renderBoardCard(board) {
   const { record, tiles, diagnosticV2 } = board;
+  const sourceLabel = record.evaluatorVersion === EVALUATOR_VERSIONS.V2 ? "V2 run" : "V1 screen";
   const reasons = record.rejectionCodes?.length > 0
     ? record.rejectionCodes.map(escapeHtml).join(", ")
     : "None";
@@ -325,9 +319,9 @@ function renderBoardCard(board) {
     + renderBoardSvg({ tiles, record, diagnosticV2 })
     + '<dl class="metadata">'
     + `<div><dt>Family</dt><dd>${escapeHtml(record.generatorFamily ?? record.family ?? "candidate")}</dd></div>`
-    + `<div><dt>V1 screen score</dt><dd>${escapeHtml(formatMetric(record.overallScore))}</dd></div>`
-    + `<div><dt>V1 screen verdict</dt><dd>${escapeHtml(record.verdict)}</dd></div>`
-    + `<div><dt>V1 screen reasons</dt><dd>${reasons}</dd></div>`
+    + `<div><dt>${sourceLabel} score</dt><dd>${escapeHtml(formatMetric(record.overallScore))}</dd></div>`
+    + `<div><dt>${sourceLabel} verdict</dt><dd>${escapeHtml(record.verdict)}</dd></div>`
+    + `<div><dt>${sourceLabel} reasons</dt><dd>${reasons}</dd></div>`
     + `<div><dt>V2 audit score</dt><dd>${escapeHtml(formatMetric(diagnosticV2?.overallScore))}</dd></div>`
     + `<div><dt>V2 audit verdict</dt><dd>${escapeHtml(formatValue(v2AuditVerdict))}</dd></div>`
     + `<div><dt>Selection groups</dt><dd>${groups}</dd></div>`

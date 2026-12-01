@@ -67,6 +67,20 @@ describe("duel board run store", () => {
     expect(await readFile(join(runDir, "candidates.jsonl"), "utf8")).toBe('{"candidateIndex":0,"seed":10,"verdict":"pass","rejectionCodes":[],"overallScore":80}\n');
   });
 
+  it.each(["", '{"candidateIndex":0,"verdict":"pass"}\n'])(
+    "recovers the complete prefix when the interrupted record spans several read buffers",
+    async (complete) => {
+      const runDir = await temporaryRunDir();
+      const candidates = join(runDir, "candidates.jsonl");
+      await writeFile(candidates, complete + '{"detail":"' + "x".repeat(180_000));
+
+      const scanned = await scanRun(runDir);
+
+      expect(scanned.nextCandidateIndex).toBe(complete ? 1 : 0);
+      expect(await readFile(candidates, "utf8")).toBe(complete);
+    }
+  );
+
   it("rejects a request that is incompatible with the existing manifest", async () => {
     const runDir = await temporaryRunDir();
     await createRunStore({ runDir, manifest: manifest({ shortlistSize: 2 }) });
@@ -109,6 +123,22 @@ describe("duel board run store", () => {
 });
 
 describe("duel board batch runner", () => {
+  it("saves a diagnostic for a full V2 run", async () => {
+    const runDir = await temporaryRunDir();
+    const summary = await runBatch({
+      runDir,
+      family: BOARD_FAMILIES.OFFICIAL_SPIRAL,
+      evaluatorVersion: "duel-fair-v2",
+      startSeed: 47,
+      count: 1,
+      shortlistSize: 1
+    });
+
+    expect(summary.selectedCandidates.map(row => row.seed)).toEqual([47]);
+    const board = JSON.parse(await readFile(join(runDir, "boards", "candidate-0.json"), "utf8"));
+    expect(board.diagnosticV2.evaluatorIdentity.policyVersion).toBe("duel-fair-v2");
+  }, 20_000);
+
   it("writes one record per candidate and reruns without duplicate records", async () => {
     const firstRunDir = await temporaryRunDir();
     const secondRunDir = await temporaryRunDir();
@@ -251,7 +281,8 @@ describe("duel board batch runner", () => {
       v2ProfileHash: hashOpeningProfile(DUEL_FAIR_V2_PROFILE)
     }));
     expect(manifestV2.v2ProfileHash).toMatch(/^[a-f0-9]{64}$/);
-  }, 20_000);
+    // The exact V2 solver and its diagnostic lenses also run on shared CI CPUs.
+  }, 90_000);
 
   it("continues an interrupted run at the first missing candidate index", async () => {
     const sourceRunDir = await temporaryRunDir();

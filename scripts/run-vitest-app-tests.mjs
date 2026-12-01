@@ -6,13 +6,15 @@ import { spawn } from "node:child_process";
 import fs from "node:fs";
 import { availableParallelism } from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   resolveConcurrency,
   runBounded
 } from "./lib/bounded-worker-pool.mjs";
 import { killProcessTree } from "./lib/child-process-tree.mjs";
 
-const rootDir = path.resolve(new URL("..", import.meta.url).pathname);
+// URL.pathname stays percent-encoded, which breaks in a checkout path containing a space.
+const rootDir = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
 const appDir = path.join(rootDir, "app");
 const perFileTimeoutMs = 120_000;
 

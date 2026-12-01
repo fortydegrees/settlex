@@ -41,4 +41,24 @@ describe("MatchChatStore", () => {
 
     vi.useRealTimers();
   });
+
+  it("stops storing once a match reaches its message cap", async () => {
+    const MatchChatStore = await loadMatchChatStore();
+    const store = new MatchChatStore({ maxMessagesPerMatch: 3 });
+
+    for (let index = 0; index < 10; index += 1) {
+      store.onChatMessage("m1", { id: `c${index}`, sender: "0", payload: `message ${index}` });
+    }
+
+    expect(store.getMessages("m1").map((message) => message.id)).toEqual(["c0", "c1", "c2"]);
+  });
+
+  it("ignores a message longer than the text limit", async () => {
+    const MatchChatStore = await loadMatchChatStore();
+    const store = new MatchChatStore({ maxTextLength: 20 });
+
+    expect(store.onChatMessage("m1", { id: "long", sender: "0", payload: "x".repeat(21) })).toBeNull();
+    expect(store.onChatMessage("m1", { id: "ok", sender: "0", payload: "x".repeat(20) })).not.toBeNull();
+    expect(store.getMessages("m1")).toHaveLength(1);
+  });
 });

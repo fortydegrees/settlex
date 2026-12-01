@@ -77,6 +77,9 @@ export function canMaritimeTrade(
     return { ok: false, error: "unknown-player" };
   }
 
+  if (state.ruleset.bank.finite && state.bank.resources.length === 0) {
+    return { ok: false, error: "bank-empty" };
+  }
   const resourceCounts = countResources(player.resources);
   
   // Iterate through all resource types the player owns

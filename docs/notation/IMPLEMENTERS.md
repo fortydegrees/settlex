@@ -252,8 +252,9 @@ not yet a standalone, language-neutral conformance suite.
 A reader should reject unknown format/version/profile IDs, missing random
 outcomes, dangling paid builds, illegal actions and complete-result mismatches.
 A prefix may stop with a pending obligation; EOF does not supply its missing
-action. Current unsupported source cases include forfeits, no-destination
-robber skips and empty-bank Year of Plenty; see [the contract](FORMAT.md).
+action. Source games can also end Road Building early or exchange overlapping
+resource baskets. The current profiles reject those sequences. See the full
+[source-export limits](FORMAT.md#compatibility-and-validation).
 
 The next standardization evidence should be a second source importer and an
 independent reader agreeing on shared, small fixtures with expected checkpoint

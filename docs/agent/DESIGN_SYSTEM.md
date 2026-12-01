@@ -54,6 +54,9 @@ simply to satisfy a checklist or replay game-event effects on ordinary controls.
 - Shared controls and CSS recipes own reusable feedback; callers own task state
   and composition. Fix a missing shared interaction at its owner after checking
   its consumers, rather than patching each page independently.
+- Danger actions share primary actions' hover lift/wash, press and keyboard
+  feedback, with their own destructive palette. Floating match utilities share
+  `settlehex-ui-game-utility`, whether they contain an icon or a text label.
 - Existing motion tokens are starting values, not evidence that a transition
   feels right. Judge timing, easing, travel, origin, continuity and interruption
   together. Input must remain responsive during repeat/reversed interactions.
@@ -74,6 +77,12 @@ nearest maintained guidance in the same task. A skill-review recommendation is
 not applied until the actual skill/routing files change and are verified.
 
 ## Ownership
+
+Body-portalled game effects use `--settlehex-ui-z-game-effect` (60), with
+placement previews at `--settlehex-ui-z-game-preview` (61). Both stay above
+board/HUD chrome and below dialog backdrops/popups (80). Temporary children
+can order within the effect layer; do not give game portals independent values
+above product overlays. Effects continue behind an open dialog.
 
 - `app/ui/theme.cjs`: canonical spacing, corner, semantic colour, motion, layer,
   shadow and complete typography-role values.
@@ -362,7 +371,7 @@ Replay selection updates its in-place background/ring over the shared selection
 time. Content is never retained for exit, so removal/privacy changes are immediate.
 Quiet/replay feeds disable tail-following, including idle and forced resume;
 current-row seeking can still bring that row into view. Live feeds retain their
-manual-scroll, focus pause and sent-message resume policies, owned
+manual-scroll and sent-message resume policies, owned
 by FeedPanelScrollState; motion does not change them.
 
 Fixed-layout surfaces can consume `settlehex-ui-motion-layout` for width/height/top

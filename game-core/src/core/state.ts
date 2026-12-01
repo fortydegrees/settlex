@@ -11,6 +11,7 @@ export type Building = { ownerId: string; type: string };
 
 export type PlayerState = {
   resources: Resource[];
+  /** Historical snapshot field. Use getPublicVictoryPoints or getVictoryPoints for scores. */
   victoryPoints: number;
   roadsRemaining: number;
   settlementsRemaining: number;
@@ -39,7 +40,7 @@ export type GameState = {
   buildingsByNodeId: Record<NodeId, Building>;
   roadsByEdgeId: Record<EdgeId, string>;
   pendingRoadFromNodeIdByPlayer: Record<string, NodeId | null>;
-  caches: {
+  caches?: {
     buildableNodeIdsByPlayer: Record<string, NodeId[]>;
     buildableEdgeIdsByPlayer: Record<string, EdgeId[]>;
   };
@@ -47,7 +48,7 @@ export type GameState = {
     longestRoadOwnerId: string | null;
     largestArmyOwnerId: string | null;
   };
-  gameOver: { winnerId: string; reason: "victoryPoints" } | null;
+  gameOver: { winnerId: string; reason: "victoryPoints" | "Resignation" | "Disconnect Forfeit" | "AFK Forfeit" } | null;
   ruleset: Ruleset;
   bank: BankState;
   playerStateById: Record<string, PlayerState>;

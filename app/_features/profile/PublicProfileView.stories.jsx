@@ -5,7 +5,7 @@ const account = {
   id: "acct_harbour_fox",
   currentUsername: "HarbourFox",
   avatarEmoji: "🦊",
-  avatarColor: "#fb923c",
+  avatarColor: "orange",
   createdAt: "2026-04-01T12:00:00.000Z",
 };
 

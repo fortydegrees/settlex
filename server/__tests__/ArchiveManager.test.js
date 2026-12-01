@@ -114,6 +114,24 @@ describe("archive manager", () => {
     expect(manager.archivedMatchIDs.has("m1")).toBe(true);
   });
 
+  it("retries an interrupted archive after the final publish, and cancels on deletion", async () => {
+    vi.useFakeTimers();
+    const { ArchiveManager } = await loadModule("ArchiveManager.js");
+    const archiveFinishedMatch = vi.fn().mockRejectedValueOnce(new Error("db restarting")).mockResolvedValue({});
+    const manager = new ArchiveManager({ archiveFinishedMatch, logger: { error: vi.fn() } });
+    const state = { ctx: { gameover: { winner: "0" } } };
+    await manager.onState("m1", state);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(archiveFinishedMatch).toHaveBeenCalledTimes(2);
+    expect(manager.archivedMatchIDs.has("m1")).toBe(true);
+
+    archiveFinishedMatch.mockRejectedValueOnce(new Error("db restarting"));
+    await manager.onState("m2", state);
+    manager.deleteMatch("m2");
+    await vi.advanceTimersByTimeAsync(10000);
+    expect(archiveFinishedMatch).toHaveBeenCalledTimes(3);
+  });
+
   it("deleteMatch clears pending cleanup timers and match metadata", async () => {
     vi.useFakeTimers();
 

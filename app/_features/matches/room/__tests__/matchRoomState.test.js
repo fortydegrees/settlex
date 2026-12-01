@@ -1,12 +1,48 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   buildInterruptedDuelLeavePayload,
+  createMatchRoomRefresh,
   resolveInterruptedDuelLeaveFailure,
   resolveLiveMatchClientMode,
   resolveOpenSeatSelection,
 } from "../matchRoomState.js";
 
 describe("match room state", () => {
+  it("keeps the current invite across a temporary poll error and clears it only after confirmed removal", async () => {
+    const onMatch = vi.fn(), onError = vi.fn(), onLoading = vi.fn();
+    const pending = { matchID: "m", players: [{ id: 0, name: "Alice" }, { id: 1 }] };
+    const loadMatch = vi.fn()
+      .mockResolvedValueOnce(pending)
+      .mockRejectedValueOnce(new Error("temporarily offline"))
+      .mockResolvedValueOnce(null)
+      .mockRejectedValueOnce(Object.assign(new Error("gone"), { status: 404 }));
+    const { refresh } = createMatchRoomRefresh({ loadMatch, onMatch, onError, onLoading });
+    await refresh();
+    await refresh();
+    await refresh();
+    expect(onMatch.mock.calls).toEqual([[pending]]);
+    expect(onError).toHaveBeenCalledWith("temporarily offline");
+    await refresh();
+    expect(onMatch).toHaveBeenLastCalledWith(null);
+    expect(onLoading).toHaveBeenLastCalledWith(false);
+  });
+
+  it("ignores an older lookup that finishes after the invite has been accepted or the room is closed", async () => {
+    let finishFirst;
+    const previous = new Promise(resolve => { finishFirst = resolve; });
+    const accepted = { matchID: "m", players: [{ id: 0, name: "Alice" }, { id: 1, name: "Bob" }] };
+    const loadMatch = vi.fn().mockReturnValueOnce(previous).mockResolvedValueOnce(accepted).mockResolvedValueOnce(accepted);
+    const onMatch = vi.fn();
+    const { refresh, cancel } = createMatchRoomRefresh({ loadMatch, onMatch, onError: vi.fn(), onLoading: vi.fn() });
+    const older = refresh();
+    await refresh();
+    finishFirst({ matchID: "m", players: [{ id: 0, name: "Alice" }, { id: 1 }] });
+    await older;
+    const abandoned = refresh();
+    cancel();
+    await abandoned;
+    expect(onMatch.mock.calls).toEqual([[accepted]]);
+  });
   it("keeps interrupted recovery ahead of credentialed and spectator board modes", () => {
     expect(
       resolveLiveMatchClientMode({

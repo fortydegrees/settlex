@@ -1,3 +1,4 @@
+import { requireMatchID } from "../../../../../lib/server/matches/matchRequest.js";
 import { NextResponse } from "next/server";
 import { getSessionAccount } from "../../../../../lib/server/accounts/getSessionAccount.js";
 import {
@@ -54,7 +55,7 @@ export const createChallengeAcceptRoute =
         return unauthorizedResponse();
       }
 
-      const matchID = (await params)?.matchID;
+      const matchID = requireMatchID((await params)?.matchID);
       return await withMatchMutationLockImpl({
         matchID,
         run: async () => {

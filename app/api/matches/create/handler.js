@@ -1,3 +1,4 @@
+import { readMatchRequestBody, invalidMatchRequest } from "../../../../lib/server/matches/matchRequest.js";
 import { NextResponse } from "next/server";
 import { getSessionAccount } from "../../../../lib/server/accounts/getSessionAccount.js";
 import {
@@ -36,7 +37,10 @@ export const createMatchCreateRoute =
         return unauthorizedResponse();
       }
 
-      const payload = await request.json();
+      const payload = await readMatchRequestBody(request);
+      if (["matchKind", "friendChallenge", "isPrivate"].some(field => Object.hasOwn(payload, field))) {
+        throw invalidMatchRequest("Match invitation and visibility metadata are managed by the server.");
+      }
       if (payload?.matchmaking === true) {
         throw Object.assign(
           new Error("Public matchmaking must use /api/matches/matchmake."),
@@ -45,9 +49,15 @@ export const createMatchCreateRoute =
       }
       const creationMode = resolveMatchCreationMode({
         modeId: payload?.modeId,
-        numPlayers: Number(payload?.numPlayers) || 2,
+        numPlayers: payload.numPlayers,
         setupData: payload?.setupData,
       });
+      if (payload.opponentType != null && !["human", "bot"].includes(payload.opponentType)) {
+        throw invalidMatchRequest("Invalid opponent type.");
+      }
+      if (payload.opponentType === "bot" && creationMode.numPlayers !== 2) {
+        throw invalidMatchRequest("Bot games require duel mode.");
+      }
       const createMatch =
         payload?.opponentType === "bot"
           ? createBotMatchForAccountImpl

@@ -1,4 +1,5 @@
 import { readBrowserStorage } from "../../../../lib/client/browserStorage.js";
+import { isLiveSeatOccupied } from "../../../../lib/shared/playerIdentity.js";
 import {
   clearLastActiveMatch,
   getCredentialsStorageKey,
@@ -15,15 +16,12 @@ const readPlayers = (match) => {
 
 const readSetupData = (match) => match?.metadata?.setupData ?? match?.setupData ?? null;
 
-const isOccupiedSeat = (player) =>
-  Boolean(player?.name || player?.data?.usernameSnapshot);
-
 const isPendingFriendChallengeMatch = (match, players) => {
   if (readSetupData(match)?.matchKind !== "friend_challenge") {
     return false;
   }
 
-  return players.some((player) => player?.id != null && !isOccupiedSeat(player));
+  return players.some((player) => player?.id != null && !isLiveSeatOccupied(player));
 };
 
 const isResolvedMatch = (match) =>
@@ -48,6 +46,10 @@ export async function resolveReconnectBannerCandidate({
   if (!activeMatch) return null;
   if (isSameMatchPath(pathname, activeMatch.matchID)) return null;
 
+  const isStillCurrent = () => {
+    const current = readLastActiveMatch(storage);
+    return current?.matchID === activeMatch.matchID && current.playerID === activeMatch.playerID;
+  };
   const credentialsKey = getCredentialsStorageKey(activeMatch);
   let credentials;
   try {
@@ -73,7 +75,7 @@ export async function resolveReconnectBannerCandidate({
   }
 
   if (!response?.ok) {
-    if (response?.status === 404) {
+    if ((response?.status === 404 || response?.status === 410) && isStillCurrent()) {
       clearLastActiveMatch(storage);
     }
     return null;
@@ -86,21 +88,19 @@ export async function resolveReconnectBannerCandidate({
     return null;
   }
 
+  if (!isStillCurrent() || match?.matchID !== activeMatch.matchID) return null;
   if (isResolvedMatch(match)) {
     clearLastActiveMatch(storage);
     return null;
   }
 
   const players = readPlayers(match);
-  if (!Array.isArray(players)) {
-    clearLastActiveMatch(storage);
-    return null;
-  }
+  if (!players?.length) return null;
 
-  const savedSeatStillExists = players.some(
+  const savedSeat = players.find(
     (player) => String(player?.id) === activeMatch.playerID
   );
-  if (!savedSeatStillExists) {
+  if (!isLiveSeatOccupied(savedSeat)) {
     clearLastActiveMatch(storage);
     return null;
   }

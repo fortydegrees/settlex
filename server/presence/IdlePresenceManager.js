@@ -125,7 +125,12 @@ export class IdlePresenceManager {
         this.ensureCurrentTurn(record, state);
       }
 
-      if (record.currentTurn?.playerId !== playerId) continue;
+      if (record.currentTurn?.playerId !== playerId) {
+        // A server-accepted manual discard proves presence outside the roller's
+        // turn too. Do not credit it as human activity for the roller's turn.
+        if (payload.type === "discardResources") this.resetPlayer(record, playerId);
+        continue;
+      }
 
       if (isAutoMoveType(payload.type)) {
         record.currentTurn.hadAutoMove = true;
@@ -161,6 +166,7 @@ export class IdlePresenceManager {
 
     const nextStrikeCount =
       (record.statusByPlayerId[playerId]?.idleStrikeCount ?? 0) + 1;
+    if (record.activeIdlePlayerId === playerId) return;
 
     if (record.activeIdlePlayerId && record.activeIdlePlayerId !== playerId) {
       record.statusByPlayerId[playerId] = {

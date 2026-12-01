@@ -1,4 +1,5 @@
 import environment from "../../../../lib/config/environment.cjs";
+import { isLocalDevRequest } from "../../../../lib/server/dev/isLocalDevRequest.js";
 const { readEnvironment } = environment;
 import {constants} from 'node:fs';
 import {open} from 'node:fs/promises';
@@ -6,8 +7,8 @@ import {join,resolve} from 'node:path';
 const json=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
 export const createDecisionReviewHandler=({directory=readEnvironment(process.env, "SETTLEHEX_DECISION_REVIEW_DIR"),mode=process.env.NODE_ENV}={})=>async request=>{
  if(mode!=='development')return json({error:'Not found'},404);
- const url=new URL(request.url),origin=request.headers.get('origin');
- if(!['localhost','127.0.0.1','[::1]'].includes(url.hostname)||(origin&&origin!==url.origin)||request.headers.get('sec-fetch-site')==='cross-site')return json({error:'Local access required'},403);
+ const url=new URL(request.url);
+ if(!isLocalDevRequest(request,url))return json({error:'Local access required'},403);
  if(!directory)return json({error:'Set SETTLEHEX_DECISION_REVIEW_DIR to the generic review packages directory and restart the development server.'},503);
  const caseId=url.searchParams.get('case'),stage=url.searchParams.get('stage');
  if((caseId!==null&&!/^case-\d{2}$/.test(caseId))||(caseId!==null&&!['position','compare','diagnostic'].includes(stage))||(caseId===null&&stage!==null))return json({error:'Invalid case or stage'},400);

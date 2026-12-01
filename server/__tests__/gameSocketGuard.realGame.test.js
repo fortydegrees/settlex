@@ -1,0 +1,155 @@
+import { createRequire } from "node:module";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { Client } from "boardgame.io/dist/cjs/client.js";
+import { InitializeGame, Sync } from "boardgame.io/dist/cjs/internal.js";
+import { SocketIO as Multiplayer } from "boardgame.io/dist/cjs/multiplayer.js";
+import { Server } from "boardgame.io/dist/cjs/server.js";
+import { createCatanGame } from "../../lib/game-runtime/Game.js";
+import { SocketCatan } from "../serverGame.js";
+import { isClientCallableMove } from "../transport/clientMovePolicy.js";
+import { installGameSocketGuard } from "../transport/gameSocketGuard.js";
+
+const fromBoardgame = createRequire(require.resolve("boardgame.io/dist/cjs/multiplayer.js"));
+const { io } = fromBoardgame("socket.io-client");
+
+// What the browser builds: the same rules, without the server's seed.
+const clientGame = createCatanGame({
+  includeDebugMoves: false,
+  includeEffects: true,
+  includeServerMoves: false
+});
+const matchID = "real-game-match";
+
+class MemoryStorage extends Sync {
+  records = new Map();
+  createMatch(id, { initialState, metadata }) {
+    this.records.set(id, { state: initialState, initialState, metadata, log: [] });
+  }
+  fetch(id, opts = {}) {
+    const record = this.records.get(id);
+    if (!record) return {};
+    return Object.fromEntries(Object.keys(opts).filter((key) => opts[key]).map((key) => [key, record[key]]));
+  }
+  setState(id, state, log = []) {
+    const record = this.records.get(id);
+    record.state = state;
+    record.log.push(...log);
+  }
+  setMetadata(id, metadata) { this.records.get(id).metadata = metadata; }
+}
+
+const waitFor = async (predicate, label) => {
+  const deadline = Date.now() + 5000;
+  while (!predicate()) {
+    if (Date.now() >= deadline) throw new Error(`Timed out waiting for ${label}`);
+    await new Promise((resolve) => setTimeout(resolve, 15));
+  }
+};
+
+let db;
+let instance;
+let appServer;
+let origin;
+const clients = [];
+const sockets = [];
+const drops = [];
+const rejections = [];
+const onRejection = (reason) => rejections.push(reason);
+
+beforeEach(async () => {
+  drops.length = 0;
+  rejections.length = 0;
+  process.on("unhandledRejection", onRejection);
+  db = new MemoryStorage();
+  db.createMatch(matchID, {
+    initialState: InitializeGame({ game: SocketCatan, numPlayers: 2, setupData: { modeId: "duel" } }),
+    metadata: {
+      gameName: SocketCatan.name,
+      players: {
+        "0": { id: 0, name: "Ada", credentials: "credential-zero" },
+        "1": { id: 1, name: "Bo", credentials: "credential-one" }
+      }
+    }
+  });
+  instance = Server({ games: [SocketCatan], db, origins: ["*"] });
+  // Wired exactly as server/server.js does it.
+  installGameSocketGuard({
+    io: instance.app._io,
+    gameName: SocketCatan.name,
+    isClientMove: isClientCallableMove,
+    matchExists: async (id) => Boolean((await db.fetch(id, { metadata: true })).metadata),
+    logger: { warn: (message) => drops.push(message) }
+  });
+  appServer = instance.app.server;
+  await new Promise((resolve) => appServer.listen(0, "127.0.0.1", resolve));
+  origin = `http://127.0.0.1:${appServer.address().port}`;
+});
+
+afterEach(async () => {
+  clients.splice(0).forEach((client) => client.stop());
+  sockets.splice(0).forEach((socket) => socket.close());
+  const closed = new Promise((resolve) => instance.app._io.close(resolve));
+  appServer.closeAllConnections();
+  await closed;
+  process.off("unhandledRejection", onRejection);
+});
+
+const stored = () => db.fetch(matchID, { state: true }).state;
+
+const startClient = (playerID, credentials) => {
+  const client = Client({
+    game: clientGame, matchID, playerID, credentials, debug: false,
+    multiplayer: Multiplayer({ server: origin })
+  });
+  clients.push(client);
+  client.start();
+  return client;
+};
+
+describe("game socket guard with the real game", () => {
+  it("passes a normal opening untouched: ready up, place a settlement and a road, resign", async () => {
+    const seats = { "0": startClient("0", "credential-zero"), "1": startClient("1", "credential-one") };
+    await waitFor(() => seats["0"].getState()?.isConnected && seats["1"].getState()?.isConnected, "both clients to sync");
+
+    seats["0"].moves.readyUp();
+    await waitFor(() => stored().G.preGame?.readyByPlayerId?.["0"], "seat 0 ready");
+    seats["1"].moves.readyUp();
+    await waitFor(() => stored().ctx.phase === "placement", "placement phase");
+
+    const moverId = stored().ctx.currentPlayer;
+    const mover = seats[moverId];
+    await waitFor(() => mover.getState()?.G.valids?.nodes?.length > 0, "settlement targets");
+    mover.moves.placeSettlement(mover.getState().G.valids.nodes[0]);
+    await waitFor(() => Object.keys(stored().G.core.buildingsByNodeId).length === 1, "the settlement");
+
+    await waitFor(() => mover.getState()?.G.valids?.edges?.length > 0, "road targets");
+    mover.moves.placeRoad(mover.getState().G.valids.edges[0]);
+    await waitFor(() => Object.keys(stored().G.core.roadsByEdgeId ?? {}).length === 1, "the road");
+
+    const resigningId = moverId === "0" ? "1" : "0";
+    seats[resigningId].moves.resign();
+    await waitFor(() => stored().G.core.gameOver, "the resignation");
+
+    expect(stored().G.core.gameOver.winnerId).toBe(moverId);
+    expect(drops).toEqual([]);
+    expect(rejections).toEqual([]);
+  });
+
+  it("gives a spectator nothing that reveals the dev deck order or the seed", async () => {
+    const { seed } = stored().plugins.random.data;
+    const deck = stored().G.core.devDeck;
+    const socket = io(`${origin}/${SocketCatan.name}`, { transports: ["websocket"], forceNew: true, reconnection: false });
+    sockets.push(socket);
+    await new Promise((resolve) => socket.once("connect", resolve));
+
+    const info = await new Promise((resolve) => {
+      socket.once("sync", (_id, reply) => resolve(reply));
+      socket.emit("sync", matchID, null, undefined);
+    });
+
+    expect(deck.length).toBeGreaterThan(0);
+    expect("initialState" in info).toBe(false);
+    expect(JSON.stringify(info)).not.toContain(seed);
+    expect(info.state.G.core.devDeck).not.toEqual(deck);
+  });
+});

@@ -21,7 +21,6 @@ const validDeploymentEnv = {
   NEXT_PUBLIC_GAME_SERVER_ORIGIN: "https://settlehex.com",
   GAME_SERVER_INTERNAL_URL: "http://game:8080",
   SITE_HOST: "settlehex.com",
-  SESSION_SECRET: "secret",
   BETTER_AUTH_SECRET: "secret",
   BETTER_AUTH_URL: "https://settlehex.com",
   VAPID_SUBJECT: "mailto:test@example.com",
@@ -319,6 +318,7 @@ describe("deployment file wiring", () => {
     expect(compose).toContain("POSTGRES_USER: settlehex");
     expect(compose).toContain("POSTGRES_PASSWORD: settlehex");
     expect(compose).toContain("settlehex-postgres-local");
+    expect(compose).toContain("127.0.0.1:55432:5432");
     expect(compose).not.toContain("web:");
     expect(compose).not.toContain("game:");
     expect(compose).not.toContain("proxy:");
@@ -338,6 +338,13 @@ describe("deployment file wiring", () => {
     expect(compose).toContain("../.env.prod");
     expect(compose).toContain("./Caddyfile:/etc/caddy/Caddyfile:ro");
     expect(compose).toContain("settlex-postgres-prod");
+  });
+
+  it("gives the reverse proxy its site hostname without the application env file", () => {
+    const compose = readRepoFile("infra", "docker-compose.prod.yml");
+    const proxy = compose.split("\n  proxy:")[1].split("\n  web:")[0];
+    expect(proxy).toContain("SITE_HOST:");
+    expect(proxy).not.toContain("env_file:");
   });
 
   it("keeps local AI training artifacts out of the Docker build context", () => {

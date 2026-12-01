@@ -2,6 +2,7 @@ import React from "react";
 import { Dialog } from "../../../ui/Dialog";
 import { Button } from "../../../ui/Button";
 import { getPlayerNameHex } from "../../theme/playerColors.js";
+import { getScoreboardWinner } from "../model/gameScreenDisplayModel";
 
 const getSwatchColor = (color) => getPlayerNameHex(color) ?? color ?? "#888";
 
@@ -12,6 +13,8 @@ export function PostgameOverlay({
   onWatchReplay,
   onClose,
 }) {
+  const winner = getScoreboardWinner(scoreboard);
+
   return (
     <Dialog open={open} title="Match summary" titleClassName="sr-only" dismissible={false}
       maxWidthClassName="max-w-4xl" bodyClassName="!mt-0" className="p-ui-5 sm:p-ui-6">
@@ -50,7 +53,7 @@ export function PostgameOverlay({
                 <div
                   key={player.id}
                   className={`flex items-center justify-between gap-ui-3 rounded-small p-ui-3 ${
-                    index === 0
+                    winner && String(player.id) === String(winner.id)
                       ? "settlehex-ui-winner"
                       : "settlehex-ui-inset"
                   }`}

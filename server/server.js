@@ -14,13 +14,24 @@ import { dispatchMatchUpdate } from "./dispatch/dispatchMatchUpdate.js"
 import { getPool } from "../lib/server/db/getPool.js"
 import { ArchiveManager } from "./archive/ArchiveManager.js"
 import { archiveFinishedMatch } from "./archive/archiveFinishedMatch.js"
-import { cleanupArchivedMatch } from "./archive/cleanupArchivedMatch.js"
+import { installMatchWipeCleanup } from "./archive/cleanupArchivedMatch.js"
 import { MatchChatStore } from "./chat/MatchChatStore.js"
 import { FinishedMatchRetentionManager } from "./lifecycle/FinishedMatchRetentionManager.js"
 import { resolveServerPorts } from "./runtimeConfig.js"
 import { generateMatchPlayerCredentials } from "../lib/server/matches/matchmakingMutation.js"
+import { installGameSocketGuard } from "./transport/gameSocketGuard.js"
+import { isClientCallableMove } from "./transport/clientMovePolicy.js"
 const DEFAULT_BOT_MOVE_DELAY_MS = 450
 const DEFAULT_FINISHED_MATCH_CLEANUP_GRACE_MS = 300_000
+// Moves and chat are a few hundred bytes; socket.io's default allows 1 MB frames.
+const GAME_SOCKET_MAX_MESSAGE_BYTES = 32 * 1024
+
+// Live matches exist only in this process. boardgame.io's socket listeners are
+// async with no error handling, so without this a single unexpected throw is an
+// unhandled rejection that ends the process and every match with it.
+process.on("unhandledRejection", (reason) => {
+  console.error("[game-server] unhandled promise rejection; continuing", reason)
+})
 
 let serverInstance
 const botManager = createBotManagerFromEnv()
@@ -70,20 +81,7 @@ const finishedMatchCleanupGraceMs = Number.isFinite(
   : DEFAULT_FINISHED_MATCH_CLEANUP_GRACE_MS
 let pubSub
 const finishedMatchRetentionManager = new FinishedMatchRetentionManager({
-  cleanupArchivedMatch: ({ matchID }) =>
-    cleanupArchivedMatch({
-      matchID,
-      serverDb: serverInstance?.db
-    }),
-  matchChatStore,
-  onCleanup: ({ matchID }) => {
-    timerManager.deleteMatch(matchID)
-    disconnectManager.deleteMatch(matchID)
-    idleManager.deleteMatch(matchID)
-    archiveManager.deleteMatch(matchID)
-    botManager.deleteMatch(matchID)
-    pubSub?.deleteMatch?.(matchID)
-  },
+  cleanupArchivedMatch: ({ matchID }) => serverInstance.db.wipe(matchID),
   graceMs: finishedMatchCleanupGraceMs
 })
 const archiveManager = new ArchiveManager({
@@ -107,12 +105,23 @@ pubSub = createTimerPubSub(timerManager, {
   archiveManager,
   chatStore: matchChatStore,
   finishedMatchRetentionManager,
+  getConnectedPlayerIDs: (matchID) => {
+    const connected = new Set()
+    for (const socketID of transport.roomInfo.get(matchID) ?? []) {
+      const client = transport.clientInfo.get(socketID)
+      if (client?.socket.connected && client.playerID != null) connected.add(String(client.playerID))
+    }
+    return connected
+  },
   stateLoader: async (matchID) => {
     const response = await serverInstance?.db?.fetch(matchID, { state: true })
     return response?.state ?? null
   }
 })
-const transport = new SocketIO({ pubSub })
+const transport = new SocketIO({
+  pubSub,
+  socketOpts: { maxHttpBufferSize: GAME_SOCKET_MAX_MESSAGE_BYTES }
+})
 
 const server = Server({
   games: [SocketCatan],
@@ -123,6 +132,27 @@ const server = Server({
 })
 
 serverInstance = server
+installMatchWipeCleanup(server.db, (matchID) => {
+  matchChatStore.clear(matchID)
+  timerManager.deleteMatch(matchID)
+  disconnectManager.deleteMatch(matchID)
+  idleManager.deleteMatch(matchID)
+  archiveManager.deleteMatch(matchID)
+  botManager.deleteMatch(matchID)
+  finishedMatchRetentionManager.deleteMatch(matchID)
+  pubSub.deleteMatch(matchID)
+})
+
+// Every socket packet is validated here before boardgame.io handles it.
+installGameSocketGuard({
+  io: server.app._io,
+  gameName: SocketCatan.name,
+  isClientMove: isClientCallableMove,
+  matchExists: async (matchID) => {
+    const { metadata } = await server.db.fetch(matchID, { metadata: true })
+    return Boolean(metadata)
+  }
+})
 
 server.router.options("/timer/:matchID", (ctx) => {
   applyCors(ctx)

@@ -1,110 +1,37 @@
 # OCI MVP Deployment
 
-This document covers the MVP deployment shape for SettleHex on one OCI Ubuntu VM.
+SettleHex runs on one OCI host. Caddy serves the site and routes game sockets, timers and presence requests to the game service. PostgreSQL stores accounts and archived matches in the existing `settlex-postgres-prod` volume. Active games live in the game server’s memory and end when it restarts. [Production Compose](../../infra/docker-compose.prod.yml) · [Caddy routes](../../infra/Caddyfile)
 
-## Current target
+## Before a release
 
-- Host: one OCI Ubuntu VM
-- CPU architecture: `arm64`
-- Reverse proxy: Caddy
-- App services:
-  - `web` for Next.js
-  - `game` for the `boardgame.io` server
-  - `postgres` for the product database
-- Delivery path: GitHub Actions verifies the repo, syncs source to the VM over SSH, and asks the VM to rebuild `web` and `game` locally with Docker Compose
+Obtain explicit deployment approval. Run `pnpm release:status` against the intended base and complete the checks it lists. New public release-note copy needs separate approval. Identify the commit that will ship and choose the release path before restarting the game service.
 
-## SettleGraph bot
+- **GitHub Actions.** Manually dispatch `deploy-prod` on the intended `main` commit. The workflow validates the approved release notes, migrates a disposable PostgreSQL database, runs `pnpm verify` and builds both production images. It then connects to the VM over SSH. The VM fetches the branch and proceeds only if its head still matches the SHA that passed verification. A push to `main` by itself leaves production running the previous release. [Workflow](../../.github/workflows/deploy-prod.yml)
+- **Fast release.** After local verification and deployment approval, `pnpm deploy:prod:fast` runs the Git deployment script over the `settlehex-oci` SSH alias in `/srv/settlex`. The default source is the current `origin/main`. Use the manual Actions path for changes that need the clean build and database checks. [Git deployment script](../../infra/scripts/deploy-prod-from-git.sh)
 
-SettleGraph is the only supported bot backend. With
-`SETTLEHEX_SETTLEGRAPH_V2_ENABLED=1` and the corresponding
-`NEXT_PUBLIC_SETTLEHEX_SETTLEGRAPH_V2=1` build flag, **Play vs Bot** uses the
-selected native model. Without the flag the homepage omits that action; there
-is no Python/Puffer fallback. Inference failures use the existing stage
-recovery moves. See [bot installation and rollback](../agent/BOT_MODELS.md)
-for current model identity, provisioning and startup checks.
+## Host setup
 
-## Cutover notes
+Install Git, Docker Engine with the Compose plugin, and curl. The deployment user needs Docker access and read access to the Git remote. Use a dedicated application directory such as `/srv/settlex`. The first checkout preserves unrelated files and stops if existing files conflict with the checkout.
 
-For the current x86 -> ARM migration:
+Create `.env.prod` in the application directory. Set the following values for the production installation.
 
-- keep the old VM running until the new ARM VM is verified
-- use a fresh Postgres database on the new VM
-- update the repository `OCI_HOST` secret to the new public IP only after the new VM is bootstrapped
-- keep the raw-IP bootstrap shape for now:
-  - `SITE_HOST=http://<public-ip>`
-  - `PUBLIC_APP_URL=http://<public-ip>`
-  - `NEXT_PUBLIC_GAME_SERVER_ORIGIN=http://<public-ip>`
-- expect browser sessions to reset when the public IP changes
+| Purpose | Required settings |
+| --- | --- |
+| Public routing | `SITE_HOST` (the hostname Caddy serves), `PUBLIC_APP_URL`, `NEXT_PUBLIC_GAME_SERVER_ORIGIN` |
+| Authentication | `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET` |
+| Database | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `DATABASE_URL` (reachable from the containers) |
+| Internal game API | `GAME_SERVER_INTERNAL_URL` (normally `http://game:8080`) |
+| Match alerts | `VAPID_SUBJECT`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` |
 
-## Local development
+Point DNS at the host and allow public HTTP and HTTPS on ports 80 and 443. Configure SSH access for the operator and the selected deployment path. GitHub Actions reads the repository secrets `OCI_HOST`, `OCI_USER`, `OCI_SSH_KEY` and `OCI_APP_DIR`.
 
-Local development stays simple:
+Create the external model directory named by `SETTLEHEX_BOT_MODELS_DIR` (default `/srv/settlex-models`). Both app services mount this directory read-only. If bot play is enabled, provision its verified model selection before starting those services. [Model setup and rollback](../agent/BOT_MODELS.md)
 
-```bash
-docker compose -f infra/docker-compose.local.yml up -d postgres
-pnpm db:migrate
-pnpm serve
-pnpm dev
-```
+## What runs on the VM
 
-Notes:
+1. The Git wrapper checks the required settings and tracked checkout state, fetches the target and checks the expected SHA when one was supplied. On schema or dependency changes it backs up the current database before replacing an existing checkout.
+2. Compose builds the web and game images locally. The candidate game image runs its bot preflight.
+3. The script waits for PostgreSQL, writes a private SQL dump under `backups/` (or `SETTLEHEX_DB_BACKUP_DIR`), then runs migrations from the candidate web image.
+4. Compose starts the web and game services, recreates the proxy, and checks the homepage, auth options, socket handshake, timer route and idle acknowledgement route. Inspect the command exit status and these probes before declaring the release live. [Deployment script](../../infra/scripts/deploy-prod.sh)
 
-- local Postgres lives only in the local container volume
-- local game traffic still talks directly to the local game server process
-- production deploy automation does not affect the local workflow
-
-## One-time OCI bootstrap
-
-Run these steps once on the server:
-
-1. Install Docker Engine and the Compose plugin.
-2. Create an app directory such as `/srv/settlex`.
-3. Create `/srv/settlex/.env.prod` with:
-   - `SITE_HOST`
-     - use `http://<public-ip>` during raw-IP bootstrap so Caddy serves plain HTTP
-     - switch to the bare domain name once DNS exists and you want automatic HTTPS
-   - `PUBLIC_APP_URL`
-   - `NEXT_PUBLIC_GAME_SERVER_ORIGIN`
-   - `SESSION_SECRET`
-   - `POSTGRES_DB`
-   - `POSTGRES_USER`
-   - `POSTGRES_PASSWORD`
-   - `DATABASE_URL`
-   - `GAME_SERVER_INTERNAL_URL`
-   - later, SMTP vars for real magic-link delivery
-4. Open firewall/security rules for:
-   - `22` from your IP
-   - `80`
-   - `443`
-5. Point DNS for `SITE_HOST` at the VM public IP once the domain exists.
-
-The workflow syncs the checked-out repo contents to `/srv/settlex` over SSH on each deploy, so the VM does not need its own GitHub clone credentials.
-Because the app images are built on the VM itself, repeated deploys benefit from Docker layer cache on the ARM host instead of rebuilding under emulation on GitHub.
-The sync step uses `.gitignore` as an rsync filter, plus a few explicit excludes (`.git/`, `node_modules/`, `.next/`, `.env.prod`) so ignored caches and local-only junk do not get copied to the server.
-
-## GitHub Actions secrets
-
-Add these repository secrets before enabling automatic deploys:
-
-- `OCI_HOST`
-- `OCI_USER`
-- `OCI_SSH_KEY`
-- `OCI_APP_DIR`
-
-## Automatic production deploy flow
-
-After bootstrap, the normal release path is:
-
-1. Push to `main`.
-2. GitHub Actions runs `pnpm verify`.
-3. If verification passes, Actions syncs the checked-out repo files to `/srv/settlex` over SSH.
-4. Actions SSHes into the OCI VM.
-5. The VM runs `infra/scripts/deploy-prod.sh`, which:
-   - ensures `postgres` is running
-   - rebuilds `web` and `game` locally with Docker Compose
-   - keeps `caddy` running as the stable front door
-   - runs `pnpm db:migrate` in the `web` container once that script exists in the repo
-
-## Current limitation to remember
-
-The existing SettleHex browser clients still have some hardcoded `:8000` / `:8080` assumptions. The one-host Caddy setup in this document is the target production shape, but the client env-driven transport cleanup from the accounts/replay plan still needs to land before public cutover.
+For a local installation, use the separate contributor instructions and disposable database recipe. [Getting started](../getting-started.md)

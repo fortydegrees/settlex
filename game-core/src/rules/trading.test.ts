@@ -28,6 +28,15 @@ const tiles = [
 const board = buildTopology(tiles);
 
 describe("trading", () => {
+  it("does not enable maritime trade if the finite bank has no cards to take", () => {
+    const state = createEmptyState(["0"]);
+    state.playerStateById["0"].resources = Array(4).fill(ResourceType.ORE);
+    state.bank.resources = [];
+    expect(canMaritimeTrade(state, board, "0").ok).toBe(false);
+    state.ruleset.bank.finite = false;
+    expect(canMaritimeTrade(state, board, "0").ok).toBe(true);
+  });
+
   it("detects port eligibility from player buildings", () => {
     const state = createEmptyState(["0"]);
     state.buildingsByNodeId[1] = { ownerId: "0", type: "settlement" };

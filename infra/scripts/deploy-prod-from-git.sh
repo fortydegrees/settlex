@@ -12,8 +12,8 @@ done < <(compgen -v SETTLEX_)
 
 if [ -n "${SETTLEHEX_ROOT_DIR:-}" ]; then
   ROOT_DIR="$SETTLEHEX_ROOT_DIR"
-elif [ -f infra/docker-compose.prod.yml ]; then
-  # The running checkout may still have the old release-note layout until fetch.
+elif [ -f .env.prod ] || [ -f infra/docker-compose.prod.yml ] || [ -z "${BASH_SOURCE[0]:-}" ]; then
+  # SSH starts here even when a new installation only has its environment file.
   ROOT_DIR="$(pwd)"
 else
   ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -32,7 +32,7 @@ if [ ! -f .env.prod ]; then
 fi
 
 ensure_git_checkout() {
-  if [ ! -d .git ]; then
+  if [ ! -e .git ]; then
     echo "Initializing Git checkout in ${ROOT_DIR}."
     git init
   fi
@@ -66,7 +66,6 @@ required_env_keys=(
   NEXT_PUBLIC_GAME_SERVER_ORIGIN
   GAME_SERVER_INTERNAL_URL
   SITE_HOST
-  SESSION_SECRET
   BETTER_AUTH_SECRET
   BETTER_AUTH_URL
   VAPID_SUBJECT
@@ -80,26 +79,14 @@ done
 
 ensure_git_checkout
 
-has_head=false
+old_sha=""
 if git rev-parse --verify HEAD >/dev/null 2>&1; then
-  has_head=true
-else
-  # A pre-existing source tree may have stale untracked files. Preserve only
-  # production configuration and backups before adopting the Git checkout.
-  git clean -fdx -e .env.prod -e '.env.prod.backup-*' -e backups/
-fi
-
-if [ "$has_head" = true ]; then
   if ! git diff --quiet --ignore-submodules -- ||
     ! git diff --cached --quiet --ignore-submodules --; then
     echo "Production checkout has tracked local changes; refusing to overwrite them." >&2
     git status --short >&2
     exit 1
   fi
-fi
-
-old_sha=""
-if [ "$has_head" = true ]; then
   old_sha="$(git rev-parse HEAD)"
 fi
 git fetch "$REMOTE" "$BRANCH"
@@ -115,26 +102,32 @@ backup_database() {
   postgres_db="$(get_env_value POSTGRES_DB)"
   backup_dir="${SETTLEHEX_DB_BACKUP_DIR:-backups}"
   short_sha="${new_sha:0:12}"
-  backup_path="${backup_dir}/prod-before-${short_sha}-$(date -u +"%Y%m%dT%H%M%SZ").sql"
+  backup_path="${backup_dir}/prod-before-${short_sha}-$(date -u +"%Y%m%dT%H%M%SZ")-$$.sql"
 
   mkdir -p "$backup_dir"
-  docker compose --env-file .env.prod -f "$COMPOSE_FILE" up -d postgres
-  docker compose --env-file .env.prod -f "$COMPOSE_FILE" exec -T postgres \
-    pg_dump -U "$postgres_user" "$postgres_db" > "$backup_path"
+  docker compose --env-file .env.prod -f "$COMPOSE_FILE" up -d --wait postgres
+  if ! (umask 077; docker compose --env-file .env.prod -f "$COMPOSE_FILE" exec -T postgres \
+    pg_dump -U "$postgres_user" "$postgres_db" </dev/null > "${backup_path}.tmp"); then
+    rm -f "${backup_path}.tmp"
+    return 1
+  fi
+  mv "${backup_path}.tmp" "$backup_path"
   echo "Wrote database backup: ${backup_path}"
 }
 
 if [ -z "$old_sha" ]; then
-  backup_database
-elif [ "$old_sha" != "$new_sha" ]; then
-  changed_paths="$(git diff --name-only "$old_sha" "$new_sha" --)"
-  if printf "%s\n" "$changed_paths" |
-    grep -Eq "^(lib/server/db/sql/|scripts/db/|package.json|pnpm-lock.yaml)"; then
-    backup_database
+  # A new host has no previous Compose stack. The inner deploy backs up before migrating.
+  if [ -f "$COMPOSE_FILE" ]; then backup_database; fi
+  git checkout --detach --no-overwrite-ignore "$new_sha"
+else
+  if [ "$old_sha" != "$new_sha" ]; then
+    changed_paths="$(git diff --name-only "$old_sha" "$new_sha" --)"
+    if grep -Eq '^(lib/server/db/sql/|scripts/db/|package\.json$|pnpm-lock\.yaml$)' <<< "$changed_paths"; then
+      backup_database
+    fi
   fi
+  git reset --hard "$new_sha"
 fi
-
-git reset --hard "$new_sha"
 
 export SETTLEHEX_BUILD_SHA="$new_sha"
 export SETTLEHEX_BUILD_DATE="${SETTLEHEX_BUILD_DATE:-$(date -u +"%Y-%m-%dT%H:%M:%SZ")}"

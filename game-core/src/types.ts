@@ -36,27 +36,3 @@ export const STANDARD_RESOURCES = [
   ResourceType.WHEAT,
   ResourceType.ORE
 ];
-
-export const SPECIAL_TILES = [ResourceType.DESERT, ResourceType.EMPTY];
-
-export const NodeBuildingTypes = {
-  SETTLEMENT: "settlement",
-  CITY: "city"
-} as const;
-
-export const EdgeBuildingTypes = {
-  ROAD: 0,
-  BOAT: 1
-} as const;
-
-export const PlayerColor = {
-  RED: "Red",
-  BLUE: "Blue",
-  GREEN: "Green"
-} as const;
-
-export const PLAYER_COLORS = [
-  PlayerColor.RED,
-  PlayerColor.BLUE,
-  PlayerColor.GREEN
-];

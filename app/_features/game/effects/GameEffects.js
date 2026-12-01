@@ -1,5 +1,7 @@
-import React, { useEffect, useMemo, useRef } from "react";
-import { useEffectListener } from "bgio-effects/react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { useEffectListener, useEffectQueue } from "bgio-effects/react";
+import { createGamePresentation, syncGameVisibility } from "./gamePresentation";
+import { isDocumentHidden } from "../../../../lib/client/visibility";
 import { createEffectBus } from "./EffectBus";
 import { createAudioManager } from "./AudioManager";
 import { createHapticManager } from "./HapticManager";
@@ -8,6 +10,13 @@ import { EffectLayer } from "./EffectLayer";
 import { createTurnStartCueGate, DEFAULT_TURN_START_STATE, getTurnStartCueDecision } from "./turnStartCue";
 import { buildDiceRollTimeline } from "./diceRollTimeline";
 import { playGameStartTransition } from "./gameStartTransition.js";
+import { getActionLogRows } from "../feed/animatedGameLog.js";
+
+const hasCardDistribution = (props) =>
+  props?.plugins?.effects?.data?.queue?.some(({ type, payload }) =>
+    type === "distributeCardsFromTile" &&
+    (Array.isArray(payload) ? payload.length > 0 : payload?.cards?.length > 0)
+  );
 
 export function GameEffects({
   effects = {},
@@ -20,12 +29,37 @@ export function GameEffects({
   isWinner,
   audioSettings,
   soundOverrides,
+  animateDiceResult = false,
+  onHoldLogRows,
+  onReleaseLogRows,
   gameStartMatchID = null,
   preloadSounds = false
 }) {
   const localBus = useMemo(() => createEffectBus(), []);
   const bus = providedBus ?? localBus;
   const layerRef = useRef(null);
+  const presentation = useMemo(() => createGamePresentation({
+    emitCue: (name) => bus.emit({ type: "cue", payload: { name } })
+  }), [bus]);
+  const { clear, flush, size } = useEffectQueue();
+
+  useLayoutEffect(() => {
+    if (isDocumentHidden() && size > 0) {
+      syncGameVisibility({ hidden: true, queue: { clear, flush }, presentation });
+    }
+  }, [clear, flush, size, presentation]);
+
+  useEffect(() => {
+    const sync = () => {
+      syncGameVisibility({ hidden: isDocumentHidden(), queue: { clear, flush }, presentation });
+      onReleaseLogRows?.(null);
+    };
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      document.removeEventListener("visibilitychange", sync);
+      presentation.destroy();
+    };
+  }, [clear, flush, onReleaseLogRows, presentation]);
   const audio = useMemo(
     () => createAudioManager({ bus, settings: audioSettings, soundOverrides }),
     [audioSettings, bus, soundOverrides]
@@ -47,18 +81,22 @@ export function GameEffects({
       bus,
       boardRef,
       layerRef,
-      emitCue: (name) => bus.emit({ type: "cue", payload: { name } })
+      afterPaint: presentation.afterPaint,
+      emitCue: presentation.emitCue
     }),
-    [bus, boardRef]
+    [bus, boardRef, presentation]
   );
 
   const handlers = useMemo(() => {
     const resolved = {};
     Object.entries(effects).forEach(([key, value]) => {
-      resolved[key] = typeof value === "function" ? value(context) : value;
+      const handler = typeof value === "function" ? value(context) : value;
+      resolved[key] = typeof handler === "function"
+        ? (event) => presentation.run(() => { handler(event); })
+        : handler;
     });
     return resolved;
-  }, [effects, context]);
+  }, [effects, context, presentation]);
 
   useEffect(() => {
     const cleanup = registerEffects({ bus, effects: handlers });
@@ -116,44 +154,64 @@ export function GameEffects({
 
   useEffectListener(
     "distributeCardsFromTile",
-    (payload) => {
-      bus.emit({ type: "resource:distribution", payload });
+    (payload, props) => {
+      const actionType = Array.isArray(payload) ? "build:settlement" : "roll";
+      const { payoutIds } = getActionLogRows(props?.G?.gameLog, actionType) ?? {};
+      bus.emit({
+        type: "resource:distribution",
+        payload,
+        onComplete: payoutIds?.length ? () => onReleaseLogRows?.(payoutIds) : undefined
+      });
       // The roll hit a paying number but the robber blocked the tile --
       // pairs with the board's blocked-tile flash.
       if (payload?.blockedTileIds?.length) {
         bus.emit({ type: "cue", payload: { name: "resource:blocked" } });
       }
     },
-    [bus]
+    [bus, onReleaseLogRows]
   );
 
   useEffectListener(
     "roll",
-    (dice) => {
+    (dice, props) => {
+      const logRows = !isDocumentHidden() && getActionLogRows(props?.G?.gameLog, "roll");
+      const resultIds = logRows && animateDiceResult ? [logRows.actionId] : [];
+      if (logRows) {
+        onHoldLogRows?.([
+          ...resultIds,
+          ...(hasCardDistribution(props) ? logRows.payoutIds : [])
+        ]);
+      }
       const plan = audio.planCue("dice:roll");
       bus.emit({ type: "cue", payload: { name: "dice:roll", plan } });
       bus.emit({
         type: "dice:roll:timeline",
+        onComplete: resultIds.length ? () => onReleaseLogRows?.(resultIds) : undefined,
         payload: {
           dice,
           timeline: buildDiceRollTimeline({ plan })
         }
       });
     },
-    [audio, bus]
+    [animateDiceResult, audio, bus, onHoldLogRows, onReleaseLogRows]
   );
 
   useEffectListener(
     "placePiece",
-    (payload) => {
+    (payload, props) => {
       if (!payload) return;
+      if (payload.pieceType === "settlement" && payload.initialPlacement &&
+          !isDocumentHidden() && hasCardDistribution(props)) {
+        const logRows = getActionLogRows(props?.G?.gameLog, "build:settlement");
+        if (logRows) onHoldLogRows?.(logRows.payoutIds);
+      }
       bus.emit({
         type: "build:place",
         payload,
         effectId: `build:${payload.pieceType}:${payload.id}`
       });
     },
-    [bus]
+    [bus, onHoldLogRows]
   );
 
   useEffectListener(
@@ -259,15 +317,22 @@ export function GameEffects({
 
   useEffectListener(
     "devCardPlayResolved",
-    (payload) => {
+    (payload, props) => {
       if (!payload) return;
+      const { cardType } = payload;
+      const logRows = !isDocumentHidden() && (cardType === "yearOfPlenty" || cardType === "monopoly")
+        ? getActionLogRows(props?.G?.gameLog, "dev:play", cardType)
+        : null;
+      const payoutIds = logRows?.payoutIds;
+      if (payoutIds?.length) onHoldLogRows?.(payoutIds);
       bus.emit({
         type: "devcard:play:resolve",
         payload,
+        onComplete: payoutIds?.length ? () => onReleaseLogRows?.(payoutIds) : undefined,
         effectId: payload.effectId
       });
     },
-    [bus]
+    [bus, onHoldLogRows, onReleaseLogRows]
   );
 
   useEffect(() => {

@@ -193,22 +193,23 @@ export function createResourceDistributionRunner({
   getBoardRect,
   emitCue,
   onComplete,
+  playWhileHidden = false,
   random = Math.random,
   themeId
 } = {}) {
-  return function run(payload) {
+  return function run(payload, onRunComplete = onComplete) {
     let completed = false;
     const notifyComplete = () => {
       if (completed) return;
       completed = true;
-      onComplete?.();
+      onRunComplete?.();
     };
 
     if (typeof document === "undefined") {
       notifyComplete();
       return;
     }
-    if (isDocumentHidden()) {
+    if (isDocumentHidden() && !playWhileHidden) {
       notifyComplete();
       return;
     }
@@ -308,6 +309,8 @@ export function createResourceDistributionRunner({
       const tl = gsap.timeline({
         onComplete: () => {
           el.remove();
+          activeAnimations -= 1;
+          if (activeAnimations === 0) notifyComplete();
         }
       });
 
@@ -321,13 +324,6 @@ export function createResourceDistributionRunner({
       if (emitCue && index === 0) {
         tl.call(() => emitCue("resource:travel:start"), null, timings.travelCueAt);
       }
-
-      tl.call(() => {
-        activeAnimations -= 1;
-        if (activeAnimations <= 0) {
-          notifyComplete();
-        }
-      }, null, timings.travelStartForCard + TRAVEL_DURATION);
     });
 
     if (activeAnimations === 0) {

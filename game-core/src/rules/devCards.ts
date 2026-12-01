@@ -89,7 +89,8 @@ export function canPlayDevCard(
 
 export function getPlayableDevCardCounts(
   state: GameState,
-  playerId: string
+  playerId: string,
+  board?: BoardTopology
 ): Record<DevCardType, number> {
   const emptyCounts: Record<DevCardType, number> = {
     knight: 0,
@@ -126,26 +127,31 @@ export function getPlayableDevCardCounts(
     playableCounts[card as DevCardType] = playable > 0 ? playable : 0;
   }
 
+  if (playableCounts.roadBuilding && (
+    player.roadsRemaining <= 0 ||
+    (board && !buildableEdges(state, board, playerId, { initialPlacement: false }).length)
+  )) {
+    playableCounts.roadBuilding = 0;
+  }
   return playableCounts;
+}
+
+export function getYearOfPlentyResourceCount(state: GameState): number {
+  return state.ruleset.bank.finite ? Math.min(2, state.bank.resources.length) : 2;
 }
 
 export function applyYearOfPlenty(
   state: GameState,
   playerId: string,
-  resources: [Resource, Resource]
+  resources: readonly Resource[]
 ): { ok: true } | { ok: false; error: string } {
   const player = state.playerStateById[playerId];
   if (!player) {
     return { ok: false, error: "unknown-player" };
   }
-  // Payload arrives from the network; the tuple type is compile-time only.
-  // A depleted finite bank legitimately forces a partial (or empty) take.
-  const requiredCount = state.ruleset.bank.finite
-    ? Math.min(2, state.bank.resources.length)
-    : 2;
   if (
     !Array.isArray(resources) ||
-    resources.length !== requiredCount ||
+    resources.length !== getYearOfPlentyResourceCount(state) ||
     !resources.every((resource) => CARD_RESOURCES.includes(resource))
   ) {
     return { ok: false, error: "invalid-resources" };
@@ -184,6 +190,10 @@ export function applyMonopoly(
   const player = state.playerStateById[playerId];
   if (!player) {
     return { ok: false, error: "unknown-player" };
+  }
+  // Payload arrives from the network; the Resource type is compile-time only.
+  if (!CARD_RESOURCES.includes(resource)) {
+    return { ok: false, error: "invalid-resource" };
   }
 
   let amountStolen = 0;

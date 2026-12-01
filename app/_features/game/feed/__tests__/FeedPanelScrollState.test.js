@@ -8,6 +8,8 @@ import {
   handleFeedPanelMouseEnter,
   handleFeedPanelMouseLeave,
   markFeedPanelManualScroll,
+  handleFeedPanelScroll,
+  interruptFeedPanelAutoScroll,
   runFeedPanelAutoScrollIfNeeded
 } from "../FeedPanelScrollState";
 
@@ -40,36 +42,32 @@ describe("FeedPanelScrollState", () => {
     expect(onIdleResume).toHaveBeenCalledOnce();
   });
 
-  it("does not auto-scroll while hovering and scrolls when allowed", () => {
+  it("resumes at the bottom even while hovered and focused, and pauses away from it", () => {
     const state = createFeedPanelScrollState();
-    const scrollEl = {
-      scrollHeight: 128,
-      scrollTop: 0,
-      scrollTo: vi.fn(function scrollTo(options) {
-        this.scrollTop = options.top;
-      })
-    };
-    const requestAnimationFrameFn = vi.fn((callback) => callback());
-
-    state.isHoveringRef.current = true;
-    expect(
-      runFeedPanelAutoScrollIfNeeded(state, scrollEl, {
-        requestAnimationFrameFn
-      })
-    ).toBe(false);
-    expect(scrollEl.scrollTo).not.toHaveBeenCalled();
-
-    state.isHoveringRef.current = false;
-    expect(
-      runFeedPanelAutoScrollIfNeeded(state, scrollEl, {
-        requestAnimationFrameFn
-      })
-    ).toBe(true);
-    expect(scrollEl.scrollTo).toHaveBeenCalledWith({
-      top: 128,
-      behavior: "smooth"
-    });
-    expect(state.isAutoScrollingRef.current).toBe(false);
+    const el = { scrollHeight: 1000, clientHeight: 200, scrollTop: 400 };
+    handleFeedPanelMouseEnter(state);
+    handleFeedPanelFocus(state);
+    handleFeedPanelScroll(state, el);
+    expect(runFeedPanelAutoScrollIfNeeded(state, el)).toBe(false);
+    el.scrollTop = 799.5;
+    handleFeedPanelScroll(state, el);
+    el.scrollHeight += 100;
+    expect(runFeedPanelAutoScrollIfNeeded(state, el, { behavior: 'auto' })).toBe(true);
+    expect(el.scrollTop).toBe(900);
+  });
+  it("ignores intermediate automatic scroll events but lets user input interrupt", () => {
+    const state = createFeedPanelScrollState();
+    const el = { scrollHeight: 1000, clientHeight: 200, scrollTop: 400, scrollTo: vi.fn() };
+    runFeedPanelAutoScrollIfNeeded(state, el, { requestAnimationFrameFn: fn => fn() });
+    handleFeedPanelScroll(state, el);
+    expect(state.shouldAutoScrollRef.current).toBe(true);
+    interruptFeedPanelAutoScroll(state);
+    handleFeedPanelScroll(state, el);
+    expect(state.shouldAutoScrollRef.current).toBe(false);
+    el.scrollTop = 800;
+    handleFeedPanelScroll(state, el);
+    interruptFeedPanelAutoScroll(state); // overscroll at the bottom need not emit a scroll event
+    expect(state.shouldAutoScrollRef.current).toBe(true);
   });
 
   it("jumps directly to the maximum offset for an instant resume", () => {

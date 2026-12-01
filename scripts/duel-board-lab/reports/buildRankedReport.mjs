@@ -1,21 +1,12 @@
-import { createReadStream } from "node:fs";
 import { readFile, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { createInterface } from "node:readline";
+import { readJsonLines } from "../lib/readJsonLines.mjs";
 import { escapeHtml, renderBoardSvg } from "./renderBoard.mjs";
 import {
   addRecordToSummary,
   createEmptySummary,
   finaliseSummary
 } from "./summary.mjs";
-
-async function* readJsonLines(path) {
-  const input = createReadStream(path, { encoding: "utf8" });
-  const lines = createInterface({ input, crlfDelay: Infinity });
-  for await (const line of lines) {
-    if (line.trim()) yield JSON.parse(line);
-  }
-}
 
 async function readJsonIfPresent(path) {
   try {

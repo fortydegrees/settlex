@@ -1,11 +1,10 @@
+import { isLiveSeatOccupied } from "../../../../lib/shared/playerIdentity.js";
+
 const playersOf = (match = {}) =>
   (Array.isArray(match?.players)
     ? match.players
     : Object.values(match?.players ?? {}))
     .filter(Boolean);
-
-const isOccupiedSeat = (player = {}) =>
-  Boolean(player?.name || player?.data?.usernameSnapshot);
 
 export function isInterruptedCredentialedDuel({
   match,
@@ -26,7 +25,7 @@ export function isInterruptedCredentialedDuel({
   const currentSeat = players.find(
     (player) => String(player?.id) === String(playerID)
   );
-  if (!currentSeat || !isOccupiedSeat(currentSeat)) return false;
+  if (!isLiveSeatOccupied(currentSeat)) return false;
 
-  return players.some((player) => !isOccupiedSeat(player));
+  return players.some((player) => !isLiveSeatOccupied(player));
 }

@@ -68,6 +68,11 @@ export function buildScoreboard({
     .sort((a, b) => b.vp - a.vp);
 }
 
+// The scoreboard is VP-ordered; a resignation or forfeit can leave the winner behind on points.
+export function getScoreboardWinner(scoreboard = []) {
+  return scoreboard.find((row) => row.isWinner) ?? scoreboard[0] ?? null;
+}
+
 export function getGameOverReasonCopy(reason) {
   if (reason === "victoryPoints" || !reason) return "Victory Points";
   if (reason === "Resignation") return "Resignation";

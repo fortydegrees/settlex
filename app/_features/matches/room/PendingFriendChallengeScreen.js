@@ -80,6 +80,7 @@ export function PendingFriendChallengeScreen({
   match,
   challengeState,
   playerName,
+  playerNameReadOnly = false,
   setPlayerName,
   joinPending,
   cancelPending,
@@ -114,7 +115,7 @@ export function PendingFriendChallengeScreen({
     ? "This invite is no longer available."
     : isInviter
     ? "Share this link. The game starts here as soon as your friend joins."
-    : "Pick a username, then join this game.";
+    : playerNameReadOnly ? "Join this game with your current profile." : "Pick a username, then join this game.";
 
   const copyInvite = async () => {
     try {
@@ -238,6 +239,7 @@ export function PendingFriendChallengeScreen({
                     Username
                     <Input
                       value={playerName}
+                      readOnly={playerNameReadOnly}
                       onChange={(event) => setPlayerName(event.target.value)}
                       placeholder="Player"
                       autoComplete="nickname"

@@ -6,12 +6,14 @@ import { hashOpeningProfile } from "./analysis/openingPolicy.mjs";
 
 export const BOARD_FAMILIES = Object.freeze({
   OFFICIAL_SPIRAL: "official-spiral",
-  FREEFORM_RANDOM: "freeform-random"
+  FREEFORM_RANDOM: "freeform-random",
+  FREEFORM_NATIVE_PORTS: "freeform-native-ports"
 });
 
 export const GENERATOR_VERSIONS = Object.freeze({
   [BOARD_FAMILIES.OFFICIAL_SPIRAL]: "official-spiral-v1",
-  [BOARD_FAMILIES.FREEFORM_RANDOM]: "freeform-random-v1"
+  [BOARD_FAMILIES.FREEFORM_RANDOM]: "freeform-random-v1",
+  [BOARD_FAMILIES.FREEFORM_NATIVE_PORTS]: "freeform-native-ports-v1"
 });
 
 export const STANDARD_RESOURCES = Object.freeze([

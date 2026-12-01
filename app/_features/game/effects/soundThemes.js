@@ -4,8 +4,7 @@
 export const DEFAULT_THEME = {
   "game:start": {
     src: "/sounds/game-start.mp3",
-    volume: 0.7,
-    allowWhenHidden: true
+    volume: 0.7
   },
   "resource:pop:start": { src: "/sounds/ui-pop-resource-out.mp3", volume: 0.4 },
   "resource:travel:start": { src: "/sounds/card_woosh.mp3", volume: 0.4 },
@@ -63,17 +62,16 @@ export const DEFAULT_THEME = {
     startDelayPortion: 0,
     impactLeadPortion: 0,
     layerDelayMs: [0, 20],
-    allowWhenHidden: true,
     shuffle: true,
     randomize: { volume: [0.9, 1.0], rate: [0.95, 1.05] }
   },
-  "turn:start": { src: "/sounds/your-turn.mp3", volume: 0.6, allowWhenHidden: true },
+  "turn:start": { src: "/sounds/your-turn.mp3", volume: 0.6 },
   "turn:end": { src: "/sounds/turn-end.mp3", volume: 0.5 },
   "game:win": { src: "/sounds/game-win.mp3", volume: 0.7 },
   "game:lose": { src: "/sounds/game-lose.mp3", volume: 0.6 },
   "award:claim:road": { src: "/sounds/award-road.mp3", volume: 0.55 },
   "award:claim:army": { src: "/sounds/award-army.mp3", volume: 0.55 },
-  "discard:required": { src: "/sounds/discard-required.mp3", volume: 0.55, allowWhenHidden: true },
+  "discard:required": { src: "/sounds/discard-required.mp3", volume: 0.55 },
   "resource:blocked": { src: "/sounds/resource-blocked.mp3", volume: 0.5 },
   "timer:low": { src: "/sounds/timer-low.mp3", volume: 0.5 },
   "timer:critical": { src: "/sounds/timer-critical.mp3", volume: 0.6 }

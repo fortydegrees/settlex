@@ -64,7 +64,7 @@ Tests now protect the desired full-log contract rather than the integrated prefi
 implementation. Red/green: three failing cases then nine passing props tests;
 19 focused props/notation/log-row tests pass, and the complete app runner passes.
 Rendered desktop and 390x844 phone: future-row seeking and rewind work; desktop
-rewind to Event3 retains247 rows including final win, and current settlement row
+rewind to Event 3 retains 247 rows including final win, and current settlement row
 is highlighted. Board perspective with reveal off hides stolen resource identity.
 Known separate existing issue: final win may map to a hidden trailing turn marker
 and have no highlighted row. Local Next dev indicator can cover the phone log

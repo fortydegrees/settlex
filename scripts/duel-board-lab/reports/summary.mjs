@@ -22,7 +22,7 @@ function initialiseV3(summary) {
 }
 
 function addLegacyRecord(summary, record) {
-  summary.verdicts[record.verdict] += 1;
+  summary.verdicts[record.verdict] = (summary.verdicts[record.verdict] ?? 0) + 1;
   for (const code of record.rejectionCodes ?? []) {
     summary.rejectionCodes[code] = (summary.rejectionCodes[code] ?? 0) + 1;
   }

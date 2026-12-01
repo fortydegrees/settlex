@@ -1,9 +1,10 @@
-import { act } from "react";
+import { act, startTransition, Suspense, use, useLayoutEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { expect, fn, within } from "@storybook/test";
 import { useLobbyHomeActions } from "../lobby/useLobbyHomeActions";
 import { HomeTableClient } from "../../home/HomeTableClient";
+import { buildSystemActions, HomeGameModeDock } from "../../home/HomeTitleChrome";
 import { MatchAlertContext } from "../alerts/MatchAlertProvider";
 import { matchAlertFixtures } from "../../dev/storybook/accountFixtures";
 import { readLastActiveMatch, writeLastActiveMatch } from "../session/activeMatchStorage";
@@ -43,7 +44,17 @@ const filledMatch = { matchID: "filled-duel", playerID: "1", playerCredentials: 
 
 // Real React DOM owns all rendering/effect cleanup. Only external API responses,
 // router navigation, alert requests and the wall/interval clock are controlled.
-async function withLobby(canvasElement, exercise, { initialAccount = account, home = false } = {}) {
+function PendingRoute({ children, router, ready }) {
+  const [path, setPath] = useState(null);
+  useLayoutEffect(() => {
+    router.push.mockImplementation(href => startTransition(() => setPath(href)));
+  }, [router]);
+  if (!path) return children;
+  use(ready);
+  return <output>{path}</output>;
+}
+
+async function withLobby(canvasElement, exercise, { initialAccount = account, home = false, routeReady = null } = {}) {
   const host = within(canvasElement).getByTestId("public-search-root");
   const root = createRoot(host);
   const oldFetch = window.fetch;
@@ -90,6 +101,14 @@ async function withLobby(canvasElement, exercise, { initialAccount = account, ho
   });
   function Probe() {
     lobby = useLobbyHomeActions({ initialAccount, onGameStartTransition: markGameStart });
+    if (routeReady) {
+      return <HomeGameModeDock
+        actions={buildSystemActions({ settleGraphV2Enabled: true })}
+        activeActionId={lobby.activeActionId}
+        isBusy={lobby.isBusy}
+        onSelectMode={id => id === "friend" ? lobby.actions.playFriend() : lobby.actions.playBot()}
+      />;
+    }
     const controls = {
       "Find online": lobby.actions.playOnline,
       "Play vs Bot": lobby.actions.playBot,
@@ -117,7 +136,13 @@ async function withLobby(canvasElement, exercise, { initialAccount = account, ho
     await act(async () => root.render(
       <AppRouterContext.Provider value={router}>
         <MatchAlertContext.Provider value={alerts}>
-          {home ? <HomeTableClient initialAccount={initialAccount} /> : <Probe />}
+          {routeReady ? (
+            <Suspense fallback={null}>
+              <PendingRoute router={router} ready={routeReady}>
+                <Probe />
+              </PendingRoute>
+            </Suspense>
+          ) : home ? <HomeTableClient initialAccount={initialAccount} /> : <Probe />}
         </MatchAlertContext.Provider>
       </AppRouterContext.Provider>
     ));
@@ -132,6 +157,28 @@ async function withLobby(canvasElement, exercise, { initialAccount = account, ho
     globalThis.IS_REACT_ACT_ENVIRONMENT = oldActEnvironment;
   }
 }
+
+export const CreateWhileNavigating = {
+  play: reportPlay(async ({ canvasElement }) => {
+    for (const [label, route] of [
+      [/^Play vs Bot/, "/api/matches/create"],
+      [/^Play a Friend/, "/api/challenges/create"],
+    ]) {
+      const ready = deferred();
+      await withLobby(canvasElement, async view => {
+        view.api.respond = () => ({ matchID: "created-match", playerID: "0", playerCredentials: "test-seat" });
+        const control = within(canvasElement).getByRole("button", { name: label });
+        await act(async () => control.click());
+        expect(view.router.push).toHaveBeenCalledWith("/g/created-match");
+        expect(control).toBeDisabled();
+        await act(async () => control.click());
+        expect(view.requests.filter(request => request.route === route)).toHaveLength(1);
+        await view.settle(() => ready.resolve());
+        expect(within(canvasElement).getByText("/g/created-match")).toBeVisible();
+      }, { routeReady: ready.promise });
+    }
+  }),
+};
 async function withClock(exercise) {
   const old = { now: Date.now, setInterval: window.setInterval, clearInterval: window.clearInterval, setTimeout: window.setTimeout, clearTimeout: window.clearTimeout };
   let now = 1000;
@@ -205,7 +252,7 @@ export const WaitingAndAnnouncements = {
     });
     await step("A filled poll requests attention, arms the board, then navigates and clears pending announcements", async () => {
       view.router.push.mockImplementation(href => {
-        expect(document.title).toBe("🔔 Match found · Settlehex");
+        expect(document.title).toBe("🔔 Match found · SettleHex");
         expect(document.head.querySelector('link[rel~="icon"]').getAttribute("href")).toBe("/match-alert-bell.svg");
         expect(consumeGameStartTransition({ matchID: "waiting-duel" })).toBe(true);
         expect(consumeGameStartTransition({ matchID: "waiting-duel" })).toBe(false);
@@ -214,7 +261,7 @@ export const WaitingAndAnnouncements = {
       view.api.respond = async () => ({ players: [{ id: 0, name: "Ada" }, { id: 1, name: "Bea" }] });
       await clock.advance(1500);
       expect(view.lobby.searchState.phase).toBe("matchFound");
-      expect(view.marks).toEqual([{ matchID: "waiting-duel", title: "🔔 Match found · Settlehex" }]);
+      expect(view.marks).toEqual([{ matchID: "waiting-duel", title: "🔔 Match found · SettleHex" }]);
       expect(view.events.slice(-2)).toEqual([["mark", "waiting-duel"], ["navigate", "/g/waiting-duel"]]);
       expect(clock.timeouts.size).toBe(0);
     });

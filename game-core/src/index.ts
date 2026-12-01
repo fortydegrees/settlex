@@ -1,7 +1,6 @@
 export * from "./types";
 export * from "./spec";
 export * from "./randomQueue";
-export * from "./collections";
 export * from "./core/ids";
 export * from "./core/topology";
 export * from "./core/state";
@@ -20,12 +19,12 @@ export type {
 export * from "./rules/devCards";
 export * from "./rules/trading";
 export * from "./rules/victory";
-export * from "./testUtils";
+export * from "./deterministicRng";
 export * from "./board/boardUtils";
 export * from "./board/boardSpecs";
 export * from "./board/boardConfigs";
 export * from "./board/generateBoard";
-export { replayHAN, replayHANTrace, validateHANSyntax } from "./notation/reader";
+export { countHANCheckpoints, replayHAN, replayHANTrace, validateHANSyntax } from "./notation/reader";
 export { exportSettleHexNotationArchive } from "./notation/settlehex";
 export type { HANRecord, State as HANState } from "./notation/types";
 export type {

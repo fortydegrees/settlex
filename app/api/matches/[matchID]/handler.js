@@ -1,9 +1,5 @@
 import { NextResponse } from "next/server";
-import {
-  GAME_NAME,
-  assertOk,
-  getGameServerBaseUrl,
-} from "../../../../lib/server/matches/joinMatchForAccount.js";
+import { getLiveMatch } from "../../../../lib/server/matches/getLiveMatch.js";
 
 const errorResponse = (error) =>
   NextResponse.json(
@@ -16,17 +12,7 @@ export const createMatchDetailsRoute =
   async (_request, { params } = {}) => {
     try {
       const matchID = (await params)?.matchID;
-      if (!matchID) {
-        return NextResponse.json({ error: "matchID is required" }, { status: 400 });
-      }
-
-      const match = await fetchImpl(
-        `${getGameServerBaseUrl(baseUrl)}/games/${GAME_NAME}/${matchID}`,
-        {
-          method: "GET",
-        }
-      ).then(assertOk);
-
+      const match = await getLiveMatch({ matchID, fetchImpl, baseUrl });
       return NextResponse.json(match);
     } catch (error) {
       return errorResponse(error);

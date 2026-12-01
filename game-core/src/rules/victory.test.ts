@@ -13,7 +13,7 @@ import { applyKnight, buyDevCard } from "./devCards";
 import { ResourceType } from "../types";
 import { BoardTopology, buildTopology } from "../core/topology";
 import { generateBoard } from "../board/generateBoard";
-import { makeDeterministicRng } from "../testUtils";
+import { makeDeterministicRng } from "../deterministicRng";
 import { resolveBoardConfig } from "../board/boardConfigs";
 
 function makeBoard(edges: Array<[number, number]>): BoardTopology {

@@ -35,6 +35,11 @@ export function applyDiscard(
     return { ok: false, error: "unknown-player" };
   }
 
+  // Payload arrives from the network; the Resource[] type is compile-time only.
+  if (!Array.isArray(resources)) {
+    return { ok: false, error: "invalid-discard" };
+  }
+
   const requiredCount = Math.floor(player.resources.length / 2);
   if (resources.length !== requiredCount) {
     return { ok: false, error: "invalid-discard-count" };
@@ -325,6 +330,17 @@ export function getRobberVictims(
   return Array.from(victims);
 }
 
+export function getRobberStealTargets(
+  state: GameState,
+  board: BoardTopology,
+  tileId: number,
+  actingPlayerId: string
+): string[] {
+  return getRobberVictims(state, board, tileId, actingPlayerId).filter(
+    id => state.playerStateById[id]?.resources.length > 0
+  );
+}
+
 export function applyMoveRobber(
   state: GameState,
   board: BoardTopology,
@@ -332,7 +348,7 @@ export function applyMoveRobber(
   actingPlayerId: string,
   stolenCardIndex?: number,
   targetVictimId?: string
-): { ok: true } | { ok: false; error: string } {
+): { ok: true; steal?: { victimId: string; resource: Resource } } | { ok: false; error: string } {
   if (!state.playerStateById[actingPlayerId]) {
     return { ok: false, error: "unknown-player" };
   }
@@ -340,13 +356,7 @@ export function applyMoveRobber(
     return { ok: false, error: "illegal-robber" };
   }
 
-  // Handle stealing
-  const victims = getRobberVictims(state, board, tileId, actingPlayerId);
-  
-  const potentialVictims = victims.filter(id => {
-      const p = state.playerStateById[id];
-      return p && p.resources.length > 0;
-  });
+  const potentialVictims = getRobberStealTargets(state, board, tileId, actingPlayerId);
 
   if (
     targetVictimId !== undefined &&
@@ -380,20 +390,14 @@ export function applyMoveRobber(
 
   state.robberTileId = tileId;
 
-  // Execute steal
   if (victimId) {
     const victim = state.playerStateById[victimId];
     const thief = state.playerStateById[actingPlayerId];
-    if (victim && thief && victim.resources.length > 0) {
-      // Use provided index (0-1 float) to select card
-      // random.Number() returns 0..1, so we map it to 0..length-1
-      const rand = stolenCardIndex !== undefined ? stolenCardIndex : 0;
-      const index = Math.floor(rand * victim.resources.length);
-      const stolenResource = victim.resources[index];
-
-      removeCardOnce(victim.resources, stolenResource);
-      thief.resources.push(stolenResource);
-    }
+    const index = Math.floor((stolenCardIndex ?? 0) * victim.resources.length);
+    const resource = victim.resources[index];
+    removeCardOnce(victim.resources, resource);
+    thief.resources.push(resource);
+    return { ok: true, steal: { victimId, resource } };
   }
 
   return { ok: true };

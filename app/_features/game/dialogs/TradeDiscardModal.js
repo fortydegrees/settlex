@@ -1,11 +1,12 @@
 /* eslint-disable @next/next/no-img-element */
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo } from "react";
 import { Dialog } from "../../../ui/Dialog";
 import { Button } from "../../../ui/Button";
-import { STANDARD_RESOURCES, ResourceType } from "../../theme/gameAssets";
+import { STANDARD_RESOURCES } from "../../theme/gameAssets";
 import {
   bestTradeRate,
   getMaritimeTradeReceiveCount,
+  getYearOfPlentyResourceCount,
 } from "@settlehex/game-core";
 import {
   getClassicResourceIconPath,
@@ -30,12 +31,15 @@ const TradeDiscardForm = ({
   requiredDiscardCount, // For discard mode: how many cards MUST be discarded
   G, // Need access to G and topology for trade rates
   tradePresetResource,
-  bgioProps, // Or entire bgioProps
   themeId,
 }) => {
   // State for tracking selected resources
   // Format: { [ResourceType]: number }
-  const [selected, setSelected] = useState({});
+  const [selected, setSelected] = useState(() => {
+    if (mode !== "trade" || !tradePresetResource || !G?.core || !G.coreTopology) return {};
+    const rate = bestTradeRate(G.core, G.coreTopology, player.id, tradePresetResource);
+    return rate > 0 ? { [tradePresetResource]: rate } : {};
+  });
   const [selectedReceive, setSelectedReceive] = useState({});
 
   const isDiscard = mode === "discard";
@@ -43,27 +47,9 @@ const TradeDiscardForm = ({
   const isDevYop = mode === "dev-yop";
   const isDevMonopoly = mode === "dev-monopoly";
   const isDevMode = isDevYop || isDevMonopoly;
-  const devMaxSelections = isDevYop ? 2 : isDevMonopoly ? 1 : 0;
-
-  // Reset state when mode changes
-  useEffect(() => {
-    setSelected({});
-    setSelectedReceive({});
-    if (mode !== "trade") return;
-    if (!tradePresetResource) return;
-    if (!G || !G.core || !G.coreTopology) return;
-
-    const rate = bestTradeRate(
-      G.core,
-      G.coreTopology,
-      player.id,
-      tradePresetResource
-    );
-
-    if (rate > 0) {
-      setSelected({ [tradePresetResource]: rate });
-    }
-  }, [mode, requiredDiscardCount, tradePresetResource, G, player.id]);
+  const devMaxSelections = isDevYop
+    ? (G?.core ? getYearOfPlentyResourceCount(G.core) : 2)
+    : isDevMonopoly ? 1 : 0;
 
   const playerResourceCounts = useMemo(() => countResources(player.resources), [player.resources]);
   const bankResourceCounts = useMemo(
@@ -175,17 +161,22 @@ const TradeDiscardForm = ({
 
   const canConfirm = useMemo(() => {
     if (isDiscard) {
-      return totalSelected === requiredDiscardCount;
+      return totalSelected === requiredDiscardCount &&
+        Object.entries(selected).every(([resource, n]) => n <= (playerResourceCounts[resource] ?? 0));
     }
+    const bankSelection = isTrade ? selectedReceive : selected;
+    const bankHasSelection = !bankFinite ||
+      Object.entries(bankSelection).every(([resource, n]) => n <= (bankResourceCounts[resource] ?? 0));
     if (isTrade) {
       return (
         tradeReceiveCountResult.ok &&
+        bankHasSelection &&
         tradeReceiveCapacity > 0 &&
         totalSelectedReceive === tradeReceiveCapacity
       );
     }
     if (isDevYop) {
-      return totalSelected === devMaxSelections;
+      return bankHasSelection && totalSelected === devMaxSelections;
     }
     if (isDevMonopoly) {
       return totalSelected === devMaxSelections;
@@ -202,6 +193,11 @@ const TradeDiscardForm = ({
     tradeReceiveCountResult,
     totalSelectedReceive,
     devMaxSelections,
+    selected,
+    selectedReceive,
+    playerResourceCounts,
+    bankFinite,
+    bankResourceCounts,
   ]);
 
   const handleConfirm = () => {
@@ -396,7 +392,8 @@ const TradeDiscardForm = ({
           {isDevYop && (
             <div className="settlehex-ui-inset p-ui-4">
               <h3 className="type-section mb-ui-2 text-ink-primary">
-                Select Two Resources
+                {devMaxSelections === 0 ? "The bank is empty" :
+                  devMaxSelections === 1 ? "Select one resource" : "Select two resources"}
               </h3>
               <div className="grid grid-cols-[repeat(auto-fit,minmax(5rem,1fr))] gap-ui-2">
                 {STANDARD_RESOURCES.map((res) => {
@@ -584,9 +581,10 @@ const TradeDiscardForm = ({
 export function TradeDiscardModal({ open = true, mode, ...props }) {
   const title = mode === "discard" ? `Discard ${props.requiredDiscardCount} Cards`
     : mode === "trade" ? "Maritime Trade"
-    : mode === "dev-yop" ? "Select Two Resources" : "Select a Resource to Claim";
+    : mode === "dev-yop" ? "Year of Plenty" : "Select a Resource to Claim";
   return <Dialog open={open} title={title} titleClassName="type-title text-center text-ink-primary"
     dismissible={false} maxWidthClassName="max-w-[520px]">
-    <TradeDiscardForm {...props} mode={mode} />
+    <TradeDiscardForm key={`${mode}:${props.player.id}:${props.tradePresetResource ?? ""}:${props.requiredDiscardCount ?? ""}`}
+      {...props} mode={mode} />
   </Dialog>;
 }

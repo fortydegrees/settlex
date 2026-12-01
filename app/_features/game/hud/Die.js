@@ -170,7 +170,7 @@ const DieView = ({
   useEffect(() => {
     const bodyNode = bodyRef.current;
     const shadowNode = shadowRef.current;
-    if (!rollId || !rollMs || !bodyNode || !shadowNode) return undefined;
+    if (!rollId || !rollMs || !bodyNode || !shadowNode || document.hidden) return undefined;
     if (typeof bodyNode.animate !== "function" || typeof shadowNode.animate !== "function") {
       return undefined;
     }
@@ -213,7 +213,15 @@ const DieView = ({
       }
     );
 
+    const settle = () => {
+      if (document.hidden) {
+        bodyAnimation.finish();
+        shadowAnimation.finish();
+      }
+    };
+    document.addEventListener("visibilitychange", settle);
     return () => {
+      document.removeEventListener("visibilitychange", settle);
       bodyAnimation.cancel();
       shadowAnimation.cancel();
     };
@@ -276,21 +284,22 @@ export const useDie = (initialValue= 1) => {
     rollVariant: 0
   });
   const timeoutRef = useRef(null);
-
-  useEffect(
-    () => () => {
-      if (timeoutRef.current != null) {
-        clearTimeout(timeoutRef.current);
-      }
-    },
-    []
-  );
-
-  const rollTo = useCallback((request) => {
+  const completionRef = useRef(null);
+  const finishRoll = useCallback(() => {
     if (timeoutRef.current != null) {
       clearTimeout(timeoutRef.current);
+      timeoutRef.current = null;
     }
+    const onSettled = completionRef.current;
+    completionRef.current = null;
+    onSettled?.();
+  }, []);
 
+  useEffect(() => finishRoll, [finishRoll]);
+
+  const rollTo = useCallback((request, onSettled) => {
+    finishRoll();
+    completionRef.current = onSettled;
     const plan = buildDieRollPlan({ request });
     setProps((current) => ({
       ...current,
@@ -308,9 +317,9 @@ export const useDie = (initialValue= 1) => {
         slowdownStartMs: 0,
         rollVariant: 0
       }));
-      timeoutRef.current = null;
+      finishRoll();
     }, plan.rollMs);
-  }, []);
+  }, [finishRoll]);
 
   const ControlledDie = useCallback(
     (dieProps) => <Die {...{ ...dieProps, ...props }} />,

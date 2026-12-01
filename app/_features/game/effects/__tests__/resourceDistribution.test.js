@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
+import { gsap } from "gsap";
 
 vi.mock("gsap", () => {
   const makeTimeline = () => {
@@ -316,15 +317,17 @@ describe("resourceDistribution cues", () => {
         onComplete
       });
 
-      run([
-        {
-          coordinate: [0, 0, 0],
-          playerID: 0,
-          resource: "Wood"
-        }
-      ]);
+      const card = { coordinate: [0, 0, 0], playerID: 0, resource: "Wood" };
+      const onThisRollComplete = vi.fn();
+      run([card, card], onThisRollComplete);
 
-      expect(onComplete).toHaveBeenCalledTimes(1);
+      const [first, last] = gsap.timeline.mock.calls.slice(-2).map(([options]) => options);
+      expect(onThisRollComplete).not.toHaveBeenCalled();
+      first.onComplete();
+      expect(onThisRollComplete).not.toHaveBeenCalled();
+      last.onComplete();
+      expect(onThisRollComplete).toHaveBeenCalledOnce();
+      expect(onComplete).not.toHaveBeenCalled();
     } finally {
       if (previousDocument === undefined) {
         delete global.document;

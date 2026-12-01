@@ -35,8 +35,10 @@ clip. Remove the prop to restore defaults. Reload/remount the sandbox after an
 edit, unlock audio with a click, and place the corresponding piece. Stable map
 identity matters: changing the map recreates and unloads the audio manager.
 This is a developer injection point, not a persisted sound-pack setting.
-`GameEffects` also accepts `audioSettings={{ muted: true }}` for an embedding;
-the normal GameScreen mute control uses Howler's global mute and stores
+`GameEffects` also accepts `audioSettings` for an embedding. Pass a stable object,
+such as a module-scope `const MUTED = { muted: true }`, for the same reason: an
+inline `{{ muted: true }}` is a new object on every render and recreates the audio
+manager each time. The normal GameScreen mute control uses Howler's global mute and stores
 `settlehex:audioMuted`.
 
 The same map works with a standalone audio manager used by a preview:
@@ -63,7 +65,7 @@ unknown cue names do nothing until an emitter uses them. An explicitly present
 The older `theme` option on `createAudioManager` remains a **complete** base map;
 it does not automatically gain omitted defaults.
 
-To retain a cue's existing policy while changing its file, copy that entry:
+To retain a cue's playback settings while changing its file, copy that entry:
 
 ```js
 import { DEFAULT_THEME } from "./soundThemes"; // adjust to your module
@@ -73,7 +75,9 @@ const mySounds = {
 };
 ```
 
-Replacing an entry without copying `allowWhenHidden` loses that permission.
+All audio cues remain eligible while the tab is hidden, including overrides.
+Mute, interaction unlock and browser/OS suspension still apply; audio overrides
+do not need a per-cue background permission.
 Unrecognized/missing entries are silent; a missing or undecodable **file** does
 not fall back to the original recording. Verify URLs and codecs in the browser.
 Keep different playback settings on distinct source URLs: Howls are cached by
@@ -95,7 +99,7 @@ extra delay is for exploration; put an approved timing change in the runner.
 | Consume bgio-effects events and translate to presentation events | `app/_features/game/effects/GameEffects.js`, e.g. `placePiece` → `build:place`, `roll` → dice cue + visual plan |
 | Route semantic event to a runner | `app/_features/game/effects/registry.js` |
 | Emit the cue at the visual moment | `placePiece.js`, `resourceDistribution.js`, `cardTransfer.js`, `devCardPlay.js` |
-| Choose file, variants, volume and background permission | `soundThemes.js` |
+| Choose file, variants and volume | `soundThemes.js` |
 | Unlock, mute policy, schedule playback, unload | `AudioManager.js`; global board mute is in `GameScreen.js` |
 
 For settlement placement, follow the real `placePiece` event to `build:place`
@@ -213,7 +217,7 @@ Fallback is specific to the consumer:
 
 For audio, replay the actual runner in the effects lab and then the board
 sandbox when anchors/perspective matter. Confirm a user gesture unlocks playback,
-mute works, background permission is appropriate, and clear/reset/route change
+mute works, and clear/reset/route change
 leaves no delayed cue. The lab's file override is not a general live-board test.
 For partial overrides, the Storybook story **Game State / Audio / Customization /
 Override Reset And Cleanup** mounts real GameEffects and verifies replacement,
@@ -228,7 +232,8 @@ pnpm exec vitest run app/_features/game/effects/__tests__ app/_features/theme/__
 pnpm exec eslint app/_features/game/effects/AudioManager.js app/_features/game/effects/GameEffects.js
 ```
 
-Existing assets in this repository were used for local technical experiments;
-that does not establish redistribution permission. Supply your own licensed
-files and retain their attribution. Unresolved repository asset provenance is
-tracked separately from whether an override loads or a theme renders.
+For the shipped assets' authorship and third-party licences, see
+[third-party notices and asset authorship](../third-party-notices.md). David Pratt
+has confirmed that he created all currently shipped sounds. Supply your own
+licensed files for replacements and retain any required attribution; successful
+loading or rendering does not establish an asset's licence.

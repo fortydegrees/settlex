@@ -24,8 +24,7 @@ describe("disconnectPresence helpers", () => {
       deadlineAtMs: 66_000,
       remainingMs: 60_000,
       serverTimeMs: 6_000,
-      receivedAtMs: 6_120,
-      serverDelayMs: 120
+      receivedAtMs: 6_120
     });
   });
 
@@ -41,7 +40,7 @@ describe("disconnectPresence helpers", () => {
       6_120
     );
 
-    expect(getDisconnectRemainingMs(snapshot, 16_120)).toBe(49_880);
+    expect(getDisconnectRemainingMs(snapshot, 16_120)).toBe(50_000);
   });
 
   it("only exposes a disconnected seat while the reconnect window is still active", () => {
@@ -62,7 +61,7 @@ describe("disconnectPresence helpers", () => {
     expect(getActiveDisconnectStateByPlayerId(activeSnapshot, 16_120)).toEqual({
       "1": {
         status: "disconnected",
-        remainingMs: 49_880
+        remainingMs: 50_000
       }
     });
 
@@ -97,17 +96,17 @@ describe("disconnectPresence helpers", () => {
         events: []
       },
       6_000,
-      6_120
+      126_120
     );
 
-    expect(getActiveDisconnectStateByPlayerId(snapshot, 16_120)).toEqual({
+    expect(getActiveDisconnectStateByPlayerId(snapshot, 136_120)).toEqual({
       "0": {
         status: "disconnected",
-        remainingMs: 40_880
+        remainingMs: 41_000
       },
       "1": {
         status: "disconnected",
-        remainingMs: 49_880
+        remainingMs: 50_000
       }
     });
   });

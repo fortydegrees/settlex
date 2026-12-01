@@ -23,7 +23,7 @@ import {
   readLastActiveMatch,
   writeLastActiveMatch
 } from "../session/activeMatchStorage";
-import { clearPendingFriendChallenge } from "../session/pendingFriendChallenge";
+import { clearPendingFriendChallenge, getFriendChallengeCancellationStatus } from "../session/pendingFriendChallenge";
 import { sanitizeDisplayName } from "../../../../lib/shared/playerIdentity";
 import {
   getGameServerOrigin,
@@ -31,6 +31,7 @@ import {
 import { isInterruptedCredentialedDuel } from "./interruptedDuel";
 import {
   buildInterruptedDuelLeavePayload,
+  createMatchRoomRefresh,
   resolveInterruptedDuelLeaveFailure,
   resolveLiveMatchClientMode,
   resolveOpenSeatSelection,
@@ -62,6 +63,7 @@ const apiRequest = async ({ baseUrl, route, init }) => {
 };
 
 const appRequest = ({ route, init }) => apiRequest({ baseUrl: "", route, init });
+const loadCurrentAccount = () => appRequest({ route: "/api/account/me" });
 
 function normalizeMatch(raw) {
   if (!raw) return null;
@@ -88,10 +90,12 @@ export function MatchPageClient({
   const autoCancelSentMatchRef = useRef(null);
   const exitCleanupGenerationRef = useRef(0);
 
-  const [playerName, setPlayerName] = useState("Visitor");
+  const [playerName, setPlayerName] = useState("");
+  const [playerNameReadOnly, setPlayerNameReadOnly] = useState(false);
   const [match, setMatch] = useState(() => normalizeMatch(initialLiveMatch));
   const [isLoadingMatch, setIsLoadingMatch] = useState(false);
   const [error, setError] = useState("");
+  const [matchError, setMatchError] = useState("");
   const [challengeActionError, setChallengeActionError] = useState("");
 
   const [playerID, setPlayerID] = useState(initialPlayerID ?? "");
@@ -139,21 +143,15 @@ export function MatchPageClient({
         }
       : null;
 
-  const refreshMatch = useCallback(async () => {
-    setIsLoadingMatch(true);
-    setError("");
-    try {
-      const data = await appRequest({
-        route: `/api/matches/${matchID}`,
-      });
-      setMatch(normalizeMatch(data));
-    } catch (err) {
-      setError(err?.message || "Failed to load match.");
-      setMatch(null);
-    } finally {
-      setIsLoadingMatch(false);
-    }
-  }, [matchID]);
+  const { refresh: refreshMatch, cancel: cancelMatchRefresh } = useMemo(() =>
+    createMatchRoomRefresh({
+      loadMatch: (signal) => appRequest({ route: `/api/matches/${matchID}`, init: { signal } }),
+      onMatch: (data) => setMatch(normalizeMatch(data)),
+      onLoading: setIsLoadingMatch,
+      onError: setMatchError,
+    }),
+  [matchID]);
+  useEffect(() => cancelMatchRefresh, [cancelMatchRefresh]);
 
   const refreshPendingChallenge = useCallback(async () => {
     setChallengeActionError("");
@@ -261,6 +259,7 @@ export function MatchPageClient({
     }
 
     return provisionFriendChallengeGuestIdentity({
+      loadCurrentAccount,
       ensureAnonymousSession: ensureBetterAuthSession,
       upsertGuestIdentity: () =>
         appRequest({
@@ -302,16 +301,19 @@ export function MatchPageClient({
     } catch (err) {
       // ignore
     }
-    appRequest({ route: "/api/account/me" })
+    let active = true;
+    loadCurrentAccount()
       .then((response) => {
-        if (response?.account?.currentUsername) {
+        if (active && response?.account?.currentUsername) {
           setPlayerName(response.account.currentUsername);
+          setPlayerNameReadOnly(true);
         }
       })
       .catch(() => {
         /* ignore */
       });
     refreshMatch();
+    return () => { active = false; };
   }, [refreshMatch]);
 
   useEffect(() => {
@@ -326,14 +328,6 @@ export function MatchPageClient({
       // ignore
     }
   }, [credentials, matchID, playerID]);
-
-  useEffect(() => {
-    try {
-      writeBrowserStorage(window.localStorage, PLAYER_NAME_STORAGE_KEY, playerName);
-    } catch (err) {
-      // ignore
-    }
-  }, [playerName]);
 
   useEffect(() => {
     if (!credentials) return;
@@ -357,10 +351,16 @@ export function MatchPageClient({
   useEffect(() => {
     if (!pendingChallengeMatchID) return undefined;
 
-    const id = setInterval(() => {
-      void refreshMatch();
-    }, 1500);
-    return () => clearInterval(id);
+    let active = true;
+    const poll = async () => {
+      await refreshMatch();
+      if (active) timeout = setTimeout(poll, 1500);
+    };
+    let timeout = setTimeout(poll, 1500);
+    return () => {
+      active = false;
+      clearTimeout(timeout);
+    };
   }, [pendingChallengeMatchID, refreshMatch]);
 
   const openSeats = useMemo(() => {
@@ -435,6 +435,7 @@ export function MatchPageClient({
         undefined;
 
       try {
+        if (nextPlayerName) writeBrowserStorage(window.localStorage, PLAYER_NAME_STORAGE_KEY, nextPlayerName);
         writeBrowserStorage(window.localStorage,
           getCredentialsStorageKey({ matchID, playerID: nextPlayerID }),
           nextCreds
@@ -499,7 +500,11 @@ export function MatchPageClient({
         },
       });
 
-      if (cancellation?.status === "accepted") {
+      const status = getFriendChallengeCancellationStatus(cancellation);
+      if (status === "cancel-failed") {
+        throw new Error("The server did not confirm cancellation. Refresh the invite and try again.");
+      }
+      if (status === "accepted") {
         pendingChallengeDepartureRef.current = null;
         autoCancelSentMatchRef.current = matchID;
         clearPendingFriendChallenge(window.localStorage);
@@ -571,6 +576,7 @@ export function MatchPageClient({
       if (!nextCreds) throw new Error("Join succeeded but returned no credentials.");
 
       try {
+        writeBrowserStorage(window.localStorage, PLAYER_NAME_STORAGE_KEY, account?.account?.currentUsername || playerName.trim());
         writeBrowserStorage(window.localStorage,
           getCredentialsStorageKey({ matchID, playerID }),
           nextCreds
@@ -662,12 +668,13 @@ export function MatchPageClient({
         match={match}
         challengeState={pendingChallengeState ?? expiredChallengeState}
         playerName={playerName}
+        playerNameReadOnly={playerNameReadOnly}
         setPlayerName={updateChallengePlayerName}
         joinPending={joinPending}
         cancelPending={cancelPending}
         isLoadingMatch={isLoadingMatch}
         error={
-          pendingChallengeState ? challengeActionError || error : error
+          (pendingChallengeState && challengeActionError) || error || matchError
         }
         onJoin={acceptFriendChallenge}
         onCancel={cancelFriendChallenge}
@@ -681,7 +688,7 @@ export function MatchPageClient({
     return (
       <InterruptedDuelRecovery
         pending={recoveryPending}
-        error={error}
+        error={error || matchError}
         onReturnToLobby={() => leaveInterruptedDuel()}
         onLookAgain={() => leaveInterruptedDuel({ lookAgain: true })}
       />
@@ -717,10 +724,11 @@ export function MatchPageClient({
       openSeats={openSeats}
       hasTakenSeats={hasTakenSeats}
       playerName={playerName}
+      playerNameReadOnly={playerNameReadOnly}
       playerID={playerID}
       isLoadingMatch={isLoadingMatch}
       joinPending={joinPending}
-      error={error}
+      error={error || matchError}
       onPlayerNameChange={setPlayerName}
       onSeatChange={(nextPlayerID) => {
         setSpectatorMode(false);

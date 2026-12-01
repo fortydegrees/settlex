@@ -80,7 +80,7 @@ export const ResetDuringOpeningJingle = {
     const oldAct = globalThis.IS_REACT_ACT_ENVIRONMENT;
     const storageKey = "settlehex:game-start-transition";
     const oldMarker = sessionStorage.getItem(storageKey);
-    const overrides = { "game:start": { src: "/sounds/road.mp3", allowWhenHidden: true } };
+    const overrides = { "game:start": { src: "/sounds/road.mp3" } };
     const stopObserving = bus.on("cue", event => cues.push(event.payload.name));
     Howl.prototype.play = () => 1;
     globalThis.IS_REACT_ACT_ENVIRONMENT = true;

@@ -1,5 +1,6 @@
 import { gsap } from "gsap";
 import { isDocumentHidden } from "../../../../lib/client/visibility";
+import { removeDevCardPlayActor } from "./devCardPlayPresentation";
 import {
   getClassicSvgPath,
   getThemedSvgPath,
@@ -194,11 +195,11 @@ const getHoverPosition = ({ start, index, count, config }) => ({
   y: start.y + config.hoverOffsetY
 });
 
-const runSpentCardExit = ({ el, payload, delay = 0, completeResolve }) => {
+const runSpentCardExit = ({ el, delay = 0, onComplete }) => {
   gsap
     .timeline({
       delay,
-      onComplete: () => completeResolve(payload)
+      onComplete
     })
     .to(el, {
       y: "-=26",
@@ -275,7 +276,8 @@ const runDevCardResourceFlow = ({
   getSourceEl,
   themeId,
   emitCue,
-  delayOffset = 0
+  delayOffset = 0,
+  onResourcesComplete
 }) => {
   const flowCards = getResourceFlowCards(payload);
   if (flowCards.length === 0) return 0;
@@ -284,6 +286,7 @@ const runDevCardResourceFlow = ({
     RESOURCE_FLOW_CONFIG_BY_CARD[payload.cardType] ?? RESOURCE_FLOW_DEFAULT_CONFIG;
   const finalPopStart = config.stagger * Math.max(0, flowCards.length - 1);
   let animatedCount = 0;
+  let activeAnimations = 0;
 
   flowCards.forEach((card, index) => {
     const sourceEl = card.fromPlayerId
@@ -316,6 +319,7 @@ const runDevCardResourceFlow = ({
     const el = createResourceCardElement(card.resource, themeId);
     layer.appendChild(el);
     animatedCount += 1;
+    activeAnimations += 1;
     gsap.set(el, {
       x: start.x,
       y: start.y,
@@ -326,7 +330,11 @@ const runDevCardResourceFlow = ({
     gsap
       .timeline({
         delay: delayOffset + RESOURCE_FLOW_DELAY + index * config.stagger,
-        onComplete: () => el.remove()
+        onComplete: () => {
+          el.remove();
+          activeAnimations -= 1;
+          if (activeAnimations === 0) onResourcesComplete?.();
+        }
       })
       .call(() =>
         emitCue?.(
@@ -383,10 +391,7 @@ const runDevCardResourceFlow = ({
 export const getDevCardPlayActorKey = (payload = {}) =>
   payload.effectId ?? `devcard:${payload.cardType}:${payload.playerId}`;
 
-export const getDevCardPlaySourceId = ({ playerId, cardType, perspective }) => {
-  if (perspective === "local") return `p${playerId}-devcards`;
-  return `p${playerId}-devcards`;
-};
+export const getDevCardPlaySourceId = ({ playerId }) => `p${playerId}-devcards`;
 
 export const getDevCardPlayedScale = (perspective) =>
   PLAYED_SCALE_BY_PERSPECTIVE[perspective] ?? PLAYED_SCALE_BY_PERSPECTIVE.opponent;
@@ -422,6 +427,7 @@ export function createDevCardPlayRunner({
   getPerspective,
   getMotionPolicy,
   actorStore,
+  playWhileHidden = false,
   emitCue,
   onStart,
   onResolveComplete,
@@ -430,11 +436,7 @@ export function createDevCardPlayRunner({
   const getLayer = () => (getLayerEl ? getLayerEl() : layerEl);
   const store = actorStore ?? { current: new Map() };
 
-  const cleanupActor = (key) => {
-    const actor = store.current?.get?.(key);
-    actor?.el?.remove?.();
-    store.current?.delete?.(key);
-  };
+  const cleanupActor = (key) => removeDevCardPlayActor(store.current, key);
 
   const completeResolve = (payload) => {
     cleanupActor(getDevCardPlayActorKey(payload));
@@ -445,19 +447,26 @@ export function createDevCardPlayRunner({
     const payload = eventOrPayload?.payload ?? eventOrPayload;
     if (!payload || !DEV_CARD_FACE_SVGS[payload.cardType]) return;
 
+    let onPayoutComplete = eventOrPayload?.onComplete;
+    const completePayout = () => {
+      const callback = onPayoutComplete;
+      onPayoutComplete = null;
+      callback?.();
+    };
+    const finishResolve = () => {
+      completePayout();
+      completeResolve(payload);
+    };
     const motionPolicy = getMotionPolicy?.(payload) ?? "full";
     const key = getDevCardPlayActorKey(payload);
-    if (payload.phase === "start") {
-      onStart?.(payload);
-    }
-    if (motionPolicy === "disabled" || isDocumentHidden()) {
-      if (payload.phase === "resolve") completeResolve(payload);
+    if (motionPolicy === "disabled" || (isDocumentHidden() && !playWhileHidden)) {
+      if (payload.phase === "resolve") finishResolve();
       return;
     }
 
     const layer = getLayer();
     if (!layer || typeof document === "undefined") {
-      if (payload.phase === "resolve") completeResolve(payload);
+      if (payload.phase === "resolve") finishResolve();
       return;
     }
 
@@ -480,11 +489,13 @@ export function createDevCardPlayRunner({
 
       const el = createDevCardElement(payload.cardType);
       const img = el.querySelector("img");
-      if (perspective !== "local" && img) {
+      if (perspective !== "local" && motionPolicy !== "reduced" && img) {
         img.src = DEV_CARD_BACK_SRC;
       }
       layer.appendChild(el);
-      store.current?.set?.(key, { el, payload, perspective });
+      const actor = { el, payload };
+      store.current.set(key, actor);
+      onStart?.(payload);
 
       const from = getPlayedActorPosition(sourceRect);
       const playedScale = getDevCardPlayedScale(perspective);
@@ -504,15 +515,15 @@ export function createDevCardPlayRunner({
         rotationY: 0
       });
 
+      const playCue = `devcard:${payload.cardType}:play`;
+      const flipCue = `devcard:${payload.cardType}:flip`;
+      emitCue?.(perspective === "local" ? playCue : flipCue);
       if (motionPolicy === "reduced") {
         gsap.set(el, { x: park.x, y: park.y, opacity: 1, scale: playedScale });
         return;
       }
 
-      const playCue = `devcard:${payload.cardType}:play`;
-      const flipCue = `devcard:${payload.cardType}:flip`;
-      emitCue?.(perspective === "local" ? playCue : flipCue);
-      gsap
+      actor.intro = gsap
         .timeline()
         .to(el, {
           opacity: 1,
@@ -528,15 +539,12 @@ export function createDevCardPlayRunner({
           ease: "power2.out"
         });
       if (perspective !== "local") {
-        gsap
-          .timeline({
-            delay: START_POP_DURATION + START_SETTLE_DURATION + OPPONENT_REVEAL_PAUSE
-          })
+        actor.intro
           .to(el, {
             rotationY: 90,
             duration: OPPONENT_FLIP_DURATION / 2,
             ease: "power2.in"
-          })
+          }, `+=${OPPONENT_REVEAL_PAUSE}`)
           .call(() => {
             if (img) img.src = getDevCardFaceSrc(payload.cardType);
           })
@@ -552,6 +560,8 @@ export function createDevCardPlayRunner({
 
     if (payload.phase !== "resolve") return;
     const actor = store.current?.get?.(key);
+    if (actor?.resolving) return;
+    if (actor) actor.resolving = true;
     const el = actor?.el ?? createDevCardElement(payload.cardType);
 
     if (payload.cardType !== "knight") {
@@ -559,7 +569,7 @@ export function createDevCardPlayRunner({
         const fallbackSource = getSourceEl?.(payload, `p${payload.playerId}-devcards`);
         const fallbackRect = fallbackSource?.getBoundingClientRect?.();
         if (!fallbackRect) {
-          completeResolve(payload);
+          finishResolve();
           return;
         }
         const from = getPlayedActorPosition(fallbackRect);
@@ -577,7 +587,7 @@ export function createDevCardPlayRunner({
         emitCue?.(`devcard:${payload.cardType}:resolve`);
       }
       if (motionPolicy === "reduced") {
-        completeResolve(payload);
+        finishResolve();
         return;
       }
 
@@ -595,13 +605,13 @@ export function createDevCardPlayRunner({
         getSourceEl,
         themeId,
         emitCue,
-        delayOffset: previewDuration
+        delayOffset: previewDuration,
+        onResourcesComplete: completePayout
       });
       runSpentCardExit({
         el,
-        payload,
         delay: Math.max(previewDuration, flowDuration),
-        completeResolve
+        onComplete: flowDuration ? () => completeResolve(payload) : finishResolve
       });
       return;
     }
@@ -611,7 +621,7 @@ export function createDevCardPlayRunner({
       document.getElementById(`p${payload.playerId}-largest-army`);
     const targetRect = targetEl?.getBoundingClientRect?.();
     if (!targetRect) {
-      completeResolve(payload);
+      finishResolve();
       return;
     }
 
@@ -626,7 +636,7 @@ export function createDevCardPlayRunner({
         scale: 1 / PLAYED_CARD_RENDER_MULTIPLIER
       });
       layer.appendChild(el);
-      store.current?.set?.(key, { el, payload, perspective: "opponent" });
+      store.current.set(key, { el, payload, resolving: true });
     }
 
     const end = getPlayedActorPosition(
@@ -637,13 +647,16 @@ export function createDevCardPlayRunner({
     emitCue?.(`devcard:${payload.cardType}:resolve`);
 
     if (motionPolicy === "reduced") {
-      completeResolve(payload);
+      finishResolve();
       return;
     }
 
     gsap
       .timeline({
-        onComplete: () => completeResolve(payload)
+        // The bot may move the robber before the entrance finishes revealing
+        // the Knight. Let that timeline finish before moving the same actor.
+        delay: actor?.intro ? Math.max(0, actor.intro.duration() - actor.intro.time()) : 0,
+        onComplete: finishResolve
       })
       .to(el, {
         x: end.x,

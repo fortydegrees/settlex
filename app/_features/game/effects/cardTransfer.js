@@ -192,12 +192,13 @@ export function createCardTransferRunner({
   getLayerEl,
   getEndpointEl,
   resolveTransfers,
+  playWhileHidden = false,
   emitCue,
   themeId
 } = {}) {
   return function run(eventOrPayload) {
     const payload = eventOrPayload?.payload ?? eventOrPayload;
-    if (!payload || isDocumentHidden() || typeof document === "undefined") return;
+    if (!payload || (isDocumentHidden() && !playWhileHidden) || typeof document === "undefined") return;
 
     const layer = getLayerEl?.();
     if (!layer) return;

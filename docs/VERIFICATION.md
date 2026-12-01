@@ -29,11 +29,10 @@ checks then passed 25 tests, including cue planning; scoped ESLint passed. The
 build:place effect event, registry and specific placement cue emitters were unchanged.
 All 23 default src, variant and lead-in URLs and all checked piece/card/font paths
 are present in the curated tree, with retained executable blobs equal to source.
-The registered-theme resolver check also found the existing Palette B desert
-primary URL /svgs/tile_desert.svg absent in both source and candidate; the board
-uses a retained emoji desert CSS fallback. Direct URL consumers lack that fallback.
-This pre-existing gap is recorded rather than silently replaced or omitted from
-verification. This is targeted command/source evidence, not a new browser playback,
+The resolver check also found that Palette B requested a missing desert tile.
+On 18 November 2026 its primary URL was corrected to the shipped artwork already
+used by the board's fallback. Asset tests check all three themes on disk.
+This is targeted command/source evidence, not a new browser playback,
 production-image, full-suite or playing-strength result. Optional archived URLs
 are explicitly outside the retained contract.
 
@@ -42,9 +41,11 @@ are explicitly outside the retained contract.
 
 The maintained experimental HAN reader/exporter, replay adapters, attribution and
 additive native-archive sidecar are included; see [notation](notation/README.md).
-Migration 0009 is retained but has not been qualified against disposable real
-PostgreSQL. No backfill, production migration, public endpoint or deployment is
-implied. Existing format limits and archive privacy/retention boundaries remain.
+On 18 November 2026 all ten migrations applied to a fresh PostgreSQL 16.2
+database. The archive writer stored the complete example and the normal reader
+returned the identical record. The database rejected an invalid ready record
+and the reader returned the expected unavailable and historical default states.
+This run used a disposable local database.
 
 The shared game definition/setup/moves/log helpers live in `lib/game-runtime/`;
 board drawing/geometry/placement previews live in `app/_features/game/board/`.
@@ -103,8 +104,8 @@ Four subsequent changes are included with their recorded qualification:
 
 These are recorded implementation checks. Candidate construction reran bounded
 source/blob/mode, exclusion, asset, import, documentation and standalone-object
-checks, not application suites or infrastructure qualification. Migration 0009
-still needs disposable real-PostgreSQL qualification. Source/asset/font rights,
+checks, not application suites or infrastructure qualification. The later database
+qualification is recorded above. Source/asset/font rights,
 project license, reporting arrangements and the final history/identity choice
 remain unresolved; technical correctness does not clear redistribution rights.
 

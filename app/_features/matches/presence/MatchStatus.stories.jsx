@@ -112,17 +112,17 @@ export const CountdownAndClearing = {
           disconnectServerTimeMs: 900,
           idlePresence: { activeIdlePlayerId: "0", remainingMs: 4000 }, idleServerTimeMs: 900,
         });
-        expect(view.result.timerSnapshot).toEqual({ remainingMs: 10000, receivedAtMs: 1000, serverDelayMs: 100 });
-        expect(view.result.disconnectStateByPlayerId).toEqual({ "1": { status: "disconnected", remainingMs: 4900 } });
-        expect(view.result.idleStateByPlayerId).toEqual({ "0": { status: "idle", remainingMs: 3900 } });
+        expect(view.result.timerSnapshot).toEqual({ remainingMs: 10000, receivedAtMs: 1000 });
+        expect(view.result.disconnectStateByPlayerId).toEqual({ "1": { status: "disconnected", remainingMs: 5000 } });
+        expect(view.result.idleStateByPlayerId).toEqual({ "0": { status: "idle", remainingMs: 4000 } });
         expect([...clock.intervals.values()].map(interval => interval.delay)).toEqual([250]);
         await clock.advance(500);
-        expect(view.result.disconnectStateByPlayerId["1"].remainingMs).toBe(4400);
-        expect(view.result.idleStateByPlayerId["0"].remainingMs).toBe(3400);
+        expect(view.result.disconnectStateByPlayerId["1"].remainingMs).toBe(4500);
+        expect(view.result.idleStateByPlayerId["0"].remainingMs).toBe(3500);
       });
       await step("An omitted update preserves status; explicit null clears and stops ticking", async () => {
         await view.render({ matchID: "a", timerSnapshot: null });
-        expect(view.result.idleStateByPlayerId["0"].remainingMs).toBe(3400);
+        expect(view.result.idleStateByPlayerId["0"].remainingMs).toBe(3500);
         await view.render({ matchID: "a", timerSnapshot: null, disconnectPresence: null, idlePresence: null });
         expect(view.result.timerSnapshot).toBeNull();
         expect(view.result.disconnectStateByPlayerId).toEqual({});
@@ -155,7 +155,7 @@ export const TimerSeedLifetime = {
         await view.settle(() => first.resolve(jsonResponse({ timer: { remainingMs: 9000 }, serverTimeMs: 900 })));
         expect(view.result.timerSnapshot).toBeNull();
         await view.settle(() => second.resolve(jsonResponse({ timer: { remainingMs: 7000 }, serverTimeMs: 950 })));
-        expect(view.result.timerSnapshot).toEqual({ remainingMs: 7000, receivedAtMs: 1000, serverDelayMs: 50 });
+        expect(view.result.timerSnapshot).toEqual({ remainingMs: 7000, receivedAtMs: 1000 });
         expect(window.fetch.mock.calls).toEqual([
           [`${getLobbyServerOrigin()}/timer/a`, { cache: "no-store" }],
           [`${getLobbyServerOrigin()}/timer/b`, { cache: "no-store" }],
@@ -171,7 +171,7 @@ export const TimerSeedLifetime = {
           window.fetch = fn(() => pending.promise);
           await view.render({ matchID: "a" });
           await view.render({ matchID: "a", timerSnapshot: pushed });
-          const expected = pushed && { remainingMs: 6000, receivedAtMs: 1000, serverDelayMs: 0 };
+          const expected = pushed && { remainingMs: 6000, receivedAtMs: 1000 };
           expect(view.result.timerSnapshot).toEqual(expected);
           await view.settle(() => pending.resolve(jsonResponse({ timer: { remainingMs: 9000 } })));
           expect(view.result.timerSnapshot).toEqual(expected);

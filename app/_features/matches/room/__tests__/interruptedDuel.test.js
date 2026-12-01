@@ -28,6 +28,16 @@ describe("interrupted credentialed duel", () => {
     ).toBe(true);
   });
 
+  it("recognizes a released opponent seat even when its public identity snapshot remains", async () => {
+    const { isInterruptedCredentialedDuel } = await loadHelper();
+    const match = {
+      ...waitingDuel,
+      players: [{ id: 0, data: { usernameSnapshot: "Former player" } }, waitingDuel.players[1]],
+    };
+    expect(isInterruptedCredentialedDuel({ match, playerID: "1", credentials: "current" })).toBe(true);
+    expect(isInterruptedCredentialedDuel({ match, playerID: "0", credentials: "old" })).toBe(false);
+  });
+
   it("does not interrupt a full duel, an open current seat, or a visitor", async () => {
     const { isInterruptedCredentialedDuel } = await loadHelper();
     const fullDuel = {

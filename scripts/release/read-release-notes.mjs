@@ -1,7 +1,8 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
+import { isMainModule } from "../lib/is-main-module.mjs";
 
 export const repoRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -39,6 +40,11 @@ export function readReleaseNotesFromGitRef(
     return parseReleaseNotes(raw, `${ref}:${relativePath}`);
   } catch (error) {
     if (error.status === 128) {
+      // A commit can predate release notes. A missing comparison commit is an error.
+      execFileSync("git", ["rev-parse", "--verify", "--end-of-options", `${ref}^{commit}`], {
+        cwd: repoRoot,
+        stdio: ["ignore", "pipe", "pipe"]
+      });
       // Older deployed commits predate the relocation; retain their version baseline.
       if (relativePath === releaseNotesRelativePath) {
         return readReleaseNotesFromGitRef(ref, "release/release-notes.json");
@@ -53,10 +59,6 @@ export function getCurrentReleaseVersion(notes = readReleaseNotesFile()) {
   return notes.currentVersion;
 }
 
-const isCli = process.argv[1]
-  ? import.meta.url === pathToFileURL(process.argv[1]).href
-  : false;
-
-if (isCli) {
+if (isMainModule(import.meta.url)) {
   process.stdout.write(`${getCurrentReleaseVersion()}\n`);
 }

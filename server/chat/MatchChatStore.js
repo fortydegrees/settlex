@@ -14,9 +14,17 @@ const normalizePayloadMessage = (payload) => {
   return "";
 };
 
+export const DEFAULT_MAX_CHAT_MESSAGES_PER_MATCH = 500;
+export const DEFAULT_MAX_CHAT_TEXT_LENGTH = 500;
+
 export class MatchChatStore {
-  constructor() {
+  constructor({
+    maxMessagesPerMatch = DEFAULT_MAX_CHAT_MESSAGES_PER_MATCH,
+    maxTextLength = DEFAULT_MAX_CHAT_TEXT_LENGTH
+  } = {}) {
     this.messagesByMatch = new Map();
+    this.maxMessagesPerMatch = maxMessagesPerMatch;
+    this.maxTextLength = maxTextLength;
   }
 
   onChatMessage(matchID, rawMessage) {
@@ -25,11 +33,15 @@ export class MatchChatStore {
     }
 
     const messageText = normalizePayloadMessage(rawMessage.payload);
-    if (!messageText) {
+    if (!messageText || messageText.length > this.maxTextLength) {
       return null;
     }
 
     const existing = this.messagesByMatch.get(matchID) ?? [];
+    // Every stored message becomes an archive row; keep a match's transcript bounded.
+    if (existing.length >= this.maxMessagesPerMatch) {
+      return null;
+    }
     const nextMessage = {
       id: rawMessage.id ?? `${matchID}-chat-${existing.length + 1}`,
       seq: existing.length + 1,

@@ -20,10 +20,10 @@ through `app/g/[matchID]/` and `app/_features/game/GameScreen.js`.
 `__tests__/` contains this feature's existing geometry, target, motion and render
 coverage. Some older source-oriented assertions remain; their relocation does
 not endorse them as the preferred testing pattern. Follow
-[the testing policy](../../../docs/agent/TESTING.md) for future changes.
+[the testing policy](../../../../docs/agent/TESTING.md) for future changes.
 
-Art selection remains in `../theme/`, animation/audio runners in `../effects/`,
-and HUD/feed components in `../components/`. Homepage staging remains in
-`../homeDemo/`. Reuse these owners rather than making another board renderer.
+Art selection remains in `../../theme/`, animation/audio runners in `../effects/`,
+and HUD/feed components in `../hud/`, `../cards/` and `../feed/`. Homepage staging
+remains in `../../home/demo/`. Reuse these owners rather than making another board renderer.
 Verify real board integration in `/dev/sandbox`; use
 `/dev/effects` for isolated event runners.

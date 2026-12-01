@@ -221,6 +221,7 @@
     --settlehex-ui-button-ink: #fff;
     --settlehex-ui-button-base: #881337;
     --settlehex-ui-button-shadow: rgb(136 19 55 / .35);
+    --settlehex-ui-button-hover-wash: rgb(255 255 255 / .1);
   }
   /* Floating account/utility chrome is optical glass, not a compact play tile. */
   .settlehex-ui-button-utility {
@@ -245,7 +246,8 @@
   .settlehex-ui-button-subtle { background: var(--settlehex-ui-surface-inset); }
   .settlehex-ui-button:hover:not(:disabled) { transform: none; }
   @media (hover: hover) {
-    .settlehex-ui-button-primary:hover:not(:disabled) { transform: translateY(-1px); }
+    .settlehex-ui-button-primary:hover:not(:disabled),
+    .settlehex-ui-button-danger:hover:not(:disabled) { transform: translateY(-1px); }
   }
   .settlehex-ui-button:hover:not(:disabled)::before { opacity: 1; }
   .settlehex-ui-button-ghost:hover:not(:disabled),
@@ -384,29 +386,6 @@
   }
 }
 
-/* :root {
-  --foreground-rgb: 0, 0, 0;
-  --background-start-rgb: 214, 219, 220;
-  --background-end-rgb: 255, 255, 255;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --foreground-rgb: 255, 255, 255;
-    --background-start-rgb: 0, 0, 0;
-    --background-end-rgb: 0, 0, 0;
-  }
-}
-
-body {
-  color: rgb(var(--foreground-rgb));
-  background: linear-gradient(
-      to bottom,
-      transparent,
-      rgb(var(--background-end-rgb))
-    )
-    rgb(var(--background-start-rgb));
-} */
 /* Feed panel scrollbar styling */
 .feed-panel-scroll,
 .game-log-scroll {

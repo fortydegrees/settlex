@@ -29,5 +29,7 @@ describe("verification lanes", () => {
     expect(scripts.verify).toContain("pnpm run test:logic");
     expect(scripts.verify).toContain("pnpm run test:server");
     expect(scripts.verify).toContain("pnpm run test:app");
+    expect(scripts["test:scripts"]).toMatch(/vitest run scripts\b/);
+    expect(scripts.verify).toContain("pnpm run test:scripts");
   });
 });

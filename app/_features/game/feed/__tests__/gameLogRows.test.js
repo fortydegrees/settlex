@@ -125,3 +125,23 @@ it('uses the phase heading for the first turn while retaining subsequent turn he
   expect(rows.map(row => row.key)).toEqual(['phase-main', 'knight', 'roll', 'turn-next', 'next']);
   expect(rows.find(row => row.key === 'turn-next')).toMatchObject({ turn: 2, player: { id: '1' } });
 });
+
+it('shows the live incoming turn before its first action, without duplicating it after the roll', () => {
+  const entries = [{ id: 'roll', type: 'roll', actorId: '0', turn: 4 }, { id: 'end', type: 'turn:end', actorId: '0', turn: 4 }];
+  const live = { phase: 'main', currentPlayerId: '1', currentTurn: 5 };
+  expect(buildGameLogRows(entries, {}, live).at(-1)).toMatchObject({ isDivider: true, player: { id: '1' } });
+  const rolled = buildGameLogRows([...entries, { id: 'next', type: 'roll', actorId: '1', turn: 5 }], {}, live);
+  expect(rolled.filter(r => r.isDivider && r.player?.id === '1')).toHaveLength(1);
+  expect(buildGameLogRows(entries).at(-1).key).toBe('roll');
+  expect(buildGameLogRows([...entries, { type: 'game:over', actorId: '0' }], {}, live).at(-1).isDivider).not.toBe(true);
+  expect(buildGameLogRows([{ type: 'phase:main' }], {}, live).map(r => r.key)).toEqual(['phase-main']);
+  expect(buildGameLogRows(entries, {}, { ...live, phase: 'placement' }).at(-1).isDivider).not.toBe(true);
+});
+
+// Animation effects can briefly expose a newer log than the displayed ctx.
+it('does not append a stale current-player heading behind a newer log', () => {
+  const rows = buildGameLogRows([{ id: 'next', type: 'roll', actorId: '1', turn: 5 }], {}, {
+    phase: 'main', currentPlayerId: '0', currentTurn: 4,
+  });
+  expect(rows.at(-1).key).toBe('next');
+});

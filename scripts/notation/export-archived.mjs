@@ -1,5 +1,5 @@
 import { open, unlink } from "node:fs/promises";
-import { pathToFileURL } from "node:url";
+import { isMainModule } from "../lib/is-main-module.mjs";
 import pg from "pg";
 import { getDatabaseUrl } from "../../lib/server/db/getPool.js";
 import { getArchivedNotation } from "../../lib/server/replays/getArchivedNotation.js";
@@ -46,7 +46,7 @@ const runCli = async () => {
   await exportArchivedNotation({ replayId: read("--replay-id"), out: read("--out") });
 };
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMainModule(import.meta.url)) {
   runCli().catch((error) => {
     console.error(error?.code === "EEXIST" ? "Output file already exists" : error?.message ?? "Notation export failed");
     process.exitCode = 1;

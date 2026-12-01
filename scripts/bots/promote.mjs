@@ -3,7 +3,9 @@ const { readEnvironment } = environment;
 import fs from "node:fs";
 import path from "node:path";
 import { createHash, randomUUID } from "node:crypto";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
+import { isMainModule } from "../lib/is-main-module.mjs";
+import { isDeepStrictEqual } from "node:util";
 import { SettleGraphV2Client } from "../../server/bots/SettleGraphV2Client.js";
 import { readBotModelSelection, resolveBotModelPath, validateBotModelSelection } from "../../lib/server/bots/modelSelection.js";
 
@@ -53,9 +55,12 @@ export async function promoteBotModel({
       new SettleGraphV2Client(options).validateHealth(health);
     } finally { client.close(); }
     const currentPath = path.join(directory, "current.json");
-    if (fs.existsSync(currentPath)) writeAtomicJson(path.join(directory, "previous.json"), fs.readFileSync(currentPath, "utf8"));
-    writeAtomicJson(currentPath, `${JSON.stringify(selection, null, 2)}\n`);
-    return { ...selection, manifestPath: path.join(directory, "current.json"), modelPath: installedPath };
+    const current = fs.existsSync(currentPath) ? fs.readFileSync(currentPath, "utf8") : null;
+    if (current === null || !isDeepStrictEqual(JSON.parse(current), selection)) {
+      if (current !== null) writeAtomicJson(path.join(directory, "previous.json"), current);
+      writeAtomicJson(currentPath, `${JSON.stringify(selection, null, 2)}\n`);
+    }
+    return { ...selection, manifestPath: currentPath, modelPath: installedPath };
   } finally {
     fs.rmdirSync(lock);
   }
@@ -81,7 +86,7 @@ function parseArgs(argv) {
   return options;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMainModule(import.meta.url)) {
   if (process.argv.includes("--help")) {
     console.log("Usage: pnpm bot:promote -- --model FILE --checkpoint 008 --sha256 HASH [--directory DIR] [--worker FILE]\nRollback: pnpm bot:promote -- --rollback [--directory DIR] [--worker FILE]");
   } else {

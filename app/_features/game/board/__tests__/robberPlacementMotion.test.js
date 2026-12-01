@@ -48,21 +48,7 @@ describe("robber placement confirmation handoff", () => {
         authoritativeTileId: 13
       })
     ).toEqual({
-      previewActive: true,
-      hiddenStaticTileId: 13,
-      handoffComplete: false
-    });
-
-    expect(
-      getRobberPlacementPresentationState({
-        isPlacementActive: false,
-        pendingPlacement: { tileId: 13, settled: true },
-        authoritativeTileId: 12
-      })
-    ).toEqual({
-      previewActive: true,
-      hiddenStaticTileId: 13,
-      handoffComplete: false
+      previewActive: true, hiddenStaticTileId: 13, handoffComplete: false
     });
 
     expect(
@@ -76,6 +62,14 @@ describe("robber placement confirmation handoff", () => {
       hiddenStaticTileId: 13,
       handoffComplete: true
     });
+  });
+
+  it("retires a superseded local preview when the server finishes on a different tile", () => {
+    expect(getRobberPlacementPresentationState({
+      isPlacementActive: false,
+      pendingPlacement: { tileId: 13, settled: true },
+      authoritativeTileId: 12,
+    })).toEqual({ previewActive: false, hiddenStaticTileId: null, handoffComplete: true });
   });
 
   it("completes only after the committed target is the settled preview target", () => {

@@ -192,6 +192,17 @@ it("counts zero playable dev cards after one is played this turn", () => {
   expect(playable.monopoly).toBe(0);
 });
 
+it("only offers Road Building when the player can place a free road", () => {
+  const state = createEmptyState(["0"]);
+  const player = state.playerStateById["0"];
+  player.devCards = ["roadBuilding"];
+  expect(getPlayableDevCardCounts(state, "0", chainBoard).roadBuilding).toBe(0);
+  state.buildingsByNodeId[1] = { ownerId: "0", type: "settlement" };
+  expect(getPlayableDevCardCounts(state, "0", chainBoard).roadBuilding).toBe(1);
+  player.roadsRemaining = 0;
+  expect(getPlayableDevCardCounts(state, "0", chainBoard).roadBuilding).toBe(0);
+});
+
 it("year of plenty takes two resources if bank has them", () => {
   const state = createEmptyState(["0"]);
   state.bank.resources = [ResourceType.WOOD, ResourceType.BRICK];
@@ -237,7 +248,7 @@ it("year of plenty allows a single resource when the finite bank has only one ca
   const state = createEmptyState(["0"]);
   state.bank.resources = [ResourceType.SHEEP];
 
-  const result = applyYearOfPlenty(state, "0", [ResourceType.SHEEP] as never);
+  const result = applyYearOfPlenty(state, "0", [ResourceType.SHEEP]);
 
   expect(result.ok).toBe(true);
   expect(state.playerStateById["0"].resources).toEqual([ResourceType.SHEEP]);
@@ -300,6 +311,21 @@ it("returns monopoly summary data", () => {
     resource: ResourceType.WOOD,
     amountStolen: 3
   });
+});
+
+it("monopoly rejects a resource that is not a card resource", () => {
+  const state = createEmptyState(["0", "1"]);
+  state.playerStateById["1"].resources = [ResourceType.WOOD];
+
+  // The payload arrives from the network; the Resource type is compile-time only.
+  for (const payload of [undefined, null, "Gold", { junk: true }]) {
+    expect(applyMonopoly(state, "0", payload as never)).toEqual({
+      ok: false,
+      error: "invalid-resource"
+    });
+  }
+  expect(state.playerStateById["0"].resources).toEqual([]);
+  expect(state.playerStateById["1"].resources).toEqual([ResourceType.WOOD]);
 });
 
 it("knight increments knightsPlayed", () => {

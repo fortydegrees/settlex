@@ -14,8 +14,8 @@ const emptyPassiveTargets = (passiveBuildEnabled) => ({
   passiveCityNodes: []
 });
 
-export function getBoardInteractionState({ ctx, playerID } = {}) {
-  const normalizedPlayerId = playerID == null ? null : String(playerID);
+export function getBoardInteractionState({ ctx, playerID, readOnly = false } = {}) {
+  const normalizedPlayerId = readOnly || playerID == null ? null : String(playerID);
   const playerStage =
     normalizedPlayerId == null
       ? null

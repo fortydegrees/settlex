@@ -11,6 +11,11 @@ export const getValidRobberTiles = (G) => {
     .map((tile) => tile.tile.id);
 };
 
+export function getRobberMoveArgs(tileId, victims, victimId) {
+  if (victims.length <= 1) return [tileId];
+  return victims.includes(victimId) ? [tileId, { victimId }] : null;
+}
+
 export const buildMagneticRobberTargets = ({
   robberTiles,
   robberTargetElementsByTileId

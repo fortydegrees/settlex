@@ -1,6 +1,7 @@
 import environment from "../../../../lib/config/environment.cjs";
+import { isLocalDevRequest } from "../../../../lib/server/dev/isLocalDevRequest.js";
 const { readEnvironment } = environment;
-import { replayHAN } from "@settlehex/game-core";
+import { countHANCheckpoints } from "@settlehex/game-core";
 import { constants } from "node:fs";
 import { open, readdir } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
@@ -37,10 +38,10 @@ async function readReplay(root, name, adapter, summaryOnly = false) {
     const text = await file.readFile("utf8");
     const raw = JSON.parse(text);
     if (raw?.format === "han-prototype") {
-      const states = replayHAN(raw);
+      const eventCount = countHANCheckpoints(raw);
       return {payload:raw,modifiedAt:stat.mtime.toISOString(),summary:{
         players:raw.players.map(id=>`Player ${id}`),checkpoint:null,
-        isComplete:raw.coverage === "complete",eventCount:states.length,verificationMode:null,
+        isComplete:raw.coverage === "complete",eventCount,verificationMode:null,
       }};
     }
     return {payload:parseLocalReplayFile(text),modifiedAt:stat.mtime.toISOString()};
@@ -55,9 +56,7 @@ export const createLocalReplayGetHandler = ({
 }={}) => async (request) => {
   if (mode !== "development") return json({error:"Not found"},404);
   const url = new URL(request.url);
-  const origin = request.headers.get("origin");
-  if (!["localhost","127.0.0.1","[::1]"].includes(url.hostname)
-    || (origin && origin !== url.origin) || request.headers.get("sec-fetch-site") === "cross-site") return json({error:"Local access required"},403);
+  if (!isLocalDevRequest(request, url)) return json({error:"Local access required"},403);
   if (!directory) return json({error:"Set SETTLEHEX_LOCAL_REPLAY_DIR to your saved replay directory, then restart the local development server."},503);
   const root = resolve(directory);
   let adapter;

@@ -494,13 +494,12 @@ export interface HANReplayStep {
 }
 export interface HANReplayTrace { initial: State; steps: HANReplayStep[] }
 
-/** Validated logical actions and their independent replay checkpoints. */
-export function replayHANTrace(record: HANRecord): HANReplayTrace {
-  validate(record);
-  const s = initialState(record);
-  const initial = clone(s);
-  const steps: HANReplayStep[] = [];
-  let before = initial;
+function applyHANActions(
+  record: HANRecord,
+  state: State,
+  onStep?: (tokenStart: number, tokenEnd: number, event: Event, paid: boolean) => void
+): number {
+  let actionCount = 0;
   for (let i = 0; i < record.actions.length; i++) {
     const tokenStart = i;
     const token = record.actions[i];
@@ -515,15 +514,35 @@ export function replayHANTrace(record: HANRecord): HANReplayTrace {
         requireThat(event.type === 'build', 'purchase requires placement pair');
         paid = true;
       } else event = parse(token);
-      apply(s, record, event, paid);
-      const after = clone(s);
-      steps.push({ actionIndex: steps.length, tokenStart, tokenEnd: i + 1, event, paid, before, after });
-      before = after;
+      apply(state, record, event, paid);
+      onStep?.(tokenStart, i + 1, event, paid);
+      actionCount++;
     } catch (error) {
       throw new Error(`HAN action ${i + 1} (${token}): ${(error as Error).message}`);
     }
   }
-  if (record.coverage === 'complete') requireThat(s.winner !== null && s.winner === record.result!.winner, 'complete result does not match derived victory/winner');
+  if (record.coverage === 'complete') requireThat(state.winner !== null && state.winner === record.result!.winner, 'complete result does not match derived victory/winner');
+  return actionCount;
+}
+
+/** Includes the initial checkpoint and validates every move without retaining snapshots. */
+export function countHANCheckpoints(record: HANRecord): number {
+  validate(record);
+  return 1 + applyHANActions(record, initialState(record));
+}
+
+/** Validated logical actions and their independent replay checkpoints. */
+export function replayHANTrace(record: HANRecord): HANReplayTrace {
+  validate(record);
+  const state = initialState(record);
+  const initial = clone(state);
+  const steps: HANReplayStep[] = [];
+  let before = initial;
+  applyHANActions(record, state, (tokenStart, tokenEnd, event, paid) => {
+    const after = clone(state);
+    steps.push({ actionIndex: steps.length, tokenStart, tokenEnd, event, paid, before, after });
+    before = after;
+  });
   return { initial, steps };
 }
 /** Initial state plus one independent checkpoint per logical action (paid pairs collapse). */

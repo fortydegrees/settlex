@@ -1,7 +1,7 @@
 "use client";
 
 import { CpuChipIcon, LinkIcon, UserGroupIcon } from "@heroicons/react/24/outline";
-import { Fredoka } from "next/font/google";
+import localFont from "next/font/local";
 import React, { useEffect, useState } from "react";
 import { MetaDisclosure } from "../../ui/MetaDisclosure";
 import { BrandWordmark } from "../../ui/DisplayText";
@@ -11,9 +11,10 @@ import { SystemTopChrome } from "./SystemTopChrome";
 import modeStyles from "./HomeModeButton.module.css";
 import brandStyles from "./HomeBrand.module.css";
 
-const brandWordmarkFont = Fredoka({
-  subsets: ["latin"],
-  weight: ["600", "700"],
+const brandWordmarkFont = localFont({
+  src: "../../fonts/Fredoka-Variable.woff2",
+  weight: "300 700",
+  preload: false,
   display: "swap",
 });
 const BRAND_WORDMARK_FONT_FAMILY = brandWordmarkFont.style.fontFamily;

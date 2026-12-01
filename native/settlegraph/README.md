@@ -24,6 +24,9 @@ SHA-256: 88ef6db4c7cf1958774e8e0bcbda0eeb49ac683f50b960bd2cdb67a381e2df79
 
 Checkpoint 008: observation version 3 / 1,464 floats
 SHA-256: d3896b710bd8d90ad98838ca89aa298800039c73efaff0fbb5a2435ac21f7e35
+
+Checkpoint 009: observation version 3 / 1,464 floats
+SHA-256: d87d121a332766667fb65481593472ba937c35386c2cc3478a654127115ecccf
 ```
 
 V3 appends the 19 canonical public tile numbers to the immutable V2 prefix.
@@ -34,9 +37,9 @@ restarts.
 
 The worker remains direct inference only. Command-line search flags, unknown
 request fields, and unsupported request modes fail closed. No Colonist or
-research search code is included. The V3 encoder and versioned inference loader
-are pinned to research commit
-`2cee77fa789fc4af8665e0be57e199928a7e965c`; see `PROVENANCE.md`.
+research search code is included. The V3 encoder comes from
+`2cee77fa789fc4af8665e0be57e199928a7e965c`. The 009 inference wrapper and
+kernel come from `55f4b3663ad980c367c70aa709163160e3dec378`. See [source lineage](PROVENANCE.md).
 
 For current model installation, compatibility and rollback, see [BOT_MODELS](../../docs/agent/BOT_MODELS.md). The bootstrap release manifest selects 009; active serving selections override it.
 The original V2, 005, 006 and 007 remain accepted for explicit rollback; production preflight requires the active selection's exact hash. Historical local receipts are preserved privately with original Git evidence. Source identities remain in PROVENANCE.md.
@@ -73,8 +76,10 @@ To opt in to the other two cases with that same environment variable, use
 or `--test worker worker_preflights_once_and_returns_correlated_health_and_errors`,
 each followed by `-- --ignored --exact --nocapture`.
 
-The external-artifact checks verify the exact file hashes, versioned contracts,
-embedded probes, and all 256 recorded logits, values, and legal argmaxes for each checkpoint.
+The 005 and 006 tests compare logits, values and legal argmaxes against their
+256 authenticated reference positions. The 008 and 009 tests verify the sealed
+files and load their embedded probes. The 009 test also runs a wide-model
+forward pass.
 
 Run the real Boardgame.io-to-model smoke with:
 
@@ -87,50 +92,11 @@ pnpm vitest run server/__tests__/settleGraphV2.e2e.test.js --reporter=verbose
 
 ## Play locally
 
-Start the repo's local Postgres service and apply migrations:
-
-```bash
-docker compose -f infra/docker-compose.local.yml up -d postgres
-DATABASE_URL=postgres://settlehex:settlehex@localhost:55432/settlehex pnpm db:migrate
-```
-
-Build the release worker, then run the game server:
-
-```bash
-SETTLEHEX_SETTLEGRAPH_V2_ENABLED=1 \
-SETTLEHEX_SETTLEGRAPH_V2_MODEL=/absolute/path/to/selected-model.ctnn \
-DATABASE_URL=postgres://settlehex:settlehex@localhost:55432/settlehex \
-pnpm serve
-```
-
-In a second terminal, run the web app with the server and public UI flags:
-
-```bash
-SETTLEHEX_SETTLEGRAPH_V2_ENABLED=1 \
-NEXT_PUBLIC_SETTLEHEX_SETTLEGRAPH_V2=1 \
-GAME_SERVER_INTERNAL_URL=http://localhost:8080 \
-NEXT_PUBLIC_GAME_SERVER_ORIGIN=http://localhost:8000 \
-DATABASE_URL=postgres://settlehex:settlehex@localhost:55432/settlehex \
-SESSION_SECRET=local-settlegraph-v2-only-not-for-production \
-BETTER_AUTH_SECRET=local-settlegraph-v2-only-not-for-production \
-BETTER_AUTH_URL=http://localhost:3000 \
-PUBLIC_APP_URL=http://localhost:3000 \
-pnpm dev
-```
-
-Open `http://localhost:3000`, choose **Play vs Bot**, and play normally. The
-default worker path is
-`native/settlegraph/target/release/settlegraph-v2-worker`; override it with
-`SETTLEHEX_SETTLEGRAPH_V2_WORKER`. With the public and server native-bot flags enabled, the single homepage bot
-action uses the startup selection; bootstrap metadata currently selects 009.
-With the public flag disabled, the homepage hides the bot action.
-
-When finished, stop the two foreground processes and remove the disposable
-container/network (the named local database volume remains):
-
-```bash
-docker compose -f infra/docker-compose.local.yml down
-```
+Set up the local database and application environment using the
+[getting-started guide](../../docs/getting-started.md). Build the worker, install
+the selected model and start the game and web processes using the
+[local model instructions](../../docs/agent/BOT_MODELS.md#local). Open the
+homepage and choose **Play vs Bot**.
 
 ## Failure and deployment boundary
 

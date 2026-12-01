@@ -64,6 +64,36 @@ describe("FinishedMatchRetentionManager", () => {
     expect(manager.matches.has("m1")).toBe(false);
   });
 
+  it("cleans up a finished bot match once the human disconnects", async () => {
+    vi.useFakeTimers();
+
+    const FinishedMatchRetentionManager =
+      await loadFinishedMatchRetentionManager();
+    const cleanupArchivedMatch = vi.fn().mockResolvedValue(undefined);
+    const manager = new FinishedMatchRetentionManager({
+      cleanupArchivedMatch,
+      graceMs: 10,
+    });
+
+    manager.onState("bot-match", { ctx: { gameover: { winner: "0" } } });
+    manager.onArchived("bot-match");
+    // A bot seat never opens a socket, so boardgame.io never sets isConnected on it.
+    manager.onMatchData("bot-match", [
+      { id: "0", name: "Ada", isConnected: true },
+      { id: "1", name: "Bot" },
+    ]);
+    await vi.advanceTimersByTimeAsync(10);
+    expect(cleanupArchivedMatch).not.toHaveBeenCalled();
+
+    manager.onMatchData("bot-match", [
+      { id: "0", name: "Ada", isConnected: false },
+      { id: "1", name: "Bot" },
+    ]);
+    await vi.advanceTimersByTimeAsync(10);
+
+    expect(cleanupArchivedMatch).toHaveBeenCalledWith({ matchID: "bot-match" });
+  });
+
   it("cancels cleanup if someone reconnects before the grace timer expires", async () => {
     vi.useFakeTimers();
 

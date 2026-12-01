@@ -331,3 +331,101 @@ export const PlacementPhases = {
 export const PlacementBeforeFirstMove = {
   render: () => stage(<GameLogPanel phase="placement" themeId="emoji" rootClassName="w-full" panelClassName={frameClassName} />),
 };
+
+function LiveTurnFixture() {
+  const [entries, setEntries] = useState([{ id: 'first-roll', type: 'roll', actorId: '0', turn: 1, data: { dice: [1, 4] } }]);
+  const [turn, setTurn] = useState(1);
+  return stage(<>
+    <div className="mb-ui-3 flex gap-ui-2">
+      <Button disabled={turn !== 1} onClick={() => {
+        setEntries(rows => [...rows, { id: 'end-first', type: 'turn:end', actorId: '0', turn: 1 }]);
+        setTurn(2);
+      }}>End turn</Button>
+      <Button disabled={turn !== 2} onClick={() => setEntries(rows => [...rows, { id: 'second-roll', type: 'roll', actorId: '1', turn: 2, data: { dice: [3, 6] } }])}>Roll</Button>
+    </div>
+    <GameLogPanel entries={entries} phase="main" currentPlayerId={turn === 1 ? '0' : '1'} currentTurn={turn}
+      playerMap={playerMap} themeId="emoji" rootClassName="w-full" panelClassName={frameClassName} />
+  </>);
+}
+export const TurnBeforeRoll = {
+  render: () => <LiveTurnFixture />,
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement);
+    await userEvent.click(screen.getByRole('button', { name: 'End turn' }));
+    expect(canvasElement.querySelectorAll('.game-log-turn')).toHaveLength(2);
+    expect(canvasElement.querySelectorAll('.game-log-entry')).toHaveLength(1);
+    expect(screen.getByText('MountainBuilder')).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'Roll', exact: true }));
+    expect(canvasElement.querySelectorAll('.game-log-turn')).toHaveLength(2);
+    expect(canvasElement.querySelectorAll('.game-log-entry')).toHaveLength(2);
+    canvasElement.dataset.turnContract = 'passed';
+  },
+};
+
+function FollowTailFixture() {
+  const [count, setCount] = useState(25);
+  return stage(<>
+    <Button onClick={() => setCount(value => value + 1)}>Receive event</Button>
+    <GameLogPanel entries={Array.from({ length: count }, (_, i) => ({
+      id: `follow-${i}`, type: 'roll', actorId: '0', turn: 1, data: { dice: [1, 4] },
+    }))} playerMap={playerMap} themeId="emoji" rootClassName="mt-ui-3 w-full" panelClassName={frameClassName} />
+  </>);
+}
+export const ScrollBackToBottom = {
+  render: () => <FollowTailFixture />,
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement);
+    const viewport = canvasElement.querySelector('.game-log-scroll');
+    const atBottom = () => viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop <= 2;
+    await waitFor(() => expect(atBottom()).toBe(true));
+    fireEvent.wheel(viewport, { deltaY: -500 });
+    viewport.scrollTo({ top: 0, behavior: 'instant' });
+    fireEvent.scroll(viewport);
+    fireEvent.click(screen.getByRole('button', { name: 'Receive event' }));
+    await waitFor(() => expect(canvasElement.querySelectorAll('.game-log-entry')).toHaveLength(26));
+    expect(viewport.scrollTop).toBe(0);
+    await userEvent.hover(viewport);
+    viewport.scrollTo({ top: viewport.scrollHeight, behavior: 'instant' });
+    fireEvent.scroll(viewport);
+    fireEvent.click(screen.getByRole('button', { name: 'Receive event' }));
+    await waitFor(() => expect(canvasElement.querySelectorAll('.game-log-entry')).toHaveLength(27));
+    await waitFor(() => expect(atBottom()).toBe(true));
+    canvasElement.dataset.scrollContract = 'passed';
+  },
+};
+
+export const CleanLogCopy = {
+  render: () => stage(<GameLogPanel entries={[
+    placementEntries[0], { id: 'main', type: 'phase:main' },
+    { id: 'copy-roll', type: 'roll', actorId: '0', data: { dice: [1, 4] } },
+    { id: 'copy-resource', type: 'resource:gain', actorId: '1', data: { resources: { Brick: 1 } } },
+  ]} boardTiles={placementTiles} playerMap={playerMap} themeId="emoji" rootClassName="w-full" panelClassName={frameClassName} />),
+  play: async ({ canvasElement }) => {
+    const rows = canvasElement.querySelectorAll('.game-log-entry');
+    const selection = canvasElement.ownerDocument.getSelection();
+    const range = canvasElement.ownerDocument.createRange();
+    const copy = () => {
+      selection.removeAllRanges();
+      selection.addRange(range);
+      const clipboardData = new DataTransfer();
+      const event = new ClipboardEvent('copy', { bubbles: true, cancelable: true, clipboardData });
+      rows[0].dispatchEvent(event);
+      expect(clipboardData.getData('text/html')).toBe('');
+      return clipboardData.getData('text/plain');
+    };
+    range.setStartBefore(rows[0]);
+    range.setEndAfter(rows[2]);
+    expect(copy()).toBe('HarbourFox placed a settlement on 6wheat 9ore desert\nHarbourFox rolled 5 (1)(4)\nMountainBuilder received brick');
+    // Preserve partial text selection and turn a selected pip into its hex label.
+    const name = rows[0].querySelector('[style]').firstChild;
+    range.setStart(name, 0);
+    range.setEnd(name, 7);
+    expect(copy()).toBe('Harbour');
+    const pip = rows[0].querySelector('[role="img"] [aria-hidden="true"] span:last-child').firstChild;
+    range.setStart(pip, 0);
+    range.setEnd(pip, 1);
+    expect(copy()).toBe('6wheat');
+    selection.removeAllRanges();
+    canvasElement.dataset.copyContract = 'passed';
+  },
+};

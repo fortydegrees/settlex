@@ -72,6 +72,11 @@ describe("match API routes", () => {
       expect(response.status).toBe(200);
       expect(await response.json()).toEqual(result);
       expect(service).toHaveBeenCalledWith(expect.objectContaining({ modeId: "duel" }));
+      if (method === "POST") {
+        expect(service.mock.lastCall[0].setupData).toEqual({
+          modeId: "duel", rulesetId: "duel", boardSourceId: "duel-fair-freeform-v1",
+        });
+      }
     });
   });
 

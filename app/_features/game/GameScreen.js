@@ -81,9 +81,13 @@ import {
 } from "./effects/dev-card-purchase/devCardPurchaseRevealModel";
 import {
   createKnightDisplayOverride,
+  getHandDuringParkedDevCardPlay,
+  removeDevCardPlayActor,
   removeKnightDisplayOverride,
+  removeStaleKnightActors,
   upsertKnightDisplayOverride
 } from "./effects/devCardPlayPresentation";
+import { getVisibleGameLog } from "./feed/animatedGameLog";
 import useWindowSize from "../../../lib/client/useWindowSize";
 import { getBoardLayout, shouldResetBoardViewport } from "./board/boardLayout";
 import {
@@ -202,17 +206,6 @@ const copyRect = (rect) => {
   };
 };
 
-const runAfterNextPaint = (callback) => {
-  if (typeof window === "undefined") {
-    callback();
-    return;
-  }
-  if (typeof window.requestAnimationFrame === "function") {
-    window.requestAnimationFrame(callback);
-    return;
-  }
-  window.setTimeout(callback, 0);
-};
 
 export function GameScreen(bgioProps) {
   const matchAlerts = useMatchAlerts();
@@ -291,6 +284,7 @@ export function GameScreen(bgioProps) {
   const playfieldCenterOffsetX = 0;
   const moves = bgioProps.moves;
   const isReplay = bgioProps.isReplay === true;
+  const replayStatusText = isReplay ? `Replay · Turn ${bgioProps.replayTurn ?? "—"}` : null;
   const onWatchReplay = bgioProps.onWatchReplay;
   const onReplayMobileMetaPanelOpen =
     bgioProps.onReplayMobileMetaPanelOpen;
@@ -558,12 +552,32 @@ export function GameScreen(bgioProps) {
       isGameOver
     });
 
-  // The board remains animation-gated, but the feed follows authoritative
-  // props as soon as the effect queue starts (including resource outcomes).
   const latestLogProps = useLatestPropsOnEffect("*");
+  const [pendingLogRows, setPendingLogRows] = useState(() => new Set());
+  const holdLogRows = useCallback((ids) => {
+    if (!ids.length) return;
+    setPendingLogRows((pending) => new Set([...pending, ...ids]));
+  }, []);
+  const releaseLogRows = useCallback((ids) => {
+    setPendingLogRows((pending) => {
+      if (ids == null) return pending.size ? new Set() : pending;
+      if (!ids.some((id) => pending.has(id))) return pending;
+      const next = new Set(pending);
+      for (const id of ids) next.delete(id);
+      return next;
+    });
+  }, []);
+  useEffect(() => {
+    if (!bgioProps.isConnected) releaseLogRows(null);
+  }, [bgioProps.isConnected, releaseLogRows]);
+  const logGameState = (isReplay ? bgioProps : latestLogProps).G;
+  const gameLog = logGameState?.gameLog;
   const canonicalGameLogEntries = useMemo(
-    () => (Array.isArray(latestLogProps.G?.gameLog) ? latestLogProps.G.gameLog : []),
-    [latestLogProps.G?.gameLog]
+    () => {
+      if (!Array.isArray(gameLog)) return [];
+      return isReplay ? gameLog : getVisibleGameLog(gameLog, pendingLogRows);
+    },
+    [gameLog, isReplay, pendingLogRows]
   );
   const replayLogEntries = Array.isArray(bgioProps.replayLogEntries)
     ? bgioProps.replayLogEntries
@@ -597,6 +611,8 @@ export function GameScreen(bgioProps) {
     pendingDevCardRevealRef.current = snapshot;
     setPendingDevCardReveal(snapshot);
   }, []);
+  const getDevCardRevealDestination = useCallback(() =>
+    copyRect(devCardDisplayRef.current?.getBoundingClientRect?.()), []);
   const startDevCardRevealFromEffect = useCallback((payload) => {
     if (!payload?.cardType) {
       pendingDevCardRevealRef.current = null;
@@ -631,10 +647,8 @@ export function GameScreen(bgioProps) {
     setPendingDevCardReveal(null);
   }, []);
   const clearDevCardPlayActors = useCallback(() => {
-    devCardPlayActorStoreRef.current.forEach((actor) => {
-      actor?.el?.remove?.();
-    });
-    devCardPlayActorStoreRef.current.clear();
+    const actors = devCardPlayActorStoreRef.current;
+    for (const key of actors.keys()) removeDevCardPlayActor(actors, key);
     setKnightDisplayOverrideByPlayerId({});
   }, []);
   const freezeKnightDisplayFromPayload = useCallback((payload) => {
@@ -680,6 +694,17 @@ export function GameScreen(bgioProps) {
     emitLargestArmyAwardFromPayload,
     releaseKnightDisplayFromPayload
   ]);
+
+  useEffect(() => {
+    if (isReplay) return;
+    // Settled props can advance without a resolve effect on reconnect or
+    // tab resume. Normal exits already in flight still own their actors.
+    for (const playerId of removeStaleKnightActors(
+      devCardPlayActorStoreRef.current, bgioProps.G.pendingDevCardPlayAnimation
+    )) {
+      releaseKnightDisplayFromPayload({ playerId });
+    }
+  }, [bgioProps.G, isReplay, releaseKnightDisplayFromPayload]);
 
   useEffect(() => {
     if (isReplay) {
@@ -728,9 +753,10 @@ export function GameScreen(bgioProps) {
     pendingDevCardRevealRef.current = null;
     setPendingDevCardReveal(null);
     setActiveDevCardReveal(null);
+    releaseLogRows(null);
     clearDevCardPlayActors();
     hasSeenTransportConnectionRef.current = false;
-  }, [clearDevCardPlayActors, matchID]);
+  }, [clearDevCardPlayActors, releaseLogRows, matchID]);
 
   useEffect(() => {
     pendingDevCardRevealRef.current = pendingDevCardReveal;
@@ -916,12 +942,9 @@ export function GameScreen(bgioProps) {
     ["roadBuilding", "yearOfPlenty", "monopoly"].includes(devPlay.type)
       ? devPlay.type
       : null;
-  const displayDevCards = localParkedDevCardType
-    ? displayDevCardsDuringReveal.filter((card, index) => {
-        if (card !== localParkedDevCardType) return true;
-        return displayDevCardsDuringReveal.indexOf(card) !== index;
-      })
-    : displayDevCardsDuringReveal;
+  const displayDevCards = getHandDuringParkedDevCardPlay(
+    displayDevCardsDuringReveal, localParkedDevCardType
+  );
   const frozenVpSnapshot =
     activeDevCardReveal?.vpSnapshot ?? pendingDevCardReveal?.vpSnapshot ?? null;
   const revealInFlight =
@@ -1049,7 +1072,7 @@ export function GameScreen(bgioProps) {
     gameStatus.activePlayerId != null
       ? nameMap[gameStatus.activePlayerId] ?? `Player ${gameStatus.activePlayerId}`
       : null;
-  const mobileCommandDiceRoll = getVisibleDiceRoll(bgioProps.G);
+  const mobileCommandDiceRoll = getVisibleDiceRoll(logGameState);
   const showIdlePrompt =
     !isGameOver &&
     playerID != null &&
@@ -1103,10 +1126,10 @@ export function GameScreen(bgioProps) {
       }
 
       const targetElement = event.target instanceof Element ? event.target : null;
-      const isEditable = targetElement?.closest?.(
-        "input, textarea, select, [contenteditable]"
+      const isInteractiveControl = targetElement?.closest?.(
+        'button, input, textarea, select, a[href], [contenteditable], [role="dialog"]'
       );
-      if (isEditable) return;
+      if (isInteractiveControl) return;
       if (hasModalOpen) return;
       if (isGameOver) return;
 
@@ -1153,10 +1176,11 @@ export function GameScreen(bgioProps) {
           getBoardRect: () =>
             boardRef?.current?.getBoundingClientRect() ?? new DOMRect(),
           emitCue,
+          playWhileHidden: true,
           themeId
         });
 
-        return (event) => runner(event?.payload);
+        return (event) => runner(event?.payload, event?.onComplete);
       },
       piecePlacement: ({ layerRef, boardRef, emitCue }) => {
         const runner = createPiecePlacementRunner({
@@ -1179,6 +1203,7 @@ export function GameScreen(bgioProps) {
           getPlayerColor: (playerId) => effectiveColorByPlayerId[playerId] ?? "red",
           getViewerPlayerId: () => playerID,
           emitCue,
+          playWhileHidden: true,
           useBoardSpace: true,
           themeId
         });
@@ -1190,6 +1215,7 @@ export function GameScreen(bgioProps) {
           getLayerEl: () => layerRef.current,
           resolveTransfers: (payload) => payload.transfers ?? [],
           emitCue,
+          playWhileHidden: true,
           themeId
         });
 
@@ -1206,11 +1232,12 @@ export function GameScreen(bgioProps) {
           });
         };
       },
-      cardTransfer: ({ layerRef, emitCue }) => {
+      cardTransfer: ({ layerRef, emitCue, afterPaint }) => {
         const runner = createCardTransferRunner({
           getLayerEl: () => layerRef.current,
           resolveTransfers: (payload) => payload.transfers ?? [],
           emitCue,
+          playWhileHidden: true,
           themeId
         });
 
@@ -1235,7 +1262,7 @@ export function GameScreen(bgioProps) {
           }
 
           if (event.type === "resource:robber-steal") {
-            runAfterNextPaint(() => {
+            afterPaint(() => {
               const visibleResource = getRobberStealVisibleResource({
                 payload,
                 viewerPlayerId: playerID,
@@ -1250,8 +1277,9 @@ export function GameScreen(bgioProps) {
           }
         };
       },
-      robberMove: ({ emitCue }) => {
+      robberMove: ({ emitCue, afterPaint }) => {
         const runner = createRobberMoveRunner({
+          afterPaint,
           getLayerEl: () => placementLayerRef.current,
           getLayout: () => {
             if (!width || !height) return null;
@@ -1265,18 +1293,21 @@ export function GameScreen(bgioProps) {
           getTiles: () => latestGRef.current?.tiles ?? [],
           viewerPlayerId: playerID,
           emitCue,
+          playWhileHidden: true,
           themeId
         });
 
         return (event) => runner(event?.payload);
       },
-      awardClaim: ({ layerRef, emitCue }) => {
+      awardClaim: ({ layerRef, emitCue, afterPaint }) => {
         const runner = createAwardClaimRunner({
+          afterPaint,
           getLayerEl: () => layerRef.current,
           getRoadsByEdgeId: () => latestGRef.current?.core?.roadsByEdgeId ?? {},
           getPlayerColor: (playerId) => effectiveColorByPlayerId[playerId],
           getTargetEl: (_payload, id) => document.getElementById(id),
-          emitCue
+          emitCue,
+          playWhileHidden: true
         });
 
         return (event) => runner(event?.payload);
@@ -1317,6 +1348,7 @@ export function GameScreen(bgioProps) {
             }),
           actorStore: devCardPlayActorStoreRef,
           emitCue,
+          playWhileHidden: true,
           onStart: freezeKnightDisplayFromPayload,
           onResolveComplete: handleDevCardPlayResolveComplete,
           themeId
@@ -1485,6 +1517,7 @@ export function GameScreen(bgioProps) {
             buildPickup={buildPickup}
             setBuildPickup={setBuildPickup}
             playerColorMap={effectiveColorByPlayerId}
+            playerNames={nameMap}
             robberPlacementMotionMode={robberPlacementMotionMode}
             boardLayoutLeftInset={leftMetaRailLayoutInset}
             boardLayoutReservedHeight={boardLayoutReservedHeight}
@@ -1498,6 +1531,7 @@ export function GameScreen(bgioProps) {
         <React.Suspense fallback={null}>
           <LazyDevCardPurchaseReveal
             reveal={activeDevCardReveal}
+            getDestinationRect={getDevCardRevealDestination}
             effectsBus={effectsBus}
             onComplete={handleDevCardRevealComplete}
           />
@@ -1573,6 +1607,7 @@ export function GameScreen(bgioProps) {
         <div className="fixed right-3 top-3 z-40 hidden sm:block sm:right-4 sm:top-4" data-allow-interaction="true">
           <GlassPillButton
             onClick={handleResign}
+            className="settlehex-ui-game-utility"
             aria-label="Resign match"
             data-allow-interaction="true"
           >
@@ -1601,6 +1636,7 @@ export function GameScreen(bgioProps) {
       <LeftMetaRail
         entries={visibleLogEntries}
         logArrivalMode={isReplay ? "quiet" : "live"}
+        logContext={isReplay ? bgioProps.ctx : latestLogProps.ctx}
         activeEntryKey={
           isReplay ? bgioProps.replayActiveLogEntryKey : null
         }
@@ -1639,6 +1675,9 @@ export function GameScreen(bgioProps) {
           playerID={playerID}
           phase={bgioProps.ctx?.phase}
           gameOverState={gameOverState}
+          animateDiceResult={Boolean(player && !isPhoneLayout && !isGameOver)}
+          onHoldLogRows={holdLogRows}
+          onReleaseLogRows={releaseLogRows}
           isWinner={isWinner}
           gameStartMatchID={matchID}
           preloadSounds
@@ -1697,6 +1736,7 @@ TODO: accurately colour it
             showTurnControls={isReplay || !isGameOver}
             diceRoll={mobileCommandDiceRoll}
             readOnly={isReplay}
+            replayStatusText={replayStatusText}
           />
         ) : (
           <PlayerActionContainer
@@ -1729,9 +1769,7 @@ TODO: accurately colour it
             layoutOffsetX={playfieldCenterOffsetX}
             showTurnControls={isReplay || !isGameOver}
             readOnly={isReplay}
-            replayStatusText={
-              isReplay ? `Replay · Turn ${bgioProps.replayTurn ?? "—"}` : null
-            }
+            replayStatusText={replayStatusText}
           />
         ))}
 
@@ -1948,7 +1986,27 @@ TODO: accurately colour it
   );
 }
 
-export const GameScreenWithEffects = EffectsBoardWrapper(GameScreen, {
+const LiveGameScreenWithEffects = EffectsBoardWrapper(GameScreen, {
   // Wait until all effects have finished before updating state.
   updateStateAfterEffects: true,
 });
+
+const ReplayFrameContext = React.createContext(null);
+const NO_REPLAY_EFFECT_PLUGINS = {};
+function ReplayFrame() {
+  const frameProps = React.useContext(ReplayFrameContext);
+  return <GameScreen {...frameProps} />;
+}
+const ReplayEffectsBoundary = React.memo(EffectsBoardWrapper(ReplayFrame));
+
+export function GameScreenWithEffects(props) {
+  if (props.isReplay !== true) return <LiveGameScreenWithEffects {...props} />;
+
+  // Replay snapshots are already settled. Give shared components an inert
+  // effects context and deliver frames directly to the screen.
+  return (
+    <ReplayFrameContext.Provider value={props}>
+      <ReplayEffectsBoundary plugins={NO_REPLAY_EFFECT_PLUGINS} />
+    </ReplayFrameContext.Provider>
+  );
+}

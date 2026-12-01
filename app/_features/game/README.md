@@ -43,3 +43,26 @@ land hexes from the public board and logged node ID, including unnumbered desert
 This is a display projection for live games and archives; persisted events and
 replay seek keys stay unchanged. `Game Feeds/PlacementPhases` covers the phase
 boundary and one-, two- and three-hex placements.
+
+Live game-log turn headings use the authoritative current player/turn so the
+incoming turn appears before the roll; replay derives headings only from history.
+The feed resumes following as soon as manual scrolling returns to the bottom,
+even while hovered or focused. Rich log selections copy as plain text with
+compact tile labels and dice totals; cosmetic avatars and probability pips are
+excluded. `Game Feeds/TurnBeforeRoll`, `ScrollBackToBottom`, and `CleanLogCopy`
+exercise these behaviors in the browser.
+
+## Background gameplay
+
+`GameEffects` uses bgio-effects' public queue controls to advance held board
+props while hidden and retire overdue queued effects on return. Its
+`gamePresentation` scope owns only live-game GSAP timelines and deferred paint
+callbacks: hidden effects deliver their cues and finish with normal cleanup;
+resume cleanup is silent. Dice and the local card-purchase reveal settle their
+own animations on hide. Every audio cue is eligible while hidden, still subject
+to mute, interaction unlock and browser suspension.
+
+The homepage demo deliberately keeps a separate visible-time scheduler in
+`HomeDemoEffectBridge`: pause while hidden, commit started placements once,
+resume remaining delays. Do not apply live-game queue policy to that demo or
+pause/kill GSAP globally. Feed follow/selection state is independent of both.

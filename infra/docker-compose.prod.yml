@@ -6,8 +6,8 @@ services:
         condition: service_started
       game:
         condition: service_started
-    env_file:
-      - ../.env.prod
+    environment:
+      SITE_HOST: ${SITE_HOST:?SITE_HOST is required}
     ports:
       - "80:80"
       - "443:443"

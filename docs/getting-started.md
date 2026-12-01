@@ -43,8 +43,8 @@ contributor walkthrough, rather than inheriting a machine's pnpm linker setting.
 If the required packages are already cached, `--offline` avoids downloads; an
 empty cache still needs registry access.
 
-Edit `.env.local`: replace both `change-me` secret values with distinct random
-values. You can generate each value with:
+Replace `BETTER_AUTH_SECRET=change-me` in `.env.local` with a random value.
+Generate it with the following command.
 
 ```sh
 node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
@@ -108,6 +108,7 @@ server ports aligned. For example, edit these values in your `.env.local`:
 PUBLIC_APP_URL=http://localhost:3029
 BETTER_AUTH_URL=http://localhost:3029
 NEXT_PUBLIC_GAME_SERVER_ORIGIN=http://localhost:8029
+NEXT_PUBLIC_LOBBY_SERVER_ORIGIN=http://localhost:8129
 GAME_SERVER_INTERNAL_URL=http://localhost:8129
 SETTLEHEX_GAME_SERVER_PORT=8029
 SETTLEHEX_LOBBY_API_PORT=8129

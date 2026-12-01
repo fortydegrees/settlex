@@ -152,16 +152,24 @@ export const PlayerActionContainer = ({
     presence?.status === "disconnected" || presence?.status === "idle";
 
   const playDiceRoll = useCallback(
-    ({ dice, timeline = {} }) => {
-      if (!Array.isArray(dice) || dice.length < 2) return;
+    ({ dice, timeline = {}, onComplete }) => {
+      if (!showTurnControls || !Array.isArray(dice) || dice.length < 2) {
+        onComplete?.();
+        return;
+      }
       const [firstDieAnimation, secondDieAnimation] = buildDiceAnimationPair({
         dice,
         timeline
       });
-      rollTo(firstDieAnimation);
-      rollTo2(secondDieAnimation);
+      let diceInMotion = 2;
+      const onSettled = () => {
+        diceInMotion -= 1;
+        if (diceInMotion === 0) onComplete?.();
+      };
+      rollTo(firstDieAnimation, onSettled);
+      rollTo2(secondDieAnimation, onSettled);
     },
-    [rollTo, rollTo2]
+    [rollTo, rollTo2, showTurnControls]
   );
 
   useEffect(() => {
@@ -169,7 +177,8 @@ export const PlayerActionContainer = ({
     return effectsBus.on("dice:roll:timeline", (event) => {
       playDiceRoll({
         dice: event.payload?.dice,
-        timeline: event.payload?.timeline
+        timeline: event.payload?.timeline,
+        onComplete: event.onComplete
       });
     });
   }, [effectsBus, playDiceRoll]);

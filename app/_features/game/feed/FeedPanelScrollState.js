@@ -23,6 +23,26 @@ export const markFeedPanelManualScroll = (state, clearTimeoutFn = clearTimeout) 
   clearFeedPanelIdleTimeout(state, clearTimeoutFn);
 };
 
+// Wheel/touch/key/scrollbar intent interrupts an animation; only the resulting
+// scroll position decides whether to follow. Overscrolling at the bottom stays on.
+export const interruptFeedPanelAutoScroll = (state, clearTimeoutFn = clearTimeout) => {
+  state.isAutoScrollingRef.current = false;
+  clearFeedPanelIdleTimeout(state, clearTimeoutFn);
+};
+
+const isAtBottom = (el) => el.scrollHeight - el.clientHeight - el.scrollTop <= 2;
+
+export const handleFeedPanelScroll = (state, el) => {
+  if (!el || !state.followTailRef.current) return;
+  if (isAtBottom(el)) {
+    state.shouldAutoScrollRef.current = true;
+    state.isAutoScrollingRef.current = false;
+    clearFeedPanelIdleTimeout(state);
+  } else if (!state.isAutoScrollingRef.current) {
+    state.shouldAutoScrollRef.current = false;
+  }
+};
+
 export const scheduleFeedPanelAutoScrollResume = (
   state,
   {
@@ -90,8 +110,6 @@ export const runFeedPanelAutoScrollIfNeeded = (
     state.shouldAutoScrollRef.current = true;
   }
   if (!state.shouldAutoScrollRef.current) return false;
-  if (!force && state.isHoveringRef.current) return false;
-  if (!force && state.isFocusedRef.current) return false;
 
   state.isAutoScrollingRef.current = true;
   const targetTop = Math.max(
@@ -125,7 +143,9 @@ export const runFeedPanelAutoScrollIfNeeded = (
   }
 
   requestAnimationFrameFn(() => {
-    state.isAutoScrollingRef.current = false;
+    if (!shouldUseSmoothScroll || isAtBottom(scrollEl)) {
+      state.isAutoScrollingRef.current = false;
+    }
   });
 
   return true;

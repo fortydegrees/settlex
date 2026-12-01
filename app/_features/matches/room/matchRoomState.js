@@ -1,3 +1,31 @@
+export function createMatchRoomRefresh({ loadMatch, onMatch, onLoading, onError }) {
+  let activeRequest = null;
+  const cancel = () => activeRequest?.abort();
+  async function refresh() {
+    cancel();
+    const request = new AbortController();
+    activeRequest = request;
+    onLoading(true);
+    try {
+      const match = await loadMatch(request.signal);
+      if (request.signal.aborted) return;
+      if (!match?.matchID || !match.players) throw new Error("Match details unavailable.");
+      onMatch(match);
+      onError("");
+    } catch (error) {
+      if (request.signal.aborted) return;
+      if (error?.status === 404 || error?.status === 410) onMatch(null);
+      onError(error?.message || "Failed to load match.");
+    } finally {
+      if (!request.signal.aborted) {
+        activeRequest = null;
+        onLoading(false);
+      }
+    }
+  }
+  return { refresh, cancel };
+}
+
 export function resolveLiveMatchClientMode({
   interruptedDuel = false,
   credentials = null,

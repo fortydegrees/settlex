@@ -27,7 +27,7 @@ const discardFixture = makeFixture({
   resources: [R.WOOD, R.WOOD, R.ORE, R.SHEEP, R.WHEAT, R.BRICK, R.BRICK, R.BRICK],
 });
 const plentyFixture = makeFixture({
-  resources: [], bankResources: [R.WOOD, R.BRICK, R.BRICK], finite: true,
+  resources: [], bankResources: [R.WOOD], finite: true,
 });
 const monopolyFixture = makeFixture({ resources: [] });
 
@@ -84,9 +84,19 @@ export const YearOfPlentyShortBank = {
     expect(screen.getByRole("button", { name: "Increase selection Ore" })).toBeDisabled();
     await userEvent.click(screen.getByRole("button", { name: "Increase selection Wood" }));
     expect(screen.getByRole("button", { name: "Increase selection Wood" })).toBeDisabled();
-    await userEvent.click(screen.getByRole("button", { name: "Increase selection Brick" }));
     await userEvent.click(screen.getByRole("button", { name: "Confirm" }));
-    expect(args.onConfirm).toHaveBeenCalledWith([R.WOOD, R.BRICK]);
+    expect(args.onConfirm).toHaveBeenCalledWith([R.WOOD]);
+  },
+};
+
+export const YearOfPlentyEmptyBank = {
+  args: { mode: "dev-yop", ...makeFixture({ resources: [], finite: true }), onCancel: null },
+  play: async ({ canvasElement, args }) => {
+    const screen = within(canvasElement.ownerDocument.body);
+    args.onConfirm.mockClear();
+    expect(screen.getByRole("button", { name: "Increase selection Wood" })).toBeDisabled();
+    await userEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    expect(args.onConfirm).toHaveBeenCalledWith([]);
   },
 };
 

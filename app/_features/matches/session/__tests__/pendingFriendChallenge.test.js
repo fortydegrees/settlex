@@ -80,6 +80,21 @@ describe("pendingFriendChallenge", () => {
     expect(storage.getItem(ACTIVE_MATCH_STORAGE_KEY)).not.toBeNull();
   });
 
+  it.each([
+    ["unreadable body", new Response("{")],
+    ["missing confirmation", okJson({})],
+    ["unsuccessful cancellation", okJson({ canceled: false })],
+  ])("retains credentials when a successful HTTP request has %s", async (_case, cancellation) => {
+    const storage = pendingStorage();
+    const fetchImpl = vi.fn()
+      .mockResolvedValueOnce(okJson({ status: "pending" }))
+      .mockResolvedValueOnce(cancellation);
+    expect(await restorePendingFriendChallenge({ storage, fetchImpl, cancelPending: true })).toEqual({ status: "cancel-failed" });
+    expect(readPendingFriendChallenge(storage)?.matchID).toBe("m1");
+    expect(storage.getItem("settlehex:lobby:credentials:m1:0")).toBe("secret");
+    expect(storage.getItem(ACTIVE_MATCH_STORAGE_KEY)).not.toBeNull();
+  });
+
   it("round-trips the saved pending friend challenge record", () => {
     const storage = createMemoryStorage();
 

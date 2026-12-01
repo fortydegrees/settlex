@@ -1,4 +1,3 @@
-import { ResourceType } from "@settlehex/game-core";
 import { STANDARD_RESOURCES } from "../constants.mjs";
 import { buildOpeningPortfolio } from "./openingPortfolio.mjs";
 import {
