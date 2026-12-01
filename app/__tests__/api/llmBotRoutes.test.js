@@ -137,6 +137,15 @@ describe("private LLM bot match API", () => {
     expect((await response.json()).opponents.map(({ key }) => key)).toEqual([botKey]);
   });
 
+  it("still lists hosted opponents when the native model manifest cannot be read", async () => {
+    vi.stubEnv("SETTLEHEX_SETTLEGRAPH_V2_ENABLED", "1");
+    vi.stubEnv("SETTLEHEX_BOT_MODEL_MANIFEST", "/dev/null/missing-manifest.json");
+    const GET = createBotOpponentsRoute({ getSessionAccount: async () => session });
+    const response = await GET(new Request("http://localhost/api/matches/bot-opponents"));
+    expect(response.status).toBe(200);
+    expect((await response.json()).opponents.map(({ key }) => key)).toEqual([botKey]);
+  });
+
   it("keeps native play available to guests and lists both choices for an invited account", async () => {
     vi.stubEnv("SETTLEHEX_SETTLEGRAPH_V2_ENABLED", "1");
     const GET = createBotOpponentsRoute({

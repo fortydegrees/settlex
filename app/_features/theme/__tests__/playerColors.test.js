@@ -72,6 +72,7 @@ describe("playerColors", () => {
     expect(getPlayerNameHex("purple")).toBeTruthy();
     expect(getPlayerNameHex("silver")).toBeTruthy();
     expect(getPlayerNameHex("gold")).toBeTruthy();
+    expect(getPlayerNameHex("#fb923c")).toBe("#fb923c");
   });
 
   it("keeps the polished UI swatches aligned with the refined piece palette families", () => {

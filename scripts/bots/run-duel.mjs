@@ -8,6 +8,7 @@ import { InitializeGame } from "boardgame.io/dist/cjs/internal.js";
 import { Master } from "boardgame.io/dist/cjs/master.js";
 import { Server } from "boardgame.io/dist/cjs/server.js";
 import { getPublicVictoryPoints, getVictoryPoints, STANDARD_RESOURCES } from "@settlehex/game-core";
+import { CURRENT_RUNTIME_VERSION } from "../../lib/game-runtime/runtimeVersion.js";
 import { getLlmBotConfig, signLlmSeat } from "../../lib/server/bots/llmConfig.js";
 import { BOARD_SOURCE_IDS } from "../../lib/shared/gameModes.js";
 import { BotManager } from "../../server/bots/BotManager.js";
@@ -305,7 +306,7 @@ export async function runDuel({
   const mode = fixtureMode ? "fixture" : hostedModels.length ? "live" : "native";
   const hostedProtocols = [...new Set(protocols.filter(Boolean))];
   const start = {
-    matchID, seed, models, seatCalls, mode, setup: SETUP,
+    matchID, seed, models, seatCalls, mode, setup: SETUP, runtimeVersion: CURRENT_RUNTIME_VERSION,
     protocol: hostedProtocols.length > 1 ? "mixed" : hostedProtocols[0] ?? null, protocols, labels, traceVersion: 2,
     tableTalkStyle: hostedModels.length ? tableTalkStyle : null,
     reasoningEffort: hostedModels.length ? reasoningEffort : null,

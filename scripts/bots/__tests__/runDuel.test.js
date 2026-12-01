@@ -9,15 +9,17 @@ import { runDuel } from "../run-duel.mjs";
 const testGame = vi.hoisted(() => ({ endAfterOpening: false }));
 vi.mock("../../../server/serverGame.js", async importOriginal => {
   const actual = await importOriginal();
+  const { createCatanGame } = await import("../../../lib/game-runtime/Game.js");
+  const game = createCatanGame({ includeDebugMoves: false, includeServerMoves: true });
   return {
     ...actual,
     ServerCatan: {
-      ...actual.ServerCatan,
+      ...game,
       endIf(context) {
         if (testGame.endAfterOpening && context.ctx.phase === "main") {
           return { winnerId: "0", reason: "victoryPoints" };
         }
-        return actual.ServerCatan.endIf(context);
+        return game.endIf(context);
       },
     },
   };
@@ -402,6 +404,10 @@ describe("headless duel runner", () => {
       expect(lastResult.modelIdentity).toMatchObject({ returnedModel: null, relation: "missing" });
     }
     expect(trace.at(-2)).toMatchObject({ type: "fallback.proposed", applied: false });
-    expect(trace.at(-1)).toMatchObject({ type: "run.end", status: "partial" });
+    expect(trace[0]).toMatchObject({ type: "run.start", runtimeVersion: summary.runtimeVersion });
+    expect(Number.isSafeInteger(summary.runtimeVersion)).toBe(true);
+    expect(trace.at(-1)).toMatchObject({
+      type: "run.end", status: "partial", runtimeVersion: summary.runtimeVersion,
+    });
   });
 });

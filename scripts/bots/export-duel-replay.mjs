@@ -4,6 +4,7 @@ import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { InitializeGame } from "boardgame.io/dist/cjs/internal.js";
 import { exportSettleHexNotationArchive, getVictoryPoints, replayHAN } from "@settlehex/game-core";
+import { getRuntimeVersion } from "../../lib/game-runtime/runtimeVersion.js";
 import { buildReplayFrames } from "../../lib/server/replays/buildReplayFrames.js";
 import { normalizeTableTalk } from "../../lib/shared/tableTalk.js";
 import { ServerCatan } from "../../server/serverGame.js";
@@ -32,7 +33,7 @@ function parse(text, location) {
 function readLog(rows, summary) {
   const [start] = rows;
   const end = rows.at(-1);
-  const metadata = ["matchID", "models", "seed", "setup"];
+  const metadata = ["matchID", "models", "seed", "setup", "runtimeVersion"];
   insist(start?.type === "run.start" && end?.type === "run.end" && end.status === "completed",
     "expected a completed trace with start and end records");
   insist(metadata.every(key => isDeepStrictEqual(start[key], summary[key]) &&
@@ -103,11 +104,16 @@ async function exportDuelReplay(directory, destination) {
   const rawTrace = await readFile(join(directory, "trace.jsonl"), "utf8");
   const rows = rawTrace.trimEnd().split("\n").map((line, index) => parse(line, `trace line ${index + 1}`));
   const { moves, log } = readLog(rows, summary);
-  const initialState = InitializeGame({
+  const initialized = InitializeGame({
     game: { ...ServerCatan, seed: summary.seed },
     numPlayers: SEATS.length,
     setupData: summary.setup,
   });
+  // Traces recorded before versioning used runtime zero.
+  const initialState = {
+    ...initialized,
+    G: { ...initialized.G, runtimeVersion: getRuntimeVersion(summary) },
+  };
   const frames = buildReplayFrames({ initialState, log });
   const finalState = frames.at(-1).state;
   insist(finalState._stateID === summary.version &&

@@ -9,7 +9,6 @@ import {
   canPlaceRobber,
   canPlayDevCard,
   getRobberVictims,
-  parseEdgeId,
   ResourceType,
   STANDARD_RESOURCES,
   TileTypes
@@ -19,10 +18,11 @@ import { buildLlmBoard, buildLlmPosition, DEV_CARD_TYPES } from "./decisionObser
 import { isDiscardCountVector } from "./protocol.js";
 
 const numericOrder = (a, b) => a - b;
-const edgeOrder = (a, b) => {
-  const [startA, endA] = parseEdgeId(a);
-  const [startB, endB] = parseEdgeId(b);
-  return startA - startB || endA - endB;
+const edgeOrder = (topology) => (a, b) => {
+  const [startA, endA] = topology.edgeNodes[a];
+  const [startB, endB] = topology.edgeNodes[b];
+  return Math.min(startA, endA) - Math.min(startB, endB) ||
+    Math.max(startA, endA) - Math.max(startB, endB);
 };
 const choice = (label, move, ...args) => ({ label, move, args });
 const describeCards = (cards) => Object.entries(countResources(cards))
@@ -31,7 +31,7 @@ const describeCards = (cards) => Object.entries(countResources(cards))
 function roadChoices(core, topology, playerId, options, move = "placeRoad") {
   const action = move === "placeRoadFromDevCard" ? "Place free road" : "Build road";
   return buildableEdges(core, topology, playerId, options)
-    .sort(edgeOrder)
+    .sort(edgeOrder(topology))
     .map((id) => choice(`${action} ${id}`, move, id));
 }
 
@@ -99,7 +99,7 @@ function postRollOptions(G, playerId) {
   }
 
   addBuilds("road", canBuildRoad(core, playerId),
-    () => buildableEdges(core, coreTopology, playerId, options).sort(edgeOrder),
+    () => buildableEdges(core, coreTopology, playerId, options).sort(edgeOrder(coreTopology)),
     id => choice(`Build road ${id}`, "placeRoad", id));
   addBuilds("settlement", canBuildSettlement(core, playerId),
     () => buildableNodes(core, coreTopology, playerId, options).sort(numericOrder),
