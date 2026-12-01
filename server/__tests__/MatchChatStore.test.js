@@ -16,6 +16,18 @@ const loadMatchChatStore = async () => {
 };
 
 describe("MatchChatStore", () => {
+  it("projects bounded public player messages without sender metadata or spectator chat", async () => {
+    const MatchChatStore = await loadMatchChatStore();
+    const store = new MatchChatStore();
+    store.onChatMessage("m", { sender: "1", payload: "Already read" });
+    store.onChatMessage("m", { sender: "spectator", payload: "Unseated" });
+    store.onChatMessage("m", { sender: "0", payload: "  Your  ore? " });
+    store.onChatMessage("other", { sender: "0", payload: "Wrong match" });
+    expect(store.getTableChat("m", 1, ["0", "1"])).toEqual({
+      messages: [{ actorId: "0", text: "Your ore?" }], lastSeq: 3
+    });
+  });
+
   it("normalizes bgio chat payloads into retained archive rows", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-04-08T13:10:00.000Z"));

@@ -17,7 +17,7 @@ import { archiveFinishedMatch } from "./archive/archiveFinishedMatch.js"
 import { installMatchWipeCleanup } from "./archive/cleanupArchivedMatch.js"
 import { MatchChatStore } from "./chat/MatchChatStore.js"
 import { FinishedMatchRetentionManager } from "./lifecycle/FinishedMatchRetentionManager.js"
-import { resolveServerPorts } from "./runtimeConfig.js"
+import { resolveListenAddress, resolveServerPorts } from "./runtimeConfig.js"
 import { generateMatchPlayerCredentials } from "../lib/server/matches/matchmakingMutation.js"
 import { installGameSocketGuard } from "./transport/gameSocketGuard.js"
 import { isClientCallableMove } from "./transport/clientMovePolicy.js"
@@ -34,7 +34,8 @@ process.on("unhandledRejection", (reason) => {
 })
 
 let serverInstance
-const botManager = createBotManagerFromEnv()
+const matchChatStore = new MatchChatStore()
+const botManager = createBotManagerFromEnv({ getTableChat: matchChatStore.getTableChat.bind(matchChatStore) })
 
 const applyCors = (ctx) => {
   ctx.set("Access-Control-Allow-Origin", "*")
@@ -62,6 +63,7 @@ const timerManager = new TimerManager({
   dispatch,
   isBotPlayer: ({ matchID, playerID }) =>
     botManager.isBotPlayerForMatch(matchID, playerID),
+  isLlmPlayer: ({ matchID, playerID }) => botManager.isLlmPlayerForMatch(matchID, playerID),
   botMoveDelayMs
 })
 const disconnectManager = new DisconnectPresenceManager({ dispatch })
@@ -70,7 +72,6 @@ const idleManager = new IdlePresenceManager({
   isBotPlayer: ({ matchID, playerID }) =>
     botManager.isBotPlayerForMatch(matchID, playerID)
 })
-const matchChatStore = new MatchChatStore()
 const parsedFinishedMatchCleanupGraceMs = Number(
   readEnvironment(process.env, "SETTLEHEX_FINISHED_MATCH_CLEANUP_GRACE_MS")
 )
@@ -200,8 +201,8 @@ server.router.post("/idle/:matchID/ack", koaBody(), async (ctx) => {
 
 const { gamePort, lobbyApiPort } = resolveServerPorts()
 const lobbyConfig = {
-  apiPort: lobbyApiPort,
+  apiPort: resolveListenAddress(lobbyApiPort),
   apiCallback: () => console.log(`Running Lobby API on port ${lobbyApiPort}...`),
 }
 
-server.run({ port: gamePort, lobbyConfig })
+server.run({ port: resolveListenAddress(gamePort), lobbyConfig })

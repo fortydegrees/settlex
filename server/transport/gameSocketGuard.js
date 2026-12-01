@@ -83,8 +83,9 @@ const checkUpdate = ([action, stateID, matchID, playerID], { isClientMove }) => 
   if (payload.playerID !== playerID) return "seat mismatch";
   if (!isOptionalCredentials(payload.credentials)) return "credentials";
   if (!Array.isArray(payload.args) || !isSafeJson(payload.args)) return "move arguments";
-  // Timeout annotations are supplied only by the server's internal moves.
-  if (payload.args.some((arg) => isPlainObject(arg) && Object.hasOwn(arg, "forced"))) return "move arguments";
+  // The internal dispatcher owns timeout and table-talk annotations.
+  if (payload.args.some((arg) => isPlainObject(arg) &&
+    (Object.hasOwn(arg, "forced") || Object.hasOwn(arg, "settlehexTableTalk")))) return "move arguments";
   return null;
 };
 

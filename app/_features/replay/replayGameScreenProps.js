@@ -2,6 +2,15 @@ import { maskGameLogEntries } from "../../../lib/game-runtime/log/gameLogPrivacy
 
 const ignoreReplayMove = () => undefined;
 
+const getReplayLogEntries = (entries, reachedCount, perspectiveId, revealAllHands) => {
+  const isFutureRemark = (entry, index) => index >= reachedCount && entry?.type === "table:talk";
+  // Gameplay rows can seek forward. Speech appears as its move is reached.
+  const visibleEntries = entries.some(isFutureRemark)
+    ? entries.filter((entry, index) => !isFutureRemark(entry, index))
+    : entries;
+  return revealAllHands ? visibleEntries : maskGameLogEntries(visibleEntries, perspectiveId);
+};
+
 export const READ_ONLY_REPLAY_MOVES = Object.freeze({
   autoStartGame: ignoreReplayMove,
   readyUp: ignoreReplayMove,
@@ -47,9 +56,6 @@ export const buildReplayGameScreenProps = ({
   replayTurn: event?.turn ?? null,
   replayResultsOpen: resultsOpen,
   replayCanShowResults: isComplete,
-  // The transcript is a navigation surface; only the board and highlight follow the cursor.
-  replayLogEntries: revealAllHands
-    ? logEntries
-    : maskGameLogEntries(logEntries, perspectiveId),
+  replayLogEntries: getReplayLogEntries(logEntries, event?.visibleLogEntries?.length ?? 0, perspectiveId, revealAllHands),
   replayActiveLogEntryKey: event?.logEntryKey ?? null,
 });

@@ -17,6 +17,8 @@ export const getLobbyServerOrigin = () => {
     if (location) return location.origin;
   }
 
+  const localLobbyOrigin = process.env.NEXT_PUBLIC_LOBBY_SERVER_ORIGIN?.trim();
+  if (localLobbyOrigin) return localLobbyOrigin;
   if (!location) return "http://localhost:8080";
 
   return `${location.protocol}//${location.hostname}:8080`;

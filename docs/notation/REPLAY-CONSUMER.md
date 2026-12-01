@@ -16,10 +16,14 @@ complete example. Setup Prefix uses the same post-game board with a legal
 incomplete record. No database or external recording is needed.
 
 The complete game reconstructs 2,542 positions, including the initial position,
-and 3,785 gameplay log rows. Seek through the match, click any log entry to
-visit its resulting position, or change the replay perspective. The log always
-shows the whole recorded transcript and highlights the selected entry; all
-consequences of one action share its resulting board position.
+and 3,785 gameplay log rows. Seek through the match, click a visible log entry to
+visit its resulting position, or change the replay perspective. The gameplay
+transcript is available for navigation. All consequences of one action share
+its resulting board position.
+
+Public table talk appears in the Game Log as a quote attributed to its speaker.
+Click a quote to seek to the move that published it. Earlier positions omit the
+quote, and each replay perspective can see it once the move is reached.
 
 Finished archived games use the existing game and replay routes described below.
 The private development recording library is not included in this repository;

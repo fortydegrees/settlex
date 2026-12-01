@@ -1,7 +1,7 @@
 import { act, startTransition, Suspense, use, useLayoutEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
-import { expect, fn, within } from "@storybook/test";
+import { expect, fn, waitFor, within } from "@storybook/test";
 import { useLobbyHomeActions } from "../lobby/useLobbyHomeActions";
 import { HomeTableClient } from "../../home/HomeTableClient";
 import { buildSystemActions, HomeGameModeDock } from "../../home/HomeTitleChrome";
@@ -54,7 +54,10 @@ function PendingRoute({ children, router, ready }) {
   return <output>{path}</output>;
 }
 
-async function withLobby(canvasElement, exercise, { initialAccount = account, home = false, routeReady = null } = {}) {
+async function withLobby(canvasElement, exercise, {
+  initialAccount = account, home = false, routeReady = null,
+  initialBotOpponents = [], restoredAccount = null, restoredBotOpponents = [],
+} = {}) {
   const host = within(canvasElement).getByTestId("public-search-root");
   const root = createRoot(host);
   const oldFetch = window.fetch;
@@ -85,7 +88,8 @@ async function withLobby(canvasElement, exercise, { initialAccount = account, ho
     markGameStartTransition({ matchID });
     events.push(["mark", matchID]);
   });
-  const api = { restoreAccount: async () => null, respond: async (route, init, body) => {
+  const api = { restoreAccount: async () => restoredAccount, respond: async (route, init, body) => {
+    if (route === "/api/matches/bot-opponents") return { opponents: restoredBotOpponents };
     if (init.method === "POST") return waitingSeat(body);
     if (init.method === "DELETE") return { status: "cancelled" };
     return { players: [{ id: 0, name: "Ada" }, { id: 1, name: null }] };
@@ -103,7 +107,7 @@ async function withLobby(canvasElement, exercise, { initialAccount = account, ho
     lobby = useLobbyHomeActions({ initialAccount, onGameStartTransition: markGameStart });
     if (routeReady) {
       return <HomeGameModeDock
-        actions={buildSystemActions({ settleGraphV2Enabled: true })}
+        actions={buildSystemActions({ botEnabled: true })}
         activeActionId={lobby.activeActionId}
         isBusy={lobby.isBusy}
         onSelectMode={id => id === "friend" ? lobby.actions.playFriend() : lobby.actions.playBot()}
@@ -142,7 +146,7 @@ async function withLobby(canvasElement, exercise, { initialAccount = account, ho
                 <Probe />
               </PendingRoute>
             </Suspense>
-          ) : home ? <HomeTableClient initialAccount={initialAccount} /> : <Probe />}
+          ) : home ? <HomeTableClient initialAccount={initialAccount} initialBotOpponents={initialBotOpponents} /> : <Probe />}
         </MatchAlertContext.Provider>
       </AppRouterContext.Provider>
     ));
@@ -536,18 +540,69 @@ export const ProductionLobby = {
   }, { home: true })),
 };
 
+const nativeBot = { key: "settlegraph-v2", displayName: "SettleGraph 009" };
+const llmBot = { key: "llm:openai:gpt-6.2-sol", displayName: "Sol" };
+
 export const SettleGraphBotStart = {
   play: reportPlay(async ({ canvasElement }) => withLobby(canvasElement, async view => {
+    const screen = within(canvasElement.ownerDocument.body);
     view.api.respond = async () => ({ matchID: "native-bot-duel", playerID: "0", playerCredentials: "synthetic-bot-seat" });
-    await view.click("Play vs Bot");
-    await view.actionResult;
+    await act(async () => screen.getByRole("button", { name: /Play vs Bot/ }).click());
+
+    expect(screen.queryByRole("dialog", { name: "Choose an opponent" })).not.toBeInTheDocument();
     expect(view.requests).toHaveLength(1);
     expect(view.requests[0]).toMatchObject({
       route: "/api/matches/create",
       method: "POST",
-      body: { modeId: "duel", opponentType: "bot", botKey: "settlegraph-v2" },
+      body: { modeId: "duel", opponentType: "bot", botKey: nativeBot.key },
     });
     expect(view.events).toContainEqual(["navigate", "/g/native-bot-duel"]);
     expect(readLastActiveMatch(window.localStorage)).toMatchObject({ matchID: "native-bot-duel", playerID: "0" });
-  })),
+  }, { home: true, initialBotOpponents: [nativeBot] })),
+};
+
+export const PrivateBotOpponentPicker = {
+  play: reportPlay(async ({ canvasElement }) => withLobby(canvasElement, async view => {
+    const screen = within(canvasElement.ownerDocument.body);
+    const match = deferred();
+    view.api.respond = async () => match.promise;
+    const playBot = screen.getByRole("button", { name: /Play vs Bot/ });
+
+    await act(async () => playBot.click());
+    let picker = within(await screen.findByRole("dialog", { name: "Choose an opponent" }));
+    expect(picker.getByRole("button", { name: nativeBot.displayName })).toBeVisible();
+    expect(picker.getByText(/the game makes one automatically/)).toBeVisible();
+    expect(picker.getByRole("button", { name: llmBot.displayName })).toBeVisible();
+    expect(view.requests).toHaveLength(0);
+
+    await act(async () => picker.getByRole("button", { name: "Cancel" }).click());
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Choose an opponent" })).not.toBeInTheDocument());
+    expect(view.requests).toHaveLength(0);
+
+    await act(async () => playBot.click());
+    picker = within(await screen.findByRole("dialog", { name: "Choose an opponent" }));
+    await act(async () => picker.getByRole("button", { name: llmBot.displayName }).click());
+    expect(await screen.findByRole("button", { name: /Starting/ })).toBeDisabled();
+    expect(view.requests).toEqual([{
+      route: "/api/matches/create",
+      method: "POST",
+      body: { modeId: "duel", opponentType: "bot", botKey: llmBot.key },
+    }]);
+    await view.settle(() => match.resolve({ matchID: "private-llm-duel", playerID: "0", playerCredentials: "human-seat" }));
+    expect(view.events).toContainEqual(["navigate", "/g/private-llm-duel"]);
+    expect(readLastActiveMatch(window.localStorage)).toMatchObject({ matchID: "private-llm-duel", playerID: "0" });
+  }, { home: true, initialBotOpponents: [nativeBot, llmBot] })),
+};
+
+export const PrivateBotWithoutNativeBot = {
+  play: reportPlay(async ({ canvasElement }) => withLobby(canvasElement, async view => {
+    const screen = within(canvasElement.ownerDocument.body);
+    const playBot = await screen.findByRole("button", { name: /Play vs Bot/ });
+    await act(async () => playBot.click());
+    const picker = within(await screen.findByRole("dialog", { name: "Choose an opponent" }));
+
+    expect(picker.getByRole("button", { name: llmBot.displayName })).toBeVisible();
+    expect(picker.queryByRole("button", { name: nativeBot.displayName })).not.toBeInTheDocument();
+    expect(view.requests).toEqual([{ route: "/api/matches/bot-opponents", method: "GET", body: null }]);
+  }, { home: true, initialAccount: null, restoredAccount: account, restoredBotOpponents: [llmBot] })),
 };

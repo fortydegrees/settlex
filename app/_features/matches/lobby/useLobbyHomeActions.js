@@ -23,6 +23,8 @@ import {
   writeStoredPlayerIdentity
 } from "../../account/playerIdentityStorage";
 
+export const SETTLEGRAPH_BOT_KEY = "settlegraph-v2";
+
 const DEFAULT_AUTH_OPTIONS = Object.freeze({
   emailPassword: true,
   socialProviders: []
@@ -612,7 +614,7 @@ export function useLobbyHomeActions({
     }
   }, [ensureAccountSession, persistJoinedSeat, router, startGameNavigation]);
 
-  const playAgainstBot = useCallback(async () => {
+  const playAgainstBot = useCallback(async (botKey = SETTLEGRAPH_BOT_KEY) => {
     setError("");
     setActiveActionId("bot-v2");
 
@@ -627,7 +629,7 @@ export function useLobbyHomeActions({
         init: {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ modeId: "duel", opponentType: "bot", botKey: "settlegraph-v2" })
+          body: JSON.stringify({ modeId: "duel", opponentType: "bot", botKey })
         }
       });
 

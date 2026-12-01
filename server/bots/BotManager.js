@@ -7,16 +7,17 @@ import { SettleGraphV2Client } from "./SettleGraphV2Client.js";
 import { SettleGraphV2BotManager } from "./settleGraphV2BotManager.js";
 import { getBotModelSelection } from "../../lib/server/bots/modelSelection.js";
 
+import { canPlayLlm, isLlmBotKey, isValidLlmSeat } from "../../lib/server/bots/llmConfig.js";
+import { LlmBotManager } from "./llm/LlmBotManager.js";
+
 const NATIVE_BOT_KEY = "settlegraph-v2";
 
-function isNativeBot(seat) {
-  return (seat?.data?.botKey ?? seat?.data?.bot) === NATIVE_BOT_KEY;
-}
-
 export class BotManager {
-  constructor({ botPlayerIds = [], settleGraphV2Manager = null, logger = console } = {}) {
+  constructor({ botPlayerIds = [], settleGraphV2Manager = null, llmManager = null, env = process.env, logger = console } = {}) {
     this.botPlayerIds = new Set(botPlayerIds.map(String));
     this.settleGraphV2Manager = settleGraphV2Manager;
+    this.llmManager = llmManager;
+    this.env = env;
     this.logger = logger;
     this.matchBots = new Map();
   }
@@ -30,19 +31,29 @@ export class BotManager {
       Boolean(this.matchBots.get(String(matchID))?.has(String(playerID)));
   }
 
+  isLlmPlayerForMatch(matchID, playerID) {
+    return isLlmBotKey(this.matchBots.get(String(matchID))?.get(String(playerID))?.botKey);
+  }
+
   syncMatchBots(matchID, metadata) {
-    const detected = new Set();
-    for (const [playerID, seat] of Object.entries(metadata?.players ?? {})) {
-      if (isNativeBot(seat)) detected.add(String(playerID));
-    }
-    this.matchBots.set(String(matchID), detected);
+    this.setMatchSeats(matchID, Object.entries(metadata?.players ?? {}));
   }
 
   syncMatchBotsFromMatchData(matchID, matchData) {
-    const detected = new Set();
-    for (const seat of Array.isArray(matchData) ? matchData : []) {
-      if (seat?.id == null) continue;
-      if (isNativeBot(seat)) detected.add(String(seat.id));
+    const seats = Array.isArray(matchData) ? matchData.filter((seat) => seat?.id != null) : [];
+    this.setMatchSeats(matchID, seats.map((seat) => [String(seat.id), seat]));
+  }
+
+  setMatchSeats(matchID, seats) {
+    const detected = new Map();
+    for (const [playerID, seat] of seats) {
+      const data = seat?.data;
+      const botKey = data?.botKey ?? data?.bot;
+      const accountId = data?.llmOwnerAccountId;
+      if (botKey === NATIVE_BOT_KEY ||
+          isValidLlmSeat({ matchID, playerID, botKey, accountId }, data?.llmSignature, this.env)) {
+        detected.set(playerID, { botKey, accountId });
+      }
     }
     this.matchBots.set(String(matchID), detected);
   }
@@ -58,6 +69,27 @@ export class BotManager {
     if (stageKey === "preGame:waiting") return [{ move: "readyUp", args: [] }];
     const actors = getStagePlayers(state, stageKey);
     if (String(actors[0]) !== playerId) return [];
+    const seats = this.matchBots.get(String(matchID));
+    const controller = seats?.get(playerId);
+    if (isLlmBotKey(controller?.botKey)) {
+      if (this.llmManager && canPlayLlm(controller.accountId, controller.botKey, this.env)) {
+        try {
+          const hostedSeatCount = [...seats.values()].filter(({ botKey }) => isLlmBotKey(botKey)).length;
+          return await this.llmManager.chooseMoves(state, playerId, matchID, controller.botKey, hostedSeatCount);
+        } catch (error) {
+          this.logger.warn?.("LLM decision unavailable; using timed stage move", {
+            matchID, playerID: playerId, stateID: state._stateID, botKey: controller.botKey,
+            reason: error?.code ?? "unavailable", move: getBotFallbackMove(state),
+            ...(Number.isInteger(error?.status) ? { status: error.status } : {})
+          });
+        }
+      } else {
+        this.logger.warn?.("LLM seat disabled; using timed stage move", {
+          matchID, playerID: playerId, stateID: state._stateID, botKey: controller.botKey
+        });
+      }
+      return [{ move: getBotFallbackMove(state), args: [] }];
+    }
     if (stageKey === "main:devCardChoice") return [{ move: "autoResolveDevCard", args: [] }];
 
     if (this.settleGraphV2Manager) {
@@ -73,16 +105,22 @@ export class BotManager {
     return [{ move: getBotFallbackMove(state), args: [] }];
   }
 
+  confirmMoveApplied(matchID, playerID, stateID, move) {
+    this.llmManager?.confirmMoveApplied?.(matchID, playerID, stateID, move);
+  }
+
   deleteMatch(matchID) {
     this.matchBots.delete(String(matchID));
+    this.llmManager?.deleteMatch(matchID);
   }
 
   close() {
     this.settleGraphV2Manager?.close();
+    this.llmManager?.close();
   }
 }
 
-export function createBotManagerFromEnv({ logger = console } = {}) {
+export function createBotManagerFromEnv({ logger = console, getTableChat } = {}) {
   const botPlayerIds = (readEnvironment(process.env, "SETTLEHEX_BOT_PLAYER_IDS") ?? "")
     .split(",")
     .map((id) => id.trim())
@@ -102,5 +140,5 @@ export function createBotManagerFromEnv({ logger = console } = {}) {
     });
     settleGraphV2Manager = new SettleGraphV2BotManager({ client });
   }
-  return new BotManager({ botPlayerIds, settleGraphV2Manager, logger });
+  return new BotManager({ botPlayerIds, settleGraphV2Manager, llmManager: new LlmBotManager({ logger, getTableChat }), logger });
 }

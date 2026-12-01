@@ -144,7 +144,7 @@ describe("Home demo board source", () => {
     expect(rootSource).toContain('import { headers } from "next/headers";');
     expect(rootSource).toContain("getSessionAccount");
     expect(rootSource).toContain("getInitialHomeAccount");
-    expect(rootSource).toContain("<HomeTableClient initialAccount={initialAccount} />");
+    expect(rootSource).toContain("<HomeTableClient");
     expect(source).toContain("initialAccount");
     expect(source).toContain("useLobbyHomeActions({");
     expect(source).toContain("onGameStartTransition: gameStartSound.queue");

@@ -5,6 +5,29 @@ import { buildReplayTimeline } from "../_features/replay/replayTimeline";
 import { formatLogEntry } from "../../lib/shared/gameText";
 
 describe("replay information visibility", () => {
+  it("shows public speech only from its action onward through every perspective", () => {
+    const roll = { id: 1, type: "roll", actorId: "0", data: { dice: [3, 4] } };
+    const speech = { id: 2, type: "table:talk", actorId: "0", data: { text: "Close one." } };
+    const end = { id: 3, type: "turn:end", actorId: "0", data: {} };
+    const goodbye = { id: 4, type: "table:talk", actorId: "0", data: { text: "Your turn." } };
+    const frames = [[], [roll, speech], [roll, speech, end, goodbye]].map((gameLog, index) => ({
+      index, state: { G: { gameLog }, ctx: { turn: index } },
+    }));
+    const { events, logEventIndexByKey } = buildReplayTimeline({ frames });
+    expect(events.map(event => event.frameIndex)).toEqual([0, 1, 2]);
+    expect(logEventIndexByKey['2']).toBe(logEventIndexByKey['1']);
+    expect(logEventIndexByKey['4']).toBe(2);
+    expect(events[1].logEntry).toEqual(roll);
+    for (const perspectiveId of [null, '0', '1']) {
+      const logAt = index => buildReplayGameScreenProps({
+        event: events[index], perspectiveId, revealAllHands: false,
+      }).replayLogEntries;
+      expect(logAt(0)).toEqual([]);
+      expect(logAt(1)).toEqual([roll, speech]);
+      expect(logAt(2)).toEqual([roll, speech, end, goodbye]);
+    }
+  });
+
   it("reveals hands by default and preserves a hidden choice across navigation", () => {
     const initial = createReplaySessionState({ eventCount: 5 });
     expect(initial.revealAllHands).toBe(true);

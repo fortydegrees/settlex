@@ -42,6 +42,20 @@ it.each([false, true])(
   }
 );
 
+it.each([false, true])("hides future speech in the full navigation transcript (reveal %s)", (revealAllHands) => {
+  const roll = { id: "roll", type: "roll", actorId: "1", data: { dice: [2, 3] } };
+  const remark = { id: "first-remark", type: "table:talk", actorId: "1", data: { text: "Close one." } };
+  const road = { id: "road", type: "build:road", actorId: "1", data: {} };
+  const later = { id: "later-remark", type: "table:talk", actorId: "1", data: { text: "Your turn." } };
+  const fullLog = [roll, remark, road, later];
+  const readLog = visibleLogEntries => buildReplayGameScreenProps({
+    event: { state: {}, visibleLogEntries }, logEntries: fullLog, revealAllHands,
+  }).replayLogEntries;
+  expect(readLog([])).toEqual([roll, road]);
+  expect(readLog([roll, remark])).toEqual([roll, remark, road]);
+  expect(readLog(fullLog)).toEqual(fullLog);
+});
+
 it("projects the selected historical frame and player perspective", () => {
   const state = {
     G: {

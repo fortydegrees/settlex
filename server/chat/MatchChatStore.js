@@ -1,3 +1,5 @@
+import { normalizeTableTalk } from "../../lib/shared/tableTalk.js";
+
 const normalizePayloadMessage = (payload) => {
   if (typeof payload === "string") {
     return payload.trim();
@@ -58,6 +60,18 @@ export class MatchChatStore {
     return (this.messagesByMatch.get(matchID) ?? []).map((message) => ({
       ...message,
     }));
+  }
+
+  getTableChat(matchID, afterSeq, seats) {
+    const rows = this.messagesByMatch.get(matchID) ?? [];
+    const messages = [];
+    // Bound public chat separately from the game log. Only seated players take part.
+    for (let index = rows.length - 1; index >= afterSeq && messages.length < 24; index--) {
+      const { actorId, messageText } = rows[index];
+      const text = normalizeTableTalk(messageText);
+      if (text && seats.includes(actorId)) messages.push({ actorId, text });
+    }
+    return { messages: messages.reverse(), lastSeq: rows.length };
   }
 
   clear(matchID) {

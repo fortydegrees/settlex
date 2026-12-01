@@ -1,4 +1,5 @@
 import { headers } from "next/headers";
+import { listBotOpponents } from "../lib/server/matches/botMatch.js";
 import { getSessionAccount } from "../lib/server/accounts/getSessionAccount.js";
 import { HomeTableClient } from "./_features/home/HomeTableClient";
 import { HOME_METADATA } from "./metadata";
@@ -20,5 +21,10 @@ async function getInitialHomeAccount() {
 export default async function Home() {
   const initialAccount = await getInitialHomeAccount();
 
-  return <HomeTableClient initialAccount={initialAccount} />;
+  return (
+    <HomeTableClient
+      initialAccount={initialAccount}
+      initialBotOpponents={listBotOpponents(initialAccount?.id)}
+    />
+  );
 }

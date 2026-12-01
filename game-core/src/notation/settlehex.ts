@@ -185,6 +185,10 @@ function project(frame: SourceFrame, m: BoardMapping): Partial<State> {
   };
 }
 const projectionKeys = ['hands', 'bank', 'dev', 'deck', 'knights', 'buildings', 'roads', 'robber', 'awards', 'points', 'winner'] as const;
+type TableTalkRemark = { seat: string; text: string };
+type TableTalkAnnotation = TableTalkRemark & { afterAction: number; standalone?: true };
+const tableTalkRows = (state: AnyRecord) => (state.G.gameLog ?? []).filter((row: AnyRecord) => row.type === 'table:talk');
+
 function canonical(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(canonical).sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
   if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => [k, canonical(v)]));
@@ -197,7 +201,7 @@ function compare(actual: State, source: Partial<State>, frame: number): void {
     if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`source checkpoint ${frame} differs at ${key}: notation=${JSON.stringify(a)} source=${JSON.stringify(b)}`);
   }
 }
-function translate(before: SourceFrame, after: SourceFrame, m: BoardMapping): Event[] {
+function translate(before: SourceFrame, after: SourceFrame, m: BoardMapping): { events: Event[]; remarks: TableTalkRemark[] } {
   const action = after.logEntry?.action;
   insist(action?.type === 'MAKE_MOVE', 'unsupported non-move source action');
   const move = action.payload?.type,
@@ -403,9 +407,15 @@ function translate(before: SourceFrame, after: SourceFrame, m: BoardMapping): Ev
     default:
       throw new Error(`unsupported SettleHex move ${String(move)}`);
   }
-  const known = new Set(['build:settlement', 'build:road', 'build:city', 'roll', 'discard', 'robber:move', 'robber:steal', 'dev:buy', 'dev:play', 'dev:monopolyResult', 'trade:maritime', 'turn:end', 'phase:main', 'resource:gain', 'resource:shortage', 'award:longestRoad', 'award:largestArmy', 'game:over', 'forced:discardSelection', 'forced:moveRobber', 'forced:devCardResolution', 'forced:placeRoad', 'forced:placeSettlement', 'forced:placeRoad']);
+  const known = new Set(['build:settlement', 'build:road', 'build:city', 'roll', 'discard', 'robber:move', 'robber:steal', 'dev:buy', 'dev:play', 'dev:monopolyResult', 'trade:maritime', 'turn:end', 'phase:main', 'resource:gain', 'resource:shortage', 'award:longestRoad', 'award:largestArmy', 'game:over', 'forced:discardSelection', 'forced:moveRobber', 'forced:devCardResolution', 'forced:placeRoad', 'forced:placeSettlement', 'forced:placeRoad', 'table:talk']);
   for (const e of added) insist(known.has(e.type), `unsupported source gameLog event ${String(e.type)}`);
-  return events;
+  const remarks = entries('table:talk').map((entry: AnyRecord) => {
+    actor(entry);
+    const text = entry.data?.text;
+    insist(typeof text === 'string' && text.trim() && text.length <= 160, 'invalid source table talk');
+    return { seat: seat(sourceActor), text };
+  });
+  return { events, remarks };
 }
 export interface SettleHexExport {
   record: HANRecord;
@@ -449,15 +459,19 @@ function exportSettleHexFrames(frames: SourceFrame[]): SettleHexExport {
     stateId: Number(initial._stateID)
   }];
   const expected: Partial<State>[] = [project(frames[0], m)];
+  const tableTalk: TableTalkAnnotation[] = [];
   let logicalCount = 0;
   for (let i = 1; i < frames.length; i++) {
     insist(frames[i].index === i && Number.isSafeInteger(frames[i].state?._stateID) && frames[i].state._stateID === frames[i - 1].state._stateID + 1, `source frame ${i} is not contiguous`);
-    const events = translate(frames[i - 1], frames[i], m);
+    const { events, remarks } = translate(frames[i - 1], frames[i], m);
     for (const event of events) {
       const before = frames[i - 1].state;
       const phase: State['phase'] = event.type === 'build' && before.ctx.phase === 'placement' ? 'setupRoad' : event.type === 'build' && before.G.devCardPlay?.type === 'roadBuilding' ? 'freeRoads' : 'actions';
       record.actions.push(...toHAN(event, phase));
       logicalCount++;
+    }
+    for (const remark of remarks) {
+      tableTalk.push({ afterAction: logicalCount, ...remark, ...(events.length ? {} : { standalone: true }) });
     }
     checkpoints.push({
       sourceFrame: i,
@@ -467,6 +481,7 @@ function exportSettleHexFrames(frames: SourceFrame[]): SettleHexExport {
     });
     expected.push(project(frames[i], m));
   }
+  if (tableTalk.length) record.annotations = { tableTalk };
   const replay = replayHAN(record);
   insist(replay.length === logicalCount + 1, 'reader returned unexpected checkpoint count');
   for (let i = 0; i < checkpoints.length; i++) {
@@ -504,6 +519,7 @@ export function exportSettleHexNotationArchive(archive: SourceArchive, buildFram
     const reconstructed = project(frames[frames.length - 1], mapping);
     for (const key of projectionKeys) insist(JSON.stringify(canonical(actual[key])) === JSON.stringify(canonical(reconstructed[key])), `archived final state differs from reconstructed log at ${key}`);
     insist(JSON.stringify(canonical(archive.finalState.ctx?.gameover ?? null)) === JSON.stringify(canonical(frames[frames.length - 1].state.ctx?.gameover ?? null)), 'archived final gameover differs from reconstructed log');
+    insist(JSON.stringify(canonical(tableTalkRows(archive.finalState))) === JSON.stringify(canonical(tableTalkRows(frames[frames.length - 1].state))), 'archived table talk differs from reconstructed log');
   }
   return exportSettleHexFrames(frames);
 }

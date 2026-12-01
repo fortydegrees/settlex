@@ -180,5 +180,6 @@ export function getPlayerColorOption(id) {
 
 export function getPlayerNameHex(colorId) {
   const normalizedColor = normalizePlayerColorId(colorId);
+  if (/^#(?:[a-f0-9]{3,4}|[a-f0-9]{6}|[a-f0-9]{8})$/i.test(normalizedColor)) return normalizedColor;
   return PLAYER_COLOR_OPTIONS_BY_ID.get(normalizedColor)?.nameHex ?? null;
 }

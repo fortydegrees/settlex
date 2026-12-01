@@ -7,7 +7,8 @@ import {
 } from "../../../../lib/server/matches/createMatchForAccount.js";
 import { resolveMatchCreationMode } from "../../../../lib/server/matches/gameModeSetupData.js";
 import { readOptionalMatchmakingMutationToken } from "../../../../lib/server/matches/matchmakingMutation.js";
-import { isBotEnabled } from "../../../../lib/server/matches/botMatch.js";
+import { isLlmBotKey } from "../../../../lib/server/bots/llmConfig.js";
+import { BOT_KEYS, isBotEnabled } from "../../../../lib/server/matches/botMatch.js";
 import { writeMatchCredentialCookie } from "../../../../lib/server/session/matchCredentialCookie.js";
 
 const unauthorizedResponse = () =>
@@ -47,49 +48,48 @@ export const createMatchCreateRoute =
           { status: 400 }
         );
       }
-      const creationMode = resolveMatchCreationMode({
-        modeId: payload?.modeId,
-        numPlayers: payload.numPlayers,
-        setupData: payload?.setupData,
-      });
       if (payload.opponentType != null && !["human", "bot"].includes(payload.opponentType)) {
         throw invalidMatchRequest("Invalid opponent type.");
       }
-      if (payload.opponentType === "bot" && creationMode.numPlayers !== 2) {
-        throw invalidMatchRequest("Bot games require duel mode.");
+      const isBotMatch = payload.opponentType === "bot";
+      const botKey = payload?.botKey ?? BOT_KEYS.SETTLEGRAPH_V2;
+      const isLlmMatch = isBotMatch && isLlmBotKey(botKey);
+      if (!isLlmMatch && isLlmBotKey(payload?.setupData?.botKey)) {
+        throw Object.assign(new Error("LLM bot setup is server-owned."), { status: 403 });
       }
-      const createMatch =
-        payload?.opponentType === "bot"
-          ? createBotMatchForAccountImpl
-          : createMatchForAccountImpl;
-      const botKey = payload?.botKey ?? "settlegraph-v2";
-      if (
-        payload?.opponentType === "bot" &&
-        !isBotEnabledImpl(botKey)
-      ) {
+      if (isBotMatch && !isLlmMatch && !isBotEnabledImpl(botKey)) {
         throw Object.assign(
           new Error("SettleGraph bot is not enabled on this server."),
           { status: 503 }
         );
       }
-      const mutationIdentity =
-        payload?.opponentType === "bot"
-          ? {}
-          : {
-              matchmakingRequestId: readOptionalMatchmakingMutationToken(
-                payload?.matchmakingRequestId,
-                "matchmakingRequestId"
-              ),
-              requestedCredentials: readOptionalMatchmakingMutationToken(
-                payload?.requestedCredentials,
-                "requestedCredentials"
-              ),
-            };
+
+      const creationMode = resolveMatchCreationMode(isLlmMatch ? { modeId: "duel" } : {
+        modeId: payload?.modeId,
+        numPlayers: payload.numPlayers,
+        setupData: payload?.setupData,
+      });
+      if (isBotMatch && creationMode.numPlayers !== 2) {
+        throw invalidMatchRequest("Bot games require duel mode.");
+      }
+      const createMatch = isBotMatch ? createBotMatchForAccountImpl : createMatchForAccountImpl;
+      const mutationIdentity = isBotMatch
+        ? {}
+        : {
+            matchmakingRequestId: readOptionalMatchmakingMutationToken(
+              payload?.matchmakingRequestId,
+              "matchmakingRequestId"
+            ),
+            requestedCredentials: readOptionalMatchmakingMutationToken(
+              payload?.requestedCredentials,
+              "requestedCredentials"
+            ),
+          };
       const result = await createMatch({
         account: sessionAccount.account,
         numPlayers: creationMode.numPlayers,
         setupData: creationMode.setupData,
-        ...(payload?.opponentType === "bot" ? { botKey } : {}),
+        ...(isBotMatch ? { botKey } : {}),
         ...mutationIdentity,
       });
 

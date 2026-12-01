@@ -18,7 +18,7 @@ const retainedRecordPath = resolve(
   "../../../docs/notation/examples/settlehex-complete.han.json",
 );
 
-function shortAuthoritativeArchive() {
+function shortAuthoritativeArchive(tableTalk?: string) {
   const game = {
     ...createCatanGame({ includeDebugMoves: false, includeEffects: false, includeServerMoves: true }),
     seed: "notation-maintained-core",
@@ -43,6 +43,9 @@ function shortAuthoritativeArchive() {
     if (stage === "settlement") {
       move("placeSettlement", player, [
         buildableNodes(core, state.G.coreTopology, player, { initialPlacement: true })[0],
+        ...(tableTalk && player === "0" && !Object.keys(core.buildingsByNodeId).length
+          ? [{ settlehexTableTalk: tableTalk }]
+          : []),
       ]);
     } else {
       move("placeRoad", player, [
@@ -91,6 +94,22 @@ describe("maintained HAN notation", () => {
     expect(actual).toEqual(expected);
     expect(actual.sourceFrames).toBe(archive.log.length + 1);
     expect(actual.record.actions.some((token: string) => /^R\([1-6]\+[1-6]\)$/.test(token))).toBe(true);
+  });
+
+  it("exports accepted table talk against the matching logical action without changing the game", () => {
+    const archive = shortAuthoritativeArchive("I like this corner.");
+    const frames = buildReplayFrames(archive);
+    expect(frames[3].state.G.gameLog).not.toContainEqual(expect.objectContaining({ type: "table:talk" }));
+    expect(frames[4].state.G.gameLog.at(-1)).toMatchObject({
+      type: "table:talk", actorId: "0", data: { text: "I like this corner." },
+    });
+    const { record } = exportSettleHexNotationArchive(archive, () => frames);
+    expect(record.annotations).toEqual({ tableTalk: [
+      { afterAction: 1, seat: "1", text: "I like this corner." },
+    ] });
+    const plain = exportSettleHexNotationArchive(shortAuthoritativeArchive(), buildReplayFrames).record;
+    expect(record.actions).toEqual(plain.actions);
+    expect(replayHAN(record)).toEqual(replayHAN(plain));
   });
 
   it("rejects malformed archive history and unsupported rules", () => {

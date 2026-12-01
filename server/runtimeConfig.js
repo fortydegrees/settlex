@@ -20,3 +20,8 @@ export function resolveServerPorts(env = process.env) {
     )
   };
 }
+
+export function resolveListenAddress(port, env = process.env) {
+  const host = readEnvironment(env, "SETTLEHEX_BIND_HOST")?.trim();
+  return host ? { port, host } : port;
+}

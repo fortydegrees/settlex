@@ -6,6 +6,7 @@ import {
   resolveStageKey
 } from "../stagePolicy.js";
 
+const LLM_MIN_STAGE_TIMER_MS = 30000;
 const DEFAULT_TURN_TIMER_MS = 45000;
 const TURN_TIMER_KEYS = new Set(["main:postRoll"]);
 const TURN_BONUS_MS = 10000;
@@ -31,8 +32,9 @@ const getStageProgressKey = (state, stageKey) => {
 };
 
 export class TimerManager {
-  constructor({ dispatch, isBotPlayer, botMoveDelayMs = 400 }) {
+  constructor({ dispatch, isBotPlayer, isLlmPlayer = () => false, botMoveDelayMs = 400 }) {
     this.dispatch = dispatch;
+    this.isLlmPlayer = isLlmPlayer;
     this.isBotPlayer = typeof isBotPlayer === "function" ? isBotPlayer : null;
     this.botMoveDelayMs = botMoveDelayMs;
     this.matches = new Map();
@@ -40,7 +42,17 @@ export class TimerManager {
 
   onState(matchID, state, deltalog) {
     const stageKey = this.getStageKey(state);
-    const stageProgressKey = getStageProgressKey(state, stageKey);
+    const participants = getStagePlayers(state, stageKey);
+    // A pending discard can pass from a human to the LLM in the same stage.
+    // In that case each needs their own decision window.
+    const hasLlmDiscard = stageKey === "main:robberDiscard" && participants.some(
+      (playerID) => this.isLlmPlayer({ matchID, playerID })
+    );
+    const stagePlayers = hasLlmDiscard ? participants.slice(0, 1) : participants;
+    const isLlmDecision = stagePlayers.length > 0 && this.isLlmPlayer({ matchID, playerID: stagePlayers[0] });
+    const stageProgressKey = hasLlmDiscard
+      ? `${stageKey}:${stagePlayers[0]}`
+      : getStageProgressKey(state, stageKey);
     const prev = this.matches.get(matchID) ?? {};
     const turnNumber = state.ctx.turn;
     const bonusMs = this.getTurnBonusMs(deltalog);
@@ -93,7 +105,10 @@ export class TimerManager {
     prev.stageStartedAtMs = undefined;
     prev.stageDurationMs = undefined;
 
-    const stageTimeoutMs = getStageTimeoutMs(stageKey);
+    const normalTimeout = getStageTimeoutMs(stageKey);
+    const stageTimeoutMs = isLlmDecision && normalTimeout
+      ? Math.max(normalTimeout, LLM_MIN_STAGE_TIMER_MS)
+      : normalTimeout;
     const isTurnStage = TURN_TIMER_KEYS.has(stageKey);
     const turnChanged = prev.turnNumber !== undefined && prev.turnNumber !== turnNumber;
 
@@ -104,8 +119,6 @@ export class TimerManager {
     if (turnChanged) {
       this.resetTurnTimer(prev);
     }
-
-    const stagePlayers = getStagePlayers(state, stageKey);
 
     if (stageTimeoutMs && stagePlayers.length > 0) {
       const move = getStageTimeoutMove(stageKey);

@@ -1,4 +1,5 @@
 import { Master } from "boardgame.io/dist/cjs/master.js";
+import { normalizeTableTalk } from "../../lib/shared/tableTalk.js";
 import { buildAutoMoveAction } from "../timers/dispatchUtils.js";
 
 const MATCH_PREFIX = "MATCH-";
@@ -102,6 +103,9 @@ export async function dispatchMatchUpdate({
       buildTransportAPI(serverInstance, matchID),
       serverInstance.auth
     );
+    let reducedStateID;
+    const observesReduction = typeof master.subscribe === "function";
+    master.subscribe?.(({ state }) => { reducedStateID = state._stateID; });
 
     let plannedMoves = [{ move, args: [] }];
     if (move === "autoBot" && botManager.isBotPlayerForMatch(matchID, playerID)) {
@@ -112,12 +116,14 @@ export async function dispatchMatchUpdate({
     for (const planned of plannedMoves) {
       const resolved = resolvePlannedDispatch({ planned, playerID, state });
       if (!resolved?.move || resolved.playerID == null) break;
+      const tableTalk = normalizeTableTalk(planned.tableTalk);
       const action = buildAutoMoveAction({
         move: resolved.move,
-        args: resolved.args,
+        args: tableTalk ? [...resolved.args, { settlehexTableTalk: tableTalk }] : resolved.args,
         playerID: resolved.playerID,
         metadata
       });
+      reducedStateID = undefined;
       const result = await master.onUpdate(
         action,
         stateId,
@@ -132,6 +138,13 @@ export async function dispatchMatchUpdate({
           error: result.error
         });
         break;
+      }
+      // Master returns undefined for both an accepted move and a stale action.
+      // The subscription identifies the reduction from this call, and awaiting
+      // the update ensures the Master has finished writing it.
+      if (observesReduction) {
+        if (reducedStateID !== stateId + 1) break;
+        if (move === "autoBot") botManager.confirmMoveApplied?.(matchID, resolved.playerID, stateId, planned);
       }
       stateId += 1;
     }

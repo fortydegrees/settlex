@@ -163,6 +163,7 @@ export const buildReplayTimeline = ({
       ? withPurchaseDetails(frame.state.G.gameLog)
       : [];
     const firstNewEntryIndex = Math.min(seenLogCount, gameLog.length);
+    const firstEventIndexForFrame = events.length;
 
     for (let logIndex = firstNewEntryIndex; logIndex < gameLog.length; logIndex += 1) {
       const entry = gameLog[logIndex];
@@ -171,6 +172,18 @@ export const buildReplayTimeline = ({
 
       if (!label) {
         pendingDisplayLogKeys.push(entryKey);
+        continue;
+      }
+
+      // Speech is published with the move. Add it to that position's last
+      // visible consequence without adding another step on the same board.
+      if (entry.type === "table:talk" && events.length > firstEventIndexForFrame) {
+        const event = events.at(-1);
+        for (const pendingKey of pendingDisplayLogKeys.splice(0)) {
+          logEventIndexByKey[pendingKey] = event.eventIndex;
+        }
+        logEventIndexByKey[entryKey] = event.eventIndex;
+        event.visibleLogEntries = gameLog.slice(0, logIndex + 1);
         continue;
       }
 

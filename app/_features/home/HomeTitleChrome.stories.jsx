@@ -104,12 +104,12 @@ export const OutlinedTextOnly = {
 };
 
 export const ClarityThreeModesIdle = {
-  args: { systemActions: buildSystemActions({ settleGraphV2Enabled: true }) },
+  args: { systemActions: buildSystemActions({ botEnabled: true }) },
 };
 
 export const ClarityBot006Starting = {
   args: {
-    systemActions: buildSystemActions({ settleGraphV2Enabled: true }),
+    systemActions: buildSystemActions({ botEnabled: true }),
     activeActionId: "bot-v2",
   },
 };
@@ -154,7 +154,7 @@ export const ClaimedStartingBot = {
     accountStatus: "claimed",
     hasIdentity: true,
     matchAlertDisplay: matchAlertFixtures.active,
-    systemActions: buildSystemActions({ settleGraphV2Enabled: true }),
+    systemActions: buildSystemActions({ botEnabled: true }),
     activeActionId: "bot-v2",
   },
 };
@@ -166,7 +166,7 @@ export const Bot006Available = {
     hasIdentity: true,
     matchAlertDisplay: matchAlertFixtures.active,
     activeActionId: null,
-    systemActions: buildSystemActions({ settleGraphV2Enabled: true }),
+    systemActions: buildSystemActions({ botEnabled: true }),
   },
   play: async ({ canvasElement, args }) => {
     const screen = within(canvasElement);

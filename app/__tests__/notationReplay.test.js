@@ -3,9 +3,55 @@ import { describe, expect, it } from 'vitest';
 import { parseLocalReplayFile } from '../_features/replay/localReplayFile.js';
 import { buildReplayTimeline } from '../_features/replay/replayTimeline.js';
 import { buildReplayGameScreenProps } from '../_features/replay/replayGameScreenProps.js';
+import { buildNotationReplayFile } from '../../lib/replays/notationReplay.js';
+import { formatLogEntryText } from '../../lib/shared/gameText.js';
 const saved=JSON.parse(readFileSync('docs/notation/examples/settlehex-complete.han.json','utf8'));
 const open = record => parseLocalReplayFile(JSON.stringify(record));
 describe('direct saved-record post-game consumer',()=>{
+  it('seeks to public speech at its completed action and preserves separate moves between actions',()=>{
+    const prefix={...saved,coverage:'prefix',result:null,actions:saved.actions.slice(0,3),annotations:{ tableTalk:[
+      { afterAction: 1, seat: '1', text: 'I like this corner.' },
+      { afterAction: 1, seat: '2', text: 'I have a plan.', standalone: true },
+      { afterAction: 3, seat: '2', text: 'My turn now.' },
+    ] }};
+    const payload=buildNotationReplayFile(prefix,{ playerIdBySeat: { '1':'0', '2':'1', '3':'2', '4':'3' } });
+    const { events, logEventIndexByKey }=buildReplayTimeline({frames:payload.frames,participants:payload.replay.participants});
+    const remarksAt=(index)=>events[index].visibleLogEntries.filter(row=>row.type==='table:talk');
+    expect(remarksAt(0)).toEqual([]);
+    expect(remarksAt(1)).toMatchObject([{actorId:'0',data:{text:'I like this corner.'}}]);
+    expect(events[1].logEntry.type).toBe('build:settlement');
+    expect(logEventIndexByKey[String(remarksAt(1)[0].id)]).toBe(1);
+    expect(remarksAt(2)).toMatchObject([{actorId:'0'}, {actorId:'1',data:{text:'I have a plan.'}}]);
+    expect(events[2].state.G.core.buildingsByNodeId).toEqual(events[1].state.G.core.buildingsByNodeId);
+    expect(remarksAt(3)).toHaveLength(2);
+    expect(remarksAt(4).at(-1)).toMatchObject({actorId:'1',data:{text:'My turn now.'}});
+    expect(open(prefix).frames).toHaveLength(5);
+  });
+  it('rejects speech with an unknown seat or an out-of-range anchor',()=>{
+    const prefix={...saved,coverage:'prefix',result:null,actions:saved.actions.slice(0,1)};
+    for (const remark of [
+      { afterAction: 1, seat: '99', text: 'Unlisted speaker' },
+      { afterAction: 2, seat: '1', text: 'Beyond the recording' },
+    ]) expect(()=>open({...prefix,annotations:{ tableTalk:[remark] }})).toThrow(/table talk/i);
+  });
+  it('shows a portable alias on the board, action label and public quote',()=>{
+    const prefix={...saved,coverage:'prefix',result:null,actions:saved.actions.slice(0,1),annotations:{
+      seatNames:{'1':'Luna','2':'Line\nBreak','3':'x'.repeat(41)},
+      tableTalk:[{afterAction:1,seat:'1',text:'Good luck.'}],
+    }};
+    const payload=open(prefix);
+    expect(payload.replay.participants.map(player=>player.usernameSnapshot)).toEqual(['Luna','Player 2','Player 3']);
+    const timeline=buildReplayTimeline({frames:payload.frames,participants:payload.replay.participants});
+    const action=timeline.events[1];
+    expect(action.label).toContain('Luna');
+    expect(formatLogEntryText(action.visibleLogEntries.at(-1),timeline.playerMap)).toContain('Luna “Good luck.”');
+
+    const namedArchive=buildNotationReplayFile(prefix,{
+      playerIdBySeat:{'1':'0','2':'1','3':'2'},playerMap:{'0':{name:'Archived name'}},
+    });
+    expect(namedArchive.replay.participants[0].usernameSnapshot).toBe('Archived name');
+    expect(namedArchive.frames[1].annotation.label).toContain('Archived name');
+  });
   it('reconstructs the board and cursor-limited log, with log clicks mapped to logical actions',()=>{
     const payload=open(saved);
     expect(payload.frames).toHaveLength(2542);

@@ -92,6 +92,32 @@ Inkscape. Native source and model identities remain in their own provenance guid
 [Public verification record](../VERIFICATION.md) states completed implementation checks and remaining limits. Detailed internal logs/study receipts are preserved privately; this concise record does not contain their full accumulated decisions. Record future concise product decisions here and use the owning source/surface guides for current detail. Publication/license/asset decisions remain unresolved.
 
 
+## Private LLM duel controllers — 25 November 2026
+
+Hosted model choices are assigned to individual bot seats. The web server authorizes the match creator and signs the model/seat assignment. The game server verifies the assignment, projects seat-visible data and validates the selected legal choice through normal match dispatch. Provider credentials belong to the game server. The local development UI exposes these seats in unlisted two-player duels via the existing bot entry. See [bot configuration and limits](BOT_MODELS.md#play-a-private-hosted-llm-duel).
+
+Opening decisions can span consecutive placements by the same seat in snake order. Each settlement and road remains an individual authoritative move. The controller discards a continuation if the expected placement or revision changes.
+
+Post-roll seats may propose up to six semantic actions. The controller validates each against the live legal moves and the result of the preceding action. Both providers share the versioned decision protocol and signed hosted seats receive equal shares of the match request cap.
+
+The local seeded runner uses the same registration and dispatch for hosted models
+and the historical 004 checkpoint. A shared credit ledger bounds concurrent game
+costs. Traces record what each seat could see, its decision and the applied moves.
+Protocol v2 covers every legal discard and describes scoring, public bank stock,
+shortages and recent rolls. Protocol v3 exposes available build sites before payment and the seat’s effective port rates. Both providers receive the same facts when planning a trade followed by a build.
+
+The hosted OpenAI adapter gives the three qualified models an explicit cache breakpoint after the public board. The runner records the transport separately from the versioned game observation so a benchmark can identify changes in either.
+
+Protocol v4 adds the resulting count of the resource given to each maritime trade label. This makes the cost of a trade visible when planning a later build, including exchanges that spend the last card of a required resource.
+
+Protocol v5 requests one listed post-roll choice when every legal first move ends the turn or resolves a development card. Future build targets are reserved for requests that can begin a plan. The controller still validates and plays a queued terminal action against the live state.
+
+Protocol v6 constrains single-choice output to the exact IDs in the current legal menu for both providers. Menus with the same number of numbered choices use the same schema. The server independently validates the returned ID and applies the move through the game engine.
+
+### Player memory and table talk — 26 November 2026
+
+Protocol v7 adds an editable private note to each seat and delivers the public game events it witnessed between decisions. Players retain responsibility for interpreting evidence about opponents. A model can attach speech to its first selected move. The internal reducer records the remark atomically with that move, and the replay reveals it at that point. Competitive tables allow silence. Exhibition tables invite occasional remarks. Tournament reports record the protocol for each seat, the reasoning allowance, and the table talk setting.
+
 ## Current source owners
 
 `lib/game-runtime/README.md` describes game registration and adapters shared by

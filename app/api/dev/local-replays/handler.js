@@ -7,6 +7,7 @@ import { open, readdir } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { join, resolve } from "node:path";
 import { parseLocalReplayFile } from "../../../_features/replay/localReplayFile.js";
+import { getNotationSeatNames, readNotationTableTalk } from "../../../../lib/replays/notationReplay.js";
 
 const validName = (name) => name.length <= 255 && /^[a-zA-Z0-9][a-zA-Z0-9._-]*\.(?:replay|han|cgn)\.json$/.test(name);
 const json = (body, status=200) => Response.json(body, {status,headers:{"Cache-Control":"no-store"}});
@@ -38,10 +39,11 @@ async function readReplay(root, name, adapter, summaryOnly = false) {
     const text = await file.readFile("utf8");
     const raw = JSON.parse(text);
     if (raw?.format === "han-prototype") {
-      const eventCount = countHANCheckpoints(raw);
+      const checkpointCount = countHANCheckpoints(raw);
+      const standaloneRemarks = readNotationTableTalk(raw, checkpointCount - 1).filter(remark => remark.standalone);
       return {payload:raw,modifiedAt:stat.mtime.toISOString(),summary:{
-        players:raw.players.map(id=>`Player ${id}`),checkpoint:null,
-        isComplete:raw.coverage === "complete",eventCount,verificationMode:null,
+        players:getNotationSeatNames(raw),checkpoint:null,
+        isComplete:raw.coverage === "complete",eventCount:checkpointCount + standaloneRemarks.length,verificationMode:null,
       }};
     }
     return {payload:parseLocalReplayFile(text),modifiedAt:stat.mtime.toISOString()};

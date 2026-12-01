@@ -1,4 +1,3 @@
-import { ReplayPageClient } from "./ReplayPageClient";
 import { Profiler } from "react";
 import { ReplayPageClient } from "./ReplayPageClient";
 import { PostgameGameBoard } from "./PostgameGameBoard";

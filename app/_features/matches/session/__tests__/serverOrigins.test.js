@@ -14,6 +14,7 @@ const loadServerOrigins = async () => {
 };
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   process.env.NODE_ENV = ORIGINAL_NODE_ENV;
 
   if (ORIGINAL_GAME_SERVER_ORIGIN == null) {
@@ -71,6 +72,7 @@ describe("serverOrigins", () => {
   });
 
   it("keeps the local API listener separate from the configured game transport", async () => {
+    vi.stubEnv("NEXT_PUBLIC_LOBBY_SERVER_ORIGIN", "");
     process.env.NEXT_PUBLIC_GAME_SERVER_ORIGIN = "http://localhost:8000";
     process.env.NODE_ENV = "development";
     setWindowLocation({
@@ -84,5 +86,14 @@ describe("serverOrigins", () => {
 
     expect(getLobbyServerOrigin()).toBe("http://localhost:8080");
     expect(getGameServerOrigin()).toBe("http://localhost:8000");
+  });
+
+  it("sends clock and presence requests to the chosen local lobby port", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("NEXT_PUBLIC_LOBBY_SERVER_ORIGIN", "http://127.0.0.1:8147");
+    vi.stubEnv("NEXT_PUBLIC_GAME_SERVER_ORIGIN", "http://127.0.0.1:8047");
+    const { getGameServerOrigin, getLobbyServerOrigin } = await loadServerOrigins();
+    expect(getLobbyServerOrigin()).toBe("http://127.0.0.1:8147");
+    expect(getGameServerOrigin()).toBe("http://127.0.0.1:8047");
   });
 });

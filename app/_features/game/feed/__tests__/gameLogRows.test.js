@@ -2,9 +2,20 @@ import { describe, expect, it } from 'vitest';
 import { CreateGameReducer, InitializeGame } from "boardgame.io/dist/cjs/internal.js";
 import { createCatanGame } from "../../../../../lib/game-runtime/Game";
 import { buildGameLogRows } from '../gameLogRows';
+import { formatLogTokensToText } from '../../../../../lib/shared/gameText';
 
 const headers = (entries) => buildGameLogRows(entries).filter((row) => row.isDivider && !row.isPhase);
 describe('game log turn grouping', () => {
+  it('shows public speech under the speaker’s name without starting a turn', () => {
+    const entries = [
+      { id: 1, type: 'roll', actorId: '0', turn: 5 },
+      { id: 2, type: 'table:talk', actorId: '1', turn: 5, data: { text: 'That was close.' } },
+      { id: 3, type: 'table:talk', actorId: '1', turn: 5, data: { text: '' } },
+    ];
+    const rows = buildGameLogRows(entries, { '1': 'Bren' });
+    expect(rows.map(row => row.key)).toEqual(['turn-1', '1', '2']);
+    expect(formatLogTokensToText(rows.at(-1).tokens)).toContain('Bren “That was close.”');
+  });
   it('labels the incoming turn, including actions before the roll', () => {
     const entries = [
       { id: 1, type: 'roll', actorId: '0', turn: 12 },

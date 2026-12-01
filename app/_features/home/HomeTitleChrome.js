@@ -135,7 +135,7 @@ export function useHomeBrandLogoOptions() {
   return options;
 }
 
-export const buildSystemActions = ({ settleGraphV2Enabled = false } = {}) => [
+export const buildSystemActions = ({ botEnabled = false } = {}) => [
   {
     id: "queue",
     label: "Play Online",
@@ -143,7 +143,7 @@ export const buildSystemActions = ({ settleGraphV2Enabled = false } = {}) => [
     badge: "1v1",
     variant: "primary",
   },
-  ...(settleGraphV2Enabled ? [{
+  ...(botEnabled ? [{
     id: "bot-v2",
     label: "Play vs Bot",
     icon: CpuChipIcon,
@@ -160,7 +160,7 @@ export const buildSystemActions = ({ settleGraphV2Enabled = false } = {}) => [
 ];
 
 export const SYSTEM_ACTIONS = buildSystemActions({
-  settleGraphV2Enabled:
+  botEnabled:
     process.env.NEXT_PUBLIC_SETTLEHEX_SETTLEGRAPH_V2 === "1",
 });
 

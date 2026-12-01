@@ -52,6 +52,32 @@ describe("development local replay directory",()=>{
     expect(response.frames).toBeUndefined();
   });
 
+  it("counts a spoken position between HAN actions and skips an invalid speech anchor",async()=>{
+    const {directory,get}=await setup();
+    const example=JSON.parse(readFileSync('docs/notation/examples/settlehex-complete.han.json','utf8'));
+    const prefix={...example,coverage:'prefix',result:null,actions:example.actions.slice(0,1)};
+    const tableTalk=[
+      {afterAction:1,seat:'1',text:'I like this corner.'},
+      {afterAction:1,seat:'1',text:'I have a plan.',standalone:true},
+    ];
+    await writeFile(join(directory,'speech.han.json'),JSON.stringify({...prefix,annotations:{tableTalk}}));
+    await writeFile(join(directory,'invalid-speech.han.json'),JSON.stringify({...prefix,annotations:{tableTalk:[{...tableTalk[0],afterAction:3}]}}));
+    const list=await (await get(request())).json();
+    expect(list.games.find(g=>g.id==='speech.han.json')).toMatchObject({isComplete:false,eventCount:3});
+    expect(list.skipped).toBe(1);
+    expect((await get(request('?file=invalid-speech.han.json'))).status).toBe(400);
+  });
+
+  it("lists and searches the same seat aliases shown in the replay",async()=>{
+    const {directory,get}=await setup();
+    const example=JSON.parse(readFileSync('docs/notation/examples/settlehex-complete.han.json','utf8'));
+    const recording={...example,coverage:'prefix',result:null,actions:example.actions.slice(0,1),annotations:{seatNames:{'1':'Luna','2':'Sol'}}};
+    await writeFile(join(directory,'exhibition.han.json'),JSON.stringify(recording));
+    const list=await (await get(request('?q=Luna'))).json();
+    expect(list).toMatchObject({total:1,games:[{id:'exhibition.han.json',players:['Luna','Sol','Player 3']}]});
+    expect(await (await get(request('?game=exhibition'))).json()).toEqual(recording);
+  });
+
   it("filters across the whole library before pagination and opens a unique ID",async()=>{
     const {directory,get,payload}=await setup();
     for(let index=0;index<24;index++) {

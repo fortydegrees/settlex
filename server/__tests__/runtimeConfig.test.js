@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveServerPorts } from "../runtimeConfig.js";
+import { resolveListenAddress, resolveServerPorts } from "../runtimeConfig.js";
 
 describe("server runtime config", () => {
   it("keeps default game and lobby ports unchanged", () => {
@@ -19,5 +19,12 @@ describe("server runtime config", () => {
       gamePort: 18000,
       lobbyApiPort: 18080
     });
+  });
+});
+
+it("can restrict a private preview listener to loopback", () => {
+  expect(resolveListenAddress(8147, {})).toBe(8147);
+  expect(resolveListenAddress(8147, { SETTLEHEX_BIND_HOST: "127.0.0.1" })).toEqual({
+    port: 8147, host: "127.0.0.1",
   });
 });

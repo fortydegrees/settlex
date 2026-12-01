@@ -15,12 +15,13 @@ import { markGameStartTransition } from "../game/effects/gameStartTransition.js"
 import { HomeDemoBoardPoster } from "./demo/HomeDemoBoardPoster";
 import { createHomeDemoPieceState } from "./demo/homeDemoSequence";
 import { getHomeDemoLayoutOptions } from "./demo/homeDemoLayout";
-import { useLobbyHomeActions } from "../matches/lobby/useLobbyHomeActions";
+import { SETTLEGRAPH_BOT_KEY, useLobbyHomeActions } from "../matches/lobby/useLobbyHomeActions";
 import { useMatchAlerts } from "../matches/alerts/useMatchAlerts.js";
 import { consumePlayOnlineIntent } from "../matches/matchmaking/matchmakingRescue.js";
 import { SETTLEHEX_TABLE_BACKGROUND } from "../theme/backgrounds";
 import {
   HomeTitleChrome,
+  buildSystemActions,
   useHomeBrandLogoOptions,
 } from "./HomeTitleChrome";
 import { HomeErrorBanner } from "./HomeErrorBanner";
@@ -57,6 +58,12 @@ const loadIdentityModal = () =>
   (identityModalPromise ??= import("../account/IdentityModal"));
 const LazyIdentityModal = React.lazy(() =>
   loadIdentityModal().then((module) => ({ default: module.IdentityModal }))
+);
+
+const LazyBotOpponentDialog = React.lazy(() =>
+  import("./BotOpponentDialog").then((module) => ({
+    default: module.BotOpponentDialog,
+  }))
 );
 
 const useBrowserLayoutEffect =
@@ -137,6 +144,7 @@ function HomeTableSurface({
   onSelectMode,
   isBusy,
   activeActionId,
+  systemActions,
   identity,
   accountStatus,
   hasIdentity,
@@ -180,13 +188,14 @@ function HomeTableSurface({
         logoTone={logoTone}
         isBusy={isBusy}
         activeActionId={activeActionId}
+        systemActions={systemActions}
         onSelectMode={onSelectMode}
       />
     </>
   );
 }
 
-function HomeTableBoard({ initialAccount = null }) {
+function HomeTableBoard({ initialAccount, initialBotOpponents }) {
   const router = useRouter();
   const gameStartSound = useGameStartSound();
   const viewportWidth = useViewportWidth();
@@ -206,6 +215,39 @@ function HomeTableBoard({ initialAccount = null }) {
   useEffect(() => {
     if (lobby.searchState?.phase === "searching") gameStartSound.prime();
   }, [gameStartSound, lobby.searchState?.phase]);
+  const accountId = lobby.account?.id;
+  const initialAccountId = initialAccount?.id;
+  const [refreshedOpponents, setRefreshedOpponents] = useState(null);
+  const [pickerAccountId, setPickerAccountId] = useState(null);
+  const botOpponents = accountId === initialAccountId
+    ? initialBotOpponents
+    : accountId && refreshedOpponents?.accountId === accountId
+      ? refreshedOpponents.opponents
+      : initialBotOpponents.filter(({ key }) => key === SETTLEGRAPH_BOT_KEY);
+  const hasLlmOpponent = botOpponents.some(({ key }) => key !== SETTLEGRAPH_BOT_KEY);
+
+  useEffect(() => {
+    setPickerAccountId(null);
+    if (!accountId || accountId === initialAccountId) return;
+    const controller = new AbortController();
+    void (async () => {
+      try {
+        const response = await fetch("/api/matches/bot-opponents", {
+          signal: controller.signal,
+          cache: "no-store",
+        });
+        if (!response.ok) return;
+        const { opponents } = await response.json();
+        if (!controller.signal.aborted && Array.isArray(opponents)) {
+          setRefreshedOpponents({ accountId, opponents });
+        }
+      } catch {
+        // Keep the server-rendered native option if availability cannot be refreshed.
+      }
+    })();
+    return () => controller.abort();
+  }, [accountId, initialAccountId]);
+
   const matchAlerts = useMatchAlerts();
   const handleMatchAlertAction = (action) => {
     if (action === "enable") return matchAlerts.enable();
@@ -228,6 +270,12 @@ function HomeTableBoard({ initialAccount = null }) {
     lobby.actions.playOnline();
   }, [lobby.accountReady, lobby.actions, router]);
 
+  const startBotDuel = (botKey) => {
+    setPickerAccountId(null);
+    gameStartSound.prime();
+    lobby.actions.playBot(botKey);
+  };
+
   const handleSelectMode = (mode) => {
     if (mode === "queue") {
       gameStartSound.prime();
@@ -236,8 +284,8 @@ function HomeTableBoard({ initialAccount = null }) {
     }
 
     if (mode === "bot-v2") {
-      gameStartSound.prime();
-      lobby.actions.playBot();
+      if (hasLlmOpponent) setPickerAccountId(accountId);
+      else if (botOpponents.length) startBotDuel(botOpponents[0].key);
       return;
     }
 
@@ -293,6 +341,7 @@ function HomeTableBoard({ initialAccount = null }) {
         logoTone={logoTone}
         isBusy={lobby.isBusy}
         activeActionId={lobby.activeActionId}
+        systemActions={buildSystemActions({ botEnabled: botOpponents.length > 0 })}
         identity={lobby.identity}
         accountStatus={lobby.account?.status}
         hasIdentity={lobby.hasIdentity}
@@ -308,6 +357,14 @@ function HomeTableBoard({ initialAccount = null }) {
       <HomeErrorBanner
         error={lobby.error}
         onDismiss={lobby.actions.dismissError}
+      />
+
+      <LazyDialog
+        component={LazyBotOpponentDialog}
+        open={pickerAccountId != null && pickerAccountId === accountId && hasLlmOpponent}
+        onClose={() => setPickerAccountId(null)}
+        onChoose={startBotDuel}
+        opponents={botOpponents}
       />
 
       <LazyDialog
@@ -361,6 +418,6 @@ function HomeTableBoard({ initialAccount = null }) {
   );
 }
 
-export function HomeTableClient({ initialAccount = null }) {
-  return <HomeTableBoard initialAccount={initialAccount} />;
+export function HomeTableClient({ initialAccount = null, initialBotOpponents = [] }) {
+  return <HomeTableBoard initialAccount={initialAccount} initialBotOpponents={initialBotOpponents} />;
 }

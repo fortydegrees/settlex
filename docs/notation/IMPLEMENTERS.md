@@ -171,9 +171,10 @@ state, so engines need not record redundant prose or UI events. Multiple
 independent shortage notices for the same roll may appear in your chosen
 stable order. This does not change action order or game semantics.
 
-Chat, unaccepted trade offers, timestamps and analysis are planned optional
-additions. Their portable schemas are not implemented yet. Do not treat
-`annotations` as a defined interoperable chat/clock format.
+SettleHex’s viewer recognizes `annotations.tableTalk` for public remarks at
+specific positions and `annotations.seatNames` for public seat aliases. The
+rules reader and semantic log projector ignore these extensions. See
+[the format](FORMAT.md) for their fields and cursor rules.
 
 ## Build a board renderer
 
