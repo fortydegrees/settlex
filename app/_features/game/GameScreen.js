@@ -6,6 +6,7 @@ import {
   TransformComponent,
 } from "react-zoom-pan-pinch";
 import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
+import { getYearOfPlentyResourceCount } from "@settlehex/game-core";
 import {
   Cog6ToothIcon,
   QuestionMarkCircleIcon,
@@ -23,6 +24,8 @@ import {
   buildGameScreenDisplayModel,
   getGameOverTitle
 } from "./model/gameScreenDisplayModel";
+import { getMatchResult } from "./model/matchResult";
+import { MatchResultPill } from "./dialogs/MatchResultPill";
 import { getOpponentHudLayout } from "./hud/opponentHudLayout";
 import { mergeVisibleLogEntries } from "../matches/presence/disconnectPresence";
 import {
@@ -45,6 +48,7 @@ import {
 import { EffectsBoardWrapper, useLatestPropsOnEffect } from "bgio-effects/react";
 
 import { PlayerActionContainer } from "./hud/PlayerActionContainer";
+import { getDesktopResourceActionState } from "./hud/resourceActionSelection";
 import { MobileMetaFeedTrigger, MobilePlayerCockpit } from "./hud/MobilePlayerCockpit";
 import { MobileMatchMenu } from "./hud/MobileMatchMenu";
 import { OpponentPlayerBox } from "./hud/OpponentPlayerBox";
@@ -238,6 +242,9 @@ export function GameScreen(bgioProps) {
   const [boardViewportScale, setBoardViewportScale] = useState(1);
   const robberPlacementMotionMode = DEFAULT_ROBBER_PLACEMENT_MOTION_MODE;
   const gameOverSeenRef = useRef(false);
+  const resultPillButtonRef = useRef(null);
+  const openReplayAfterClose = useRef(false);
+  const replayEntryFocused = useRef(false);
   const winnerConfettiSeenRef = useRef(false);
   const hasSeenTransportConnectionRef = useRef(false);
   const boardRef = useRef(null);
@@ -258,6 +265,7 @@ export function GameScreen(bgioProps) {
   const { width, height, isMeasured } = useWindowSize();
   // Replay's side panel only has a reserved HUD lane from lg upwards.
   const isPhoneLayout = width > 0 && width < (bgioProps.isReplay === true ? 1024 : 640);
+  const useDesktopResult = width >= 1024;
   const boardLayoutReservedHeight = isPhoneLayout ? 0 : undefined;
   const leftMetaRailLayoutInset = 0;
 
@@ -284,7 +292,7 @@ export function GameScreen(bgioProps) {
   const playfieldCenterOffsetX = 0;
   const moves = bgioProps.moves;
   const isReplay = bgioProps.isReplay === true;
-  const replayStatusText = isReplay ? `Replay · Turn ${bgioProps.replayTurn ?? "—"}` : null;
+  const replayStatusText = isReplay ? (bgioProps.replayTurn === 0 ? "Replay · Setup" : `Replay · Turn ${bgioProps.replayTurn ?? "—"}`) : null;
   const onWatchReplay = bgioProps.onWatchReplay;
   const onReplayMobileMetaPanelOpen =
     bgioProps.onReplayMobileMetaPanelOpen;
@@ -394,6 +402,17 @@ export function GameScreen(bgioProps) {
       bgioProps.matchMetadata
     ]
   );
+  const matchResult = useMemo(() => isGameOver && useDesktopResult ? getMatchResult({
+    scoreboard, reason: gameOverState?.reason, viewerId: isReplay ? null : playerID,
+    metadata: mergedMatchData, emojiMap,
+  }) : null, [isGameOver, useDesktopResult, scoreboard, gameOverState?.reason, isReplay, playerID, mergedMatchData, emojiMap]);
+  const resultTitle = getGameOverTitle({ isWinner: isWinner && !isReplay, winnerId, winnerName });
+  const lastReplayResult = useRef(null);
+  if (isReplay && matchResult) lastReplayResult.current = { matchID, result: matchResult, title: resultTitle, core };
+  // Closing early results immediately restores the replay cursor. Let the dialog
+  // finish its exit with the standings that were actually on screen.
+  const closingResult = isReplay && useDesktopResult && !bgioProps.replayResultsOpen &&
+    lastReplayResult.current?.matchID === matchID ? lastReplayResult.current : null;
   const pageTitle = getGamePageTitle({ playerID, nameMap, isReplay });
   useEffect(() => tabAttention.setPageTitle(pageTitle), [pageTitle]);
 
@@ -598,12 +617,44 @@ export function GameScreen(bgioProps) {
       idlePresence
     ]
   );
+  const resultOpen = isReplay ? bgioProps.replayResultsOpen : showGameOverModal;
+  const hideFinishedHud = useDesktopResult && isGameOver && (isReplay || gameOverSeenRef.current);
   const showResultsButton = isReplay
     ? bgioProps.replayCanShowResults !== false && !bgioProps.replayResultsOpen
-    : isGameOver && !showGameOverModal && !showPostgame;
+    : isGameOver && gameOverSeenRef.current && !showGameOverModal && !showPostgame;
+  useEffect(() => {
+    const button = resultPillButtonRef.current;
+    if (bgioProps.focusResultPillOnEntry && !replayEntryFocused.current && button) {
+      replayEntryFocused.current = true;
+      button.focus({ preventScroll: true });
+    }
+  }, [bgioProps.focusResultPillOnEntry, useDesktopResult, showResultsButton]);
+
   const handleWatchReplay = useCallback(() => {
     onWatchReplay?.();
   }, [onWatchReplay]);
+  const readBoardCamera = () => {
+    const state = boardTransformRef.current?.instance?.transformState;
+    return state ? { scale: state.scale, positionX: state.positionX, positionY: state.positionY } : null;
+  };
+  const openStats = () => {
+    openReplayAfterClose.current = false;
+    if (bgioProps.onMatchStatsOpen) bgioProps.onMatchStatsOpen(readBoardCamera(), themeId);
+    else { setShowPostgame(true); setShowGameOverModal(false); }
+  };
+  const closeResult = () => {
+    if (isReplay) bgioProps.onReplayResultsClose?.();
+    else {
+      openReplayAfterClose.current = useDesktopResult;
+      setShowGameOverModal(false);
+    }
+  };
+  const reopenResult = () => {
+    openReplayAfterClose.current = false;
+    bgioProps.onCancelQueuedReplay?.();
+    if (isReplay) bgioProps.onReplayResultsOpen?.();
+    else setShowGameOverModal(true);
+  };
   const clearBuildPickup = useCallback(() => {
     setBuildPickup(null);
   }, []);
@@ -720,9 +771,7 @@ export function GameScreen(bgioProps) {
       setShowPostgame(false);
       return;
     }
-    if (!gameOverSeenRef.current) {
-      gameOverSeenRef.current = true;
-      setShowGameOverModal(true);
+    if (isMeasured && !gameOverSeenRef.current) {
       setShowPostgame(false);
       setPlayerAction(null);
       clearBuildPickup();
@@ -732,8 +781,17 @@ export function GameScreen(bgioProps) {
       clearDevCardPlayActors();
       setShowTradeModal(false);
       setTradePresetResource(null);
+      const reveal = () => {
+        gameOverSeenRef.current = true;
+        setShowGameOverModal(true);
+      };
+      if (useDesktopResult && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        const hold = window.setTimeout(reveal, 600);
+        return () => window.clearTimeout(hold);
+      }
+      reveal();
     }
-  }, [clearBuildPickup, clearDevCardPlayActors, isGameOver, isReplay]);
+  }, [clearBuildPickup, clearDevCardPlayActors, isGameOver, isMeasured, isReplay, useDesktopResult]);
 
   useEffect(() => {
     if (!isGameOver || !matchID || typeof window === "undefined") return;
@@ -964,22 +1022,32 @@ export function GameScreen(bgioProps) {
         devCards: displayDevCards,
       };
 
-  // Discard Logic
-  // Check if pendingDiscards list includes the current player
-  // NOTE: We used to check bgioProps.ctx.phase === 'robberDiscard' but sometimes
-  // the client-side derived ctx.phase might lag or differ if the game engine isn't strictly mapping G to ctx phases 1:1.
-  // Relying on G.core.turn.pendingDiscards is more robust because that IS the source of truth for "who needs to discard".
-  // Also, G.core.turn.phase should be 'robberDiscard' if pendingDiscards > 0, but let's be safe.
   const { needsToDiscard, discardCount } = getDiscardRequirement({
     isGameOver,
     coreTurn,
     playerID,
     player
   });
+  const discardLog = bgioProps.G.gameLog;
+  const turnNumber = bgioProps.ctx?.turn;
+  const desktopResourceActionsEnabled = !isReplay && !isPhoneLayout && !isGameOver && Boolean(player);
+  const activeDevPicker = devPlayModalVisible ? devPlayMode : null;
+  const desktopResourceActionState = useMemo(() => {
+    if (!desktopResourceActionsEnabled) return null;
+    return getDesktopResourceActionState({
+      log: discardLog,
+      playerId: playerID,
+      turn: turnNumber,
+      needsToDiscard,
+      devPlayMode: activeDevPicker,
+    });
+  }, [desktopResourceActionsEnabled, discardLog, playerID, turnNumber, needsToDiscard, activeDevPicker]);
+  const discardTurnTimer = !isReplay && !isGameOver && timerSnapshot?.stageKey === "main:robberDiscard"
+    ? timerSnapshot
+    : null;
 
   const handleDiscardConfirm = (resourcesToDiscard) => {
     bgioProps.moves.discardResources(resourcesToDiscard);
-    // Modal will auto-close when phase/state updates
   };
 
   const discardCueActiveRef = useRef(false);
@@ -1080,6 +1148,34 @@ export function GameScreen(bgioProps) {
     String(activeIdlePlayerId) === String(playerID) &&
     disconnectStateByPlayerId[playerID] == null &&
     localIdlePresence != null;
+
+  const pendingDiscarders = coreTurn?.pendingDiscards ?? [];
+  const waitingFor = pendingDiscarders.length === 1
+    ? nameMap[pendingDiscarders[0]] ?? `Player ${pendingDiscarders[0]}`
+    : pendingDiscarders.length > 1 ? `${pendingDiscarders.length} players` : null;
+  const resourceActionBlocked = bgioProps.isConnected === false || showIdlePrompt ||
+    showGameSettings || showGameRules || showResignConfirm;
+  const discardActionKey = `settlehex:discard:${matchID}:${playerID}:${turnNumber}`;
+  const { kind: desktopActionKind, completed: completedDiscard } = desktopResourceActionState ?? {};
+  const desktopResourceAction = desktopActionKind === "discard" ? {
+    key: discardActionKey,
+    storageKey: bgioProps.isMultiplayer === false ? null : discardActionKey,
+    kind: desktopActionKind,
+    count: completedDiscard?.cards.length ?? discardCount,
+    completed: completedDiscard,
+    waitingFor,
+    revision: bgioProps._stateID,
+    onConfirm: handleDiscardConfirm,
+    blocked: resourceActionBlocked,
+  } : desktopActionKind ? {
+    key: `${matchID}:${playerID}:${turnNumber}:${desktopActionKind}`,
+    kind: desktopActionKind,
+    count: desktopActionKind === "dev-yop" ? getYearOfPlentyResourceCount(core) : 1,
+    revision: bgioProps._stateID,
+    onConfirm: handleDevPlayConfirm,
+    blocked: resourceActionBlocked,
+    showBankCounts: bgioProps.G.gameSettings?.showYearOfPlentyBankCounts === true,
+  } : null;
 
   //const otherPlayerCards = bgioProps.G.players[opponentID].resourceCards; //TODO: horrible, clean up. might need to check if playerID exists (e.g. what about spectator)
 
@@ -1496,6 +1592,9 @@ export function GameScreen(bgioProps) {
       {/* board in zoom/pan/pinch wrapper  */}
       <TransformWrapper
         ref={boardTransformRef}
+        initialScale={bgioProps.initialBoardCamera?.scale}
+        initialPositionX={bgioProps.initialBoardCamera?.positionX}
+        initialPositionY={bgioProps.initialBoardCamera?.positionY}
         minPositionX={-500}
         minPositionY={-200}
         maxPositionX={500}
@@ -1616,7 +1715,12 @@ export function GameScreen(bgioProps) {
         </div>
       )}
 
-      {showResultsButton && (
+      {showResultsButton && matchResult && (
+        <MatchResultPill result={matchResult} onShow={reopenResult}
+          onStats={openStats} buttonRef={resultPillButtonRef}
+          replayStatus={bgioProps.queuedReplayStatus} onRetry={bgioProps.onRetryReplay} />
+      )}
+      {showResultsButton && !matchResult && (
         <div className="fixed right-4 top-4 z-40" data-allow-interaction="true">
           <GlassPillButton
             onClick={() =>
@@ -1711,6 +1815,7 @@ export function GameScreen(bgioProps) {
       {/* our cards and action dock
 TODO: accurately colour it
 */}
+      <div className="result-game-hud" data-hidden={hideFinishedHud || undefined} inert={hideFinishedHud}>
       {!!player &&
         (isPhoneLayout ? (
           <MobilePlayerCockpit
@@ -1776,6 +1881,8 @@ TODO: accurately colour it
             timerSnapshot={visibleTimerSnapshot}
             themeId={themeId}
             layoutOffsetX={playfieldCenterOffsetX}
+            resourceAction={desktopResourceAction}
+            discardTimer={discardTurnTimer}
             showTurnControls={isReplay || !isGameOver}
             readOnly={isReplay}
             replayStatusText={replayStatusText}
@@ -1803,6 +1910,9 @@ TODO: accurately colour it
               compact={isPhoneLayout}
               revealHand={isReplay && bgioProps.replayRevealAllHands === true}
               themeId={themeId}
+              showDiscardPresence={!isGameOver}
+              discardTimer={discardTurnTimer}
+              presenceAbove
               presence={
                 disconnectStateByPlayerId[bottomOpponent.id] ??
                 idleStateByPlayerId[bottomOpponent.id] ??
@@ -1824,12 +1934,14 @@ TODO: accurately colour it
         </div>
       ) : null}
 
+      </div>
+
       {/* MODALS */}
       {/* 1. Force Discard Modal */}
       {!!player && (
         <LazyDialog
           component={LazyTradeDiscardModal}
-          open={!isReplay && needsToDiscard && !isGameOver}
+          open={isPhoneLayout && !isReplay && needsToDiscard && !isGameOver}
           mode="discard"
           player={player}
           requiredDiscardCount={discardCount}
@@ -1861,7 +1973,7 @@ TODO: accurately colour it
       {!!player && (
         <LazyDialog
           component={LazyTradeDiscardModal}
-          open={!isReplay && devPlayModalVisible && !needsToDiscard && !isGameOver}
+          open={isPhoneLayout && !isReplay && devPlayModalVisible && !needsToDiscard && !isGameOver}
           mode={devPlayMode}
           player={player}
           onConfirm={handleDevPlayConfirm}
@@ -1885,6 +1997,7 @@ TODO: accurately colour it
         onConfirm={handleConfirmResign}
       />
 
+      <div className="result-game-hud" data-hidden={hideFinishedHud || undefined} inert={hideFinishedHud}>
       {(displayedOpponents.length > 0 || showConnectionBanner) && (
         <div
           className={
@@ -1917,6 +2030,8 @@ TODO: accurately colour it
                   isActive={!isGameOver && gameStatus.activePlayerId === opponent.id}
                   statusType={gameStatus.statusType}
                   compact={isPhoneLayout}
+                  showDiscardPresence={!isGameOver && (!isPhoneLayout || isReplay || playerID == null)}
+                  discardTimer={discardTurnTimer}
                   knightDisplayOverride={
                     knightDisplayOverrideByPlayerId[String(opponent.id)] ?? null
                   }
@@ -1935,10 +2050,21 @@ TODO: accurately colour it
         </div>
       )}
 
+      </div>
+
       <LazyDialog
         component={LazyGameOverModal}
-        open={(isReplay && bgioProps.replayResultsOpen) || (!isReplay && showGameOverModal)}
-        title={getGameOverTitle({ isWinner, winnerId, winnerName })}
+        open={Boolean(resultOpen && !bgioProps.matchStatsOpen)}
+        result={matchResult ?? closingResult?.result}
+        core={closingResult?.core ?? core}
+        finalFocus={bgioProps.matchStatsOpen ? false : () => resultPillButtonRef.current ?? undefined}
+        collapseToPill={openReplayAfterClose.current || (isReplay && !bgioProps.matchStatsOpen)}
+        onOpenChangeComplete={(opened) => {
+          if (opened || !openReplayAfterClose.current) return;
+          openReplayAfterClose.current = false;
+          onWatchReplay?.({ startAtResult: true, camera: readBoardCamera() });
+        }}
+        title={closingResult?.title ?? resultTitle}
         subtitle={
           gameOverState?.reason === "victoryPoints"
             ? winnerVP != null
@@ -1959,7 +2085,7 @@ TODO: accurately colour it
         }
         replayStatus={bgioProps.postgameReplayStatus}
         onViewSummary={
-          isReplay
+          useDesktopResult ? openStats : isReplay
             ? undefined
             : () => {
                 setShowPostgame(true);
@@ -1967,11 +2093,7 @@ TODO: accurately colour it
               }
         }
         onLobby={handleReturnToLobby}
-        onClose={() =>
-          isReplay
-            ? bgioProps.onReplayResultsClose?.()
-            : setShowGameOverModal(false)
-        }
+        onClose={closeResult}
         showMatchAlertResume={canOfferAlertResume}
         matchAlertResumeChecked={matchAlertResumeChecked}
         matchAlertResumeError={

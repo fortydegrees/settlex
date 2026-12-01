@@ -177,6 +177,20 @@ const createRobberMoveScenario = () => {
   return G;
 };
 
+const createDiscardScenario = () => {
+  const G = createStartedGame(2);
+  setNormalTurnState(G, {
+    turnPhase: "robberDiscard",
+    lastRollTotal: 7,
+    pendingDiscards: ["0", "1"],
+    robberReturnToStage: "postRoll"
+  });
+  G.diceRoll = [3, 4];
+  addResources(G, "0", ["Wood", "Wood", "Wood", "Brick", "Sheep", "Sheep", "Wheat", "Wheat", "Ore", "Ore"]);
+  addResources(G, "1", ["Wood", "Brick", "Brick", "Sheep", "Wheat", "Ore", "Ore", "Ore", "Wheat", "Sheep"]);
+  return G;
+};
+
 const createTradeReadyScenario = () => {
   const G = createStartedGame(4);
   setNormalTurnState(G, { playerId: "0", turnPhase: "postRoll" });
@@ -188,7 +202,7 @@ const createDevCardReadyScenario = () => {
   const G = createStartedGame(4);
   setNormalTurnState(G, { playerId: "0", turnPhase: "postRoll" });
   addResources(G, "0", ["Sheep", "Wheat", "Ore", "Sheep", "Wheat", "Ore"]);
-  addDevCards(G, "0", ["knight", "monopoly"]);
+  addDevCards(G, "0", ["knight", "monopoly", "yearOfPlenty"]);
   return G;
 };
 
@@ -229,6 +243,12 @@ const PRESET_DEFINITIONS = [
     label: "Road placement",
     numPlayers: 4,
     createScenarioState: createRoadPlacementScenario
+  },
+  {
+    id: "discard",
+    label: "Discard after a seven",
+    numPlayers: 2,
+    createScenarioState: createDiscardScenario
   },
   {
     id: "robber-move",

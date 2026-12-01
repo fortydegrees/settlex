@@ -91,6 +91,12 @@
   box-shadow: 0 0 0 1px rgba(254, 205, 211, 1), var(--settlehex-ui-shadow-selected);
 }
 
+.settlehex-hud-presence--neutral {
+  background: var(--settlehex-ui-surface-selected);
+  color: var(--settlehex-ui-text-primary);
+  box-shadow: var(--settlehex-ui-shadow-selected);
+}
+
 .mobile-command-row__feed-trigger {
   border-color: rgba(255, 255, 255, 0.42);
   background: rgba(255, 255, 255, 0.22);
@@ -314,7 +320,8 @@
     linear-gradient(90deg, rgba(255, 255, 255, 0.2), rgba(244, 63, 94, 0.1));
 }
 
-.settlehex-hud-dock-card {
+.settlehex-hud-dock-card,
+.resource-action-hand::before {
   border: 1px solid rgba(255, 255, 255, 0.34);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.055)),
@@ -326,7 +333,8 @@
   -webkit-backdrop-filter: blur(18px) saturate(1.14);
 }
 
-.settlehex-hud-dock-card.enabled {
+.settlehex-hud-dock-card.enabled,
+.resource-action-hand:enabled::before {
   border-color: rgba(255, 255, 255, 0.52);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.075)),
@@ -334,7 +342,8 @@
 }
 
 .settlehex-hud-dock-card.enabled:hover,
-.settlehex-hud-dock-card.selected {
+.settlehex-hud-dock-card.selected,
+.resource-action-hand:enabled:is(:hover, :focus-visible)::before {
   border-color: rgba(255, 255, 255, 0.68);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.32),

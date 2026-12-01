@@ -12,6 +12,7 @@ export const CardIcon = ({
   resource,
   player,
   onResourceClick,
+  discardControl,
   themeId,
   isLast = false,
   compact = false,
@@ -23,16 +24,19 @@ export const CardIcon = ({
   };
   const iconSrc = getResourceIconPath(themeId, resource);
   const iconFallback = getClassicResourceIconPath(resource);
-  const Container = onResourceClick ? "button" : "div";
+  const isInteractive = Boolean(onResourceClick || discardControl);
+  const Container = isInteractive ? "button" : "div";
 
   return (
     <Container
-      className={`flex items-center ${isLast ? "" : compact ? "mr-ui-1" : "mr-ui-6"} ${onResourceClick ? "cursor-pointer settlehex-ui-focus" : ""}`}
+      className={`flex items-center ${isLast ? "" : compact ? "mr-ui-1" : "mr-ui-6"} ${isInteractive ? "settlehex-ui-focus enabled:cursor-pointer" : ""} ${discardControl ? "resource-action-hand" : ""}`}
       id={`p${player}-${resource}`}
-      type={onResourceClick ? "button" : undefined}
-      aria-label={onResourceClick ? `Trade ${resource}` : undefined}
+      type={isInteractive ? "button" : undefined}
+      aria-label={discardControl ? `Discard ${resource.toLowerCase()}, ${resourceCount} available` : onResourceClick ? `Trade ${resource}` : undefined}
       onClick={onResourceClick ? handleClick : undefined}
-
+      disabled={discardControl ? !discardControl.enabled : undefined}
+      data-resource-action-hand={resource}
+      data-empty={discardControl && resourceCount === 0 ? "true" : undefined}
     >
       <div className={`${compact ? "w-5 type-hud-resource-wide" : "w-7 type-hud-resource-desktop"} text-center select-none text-ink-hud-on-glass mr-ui-1 drop-shadow-[0_1.2px_1.2px_rgba(0,0,0,0.8)]`}>
         <AnimatedCount

@@ -1,5 +1,18 @@
 # Project record and provenance
 
+## 1 December 2026 — desktop discard and postgame
+
+The local HUD owns the draft discard for each match, seat and turn. The server
+validates the submitted resources and supplies the cards actually discarded
+on timeout. Passive seats read their pending status from the same game state.
+
+Desktop results and the replay library share a match statistics sheet.
+`deriveMatchStats` reads the full archive and the replay timeline. Moment links
+use the same event indices as the replay controls. The archive's start and end
+timestamps supply elapsed time. Native and notation purchase rows carry the
+card identity, with the existing player-view masking applied before live
+delivery. Older records can recover an unambiguous purchase from adjacent frames.
+
 ## 18 November 2026 — seat recovery and concurrent writes
 
 Seat occupancy follows the live lobby name. A released seat can keep its old

@@ -1,5 +1,6 @@
 import { replayHANTrace } from './reader';
-import type { HANRecord, Resource, Formula, State } from './types';
+import type { DevCardType } from '../types';
+import type { Card, HANRecord, Resource, Formula, State } from './types';
 
 /** Experimental post-game presentation projection, not CGN wire syntax.
  * Seats and locations use record IDs; resources use HAN codes.
@@ -15,7 +16,9 @@ export interface HANLogEntry {
   data: Record<string, unknown>;
 }
 const resources: Resource[] = ['B', 'G', 'L', 'O', 'W'];
-const cardNames = { k: 'knight', r: 'roadBuilding', m: 'monopoly', y: 'yearOfPlenty' };
+const cardNames: Record<Card, DevCardType> = {
+  k: 'knight', m: 'monopoly', r: 'roadBuilding', v: 'victoryPoint', y: 'yearOfPlenty'
+};
 
 function gains(before: State, after: State, player: string): Formula {
   return Object.fromEntries(resources.map(r => [r, after.hands[player][r] - before.hands[player][r]])
@@ -39,9 +42,7 @@ export function projectHANLog(record: HANRecord, trace = replayHANTrace(record))
           { [event.piece === 'road' ? 'edgeId' : 'nodeId']: event.at, initialPlacement: setup });
         break;
       case 'roll': emit('roll', actor, { dice: event.dice, total: event.dice[0] + event.dice[1] }); break;
-      // The current SettleHex presentation deliberately omits the drawn card. The
-      // omniscient core retains it; a richer viewer can display it from the trace.
-      case 'buyDev': emit('dev:buy', actor); break;
+      case 'buyDev': emit('dev:buy', actor, { cardType: cardNames[event.card] }); break;
       case 'play': emit('dev:play', actor, { cardType: cardNames[event.card] }); break;
       case 'discard': emit('discard', event.player, { resources: event.resources }); break;
       case 'moveRobber': {

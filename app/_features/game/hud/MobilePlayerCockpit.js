@@ -13,6 +13,8 @@ import { MobileDevCardTray } from "./MobileDevCardTray";
 import { MobileInventoryBorderGlide } from "./MobileInventoryBorderGlide";
 import { MiniDiceFace } from "./MiniDiceFace";
 import { MobilePrimaryTurnButton } from "./MobilePrimaryTurnButton";
+import { DiscardPresence } from "./PlayerAvatarStats";
+import { getDiscardRequirement } from "../model/gameScreenCommandState";
 import { useLiveTurnTimer } from "./LiveTurnTimer";
 import { useLocalPlayerDockModel } from "./useLocalPlayerDockModel";
 import { useLocalPlayerCommands } from "./useLocalPlayerCommands";
@@ -294,6 +296,7 @@ export function MobilePlayerCockpit({
   );
   const isSeatWarning =
     presence?.status === "disconnected" || presence?.status === "idle";
+  const { discardCount } = getDiscardRequirement({ coreTurn: G.core?.turn, playerID: player.id, player });
 
   useEffect(() => {
     if (!hasVisibleDevCards) {
@@ -332,6 +335,7 @@ export function MobilePlayerCockpit({
 
   return (
     <div className="mobile-player-cockpit-shell pointer-events-none fixed inset-x-0 bottom-0 z-40 px-ui-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))] lg:hidden">
+      {readOnly && <DiscardPresence count={discardCount} above hidden={isSeatWarning} />}
       <div className="pointer-events-auto mx-auto flex w-full max-w-[28rem] flex-col gap-ui-2">
         <div
           className="mobile-player-cockpit flex flex-col"

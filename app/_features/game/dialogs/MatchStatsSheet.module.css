@@ -1,0 +1,661 @@
+.sheet:global(.settlehex-ui-dialog-surface) {
+  --settlehex-stats-sheet-top: #e7f2fb;
+  --settlehex-stats-sheet-bottom: #dbeefd;
+  --settlehex-stats-card-face: #f8fbfd;
+  --settlehex-stats-royal: #374dd8;
+  --settlehex-stats-dice: #5a83eb;
+  --settlehex-stats-chart-rule: #e0e9f5;
+  --settlehex-stats-award: #f59e0b;
+  --settlehex-stats-bright-ink: #fff;
+  --settlehex-stats-scroll-thumb: #91a8da;
+  --settlehex-stats-scroll-track: #c7daef;
+  --settlehex-stats-seat: var(--settlehex-ui-text-secondary);
+  --settlehex-stats-gutter: var(--settlehex-ui-space-8);
+  --settlehex-stats-edge: 2.25rem;
+  --settlehex-ui-motion-travel: 24px;
+  --settlehex-ui-motion-reveal-scale: 1;
+
+  display: flex;
+  flex-direction: column;
+  width: min(80rem, calc(100% - 2 * var(--settlehex-stats-edge)));
+  height: calc(100dvh - 2 * var(--settlehex-stats-edge));
+  padding: 0;
+  border: 0;
+  border-radius: var(--settlehex-ui-radius-sheet);
+  overflow: hidden;
+  background: linear-gradient(var(--settlehex-stats-sheet-top), var(--settlehex-stats-sheet-bottom));
+  color: var(--settlehex-ui-text-primary);
+  box-shadow: 0 28px 80px rgb(15 38 82 / .28), inset 0 1px 0 rgb(255 255 255 / .8);
+}
+
+.sheetBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  margin: 0;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--settlehex-ui-space-3);
+  padding: var(--settlehex-ui-space-6) var(--settlehex-stats-gutter) var(--settlehex-ui-space-3);
+}
+
+.eyebrow {
+  color: var(--settlehex-ui-text-secondary);
+  text-transform: uppercase;
+}
+
+.headline {
+  overflow-wrap: anywhere;
+}
+
+.close.close {
+  border-radius: var(--settlehex-ui-radius-control);
+  background-color: var(--settlehex-stats-card-face);
+}
+
+.scrollFrame {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin-inline-end: var(--settlehex-ui-space-2);
+}
+
+.scrollFrame::after {
+  position: absolute;
+  inset: auto var(--settlehex-ui-space-2) 0 0;
+  height: 4rem;
+  background: linear-gradient(transparent, var(--settlehex-stats-sheet-bottom) 93%);
+  opacity: 0;
+  content: "";
+  pointer-events: none;
+  transition: opacity var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle);
+}
+
+.scrollFrame[data-can-scroll="true"]::after {
+  opacity: 1;
+}
+
+.scroller {
+  height: 100%;
+  padding-inline: var(--settlehex-stats-gutter) var(--settlehex-ui-space-4);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: var(--settlehex-ui-space-2) var(--settlehex-ui-space-16);
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--settlehex-stats-scroll-thumb) var(--settlehex-stats-scroll-track);
+}
+
+.scroller:focus-visible {
+  outline: 2px solid var(--settlehex-ui-focus);
+  outline-offset: -2px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--settlehex-ui-space-3-5);
+  padding-block: var(--settlehex-ui-space-1) var(--settlehex-ui-space-8);
+}
+
+.figures,
+.keyMoments {
+  grid-column: 1 / -1;
+}
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--settlehex-ui-space-2-5);
+}
+
+.figure,
+.card {
+  min-width: 0;
+  border-radius: var(--settlehex-ui-radius-panel);
+  background-color: var(--settlehex-stats-card-face);
+  box-shadow: 0 5px 9px rgb(28 64 107 / .08), inset 0 1px 0 rgb(255 255 255 / .65);
+}
+
+.figure {
+  display: flex;
+  position: relative;
+  align-items: flex-start;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 4.75rem;
+  padding: var(--settlehex-ui-space-2-5) var(--settlehex-ui-space-4);
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.figureValue,
+.metricValue {
+  font-variant-numeric: tabular-nums;
+}
+
+.figureLabel {
+  color: var(--settlehex-ui-text-secondary);
+}
+
+.figureButton {
+  padding-inline-end: var(--settlehex-ui-space-8);
+  transition: background-color var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle);
+}
+
+.figureButton > svg {
+  position: absolute;
+  inset: 50% var(--settlehex-ui-space-3) auto auto;
+  width: .875rem;
+  transform: translateY(-50%);
+  color: var(--settlehex-ui-text-link);
+}
+
+.figuresTotals {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--settlehex-ui-space-1) var(--settlehex-ui-space-3);
+  width: 100%;
+}
+
+.figuresTotals li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--settlehex-ui-space-1);
+  min-width: 0;
+}
+
+.card {
+  padding: var(--settlehex-ui-space-5);
+}
+
+.card[data-revealed="true"] {
+  animation: match-stats-card-reveal var(--settlehex-ui-motion-reveal) var(--settlehex-ui-motion-settle);
+}
+
+.card:focus-within {
+  animation: none;
+}
+
+@keyframes match-stats-card-reveal {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.cardHeader {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--settlehex-ui-space-1) var(--settlehex-ui-space-3);
+  margin-block-end: var(--settlehex-ui-space-2-5);
+}
+
+.seatName {
+  color: var(--settlehex-stats-seat);
+  overflow-wrap: anywhere;
+}
+
+.scoreRows {
+  display: grid;
+  gap: var(--settlehex-ui-space-2-5);
+}
+
+.scoreBar {
+  --settlehex-stats-settlement-tone: color-mix(in srgb, var(--settlehex-stats-seat) 92%, white);
+  --settlehex-stats-city-tone: color-mix(in srgb, var(--settlehex-stats-seat) 75%, black);
+  --settlehex-stats-settlement-ink: var(--settlehex-stats-bright-ink);
+
+  display: flex;
+  min-height: 2.125rem;
+  margin-block-start: var(--settlehex-ui-space-1);
+  overflow: hidden;
+  border-radius: var(--settlehex-ui-radius-small);
+}
+
+[data-seat="white"] .scoreBar,
+[data-seat="silver"] .scoreBar {
+  --settlehex-stats-settlement-tone: #94a3b8;
+  --settlehex-stats-city-tone: #637185;
+  --settlehex-stats-settlement-ink: var(--settlehex-ui-text-primary);
+}
+
+[data-seat="royal"] .scoreBar {
+  --settlehex-stats-settlement-tone: #5262d6;
+  --settlehex-stats-city-tone: #2736a5;
+}
+
+.scoreSegment {
+  display: flex;
+  flex-basis: 0;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: var(--settlehex-ui-space-1);
+  min-width: 0;
+  overflow: hidden;
+  color: var(--settlehex-stats-bright-ink);
+  background-color: var(--settlehex-stats-seat);
+}
+
+.scoreSegment + .scoreSegment {
+  box-shadow: inset 2px 0 0 var(--settlehex-stats-card-face);
+}
+
+.scoreSegment[data-tone="settlements"] {
+  background-color: var(--settlehex-stats-settlement-tone);
+  color: var(--settlehex-stats-settlement-ink);
+}
+
+.scoreSegment[data-tone="cities"] {
+  background-color: var(--settlehex-stats-city-tone);
+}
+
+.scoreSegment[data-tone="award"] {
+  background-color: var(--settlehex-stats-award);
+  color: var(--settlehex-ui-text-hud-roll);
+}
+
+.scoreSegment img {
+  width: 1.125rem;
+  height: 1.125rem;
+  object-fit: contain;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--settlehex-ui-space-1) var(--settlehex-ui-space-2);
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: var(--settlehex-ui-space-0-5);
+  color: var(--settlehex-stats-seat);
+  overflow-wrap: anywhere;
+}
+
+.legendMark {
+  width: .6875rem;
+  height: .6875rem;
+  border: 2px solid var(--settlehex-stats-seat);
+  border-radius: var(--settlehex-ui-space-1);
+}
+
+.legendMark[data-dashed="true"] {
+  background-color: var(--settlehex-stats-seat);
+}
+
+.scoreChart,
+.diceChart {
+  margin: 0;
+}
+
+.chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  fill: var(--settlehex-ui-text-secondary);
+}
+
+.gridLine {
+  stroke: var(--settlehex-stats-chart-rule);
+}
+
+.awardLabel {
+  fill: var(--settlehex-stats-chart-label);
+}
+
+.diceChart {
+  margin-block-start: var(--settlehex-ui-space-5);
+}
+
+.diceBar {
+  fill: var(--settlehex-stats-dice);
+}
+
+.expectedMark {
+  stroke: var(--settlehex-ui-text-primary);
+}
+
+.mirrorTable,
+.seatTable {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  color: var(--settlehex-ui-text-secondary);
+}
+
+.mirrorTable th,
+.seatTable th {
+  overflow-wrap: anywhere;
+}
+
+.mirrorTable th:nth-child(2) {
+  width: 8.75rem;
+  padding-inline: var(--settlehex-ui-space-1);
+  text-align: center;
+}
+
+.mirrorTable[data-resources="true"] th:nth-child(2) {
+  width: 3.5rem;
+}
+
+.mirrorTable th:first-child {
+  text-align: end;
+}
+
+.mirrorTable th:last-child {
+  text-align: start;
+}
+
+.mirrorTable :is(th, td),
+.seatTable :is(th, td) {
+  padding-block: var(--settlehex-ui-space-0-5);
+}
+
+.mirrorTable[data-resources="true"] td,
+.mirrorTable[data-resources="true"] tbody th {
+  padding-block: var(--settlehex-ui-space-1-5);
+}
+
+.metricAmount {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--settlehex-ui-space-4);
+  color: var(--settlehex-stats-seat);
+  padding-inline-end: var(--settlehex-ui-space-6);
+}
+
+.mirrorTable td:first-child .metricAmount {
+  flex-direction: row-reverse;
+  padding-inline: var(--settlehex-ui-space-6) 0;
+}
+
+.metricValue {
+  min-width: 1.125rem;
+  text-align: center;
+}
+
+.metricTrack {
+  display: flex;
+  flex: 1;
+}
+
+.mirrorTable td:first-child .metricTrack {
+  justify-content: end;
+}
+
+.metricBar {
+  display: block;
+  height: .75rem;
+  border-radius: var(--settlehex-ui-radius-pill);
+  background-color: var(--settlehex-stats-seat);
+}
+
+.resourceIcon {
+  display: inline-block;
+  width: 1.75rem;
+  height: 1.75rem;
+  vertical-align: middle;
+  object-fit: contain;
+}
+
+.seatTable th:first-child {
+  width: 28%;
+  padding-inline-end: var(--settlehex-ui-space-2);
+  text-align: start;
+}
+
+.seatTable :is(th, td):not(:first-child) {
+  padding-inline: var(--settlehex-ui-space-1);
+  text-align: center;
+}
+
+.seatTable tbody tr + tr {
+  border-top: 1px solid var(--settlehex-stats-chart-rule);
+}
+
+.seatTable .metricAmount {
+  flex-direction: column;
+  gap: 0;
+  padding-inline-end: 0;
+}
+
+.seatTable .metricTrack {
+  width: 100%;
+}
+
+.seatTable .metricBar {
+  height: .375rem;
+}
+
+.devChart {
+  display: grid;
+  gap: var(--settlehex-ui-space-1);
+  padding-block-start: var(--settlehex-ui-space-8);
+}
+
+.devRow {
+  display: grid;
+  grid-template-columns: minmax(0, 6.5rem) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--settlehex-ui-space-2);
+}
+
+.devChart[data-held="true"] .devRow {
+  grid-template-columns: minmax(0, 6.5rem) minmax(0, 1fr) 3.125rem;
+}
+
+.devTimeline {
+  grid-column: 2;
+  position: relative;
+  min-width: 0;
+  margin-inline: var(--settlehex-ui-space-2) var(--settlehex-ui-space-4);
+}
+
+.devRow:has(.devFan) {
+  min-height: 2.875rem;
+}
+
+.devRuler {
+  position: relative;
+  height: 1.125rem;
+  border-top: 1px solid var(--settlehex-stats-scroll-thumb);
+  color: var(--settlehex-ui-text-muted);
+}
+
+.devRuler span {
+  position: absolute;
+  top: .1875rem;
+  transform: translateX(-50%);
+}
+
+.heldLabel {
+  align-self: end;
+  color: var(--settlehex-ui-text-muted);
+  text-align: center;
+}
+
+.devFan {
+  position: absolute;
+  inset-block-start: 0;
+  display: block;
+  width: 1.875rem;
+  height: 2.625rem;
+  transform: translate(-50%, -50%);
+}
+
+.devFan img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: var(--settlehex-ui-space-0-5);
+  transform: translateX(var(--settlehex-stats-dev-shift)) rotate(var(--settlehex-stats-dev-tilt));
+  filter: drop-shadow(0 2px 2px rgb(15 23 42 / .23));
+}
+
+.devHeld {
+  position: relative;
+  grid-column: 3;
+  min-height: 3rem;
+  border: 2px dashed var(--settlehex-stats-scroll-thumb);
+  border-radius: var(--settlehex-ui-radius-small);
+}
+
+.devFan[data-held="true"] {
+  inset: 50% auto auto 50%;
+}
+
+.momentsList {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--settlehex-ui-space-0-5) var(--settlehex-ui-space-5);
+}
+
+.moment {
+  display: grid;
+  grid-template-columns: 2.5rem 1.75rem minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: var(--settlehex-ui-space-2-5);
+  width: 100%;
+  min-height: 2.875rem;
+  padding: var(--settlehex-ui-space-2) var(--settlehex-ui-space-2-5);
+  border-radius: var(--settlehex-ui-radius-control);
+  text-align: start;
+  overflow-wrap: anywhere;
+  transition: background-color var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle);
+}
+
+button.moment:hover,
+.figureButton:hover {
+  background-color: var(--settlehex-ui-surface-inset);
+}
+
+.turn {
+  color: var(--settlehex-ui-text-secondary);
+}
+
+.momentIcon {
+  width: 1.75rem;
+  height: 1.75rem;
+  object-fit: contain;
+}
+
+.watch {
+  display: inline-flex;
+  align-items: center;
+  color: var(--settlehex-ui-text-link);
+}
+
+.watch svg {
+  width: .75rem;
+  height: .75rem;
+}
+
+.state {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  flex: 1;
+  gap: var(--settlehex-ui-space-4);
+  padding: var(--settlehex-stats-gutter);
+  color: var(--settlehex-ui-text-secondary);
+  text-align: center;
+}
+
+@media (max-width: 71.25rem) {
+  .sheet:global(.settlehex-ui-dialog-surface) {
+    --settlehex-stats-gutter: var(--settlehex-ui-space-5);
+    --settlehex-stats-edge: 1.5rem;
+  }
+
+  .metricAmount {
+    gap: var(--settlehex-ui-space-2);
+    padding-inline-end: var(--settlehex-ui-space-1);
+  }
+
+  .mirrorTable td:first-child .metricAmount {
+    padding-inline-start: var(--settlehex-ui-space-1);
+  }
+
+  .momentsList {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 52rem) {
+  .sheet:global(.settlehex-ui-dialog-surface) {
+    --settlehex-stats-gutter: var(--settlehex-ui-space-3);
+    --settlehex-stats-edge: .75rem;
+  }
+
+  .header {
+    padding-block-start: var(--settlehex-ui-space-4);
+  }
+
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .card {
+    padding: var(--settlehex-ui-space-3);
+  }
+}
+
+@media (max-width: 35rem) {
+  .figuresTotals {
+    grid-template-columns: 1fr;
+  }
+
+  .devRow {
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+  }
+
+  .devChart[data-held="true"] .devRow {
+    grid-template-columns: 4.5rem minmax(0, 1fr) 2.125rem;
+  }
+
+  .devFan {
+    width: 1.25rem;
+    height: 1.875rem;
+  }
+
+  .devHeld {
+    min-height: 2.25rem;
+  }
+
+  .moment {
+    grid-template-columns: 1.75rem 1.25rem minmax(0, 1fr);
+  }
+
+  .watch {
+    grid-column: 3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scrollFrame::after,
+  .figureButton,
+  .moment {
+    transition: none;
+  }
+
+  .card[data-revealed="true"] {
+    animation: none;
+  }
+}

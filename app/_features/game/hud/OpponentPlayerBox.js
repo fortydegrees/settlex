@@ -19,6 +19,9 @@ const OpponentPlayerBoxComponent = ({
   compact = false,
   revealHand = false,
   themeId,
+  showDiscardPresence = false,
+  discardTimer = null,
+  presenceAbove = false,
 }) => {
   if (!player) return null;
 
@@ -51,6 +54,9 @@ const OpponentPlayerBoxComponent = ({
       <PlayerAvatarStats
         player={player}
         presence={presence}
+        showDiscardPresence={showDiscardPresence}
+        discardTimer={discardTimer}
+        presenceAbove={presenceAbove}
         core={core}
         coreTopology={coreTopology}
         isMe={false}

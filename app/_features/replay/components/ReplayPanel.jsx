@@ -23,6 +23,7 @@ import {
 } from "./replayPanelLayout";
 
 export function ReplayPanel({
+  replaySeekRef,
   timeline,
   currentEvent,
   currentEventIndex,
@@ -56,6 +57,7 @@ export function ReplayPanel({
     event.preventDefault = () => {};
   }, []);
   const stepProps = {
+    replaySeekRef,
     currentEventIndex,
     eventCount: timeline.events.length,
     turnStarts: timeline.turnStarts,
@@ -108,10 +110,8 @@ export function ReplayPanel({
     actorId == null
       ? null
       : timeline.playerMap?.[String(actorId)]?.name ?? null;
-  const turnText =
-    currentEvent?.turn == null || currentEvent.turn === 0
-      ? "Setup"
-      : `Turn ${currentEvent.turn}`;
+  const displayTurn = currentEvent?.displayTurn ?? currentEvent?.turn;
+  const turnText = displayTurn ? `Turn ${displayTurn}` : "Setup";
   const turnAndActorText = actorName
     ? `${turnText} · ${actorName}`
     : turnText;
@@ -146,11 +146,15 @@ export function ReplayPanel({
       ))}
     </div>
   );
+  const displayTurnStarts = timeline.turnStarts.map(({ turn, eventIndex }) => ({
+    turn: timeline.events[eventIndex]?.displayTurn ?? turn,
+    eventIndex,
+  })).filter(({ turn }, index) => turn > 0 || index === 0);
   const scoreChart = (
     <ReplayScoreChart
       players={timeline.players}
       scoreSeries={timeline.scoreSeries}
-      turnStarts={timeline.turnStarts}
+      turnStarts={displayTurnStarts}
       currentEventIndex={currentEventIndex}
       eventCount={eventCount}
       victoryTarget={victoryTarget}

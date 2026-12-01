@@ -330,3 +330,19 @@ describe("postgame replay activation", () => {
     ).toBe(true);
   });
 });
+
+describe("postgame result navigation", () => {
+  it("opens on the final position when the result is dismissed, without immediately reopening it", () => {
+    const state = createReplaySessionState({ eventCount: 9, startAtResult: true });
+    expect(state).toMatchObject({ eventIndex: 8, panelOpen: true, resultsOpen: false, terminalResultsSeen: true });
+    expect(replaySessionReducer(state, { type: "seek", eventIndex: 8 }).resultsOpen).toBe(false);
+  });
+
+  it("opens a linked moment at its exact event with the replay controls available", () => {
+    const initial = createReplaySessionState({ eventCount: 9 });
+    const revealed = replaySessionReducer(initial, { type: "openResults" });
+    const watched = replaySessionReducer(revealed, { type: "watchMoment", eventIndex: 4 });
+    expect(watched).toMatchObject({ eventIndex: 4, panelOpen: true, resultsOpen: false, resultsReturnEventIndex: null });
+    expect(replaySessionReducer(revealed, { type: "watchMoment", eventIndex: 8 })).toMatchObject({ eventIndex: 8, resultsOpen: false });
+  });
+});

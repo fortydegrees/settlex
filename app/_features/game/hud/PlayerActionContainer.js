@@ -14,6 +14,8 @@ import { buildDiceAnimationPair } from "./diceAnimationPlan";
 import { useEffectListener } from "bgio-effects/react";
 import { useLocalPlayerCommands } from "./useLocalPlayerCommands";
 import { useLocalPlayerDockModel } from "./useLocalPlayerDockModel";
+import { ResourceActionStrip, useResourceActionFlight } from "./ResourceActionStrip";
+import { useResourceAction } from "./useResourceAction";
 import "../../theme/hudGlass.css";
 import {
   RESOURCE_ICON_FILES_BY_RESOURCE,
@@ -48,6 +50,8 @@ export const PlayerActionContainer = ({
   layoutOffsetX = 0,
   readOnly = false,
   replayStatusText = null,
+  resourceAction = null,
+  discardTimer = null,
 }) => {
   const { G, ctx, moves } = bgioProps;
   const SHOW_PLAYER_HAND_BADGES = false;
@@ -101,6 +105,15 @@ export const PlayerActionContainer = ({
   });
   const isSeatWarning =
     presence?.status === "disconnected" || presence?.status === "idle";
+  const { flightLayer, playFlight } = useResourceActionFlight(themeId);
+  const { current: liveResourceAction, lastAction } = useResourceAction({
+    action: readOnly ? null : resourceAction,
+    core: G.core,
+    hand: player.resources,
+    playFlight,
+  });
+  const discardSelecting = liveResourceAction?.kind === "discard" && liveResourceAction.selecting;
+  const discardComplete = liveResourceAction?.kind === "discard" && !liveResourceAction.selecting;
 
   const playDiceRoll = useCallback(
     ({ dice, timeline = {}, onComplete }) => {
@@ -244,6 +257,9 @@ export const PlayerActionContainer = ({
           <PlayerAvatarStats
             player={player}
             presence={presence}
+            discardTimer={readOnly ? discardTimer : null}
+            showDiscardPresence={readOnly}
+            presenceAbove
             core={G.core}
             coreTopology={G.coreTopology}
             isMe={isMe}
@@ -252,7 +268,7 @@ export const PlayerActionContainer = ({
             vpDisplayOverride={vpDisplayOverride}
             knightDisplayOverride={knightDisplayOverride}
             statsPanelClassName={
-              !isSeatWarning && isOverLimit ? "settlehex-hud-glass--danger" : ""
+              !isSeatWarning && isOverLimit && !discardComplete ? "settlehex-hud-glass--danger" : ""
             }
             showStatsPanelNameplate={false}
             statsPanelChildrenClassName="flex min-w-0 flex-1 items-center justify-start gap-x-ui-3"
@@ -265,20 +281,17 @@ export const PlayerActionContainer = ({
                 >
                   <div className="mb-ui-4 flex self-end">
                     {Object.keys(RESOURCE_ICON_FILES_BY_RESOURCE).map((resource) => {
-                      const canQuickTrade = canQuickTradeResource(resource);
+                      const canQuickTrade = !liveResourceAction && canQuickTradeResource(resource);
                       return (
-                      <CardIcon
-                        resourceCount={resourceCounts[resource] ?? 0}
-                        key={resource}
-                        resource={resource}
-                        isLast={
-                          resource ===
-                          Object.keys(RESOURCE_ICON_FILES_BY_RESOURCE).at(-1)
-                        }
-                        //TODO: change this for more players:
-                        player={player.id}
+                        <CardIcon
+                          resourceCount={discardSelecting ? liveResourceAction.remaining(resource) : resourceCounts[resource] ?? 0}
+                          key={resource}
+                          resource={resource}
+                          isLast={resource === Object.keys(RESOURCE_ICON_FILES_BY_RESOURCE).at(-1)}
+                          player={player.id}
+                          discardControl={discardSelecting ? { enabled: liveResourceAction.canPick(resource) } : undefined}
                           onResourceClick={
-                            canQuickTrade ? handleResourceClick : null
+                            discardSelecting ? liveResourceAction.pick : canQuickTrade ? handleResourceClick : null
                           }
                           themeId={themeId}
                         />
@@ -328,23 +341,31 @@ export const PlayerActionContainer = ({
             className="absolute bottom-0 h-20 pointer-events-none"
             style={localDockStyle}
           >
-            <Dock>
-              {dynamicActions.map((action, index) =>
-                action ? (
-                  <DockCard key={action.name ?? index} action={action} />
-                ) : (
-                  <span key={`empty-${index}`} />
-                )
-              )}
-            </Dock>
+            <div
+              className="settlehex-ui-motion-presence resource-action-presence resource-action-build"
+              data-open={!liveResourceAction}
+              inert={Boolean(liveResourceAction) || undefined}
+            >
+              <Dock>
+                {dynamicActions.map((action, index) =>
+                  action ? (
+                    <DockCard key={action.name ?? index} action={action} />
+                  ) : (
+                    <span key={`empty-${index}`} />
+                  )
+                )}
+              </Dock>
+            </div>
+            {!readOnly && <ResourceActionStrip current={liveResourceAction} lastAction={lastAction} themeId={themeId} playFlight={playFlight} />}
           </div>
+          <div ref={flightLayer} className="resource-action-flight-layer" aria-hidden="true" />
         </div>
 
         <div className="pointer-events-none flex-1 flex items-end justify-end self-end pr-0">
           {showTurnControls ? (
             <TurnControlCluster
               mode={readOnly ? "inactive" : turnControlMode}
-              statusText={readOnly ? replayStatusText : gameStatus?.title}
+              statusText={readOnly ? replayStatusText : discardSelecting ? "Discard" : gameStatus?.title}
               timerSnapshot={readOnly ? null : timerSnapshot}
               showTimer={readOnly ? false : gameStatus?.showTimer !== false}
               timerStatusType={statusType}

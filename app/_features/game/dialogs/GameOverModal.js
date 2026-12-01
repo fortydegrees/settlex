@@ -1,6 +1,7 @@
 import React, { useEffect } from "react";
 import confetti from "canvas-confetti";
 import { XMarkIcon } from "@heroicons/react/24/outline";
+import { MatchResultCard } from "./MatchResultCard";
 import { Dialog } from "../../../ui/Dialog";
 import { Button } from "../../../ui/Button";
 import { DisplayText } from "../../../ui/DisplayText";
@@ -18,6 +19,11 @@ export function GameOverModal({
   title,
   subtitle,
   scoreboard = [],
+  result = null,
+  core,
+  collapseToPill,
+  onOpenChangeComplete,
+  finalFocus,
   isWinner = false,
   shouldFireConfetti = false,
   onConfettiFired,
@@ -58,6 +64,8 @@ export function GameOverModal({
   useEffect(() => {
     if (!open || !isWinner || !shouldFireConfetti) return;
     confetti({
+      disableForReducedMotion: true,
+      zIndex: 90,
       particleCount: 140,
       spread: 70,
       origin: { y: 0.6 },
@@ -65,6 +73,55 @@ export function GameOverModal({
     });
     onConfettiFired?.();
   }, [open, isWinner, shouldFireConfetti, onConfettiFired]);
+
+  const alertControl = matchAlertResume.visible ? (
+        <div className="settlehex-ui-inset mt-ui-5 p-ui-3 text-left">
+          <label className="flex min-h-[2.75rem] cursor-pointer items-center gap-ui-3 type-label text-ink-secondary">
+            <input
+              type="checkbox"
+              checked={matchAlertResume.checked}
+              disabled={matchAlertResume.pending}
+              onChange={(event) =>
+                onMatchAlertResumeCheckedChange?.(event.target.checked)
+              }
+              className="settlehex-ui-checkbox settlehex-ui-focus h-4 w-4 shrink-0"
+            />
+            <span>{matchAlertResume.label}</span>
+          </label>
+
+          {matchAlertResume.error ? (
+            <div className="mt-ui-3 settlehex-ui-inline-error p-ui-3">
+              <p className="type-label text-ink-danger" role="alert">
+                {matchAlertResume.error}
+              </p>
+              <div className="mt-ui-3 flex flex-wrap gap-ui-2">
+                <Button
+                  type="button"
+                  onClick={actions.retryMatchAlertResume}
+                  disabled={matchAlertResume.pending}
+                  variant="primary" size="sm"
+                >
+                  {matchAlertResume.pending ? "Retrying…" : "Retry"}
+                </Button>
+                <Button
+                  type="button"
+                  onClick={actions.continueWithoutMatchAlerts}
+                  disabled={matchAlertResume.pending}
+                  variant="secondary" size="sm"
+                >
+                  Continue without alerts
+                </Button>
+              </div>
+            </div>
+          ) : null}
+        </div>
+      ) : null;
+
+  if (result) {
+    return <MatchResultCard open={open} title={title} reason={result.reason} rows={result.rows} core={core}
+      actions={actions} pending={matchAlertResume.pending} collapseToPill={collapseToPill}
+      onOpenChangeComplete={onOpenChangeComplete} finalFocus={finalFocus}>{alertControl}</MatchResultCard>;
+  }
 
   return (
     <Dialog open={open} title="Match results" titleClassName="sr-only" dismissible={false}
@@ -141,48 +198,7 @@ export function GameOverModal({
         </div>
       )}
 
-      {matchAlertResume.visible ? (
-        <div className="settlehex-ui-inset mt-ui-5 p-ui-3 text-left">
-          <label className="flex min-h-[2.75rem] cursor-pointer items-center gap-ui-3 type-label text-ink-secondary">
-            <input
-              type="checkbox"
-              checked={matchAlertResume.checked}
-              disabled={matchAlertResume.pending}
-              onChange={(event) =>
-                onMatchAlertResumeCheckedChange?.(event.target.checked)
-              }
-              className="settlehex-ui-checkbox settlehex-ui-focus h-4 w-4 shrink-0"
-            />
-            <span>{matchAlertResume.label}</span>
-          </label>
-
-          {matchAlertResume.error ? (
-            <div className="mt-ui-3 settlehex-ui-inline-error p-ui-3">
-              <p className="type-label text-ink-danger" role="alert">
-                {matchAlertResume.error}
-              </p>
-              <div className="mt-ui-3 flex flex-wrap gap-ui-2">
-                <Button
-                  type="button"
-                  onClick={actions.retryMatchAlertResume}
-                  disabled={matchAlertResume.pending}
-                  variant="primary" size="sm"
-                >
-                  {matchAlertResume.pending ? "Retrying…" : "Retry"}
-                </Button>
-                <Button
-                  type="button"
-                  onClick={actions.continueWithoutMatchAlerts}
-                  disabled={matchAlertResume.pending}
-                  variant="secondary" size="sm"
-                >
-                  Continue without alerts
-                </Button>
-              </div>
-            </div>
-          ) : null}
-        </div>
-      ) : null}
+      {alertControl}
 
       <div className="mt-ui-6 grid gap-ui-2 sm:grid-cols-2">
         {onWatchReplay ? (

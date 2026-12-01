@@ -28,6 +28,18 @@ describe("replay information visibility", () => {
     }
   });
 
+  it("can open results when the final state added no public log entry", () => {
+    const roll = { id: 1, type: "roll", actorId: "0", data: { dice: [3, 4] } };
+    const finished = { winnerId: "0", reason: "Resignation" };
+    const frames = [[], [roll], [roll]].map((gameLog, index) => ({
+      index, state: { G: { gameLog }, ctx: { turn: 1, gameover: index === 2 ? finished : null } },
+    }));
+    const { events } = buildReplayTimeline({ frames });
+    expect(events.map(event => event.frameIndex)).toEqual([0, 1, 2]);
+    expect(events.at(-1).state.ctx.gameover).toEqual(finished);
+    expect(events.at(-1).visibleLogEntries).toEqual([roll]);
+  });
+
   it("reveals hands by default and preserves a hidden choice across navigation", () => {
     const initial = createReplaySessionState({ eventCount: 5 });
     expect(initial.revealAllHands).toBe(true);

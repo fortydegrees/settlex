@@ -1,9 +1,13 @@
 import Image from "../../../ui/NextImage";
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import longestRoadIcon from "../../../../public/svgs/icon_longest_road.svg";
 import largestArmyIcon from "../../../../public/svgs/icon_largest_army.svg";
+import resCardBackIcon from "../../../../public/svgs/cards/resource/card_rescardback.svg";
 import { AnimatedCount } from "../cards/AnimatedCount";
 import { StatusBubble } from "./StatusBubble";
+import { STATUS_TYPES } from "../model/gameStatus";
+import { getDiscardRequirement } from "../model/gameScreenCommandState";
+import { useLiveTurnTimer } from "./LiveTurnTimer";
 import {
   getLongestRoadLength,
   getVictoryPoints,
@@ -22,6 +26,30 @@ const formatPresenceTimer = (ms) => {
   return `${minutes}:${seconds}`;
 };
 
+export function DiscardPresence({ count, above, timerSnapshot, hidden }) {
+  const lastCount = useRef(null);
+  const lastTimer = useRef(null);
+  if (count > 0) lastCount.current = count;
+  const open = count > 0 && !hidden;
+  const { timerText } = useLiveTurnTimer({ timerSnapshot, enabled: open });
+  if (open) lastTimer.current = timerText;
+  const visibleTime = open ? timerText : lastTimer.current;
+  if (hidden || lastCount.current == null) return null;
+  return (
+    <div
+      className={`settlehex-ui-motion-presence pointer-events-none absolute inset-x-0 flex justify-center ${above ? "bottom-full mb-ui-2" : "top-full mt-ui-2"}`}
+      data-open={open}
+      aria-hidden={!open || undefined}
+    >
+      <span className="settlehex-hud-presence settlehex-hud-presence--neutral inline-flex min-w-[7rem] items-center justify-center gap-ui-1 rounded-pill px-ui-2.5 py-ui-0.5 type-hud-presence whitespace-nowrap">
+        <Image src={resCardBackIcon} alt="" width={12} height={15} />
+        <span>Discarding {lastCount.current}</span>
+        {visibleTime ? <span className="inline-block min-w-[1.75rem] tabular-nums text-right">{visibleTime}</span> : null}
+      </span>
+    </div>
+  );
+}
+
 export const PlayerAvatarStats = ({
   player,
   core,
@@ -30,6 +58,9 @@ export const PlayerAvatarStats = ({
   isActive,
   statusType,
   presence,
+  showDiscardPresence = false,
+  discardTimer = null,
+  presenceAbove = false,
   vpDisplayOverride,
   knightDisplayOverride,
   statsPanelChildren = null,
@@ -80,6 +111,7 @@ export const PlayerAvatarStats = ({
     isSeatWarning && presence?.remainingMs != null
       ? formatPresenceTimer(presence.remainingMs)
       : null;
+  const { discardCount } = getDiscardRequirement({ coreTurn: core?.turn, playerID: playerId, player });
   const hasExtendedStatsPanel = Boolean(statsPanelChildren);
   const displayName =
     String(player.name ?? player.username ?? `Player ${player.id}`).trim() ||
@@ -166,7 +198,7 @@ export const PlayerAvatarStats = ({
               </span>
             )}
             {/* Only show status bubble for opponents, not for self */}
-            {!isMe && !isSeatWarning && (
+            {!isMe && !isSeatWarning && !(showDiscardPresence && statusType === STATUS_TYPES.DISCARDING) && (
               <StatusBubble statusType={statusType} isVisible={isActive} />
             )}
           </span>
@@ -216,6 +248,9 @@ export const PlayerAvatarStats = ({
           ) : null}
         </span>
       ) : null}
+      {showDiscardPresence && (
+        <DiscardPresence count={discardCount} above={presenceAbove} timerSnapshot={discardTimer} hidden={isSeatWarning} />
+      )}
     </div>
   );
 };

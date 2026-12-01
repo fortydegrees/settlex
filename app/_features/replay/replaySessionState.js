@@ -4,10 +4,11 @@ export const createReplaySessionState = ({
   eventCount,
   perspectiveId = null,
   isComplete = true,
+  startAtResult = false,
 }) => ({
   eventCount,
   isComplete,
-  eventIndex: 0,
+  eventIndex: startAtResult ? Math.max(0, eventCount - 1) : 0,
   perspectiveId,
   revealAllHands: true,
   panelOpen: true,
@@ -17,7 +18,7 @@ export const createReplaySessionState = ({
   resultsReturnEventIndex: null,
   resultsReturnPanelOpen: null,
   resultsReturnMobilePanelOpen: null,
-  terminalResultsSeen: false,
+  terminalResultsSeen: startAtResult,
 });
 
 const openReplayResults = (
@@ -84,6 +85,9 @@ export const replayActivationReducer = (state, action) => {
     return { ...requestState, intentPending: true, replayActive: false };
   }
   if (action.identityKey !== state.identityKey) return state;
+  if (action.type === "cancelRequest" && state.intentPending) {
+    return { ...state, intentPending: false };
+  }
   if (action.type === "payloadReady") {
     if (!state.intentPending || state.replayActive) return state;
     return { ...state, intentPending: false, replayActive: true };
@@ -125,6 +129,19 @@ export const replaySessionReducer = (state, action) => {
       mobilePanelOpen:
         state.resultsReturnMobilePanelOpen ?? state.mobilePanelOpen,
       resultsOpen: false,
+      resultsReturnEventIndex: null,
+      resultsReturnPanelOpen: null,
+      resultsReturnMobilePanelOpen: null,
+    };
+  }
+  if (action.type === "watchMoment") {
+    if (!state.isComplete) return state;
+    return {
+      ...state,
+      eventIndex: clampReplayEventIndex(action.eventIndex, state.eventCount),
+      resultsOpen: false,
+      terminalResultsSeen: true,
+      panelOpen: true,
       resultsReturnEventIndex: null,
       resultsReturnPanelOpen: null,
       resultsReturnMobilePanelOpen: null,

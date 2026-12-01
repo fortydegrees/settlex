@@ -58,6 +58,7 @@ const ReplayControlButton = ({
 };
 
 export function ReplayStepControls({
+  replaySeekRef,
   currentEventIndex,
   eventCount,
   turnStarts = [],
@@ -116,6 +117,7 @@ export function ReplayStepControls({
             </div>
             <input
               className="settlehex-ui-replay-range relative z-10 m-ui-0 h-[1.375rem] w-full cursor-pointer appearance-none rounded-pill bg-transparent settlehex-ui-focus"
+              ref={replaySeekRef}
               type="range"
               min="0"
               max={finalEventIndex}

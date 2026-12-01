@@ -93,6 +93,14 @@ describe("TurnControlCluster", () => {
     expect(html).toContain('data-low-timer="true"');
   });
 
+  it("keeps the discard countdown and disabled turn commands visible together", () => {
+    const html = renderCluster({ mode: "inactive", statusText: "Discard", timerStatusType: "discarding", timerStatusKind: "discard_self" });
+    expect(html).toContain('aria-label="Discard countdown"');
+    expect(html).toContain('data-low-timer="false"');
+    expect(html).toContain("0:38");
+    expect(html).toContain('aria-label="End turn unavailable"');
+  });
+
   it("renders the end-turn button shell in end-turn mode", () => {
     const html = renderCluster({
       mode: "endTurn",

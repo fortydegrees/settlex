@@ -1,7 +1,7 @@
 // Canonical foundation values. Tailwind emits these as CSS custom properties
 // and complete type-role utilities. Existing Tailwind defaults are untouched.
 const spaces = { 0: '0px', 0.5: '.125rem', 1: '.25rem', 1.5: '.375rem', 2: '.5rem', 2.5: '.625rem', 3: '.75rem', 3.5: '.875rem', 4: '1rem', 5: '1.25rem', 6: '1.5rem', 7: '1.75rem', 8: '2rem', 10: '2.5rem', 12: '3rem', 14: '3.5rem', 16: '4rem' };
-const radii = { small: '.5rem', control: '.875rem', panel: '1.375rem', pill: '999px' };
+const radii = { small: '.5rem', control: '.875rem', panel: '1.375rem', sheet: '1.875rem', pill: '999px' };
 const colours = {
   'text-primary': '#0f172a', 'text-secondary': '#475569', 'text-muted': '#64748b',
   'text-danger': '#be123c', 'text-brand': '#143f60', 'text-link': '#1d4ed8',
@@ -88,6 +88,8 @@ const typography = {
   'hud-tooltip-title': { size: '.875rem', weight: 700, line: '1.2', tracking: '0em' },
   'hud-tooltip-body': { size: '.75rem', weight: 500, line: '1.2', tracking: '0em' },
   display: { size: 'clamp(2rem, 5vw, 3rem)', weight: 900, line: '1.1', tracking: '0em', family: 'display' },
+  'result-title': { size: 'clamp(3rem, 5vw, 4rem)', weight: 900, line: '1.15', tracking: '0em', family: 'display' },
+  'result-name-title': { size: 'clamp(2rem, 3.5vw, 2.75rem)', weight: 700, line: '1.125', tracking: '-.02em' },
   celebration: { size: 'clamp(2rem, 10vw, 3rem)', weight: 900, line: '1.15', tracking: '0em', family: 'display' },
 };
 // One registry is consumed by Tailwind and the policy checker. Misspelled

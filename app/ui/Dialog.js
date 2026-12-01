@@ -7,6 +7,9 @@ import { cn } from "./cn";
 export function Dialog({
   open,
   onOpenChange,
+  onOpenChangeComplete,
+  initialFocus,
+  finalFocus,
   title,
   titleClassName = "type-title text-ink-primary",
   dismissible = true,
@@ -20,6 +23,7 @@ export function Dialog({
   return (
     <BaseDialog.Root
       open={open}
+      onOpenChangeComplete={onOpenChangeComplete}
       disablePointerDismissal={!dismissible}
       onOpenChange={(nextOpen, details) => {
         if (!nextOpen && !dismissible) {
@@ -33,6 +37,8 @@ export function Dialog({
         <BaseDialog.Backdrop className="settlehex-ui-dialog-backdrop settlehex-ui-layer-dialog fixed inset-0 backdrop-blur-sm" />
         <BaseDialog.Viewport className="settlehex-ui-dialog-viewport settlehex-ui-layer-dialog fixed inset-0 flex items-center justify-center">
           <BaseDialog.Popup
+            initialFocus={initialFocus}
+            finalFocus={finalFocus}
             inert={!open}
             className={cn(
               "settlehex-ui-pane settlehex-ui-dialog-popup settlehex-ui-dialog-surface w-full",

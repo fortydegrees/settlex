@@ -15,6 +15,7 @@ describe("Dev sandbox presets", () => {
       "post-roll",
       "settlement-placement",
       "road-placement",
+      "discard",
       "robber-move",
       "trade-ready",
       "dev-card-ready",
@@ -37,6 +38,15 @@ describe("Dev sandbox presets", () => {
     });
     expect(metadata.map((player) => player.id)).toEqual(preset.playerIds);
   });
+});
+
+it("starts a duel with both seats over the limit and waiting to discard after a seven", () => {
+  const { devScenarioState: G } = getSandboxPreset("discard");
+  expect(G.diceRoll).toEqual([3, 4]);
+  expect(G.core.turn).toMatchObject({ phase: "robberDiscard", pendingDiscards: ["0", "1"], lastRollTotal: 7 });
+  expect(G.core.turn.pendingDiscards.every((id) => (
+    G.core.playerStateById[id].resources.length > G.core.ruleset.discardLimit
+  ))).toBe(true);
 });
 
 

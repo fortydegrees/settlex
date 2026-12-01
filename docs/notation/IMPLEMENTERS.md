@@ -160,11 +160,9 @@ one DOM list item per row using `textContent` and plain text such as
 `row.type + ' ' + JSON.stringify(row.data)`. A production formatter can say
 “Player 1 rolled 5” and display the two faces, for example.
 
-For an omniscient development-purchase label, read
-`trace.steps[row.actionIndex].event.card` on a `dev:buy` row: the current
-projector deliberately omits that identity from its presentation payload,
-while the record and trace retain it. Use the explicit actor on a discard row;
-the player discarding is not necessarily the current player.
+Each `dev:buy` row includes the recorded `data.cardType`. In a restricted
+perspective, hide this field from viewers other than the buyer. Use the explicit
+actor on a discard row, which can belong to a player other than the current one.
 
 Resource payouts, shortages and award changes come from the reconstructed
 state, so engines need not record redundant prose or UI events. Multiple

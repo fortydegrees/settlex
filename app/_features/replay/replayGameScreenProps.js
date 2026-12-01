@@ -53,7 +53,7 @@ export const buildReplayGameScreenProps = ({
   isMultiplayer: false,
   isReplay: true,
   replayRevealAllHands: revealAllHands,
-  replayTurn: event?.turn ?? null,
+  replayTurn: event?.displayTurn ?? event?.turn ?? null,
   replayResultsOpen: resultsOpen,
   replayCanShowResults: isComplete,
   replayLogEntries: getReplayLogEntries(logEntries, event?.visibleLogEntries?.length ?? 0, perspectiveId, revealAllHands),

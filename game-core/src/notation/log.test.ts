@@ -36,6 +36,16 @@ describe('saved-record post-game log', () => {
     expect(() => projectHANLog({...small,actions:['E']})).toThrow();
     expect(projectHANLog(prefix(0))).toEqual([]);
   });
+  it('uses known development-card identities from the recorded purchase action', () => {
+    const opening = prefix(53);
+    expect(opening.actions[52]).toBe('BDv');
+    for (const [code, cardType] of [['k', 'knight'], ['m', 'monopoly'], ['r', 'roadBuilding'], ['v', 'victoryPoint'], ['y', 'yearOfPlenty']]) {
+      opening.actions[52] = `BD${code}`;
+      expect(projectHANLog(opening).at(-1)).toMatchObject({ type: 'dev:buy', actorId: '1', data: { cardType } });
+    }
+    opening.actions[52] = 'BD?';
+    expect(() => projectHANLog(opening)).toThrow(/unsupported HAN action/);
+  });
   it('derives Monopoly and Year of Plenty gains from legal alternate draw histories', () => {
     // Same legal opening, replacing its first draw with a different observed card.
     // This is a constructed conformance example, not another native-game proof.

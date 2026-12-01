@@ -163,9 +163,11 @@ export function ReplayScoreChart({
               domain={[0, Math.max(eventCount - 1, 0)]}
               ticks={visibleTurnStarts.map((item) => item.eventIndex)}
               allowDataOverflow
-              tickFormatter={(eventIndex) =>
-                `T${turnByEventIndex[eventIndex] ?? ""}`
-              }
+              tickFormatter={(eventIndex) => {
+                const turn = turnByEventIndex[eventIndex];
+                if (turn == null) return "";
+                return turn === 0 ? "Setup" : `T${turn}`;
+              }}
               tick={{ className: "settlehex-ui-chart-tick" }}
               axisLine={false}
               tickLine={false}

@@ -1,6 +1,7 @@
 import React from "react";
 import { ForwardIcon } from "@heroicons/react/24/outline";
 import { useLiveTurnTimer } from "./LiveTurnTimer";
+import { STATUS_TYPES } from "../model/gameStatus";
 import "./TurnControlCluster.css";
 
 const joinClassNames = (...parts) => parts.filter(Boolean).join(" ");
@@ -17,14 +18,17 @@ function TurnTimerSegment({
     statusKind,
   });
   const showLowTimer = Boolean(timerText) && isLowTimerAlertActive;
+  const showDiscardTimer = statusType === STATUS_TYPES.DISCARDING;
 
   return (
     <div
       className={joinClassNames(
         "turn-control-strip__timer flex min-w-[4.9rem] items-center justify-center px-ui-3 type-hud-timer-desktop tabular-nums",
-        showLowTimer &&
-          "turn-control-strip__timer--low turn-control-timer-low-pulse"
+          (showLowTimer || showDiscardTimer) && "turn-control-strip__timer--low",
+          showLowTimer && "turn-control-timer-low-pulse"
       )}
+      role={showDiscardTimer ? "timer" : undefined}
+      aria-label={showDiscardTimer ? "Discard countdown" : undefined}
       data-low-timer={showLowTimer ? "true" : "false"}
     >
       {timerText}
@@ -121,6 +125,7 @@ export function TurnStatusStrip({
 }) {
   const showTimerChip = showTimer && Boolean(timerSnapshot);
   const isInactive = mode === "inactive";
+  const isDiscard = timerStatusType === STATUS_TYPES.DISCARDING;
 
   if (!statusText && !showTimerChip) return null;
 
@@ -128,7 +133,8 @@ export function TurnStatusStrip({
     "turn-control-strip flex min-h-[3.45rem] max-w-[21rem] items-stretch overflow-hidden rounded-panel",
     showTimerChip ? "min-w-[16.5rem]" : "min-w-[11rem]",
     !showTimerChip && "turn-control-strip--no-timer",
-    isInactive && "turn-control-strip--inactive"
+    isInactive && "turn-control-strip--inactive",
+    isDiscard && "turn-control-strip--discard"
   );
 
   return (
