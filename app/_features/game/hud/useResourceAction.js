@@ -31,7 +31,7 @@ function writeSelection(storageKey, cards) {
   }
 }
 
-export function useResourceAction({ action, core, hand, playFlight }) {
+export function useResourceAction({ action, core, hand, playFlight, captureDiscardSlots }) {
   const { key, kind, count, completed, waitingFor, onConfirm, blocked } = action ?? {};
   const storageKey = action?.storageKey;
   const [selection, setSelection] = useState(null);
@@ -95,7 +95,8 @@ export function useResourceAction({ action, core, hand, playFlight }) {
   const confirm = () => {
     if (!editable || payload === undefined) return;
     setSubmission({ key, revision: action.revision });
-    onConfirm(payload);
+    if (kind === "discard") onConfirm(payload, captureDiscardSlots());
+    else onConfirm(payload);
   };
   const finishTimeout = useCallback(() => setPlayedTimeout({ key, id: completed?.id }), [key, completed?.id]);
 

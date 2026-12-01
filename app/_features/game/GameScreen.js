@@ -1046,7 +1046,15 @@ export function GameScreen(bgioProps) {
     ? timerSnapshot
     : null;
 
-  const handleDiscardConfirm = (resourcesToDiscard) => {
+  const submittedDiscard = useRef(null);
+  useEffect(() => {
+    submittedDiscard.current = null;
+  }, [matchID, playerID, turnNumber, isPhoneLayout]);
+
+  const handleDiscardConfirm = (resourcesToDiscard, slots) => {
+    if (slots?.length) {
+      submittedDiscard.current = { effectId: `discard:${playerID}:turn-${turnNumber}`, slots };
+    }
     bgioProps.moves.discardResources(resourcesToDiscard);
   };
 
@@ -1350,9 +1358,11 @@ export function GameScreen(bgioProps) {
           }
 
           if (event.type === "resource:discard") {
+            const selection = submittedDiscard.current;
+            if (selection?.effectId === payload.effectId) submittedDiscard.current = null;
             runner({
               ...payload,
-              transfers: buildDiscardTransfers(payload)
+              transfers: buildDiscardTransfers(payload, selection)
             });
             return;
           }

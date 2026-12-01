@@ -93,8 +93,7 @@ const getEndpointPoint = ({ transfer, endpoint, size, getEndpointEl }) => {
   return getElementCenter(el, size);
 };
 
-const createCardElement = ({ transfer, themeId }) => {
-  const size = getCardSize(transfer.kind);
+const createCardElement = ({ transfer, size, themeId }) => {
   const el = document.createElement("div");
   el.className =
     transfer.kind === "dev"
@@ -207,8 +206,14 @@ export function createCardTransferRunner({
     if (!Array.isArray(transfers) || transfers.length === 0) return;
 
     transfers.forEach((transfer, index) => {
-      const size = getCardSize(transfer.kind);
-      const from = getEndpointPoint({
+      const slot = transfer.discardSlot;
+      const cue = transfer.cueName ?? "resource:travel:start";
+      if (slot && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+        if (index === 0) emitCue?.(cue);
+        return;
+      }
+      const size = slot?.rect ?? getCardSize(transfer.kind);
+      const from = slot ? { x: slot.rect.left, y: slot.rect.top } : getEndpointPoint({
         transfer,
         endpoint: "from",
         size,
@@ -221,29 +226,38 @@ export function createCardTransferRunner({
         getEndpointEl
       });
       if (!from || !to) return;
-      const el = createCardElement({ transfer, themeId });
+      const el = createCardElement({ transfer, size, themeId });
       layer.appendChild(el);
+      if (slot) slot.face.dataset.discardDeparting = payload.effectId;
+      const finish = () => {
+        el.remove();
+        if (slot && slot.face.dataset.discardDeparting === payload.effectId) {
+          delete slot.face.dataset.discardDeparting;
+        }
+      };
 
       gsap.set(el, {
         x: from.x,
         y: from.y,
-        opacity: 0,
-        scale: transfer.startScale ?? 0.82,
-        rotation: index % 2 === 0 ? -2 : 2
+        opacity: slot ? 1 : 0,
+        scale: slot ? 1 : transfer.startScale ?? 0.82,
+        rotation: slot ? 0 : index % 2 === 0 ? -2 : 2
       });
 
-      gsap
-        .timeline({
-          delay: index * TRANSFER_STAGGER,
-          onComplete: () => el.remove()
-        })
-        .to(el, {
+      const timeline = gsap.timeline({
+        delay: index * TRANSFER_STAGGER,
+        onComplete: finish,
+        onInterrupt: finish,
+      });
+      if (!slot) {
+        timeline.to(el, {
           opacity: 1,
           scale: 1.04,
           duration: 0.12,
           ease: "back.out(1.8)"
-        })
-        .call(() => emitCue?.(transfer.cueName ?? "resource:travel:start"))
+        });
+      }
+      timeline.call(() => emitCue?.(cue))
         .to(el, {
           x: to.x,
           y: to.y,

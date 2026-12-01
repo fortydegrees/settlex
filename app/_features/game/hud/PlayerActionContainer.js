@@ -105,12 +105,13 @@ export const PlayerActionContainer = ({
   });
   const isSeatWarning =
     presence?.status === "disconnected" || presence?.status === "idle";
-  const { flightLayer, playFlight } = useResourceActionFlight(themeId);
+  const { flightLayer, playFlight, captureDiscardSlots } = useResourceActionFlight(themeId);
   const { current: liveResourceAction, lastAction } = useResourceAction({
     action: readOnly ? null : resourceAction,
     core: G.core,
     hand: player.resources,
     playFlight,
+    captureDiscardSlots,
   });
   const discardSelecting = liveResourceAction?.kind === "discard" && liveResourceAction.selecting;
   const discardComplete = liveResourceAction?.kind === "discard" && !liveResourceAction.selecting;

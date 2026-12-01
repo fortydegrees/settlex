@@ -120,7 +120,20 @@ export function useResourceActionFlight(themeId) {
     if (reverse) delete slot.dataset.cardInFlight;
   }, [themeId]);
 
-  return { flightLayer, playFlight };
+  const captureDiscardSlots = () => {
+    // Enter can confirm while the last pick is still travelling into the tray.
+    for (const { animation } of flights.current.values()) animation.finish();
+    const faces = flightLayer.current?.parentElement?.querySelectorAll(
+      '.resource-action-strip[data-open="true"] img[data-discard-resource]'
+    );
+    return Array.from(faces ?? [], (face) => ({
+      resource: face.dataset.discardResource,
+      face,
+      rect: face.getBoundingClientRect(),
+    }));
+  };
+
+  return { flightLayer, playFlight, captureDiscardSlots };
 }
 
 function DiscardSlots({ action, active, themeId }) {
@@ -141,6 +154,7 @@ function DiscardSlots({ action, active, themeId }) {
                   onClick={() => action.putBack(index)}
                 >
                   <img
+                    data-discard-resource={resource}
                     src={getThemedSvgPath(themeId, path)} alt="" draggable={false}
                     onError={(event) => handleThemeImageError(event, getClassicSvgPath(path))}
                   />
@@ -219,7 +233,7 @@ export function ResourceActionStrip({ current, lastAction, themeId, playFlight }
   const confirmed = discard && !action.selecting;
 
   return (
-    <div className="resource-action-strip-position">
+    <div className="resource-action-strip-position" data-kind={discard ? "discard" : "picker"}>
       <div
         role="group"
         aria-label={discard ? `Discard ${action.count} cards` : title}
@@ -227,6 +241,7 @@ export function ResourceActionStrip({ current, lastAction, themeId, playFlight }
         className={`${presenceClass} resource-action-strip settlehex-hud-glass text-ink-hud-on-glass`}
         data-open={active}
         data-kind={discard ? "discard" : "picker"}
+        data-discarded={confirmed || undefined}
         data-timeout={active && action.timeout ? "true" : undefined}
         onAnimationEnd={(event) => {
           if (event.target === event.currentTarget && action.timeout) action.finishTimeout();

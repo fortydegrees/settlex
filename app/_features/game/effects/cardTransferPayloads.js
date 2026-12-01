@@ -29,16 +29,24 @@ export const buildMaritimeTradeTransfers = (payload) => [
   }))
 ];
 
-export const buildDiscardTransfers = (payload) =>
-  (payload.resources ?? []).map((resource) => ({
+export function buildDiscardTransfers(payload, submission) {
+  const resources = payload.resources ?? [];
+  // Slot order distinguishes duplicate resources. Unmatched effects, including
+  // discards from another seat, use the normal hand anchors.
+  const slots = submission?.slots;
+  const fromTray = slots?.length === resources.length && submission.effectId === payload.effectId &&
+    slots.every((slot, index) => slot.resource === resources[index]);
+  return resources.map((resource, index) => ({
     kind: "resource",
     resource,
     fromKind: "player",
     toKind: "discard",
     fromPlayerId: payload.playerId,
     hidden: false,
-    endScale: 0.72
+    endScale: 0.72,
+    ...(fromTray ? { discardSlot: slots[index] } : {}),
   }));
+}
 
 export const buildRobberStealTransfers = ({ payload, visibleResource }) => [
   {

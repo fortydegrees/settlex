@@ -26,6 +26,11 @@
   z-index: 3;
 }
 
+/* Seat the discard tray just inside the holder’s top edge. */
+.resource-action-strip-position[data-kind="discard"] {
+  bottom: calc(100% - var(--settlehex-ui-space-0-5));
+}
+
 .resource-action-strip {
   display: grid;
   grid-template-columns: 7rem minmax(0, 1fr) 3.75rem;
@@ -40,6 +45,12 @@
 .resource-action-strip.settlehex-hud-glass {
   background: linear-gradient(120deg, rgb(67 115 188 / .96), rgb(57 103 181 / .94));
   border-color: var(--settlehex-ui-decoration-edge);
+}
+
+.resource-action-strip[data-kind="discard"] {
+  border-bottom-width: 0;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
 }
 
 .resource-action-strip[data-kind="picker"] {
@@ -125,6 +136,11 @@
   height: 100%;
   padding: 0;
   transition: transform var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle);
+}
+
+.resource-action-strip[data-discarded="true"] .resource-action-selected img,
+.resource-action-selected img[data-discard-departing] {
+  opacity: .42;
 }
 
 .resource-action-slot[data-card-in-flight="true"] .resource-action-selected img {

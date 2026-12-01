@@ -88,6 +88,21 @@ describe("cardTransferPayloads", () => {
     ]);
   });
 
+  it("takes a distinct origin for each card in the accepted discard, including duplicates", () => {
+    const resources = ["Wood", "Ore", "Wood"];
+    const payload = { effectId: "discard:0:turn-6", playerId: "0", resources };
+    const slots = resources.map((resource, i) => ({ resource, rect: { left: 40 * i, top: 80 } }));
+    const submission = { effectId: payload.effectId, slots };
+    expect(buildDiscardTransfers(payload, submission).map(card => card.discardSlot)).toEqual(slots);
+    for (const mismatched of [
+      { ...payload, effectId: "discard:1:turn-6", playerId: "1" },
+      { ...payload, effectId: "discard:0:turn-7" },
+      { ...payload, resources: ["Wood", "Wood", "Ore"] },
+    ]) {
+      expect(buildDiscardTransfers(mismatched, submission).every(card => !card.discardSlot)).toBe(true);
+    }
+  });
+
   it("marks robber steal transfers hidden until the stolen resource is visible", () => {
     expect(
       buildRobberStealTransfers({
