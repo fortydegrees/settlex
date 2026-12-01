@@ -31,16 +31,30 @@ function writeSelection(storageKey, cards) {
   }
 }
 
+export function useResourceActionDraft(key, storageKey, completed) {
+  const [selection, setSelection] = useState(null);
+  const saved = useMemo(() => readSelection(storageKey), [storageKey]);
+  const cards = key && selection?.key === key ? selection.cards : saved;
+
+  useEffect(() => {
+    if (storageKey && completed) writeSelection(storageKey, EMPTY_CARDS);
+  }, [completed, storageKey]);
+
+  const update = (next) => {
+    setSelection({ key, cards: next });
+    writeSelection(storageKey, next);
+  };
+  return { cards, update };
+}
+
 export function useResourceAction({ action, core, hand, playFlight, captureDiscardSlots }) {
   const { key, kind, count, completed, waitingFor, onConfirm, blocked } = action ?? {};
-  const storageKey = action?.storageKey;
-  const [selection, setSelection] = useState(null);
+  const localDraft = useResourceActionDraft(key, action?.storageKey, completed);
+  const { cards: draft, update } = action?.draft ?? localDraft;
   const [seenDiscard, setSeenDiscard] = useState(null);
   const [playedTimeout, setPlayedTimeout] = useState(null);
   const [submission, setSubmission] = useState(null);
   const capacity = useMemo(() => getResourceActionCapacity({ kind, core, hand }), [kind, core, hand]);
-  const saved = useMemo(() => readSelection(storageKey), [storageKey]);
-  const draft = key && selection?.key === key ? selection.cards : saved;
   const chosen = reconcileResourceSelection(draft, capacity, count ?? 0);
   const committed = completed?.cards ?? EMPTY_CARDS;
   const sortedCommitted = countActionResources(committed);
@@ -65,20 +79,12 @@ export function useResourceAction({ action, core, hand, playFlight, captureDisca
   }, [key, kind, selecting]);
 
   useEffect(() => {
-    if (storageKey && completed) writeSelection(storageKey, EMPTY_CARDS);
-  }, [completed, storageKey]);
-
-  useEffect(() => {
     // A rejected or lost packet leaves the action available for another attempt.
     if (!submission) return undefined;
     const id = setTimeout(() => setSubmission(null), 1000);
     return () => clearTimeout(id);
   }, [submission]);
 
-  const update = (next) => {
-    setSelection({ key, cards: next });
-    writeSelection(storageKey, next);
-  };
   const pick = (resource) => {
     if (!editable) return;
     const next = selectResource({ kind, chosen, capacity, count, resource });

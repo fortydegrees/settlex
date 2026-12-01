@@ -3,6 +3,7 @@ import React, { useState, useMemo } from "react";
 import { Dialog } from "../../../ui/Dialog";
 import { Button } from "../../../ui/Button";
 import { STANDARD_RESOURCES } from "../../theme/gameAssets";
+import { countActionResources, reconcileResourceSelection } from "../hud/resourceActionSelection";
 import {
   bestTradeRate,
   getMaritimeTradeReceiveCount,
@@ -14,28 +15,20 @@ import {
   handleThemeImageError,
 } from "../../theme/themes";
 
-// Helper to count occurrences of each resource in a list
-const countResources = (resources) => {
-  const counts = {};
-  for (const r of resources) {
-    counts[r] = (counts[r] || 0) + 1;
-  }
-  return counts;
-};
-
 const TradeDiscardForm = ({
   mode, // 'discard' | 'trade' | 'dev-yop' | 'dev-monopoly'
   player, // The current player object (with resources)
   onConfirm, 
   onCancel,
   requiredDiscardCount, // For discard mode: how many cards MUST be discarded
+  discardDraft,
   G, // Need access to G and topology for trade rates
   tradePresetResource,
   themeId,
 }) => {
   // State for tracking selected resources
   // Format: { [ResourceType]: number }
-  const [selected, setSelected] = useState(() => {
+  const [formSelection, setSelected] = useState(() => {
     if (mode !== "trade" || !tradePresetResource || !G?.core || !G.coreTopology) return {};
     const rate = bestTradeRate(G.core, G.coreTopology, player.id, tradePresetResource);
     return rate > 0 ? { [tradePresetResource]: rate } : {};
@@ -51,9 +44,13 @@ const TradeDiscardForm = ({
     ? (G?.core ? getYearOfPlentyResourceCount(G.core) : 2)
     : isDevMonopoly ? 1 : 0;
 
-  const playerResourceCounts = useMemo(() => countResources(player.resources), [player.resources]);
+  const playerResourceCounts = useMemo(() => countActionResources(player.resources), [player.resources]);
+  const discardCards = discardDraft
+    ? reconcileResourceSelection(discardDraft.cards, playerResourceCounts, requiredDiscardCount)
+    : null;
+  const selected = discardCards ? countActionResources(discardCards) : formSelection;
   const bankResourceCounts = useMemo(
-    () => countResources(G?.core?.bank?.resources ?? []),
+    () => countActionResources(G?.core?.bank?.resources ?? []),
     [G?.core?.bank?.resources]
   );
   const bankFinite = !!G?.core?.ruleset?.bank?.finite;
@@ -135,7 +132,8 @@ const TradeDiscardForm = ({
 
     if (current < maxAvailable) {
       if (isDiscard && totalSelected >= requiredDiscardCount) return;
-      setSelected({ ...selected, [resource]: current + 1 });
+      if (discardCards) discardDraft.update([...discardCards, resource]);
+      else setSelected({ ...selected, [resource]: current + 1 });
     }
   };
 
@@ -155,7 +153,10 @@ const TradeDiscardForm = ({
         setSelected({ ...selected, [resource]: Math.max(0, current - rate) });
         return;
       }
-      setSelected({ ...selected, [resource]: current - 1 });
+      if (discardCards) {
+        const index = discardCards.lastIndexOf(resource);
+        discardDraft.update(discardCards.filter((_, i) => i !== index));
+      } else setSelected({ ...selected, [resource]: current - 1 });
     }
   };
 
@@ -201,24 +202,18 @@ const TradeDiscardForm = ({
   ]);
 
   const handleConfirm = () => {
-    // Convert selected map back to array of resources if needed by the handler
-    const selectedResources = [];
-    Object.entries(selected).forEach(([res, count]) => {
-      for (let i = 0; i < count; i++) selectedResources.push(res);
-    });
-
     if (isDiscard) {
-      onConfirm(selectedResources);
+      onConfirm(discardCards ?? selectedGiveResources);
     } else if (isTrade) {
       const selectedReceiveResources = [];
       Object.entries(selectedReceive).forEach(([res, count]) => {
         for (let i = 0; i < count; i++) selectedReceiveResources.push(res);
       });
-      onConfirm({ give: selectedResources, receive: selectedReceiveResources });
+      onConfirm({ give: selectedGiveResources, receive: selectedReceiveResources });
     } else if (isDevYop) {
-      onConfirm(selectedResources);
+      onConfirm(selectedGiveResources);
     } else if (isDevMonopoly) {
-      onConfirm(selectedResources[0]);
+      onConfirm(selectedGiveResources[0]);
     }
   };
 

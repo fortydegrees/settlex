@@ -149,7 +149,7 @@ export function useResourceActionFlight(themeId) {
 
 function DiscardSlots({ action, active, themeId }) {
   return (
-    <div className="resource-action-slots" data-overlap={action.count > 4 ? "true" : undefined}>
+    <div className="resource-action-slots">
       {Array.from({ length: action.count }, (_, index) => {
         const resource = action.cards[index];
         const path = resource ? cardPath(resource) : null;
