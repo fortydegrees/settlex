@@ -48,8 +48,8 @@ const showValue = (value) => value ?? "—";
 function getSeatInk(color) {
   const id = normalizePlayerColorId(color);
   if (id === "white" || id === "silver") return "var(--settlehex-ui-text-secondary)";
-  if (id === "royal") return "var(--settlehex-stats-royal)";
   const hex = getPlayerNameHex(id);
+  if (id === "red" || id === "royal") return hex;
   return hex
     ? `color-mix(in srgb, ${hex} 74%, var(--settlehex-ui-text-primary))`
     : "var(--settlehex-ui-text-secondary)";

@@ -2,7 +2,6 @@
   --settlehex-stats-sheet-top: #e7f2fb;
   --settlehex-stats-sheet-bottom: #dbeefd;
   --settlehex-stats-card-face: #f8fbfd;
-  --settlehex-stats-royal: #374dd8;
   --settlehex-stats-dice: #5a83eb;
   --settlehex-stats-chart-rule: #e0e9f5;
   --settlehex-stats-award: #da800a;
@@ -230,14 +229,9 @@
   --settlehex-stats-settlement-ink: var(--settlehex-ui-text-primary);
 }
 
-[data-seat="red"] .scoreBar {
-  --settlehex-stats-settlement-tone: #dc6570;
-  --settlehex-stats-city-tone: #c14650;
-}
-
+[data-seat="red"] .scoreBar,
 [data-seat="royal"] .scoreBar {
-  --settlehex-stats-settlement-tone: #6576e2;
-  --settlehex-stats-city-tone: #4558cc;
+  --settlehex-stats-city-tone: var(--settlehex-stats-seat);
 }
 
 .scoreSegment {
@@ -549,7 +543,7 @@ button.moment:hover,
 .watch {
   display: inline-flex;
   align-items: center;
-  color: var(--settlehex-ui-text-link);
+  color: var(--settlehex-ui-text-secondary);
 }
 
 .watch svg {
