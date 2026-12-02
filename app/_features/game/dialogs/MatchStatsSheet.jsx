@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { ChevronRightIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { Button } from "../../../ui/Button";
+import { Tooltip, TooltipProvider } from "../../../ui/Tooltip";
 import { Dialog } from "../../../ui/Dialog";
 import { IconButton } from "../../../ui/IconButton";
 import { observeElementSize } from "../../../ui/observeElementSize";
@@ -180,7 +181,7 @@ function PointsCard({ players }) {
                       data-tone={source.tone} title={title} style={{ flexGrow: value }}
                     >
                       <Image src={source.icon ?? getPieceIcon(source.piece, player.color)} alt="" width={18} height={18} />
-                      <span aria-hidden="true">{value}</span>
+                      <span aria-hidden="true" style={source.tone === "award" ? { color: "var(--settlehex-stats-bright-ink)" } : undefined}>{value}</span>
                       <span className="sr-only">{title}</span>
                     </span>
                   );
@@ -421,11 +422,11 @@ function DevCardTrack({ cards, turns, held = false }) {
           previous = left;
           const name = DEV_CARD_TEXT[card.cardType]?.name ?? "Unknown development card";
           const label = `${name}, bought on turn ${card.turn}${held ? ", held" : ""}`;
-          return <span key={card.eventIndex ?? index} className={styles.devFan}
-            style={{ left }} tabIndex={0} aria-label={label} role="img">
-            <Image src={DEV_CARD_SVGS[card.cardType] ?? DEV_BACK} width={30} height={42} alt="" />
-            <span className={`type-caption ${styles.devTip}`} aria-hidden="true">{label}</span>
-          </span>;
+          return <Tooltip key={card.eventIndex ?? index} label={label} triggerAriaLabel={label}>
+            <button type="button" className={styles.devFan} style={{ left }}>
+              <Image src={DEV_CARD_SVGS[card.cardType] ?? DEV_BACK} width={30} height={42} alt="" />
+            </button>
+          </Tooltip>;
         })}
       </div>
     );
@@ -469,13 +470,13 @@ function DevCardsCard({ players, turns }) {
   return (
     <StatsCard title="Dev cards">
       {players.some((player) => player.devCards.length > 0) ? (
-        <div className={styles.devChart} data-held={hasHeld} style={{ "--held-width": `${2 + Math.max(...players.map(p => p.devCards.filter(c => c.held === true).length)) * 1.05}rem` }}>
+        <TooltipProvider delay={200}><div className={styles.devChart} data-held={hasHeld} style={{ "--held-width": `${2 + Math.max(...players.map(p => p.devCards.filter(c => c.held === true).length)) * 1.05}rem` }}>
           {players.length === 2 ? (
             <>{playerRow(players[0])}{ruler}{playerRow(players[1])}</>
           ) : (
             <>{ruler}{players.map(playerRow)}</>
           )}
-        </div>
+        </div></TooltipProvider>
       ) : <p className="type-caption text-ink-secondary">No development cards bought</p>}
     </StatsCard>
   );

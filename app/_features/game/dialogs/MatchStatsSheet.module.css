@@ -504,27 +504,12 @@
 }
 .devFan img { width: 100%; height: auto; filter: drop-shadow(0 2px 2px rgb(15 23 42 / .23)); }
 .devFan:hover, .devFan:focus { z-index: 2; }
-.devTip {
-  display: none;
-  position: absolute;
-  bottom: 100%;
-  left: 50%;
-  transform: translateX(-50%);
-  width: max-content;
-  max-width: 9rem;
-  padding: var(--settlehex-ui-space-1) var(--settlehex-ui-space-2);
-  border-radius: var(--settlehex-ui-radius-small);
-  background: var(--settlehex-ui-text-primary);
-  color: var(--settlehex-stats-bright-ink);
-}
-.devFan:hover .devTip, .devFan:focus .devTip { display: block; }
 .devHeld {
   grid-column: 3;
   padding-inline: var(--settlehex-ui-space-4);
   border: 2px dashed var(--settlehex-stats-scroll-thumb);
   border-radius: var(--settlehex-ui-radius-small);
 }
-.devHeld .devTip { left: auto; right: 0; transform: none; }
 
 .momentsList {
   display: grid;
