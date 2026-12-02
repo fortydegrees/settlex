@@ -5,7 +5,7 @@
   --settlehex-stats-royal: #374dd8;
   --settlehex-stats-dice: #5a83eb;
   --settlehex-stats-chart-rule: #e0e9f5;
-  --settlehex-stats-award: #f59e0b;
+  --settlehex-stats-award: #da800a;
   --settlehex-stats-bright-ink: #fff;
   --settlehex-stats-scroll-thumb: #91a8da;
   --settlehex-stats-scroll-track: #c7daef;
@@ -204,16 +204,20 @@
 
 .scoreRows {
   display: grid;
-  gap: var(--settlehex-ui-space-2-5);
+  gap: var(--settlehex-ui-space-5);
+  align-content: space-evenly;
+  flex: 1;
 }
 
+.card:has(.scoreRows) { display: flex; flex-direction: column; }
+
 .scoreBar {
-  --settlehex-stats-settlement-tone: color-mix(in srgb, var(--settlehex-stats-seat) 92%, white);
-  --settlehex-stats-city-tone: color-mix(in srgb, var(--settlehex-stats-seat) 75%, black);
+  --settlehex-stats-settlement-tone: color-mix(in srgb, var(--settlehex-stats-seat) 77%, white);
+  --settlehex-stats-city-tone: color-mix(in srgb, var(--settlehex-stats-seat) 93%, white);
   --settlehex-stats-settlement-ink: var(--settlehex-stats-bright-ink);
 
   display: flex;
-  min-height: 2.125rem;
+  min-height: 2.75rem;
   margin-block-start: var(--settlehex-ui-space-1);
   overflow: hidden;
   border-radius: var(--settlehex-ui-radius-small);
@@ -226,9 +230,14 @@
   --settlehex-stats-settlement-ink: var(--settlehex-ui-text-primary);
 }
 
+[data-seat="red"] .scoreBar {
+  --settlehex-stats-settlement-tone: #dc6570;
+  --settlehex-stats-city-tone: #c14650;
+}
+
 [data-seat="royal"] .scoreBar {
-  --settlehex-stats-settlement-tone: #5262d6;
-  --settlehex-stats-city-tone: #2736a5;
+  --settlehex-stats-settlement-tone: #6576e2;
+  --settlehex-stats-city-tone: #4558cc;
 }
 
 .scoreSegment {
@@ -259,7 +268,7 @@
 
 .scoreSegment[data-tone="award"] {
   background-color: var(--settlehex-stats-award);
-  color: var(--settlehex-ui-text-hud-roll);
+  text-shadow: 0 1px 2px rgb(84 42 0 / .7);
 }
 
 .scoreSegment img {
@@ -452,7 +461,7 @@
 }
 
 .devChart[data-held="true"] .devRow {
-  grid-template-columns: minmax(0, 6.5rem) minmax(0, 1fr) 3.125rem;
+  grid-template-columns: minmax(0, 6.5rem) minmax(0, 1fr) min(var(--held-width), 29%);
 }
 
 .devTimeline {
@@ -485,37 +494,37 @@
   text-align: center;
 }
 
+.devTrack { position: relative; }
+.devLane { position: relative; height: 2.875rem; }
 .devFan {
   position: absolute;
-  inset-block-start: 0;
-  display: block;
+  top: 50%;
   width: 1.875rem;
-  height: 2.625rem;
   transform: translate(-50%, -50%);
 }
-
-.devFan img {
+.devFan img { width: 100%; height: auto; filter: drop-shadow(0 2px 2px rgb(15 23 42 / .23)); }
+.devFan:hover, .devFan:focus { z-index: 2; }
+.devTip {
+  display: none;
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  border-radius: var(--settlehex-ui-space-0-5);
-  transform: translateX(var(--settlehex-stats-dev-shift)) rotate(var(--settlehex-stats-dev-tilt));
-  filter: drop-shadow(0 2px 2px rgb(15 23 42 / .23));
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 9rem;
+  padding: var(--settlehex-ui-space-1) var(--settlehex-ui-space-2);
+  border-radius: var(--settlehex-ui-radius-small);
+  background: var(--settlehex-ui-text-primary);
+  color: var(--settlehex-stats-bright-ink);
 }
-
+.devFan:hover .devTip, .devFan:focus .devTip { display: block; }
 .devHeld {
-  position: relative;
   grid-column: 3;
-  min-height: 3rem;
+  padding-inline: var(--settlehex-ui-space-4);
   border: 2px dashed var(--settlehex-stats-scroll-thumb);
   border-radius: var(--settlehex-ui-radius-small);
 }
-
-.devFan[data-held="true"] {
-  inset: 50% auto auto 50%;
-}
+.devHeld .devTip { left: auto; right: 0; transform: none; }
 
 .momentsList {
   display: grid;
@@ -623,12 +632,16 @@ button.moment:hover,
   }
 
   .devRow {
-    grid-template-columns: 4.5rem minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .devChart[data-held="true"] .devRow {
-    grid-template-columns: 4.5rem minmax(0, 1fr) 2.125rem;
+    grid-template-columns: minmax(0, 1fr) min(var(--held-width), 29%);
   }
+
+  .devRow > .seatName { grid-column: 1 / -1; }
+  .devTimeline { grid-column: 1; }
+  .devHeld, .heldLabel { grid-column: 2; }
 
   .devFan {
     width: 1.25rem;

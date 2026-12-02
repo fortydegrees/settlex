@@ -176,7 +176,7 @@ function PointsCard({ players }) {
                   const value = player.points[source.key];
                   const title = `${source.label}: ${value}`;
                   return (
-                    <span key={source.key} className={`type-chart-tick ${styles.scoreSegment}`}
+                    <span key={source.key} className={`type-action-small ${styles.scoreSegment}`}
                       data-tone={source.tone} title={title} style={{ flexGrow: value }}
                     >
                       <Image src={source.icon ?? getPieceIcon(source.piece, player.color)} alt="" width={18} height={18} />
@@ -400,23 +400,39 @@ function DiceCard({ dice }) {
   );
 }
 
-function DevCardFan({ cards, percent, tilt = 0, held = false }) {
-  const spread = Math.min((cards.length - 1) * 0.2, 2.5);
-  return (
-    <span className={styles.devFan} data-held={held} style={{ left: percent === undefined ? undefined : `${percent}%` }}>
-      {cards.map((card, index) => {
-        const ratio = cards.length > 1 ? index / (cards.length - 1) : 0;
-        const cardName = DEV_CARD_TEXT[card.cardType]?.name ?? "Unknown development card";
-        const label = `${cardName}, bought on turn ${card.turn}${held ? ", held" : ""}`;
-        return (
-          <Image key={card.eventIndex ?? index} src={DEV_CARD_SVGS[card.cardType] ?? DEV_BACK}
-            width={30} height={42} alt={label} title={label}
-            style={{ "--settlehex-stats-dev-shift": `${(ratio - 0.5) * spread}rem`,
-              "--settlehex-stats-dev-tilt": `${tilt + (ratio - 0.5) * (cards.length === 1 ? 0 : 10)}deg` }} />
-        );
-      })}
-    </span>
-  );
+function DevCardTrack({ cards, turns, held = false }) {
+  const track = useRef(null);
+  const [width, setWidth] = useState(0);
+  useEffect(() => observeElementSize(track.current, "width", setWidth), []);
+  const step = 17;
+  const capacity = 1 + Math.floor(width / step);
+  const ordered = [...cards].sort((a, b) => a.turn - b.turn);
+  const rows = [];
+  for (let start = 0; start < ordered.length; start += capacity) {
+    const lane = ordered.slice(start, start + capacity);
+    let previous = -step;
+    rows.push(
+      <div key={start} className={styles.devLane}>
+        {lane.map((card, index) => {
+          const ideal = held ? (width - (lane.length - 1) * step) / 2 + index * step
+            : width * (card.turn - 1) / Math.max(turns - 1, 1);
+          const lastAllowed = width - (lane.length - 1 - index) * step;
+          const left = Math.min(lastAllowed, Math.max(previous + step, ideal));
+          previous = left;
+          const name = DEV_CARD_TEXT[card.cardType]?.name ?? "Unknown development card";
+          const label = `${name}, bought on turn ${card.turn}${held ? ", held" : ""}`;
+          return <span key={card.eventIndex ?? index} className={styles.devFan}
+            style={{ left }} tabIndex={0} aria-label={label} role="img">
+            <Image src={DEV_CARD_SVGS[card.cardType] ?? DEV_BACK} width={30} height={42} alt="" />
+            <span className={`type-caption ${styles.devTip}`} aria-hidden="true">{label}</span>
+          </span>;
+        })}
+      </div>
+    );
+  }
+  return <div className={held ? styles.devHeld : styles.devTimeline}>
+    <div ref={track} className={styles.devTrack}>{rows}</div>
+  </div>;
 }
 
 function DevCardsCard({ players, turns }) {
@@ -436,32 +452,15 @@ function DevCardsCard({ players, turns }) {
     </div>
   );
   const playerRow = (player) => {
-    const heldCards = [];
-    const groups = new Map();
-    for (const card of player.devCards) {
-      if (card.held === true) {
-        heldCards.push(card);
-        continue;
-      }
-      const cards = groups.get(card.turn) ?? [];
-      cards.push(card);
-      groups.set(card.turn, cards);
-    }
-    const buys = [...groups].map(([turn, cards]) => ({ turn, cards, percent: position(turn) }));
+    const heldCards = player.devCards.filter(card => card.held === true);
+    const buys = player.devCards.filter(card => card.held !== true);
     return (
       <div key={player.id} className={styles.devRow}
         style={{ "--settlehex-stats-seat": getSeatInk(player.color) }}>
         <span className={`type-caption ${styles.seatName}`}>{player.name}</span>
-        <div className={styles.devTimeline}>
-          {buys.map(({ turn, cards, percent }, index) => {
-            const overlapsPrevious = index > 0 && percent - buys[index - 1].percent < 8;
-            const overlapsNext = index + 1 < buys.length && buys[index + 1].percent - percent < 8;
-            const tilt = Number(overlapsPrevious) * 5 - Number(overlapsNext) * 5;
-            return <DevCardFan key={turn} cards={cards} percent={percent} tilt={tilt} />;
-          })}
-        </div>
+        <DevCardTrack cards={buys} turns={maxTurn} />
         {hasHeld && (heldCards.length > 0
-          ? <div className={styles.devHeld}><DevCardFan cards={heldCards} held /></div>
+          ? <DevCardTrack cards={heldCards} turns={maxTurn} held />
           : <div />)}
       </div>
     );
@@ -470,7 +469,7 @@ function DevCardsCard({ players, turns }) {
   return (
     <StatsCard title="Dev cards">
       {players.some((player) => player.devCards.length > 0) ? (
-        <div className={styles.devChart} data-held={hasHeld}>
+        <div className={styles.devChart} data-held={hasHeld} style={{ "--held-width": `${2 + Math.max(...players.map(p => p.devCards.filter(c => c.held === true).length)) * 1.05}rem` }}>
           {players.length === 2 ? (
             <>{playerRow(players[0])}{ruler}{playerRow(players[1])}</>
           ) : (
