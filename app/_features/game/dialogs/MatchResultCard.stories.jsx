@@ -50,7 +50,6 @@ function ResultExample({
         onClose={() => setOpen(false)}
         onViewSummary={onStats}
         onLobby={fn()}
-        collapseToPill={!open}
       />
       {!open && <MatchResultPill result={result} onShow={() => setOpen(true)} onStats={onStats} />}
     </div>

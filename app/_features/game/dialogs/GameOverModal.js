@@ -21,7 +21,6 @@ export function GameOverModal({
   scoreboard = [],
   result = null,
   core,
-  collapseToPill,
   onOpenChangeComplete,
   finalFocus,
   isWinner = false,
@@ -119,7 +118,7 @@ export function GameOverModal({
 
   if (result) {
     return <MatchResultCard open={open} title={title} reason={result.reason} rows={result.rows} core={core}
-      actions={actions} pending={matchAlertResume.pending} collapseToPill={collapseToPill}
+      actions={actions} pending={matchAlertResume.pending}
       onOpenChangeComplete={onOpenChangeComplete} finalFocus={finalFocus}>{alertControl}</MatchResultCard>;
   }
 

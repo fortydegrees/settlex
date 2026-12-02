@@ -369,22 +369,7 @@ export function GameScreen(bgioProps) {
       corePhase: core?.phase,
       isGameOver
     });
-  const {
-    mergedMatchData,
-    nameMap,
-    emojiMap,
-    effectiveColorByPlayerId,
-    playerViewMap,
-    player,
-    winnerId,
-    winnerName,
-    isWinner,
-    winnerVP,
-    scoreboard,
-    logPlayerMap,
-    gameOverReasonText,
-    postgameSummary
-  } = useMemo(
+  const displayModel = useMemo(
     () =>
       buildGameScreenDisplayModel({
         core,
@@ -403,17 +388,19 @@ export function GameScreen(bgioProps) {
       bgioProps.matchMetadata
     ]
   );
-  const matchResult = useMemo(() => isGameOver && useDesktopResult ? getMatchResult({
-    scoreboard, reason: gameOverState?.reason, viewerId: isReplay ? null : playerID,
-    metadata: mergedMatchData, emojiMap,
-  }) : null, [isGameOver, useDesktopResult, scoreboard, gameOverState?.reason, isReplay, playerID, mergedMatchData, emojiMap]);
+  const { mergedMatchData, nameMap, emojiMap, effectiveColorByPlayerId, playerViewMap, player, logPlayerMap, isWinner } = displayModel;
+  const resultCore = bgioProps.replayFinalState?.G?.core ?? core;
+  const resultGameOver = bgioProps.replayFinalState?.ctx?.gameover ?? resultCore?.gameOver ?? gameOverState;
+  const resultModel = useMemo(() => resultCore === core ? displayModel : buildGameScreenDisplayModel({
+    core: resultCore, playerID, gameOverState: resultGameOver, isGameOver: Boolean(resultGameOver),
+    matchData: bgioProps.matchData, matchMetadata: bgioProps.matchMetadata,
+  }), [core, resultCore, displayModel, playerID, resultGameOver, bgioProps.matchData, bgioProps.matchMetadata]);
+  const { winnerId, winnerName, winnerVP, scoreboard, gameOverReasonText, postgameSummary } = resultModel;
+  const matchResult = useMemo(() => resultGameOver && useDesktopResult ? getMatchResult({
+    scoreboard, reason: resultGameOver.reason, viewerId: isReplay ? null : playerID,
+    metadata: resultModel.mergedMatchData, emojiMap: resultModel.emojiMap,
+  }) : null, [resultGameOver, useDesktopResult, scoreboard, isReplay, playerID, resultModel]);
   const resultTitle = getGameOverTitle({ isWinner: isWinner && !isReplay, winnerId, winnerName });
-  const lastReplayResult = useRef(null);
-  if (isReplay && matchResult) lastReplayResult.current = { matchID, result: matchResult, title: resultTitle, core };
-  // Closing early results immediately restores the replay cursor. Let the dialog
-  // finish its exit with the standings that were actually on screen.
-  const closingResult = isReplay && useDesktopResult && !bgioProps.replayResultsOpen &&
-    lastReplayResult.current?.matchID === matchID ? lastReplayResult.current : null;
   const pageTitle = getGamePageTitle({ playerID, nameMap, isReplay });
   useEffect(() => tabAttention.setPageTitle(pageTitle), [pageTitle]);
 
@@ -619,7 +606,7 @@ export function GameScreen(bgioProps) {
     ]
   );
   const resultOpen = isReplay ? bgioProps.replayResultsOpen : showGameOverModal;
-  const hideFinishedHud = useDesktopResult && isGameOver && (isReplay || gameOverSeenRef.current);
+  const showResultPill = isGameOver && matchResult;
   const showResultsButton = isReplay
     ? bgioProps.replayCanShowResults !== false && !bgioProps.replayResultsOpen
     : isGameOver && gameOverSeenRef.current && !showGameOverModal && !showPostgame;
@@ -1732,12 +1719,12 @@ export function GameScreen(bgioProps) {
         </div>
       )}
 
-      {showResultsButton && matchResult && (
+      {showResultsButton && showResultPill && (
         <MatchResultPill result={matchResult} onShow={reopenResult}
           onStats={openStats} buttonRef={resultPillButtonRef}
           replayStatus={bgioProps.queuedReplayStatus} onRetry={bgioProps.onRetryReplay} />
       )}
-      {showResultsButton && !matchResult && (
+      {showResultsButton && !showResultPill && (
         <div className="fixed right-4 top-4 z-40" data-allow-interaction="true">
           <GlassPillButton
             onClick={() =>
@@ -1832,7 +1819,7 @@ export function GameScreen(bgioProps) {
       {/* our cards and action dock
 TODO: accurately colour it
 */}
-      <div className="result-game-hud" data-hidden={hideFinishedHud || undefined} inert={hideFinishedHud}>
+      <div>
       {!!player &&
         (isPhoneLayout ? (
           <MobilePlayerCockpit
@@ -2001,7 +1988,7 @@ TODO: accurately colour it
         onConfirm={handleConfirmResign}
       />
 
-      <div className="result-game-hud" data-hidden={hideFinishedHud || undefined} inert={hideFinishedHud}>
+      <div>
       {(displayedOpponents.length > 0 || showConnectionBanner) && (
         <div
           className={
@@ -2059,18 +2046,17 @@ TODO: accurately colour it
       <LazyDialog
         component={LazyGameOverModal}
         open={Boolean(resultOpen && !bgioProps.matchStatsOpen)}
-        result={matchResult ?? closingResult?.result}
-        core={closingResult?.core ?? core}
+        result={matchResult}
+        core={resultCore}
         finalFocus={bgioProps.matchStatsOpen ? false : () => resultPillButtonRef.current ?? undefined}
-        collapseToPill={openReplayAfterClose.current || (isReplay && !bgioProps.matchStatsOpen)}
         onOpenChangeComplete={(opened) => {
           if (opened || !openReplayAfterClose.current) return;
           openReplayAfterClose.current = false;
           onWatchReplay?.({ startAtResult: true, camera: readBoardCamera() });
         }}
-        title={closingResult?.title ?? resultTitle}
+        title={resultTitle}
         subtitle={
-          gameOverState?.reason === "victoryPoints"
+          resultGameOver?.reason === "victoryPoints"
             ? winnerVP != null
               ? `Victory Points: ${winnerVP}`
               : "Victory Points"

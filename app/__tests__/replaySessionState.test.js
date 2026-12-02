@@ -6,7 +6,7 @@ import {
 import * as replaySessionState from "../_features/replay/replaySessionState";
 
 describe("replay session state", () => {
-  it("restores the cursor after an early Results reveal", () => {
+  it("keeps the cursor in place throughout an early Results reveal", () => {
     const start = {
       ...createReplaySessionState({ eventCount: 8, perspectiveId: "1" }),
       eventIndex: 3,
@@ -15,11 +15,10 @@ describe("replay session state", () => {
     };
     const open = replaySessionReducer(start, { type: "openResults" });
     expect(open).toMatchObject({
-      eventIndex: 7,
+      eventIndex: 3,
       panelOpen: false,
       mobilePanelOpen: false,
       resultsOpen: true,
-      resultsReturnEventIndex: 3,
       resultsReturnPanelOpen: true,
       resultsReturnMobilePanelOpen: true,
     });
@@ -342,7 +341,7 @@ describe("postgame result navigation", () => {
     const initial = createReplaySessionState({ eventCount: 9 });
     const revealed = replaySessionReducer(initial, { type: "openResults" });
     const watched = replaySessionReducer(revealed, { type: "watchMoment", eventIndex: 4 });
-    expect(watched).toMatchObject({ eventIndex: 4, panelOpen: true, resultsOpen: false, resultsReturnEventIndex: null });
+    expect(watched).toMatchObject({ eventIndex: 4, panelOpen: true, resultsOpen: false });
     expect(replaySessionReducer(revealed, { type: "watchMoment", eventIndex: 8 })).toMatchObject({ eventIndex: 8, resultsOpen: false });
   });
 });

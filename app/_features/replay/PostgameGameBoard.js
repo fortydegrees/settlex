@@ -345,6 +345,7 @@ export function PostgameGameBoard(props) {
           resultsOpen: displaySession.resultsOpen,
           isComplete,
         }),
+        replayFinalState: isComplete ? timeline.events.at(-1)?.state : null,
         chatMessages,
         initialBoardCamera: entry?.camera,
         focusResultPillOnEntry: Boolean(entry?.startAtResult && entry.eventIndex == null),

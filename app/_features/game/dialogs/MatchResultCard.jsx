@@ -3,7 +3,6 @@ import { useRef } from "react";
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import { Button } from "../../../ui/Button";
 import { Dialog } from "../../../ui/Dialog";
-import { DisplayText } from "../../../ui/DisplayText";
 import { IconButton } from "../../../ui/IconButton";
 import { getPieceSvgPath } from "../../theme/pieceAssets";
 import { getPlayerColorOption } from "../../theme/playerColors";
@@ -28,7 +27,6 @@ export function MatchResultCard({
   pending,
   children,
   finalFocus,
-  collapseToPill,
   onOpenChangeComplete,
 }) {
   const statsButton = useRef(null);
@@ -42,15 +40,11 @@ export function MatchResultCard({
       dismissible={!pending}
       initialFocus={statsButton}
       finalFocus={finalFocus}
-      title={
-        <DisplayText as="span" variant="celebration" className="result-title text-ink-primary">
-          {title}
-        </DisplayText>
-      }
-      titleClassName=""
+      title={title}
+      titleClassName="result-title type-title text-ink-primary"
       maxWidthClassName="max-w-[37.5rem]"
-      bodyClassName="!mt-0"
-      className={`match-result-card ${collapseToPill ? "result-to-pill" : ""}`}
+      bodyClassName="mt-ui-6"
+      className="match-result-card"
     >
       <IconButton
         className="result-close"
