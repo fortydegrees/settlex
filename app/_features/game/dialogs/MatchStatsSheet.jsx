@@ -503,8 +503,8 @@ function KeyMomentsCard({ players, moments, onWatchMoment }) {
                   ) : moment.title}
                 </span>
                 {actionable && (
-                  <span className={`type-chart-tick ${styles.watch}`}>
-                    Watch T{moment.turn} <ChevronRightIcon aria-hidden="true" />
+                  <span className="inline-flex items-center type-chart-tick text-ink-secondary">
+                    Watch T{moment.turn} <ChevronRightIcon className="size-3" aria-hidden="true" />
                   </span>
                 )}
               </>

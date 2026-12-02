@@ -4,7 +4,7 @@
   --settlehex-stats-card-face: #f8fbfd;
   --settlehex-stats-dice: #5a83eb;
   --settlehex-stats-chart-rule: #e0e9f5;
-  --settlehex-stats-award: #da800a;
+  --settlehex-stats-award: #f5a014;
   --settlehex-stats-bright-ink: #fff;
   --settlehex-stats-scroll-thumb: #91a8da;
   --settlehex-stats-scroll-track: #c7daef;
@@ -211,8 +211,8 @@
 .card:has(.scoreRows) { display: flex; flex-direction: column; }
 
 .scoreBar {
-  --settlehex-stats-settlement-tone: color-mix(in srgb, var(--settlehex-stats-seat) 77%, white);
-  --settlehex-stats-city-tone: color-mix(in srgb, var(--settlehex-stats-seat) 93%, white);
+  --settlehex-stats-settlement-tone: var(--settlehex-stats-seat);
+  --settlehex-stats-city-tone: color-mix(in srgb, var(--settlehex-stats-seat) 85%, black);
   --settlehex-stats-settlement-ink: var(--settlehex-stats-bright-ink);
 
   display: flex;
@@ -227,11 +227,6 @@
   --settlehex-stats-settlement-tone: #94a3b8;
   --settlehex-stats-city-tone: #637185;
   --settlehex-stats-settlement-ink: var(--settlehex-ui-text-primary);
-}
-
-[data-seat="red"] .scoreBar,
-[data-seat="royal"] .scoreBar {
-  --settlehex-stats-city-tone: var(--settlehex-stats-seat);
 }
 
 .scoreSegment {
@@ -538,17 +533,6 @@ button.moment:hover,
   width: 1.75rem;
   height: 1.75rem;
   object-fit: contain;
-}
-
-.watch {
-  display: inline-flex;
-  align-items: center;
-  color: var(--settlehex-ui-text-secondary);
-}
-
-.watch svg {
-  width: .75rem;
-  height: .75rem;
 }
 
 .state {

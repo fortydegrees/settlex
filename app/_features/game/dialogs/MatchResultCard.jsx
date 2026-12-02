@@ -30,6 +30,7 @@ export function MatchResultCard({
   onOpenChangeComplete,
 }) {
   const statsButton = useRef(null);
+  const winner = rows.find(row => row.isWinner);
   return (
     <Dialog
       open={open}
@@ -40,7 +41,13 @@ export function MatchResultCard({
       dismissible={!pending}
       initialFocus={statsButton}
       finalFocus={finalFocus}
-      title={title}
+      title={<>
+        {winner && <span className="result-winner-portrait" aria-hidden="true">
+          <ResultAvatar row={winner} />
+          <span className="result-trophy">🏆</span>
+        </span>}
+        {title}
+      </>}
       titleClassName="result-title type-title text-ink-primary"
       maxWidthClassName="max-w-[37.5rem]"
       bodyClassName="mt-ui-6"
