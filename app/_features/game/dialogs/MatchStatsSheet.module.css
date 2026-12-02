@@ -4,7 +4,6 @@
   --settlehex-stats-card-face: #f8fbfd;
   --settlehex-stats-dice: #5a83eb;
   --settlehex-stats-chart-rule: #e0e9f5;
-  --settlehex-stats-award: #f5a014;
   --settlehex-stats-bright-ink: #fff;
   --settlehex-stats-scroll-thumb: #91a8da;
   --settlehex-stats-scroll-track: #c7daef;
@@ -199,71 +198,6 @@
 .seatName {
   color: var(--settlehex-stats-seat);
   overflow-wrap: anywhere;
-}
-
-.scoreRows {
-  display: grid;
-  gap: var(--settlehex-ui-space-5);
-  align-content: space-evenly;
-  flex: 1;
-}
-
-.card:has(.scoreRows) { display: flex; flex-direction: column; }
-
-.scoreBar {
-  --settlehex-stats-settlement-tone: var(--settlehex-stats-seat);
-  --settlehex-stats-city-tone: color-mix(in srgb, var(--settlehex-stats-seat) 85%, black);
-  --settlehex-stats-settlement-ink: var(--settlehex-stats-bright-ink);
-
-  display: flex;
-  min-height: 2.75rem;
-  margin-block-start: var(--settlehex-ui-space-1);
-  overflow: hidden;
-  border-radius: var(--settlehex-ui-radius-small);
-}
-
-[data-seat="white"] .scoreBar,
-[data-seat="silver"] .scoreBar {
-  --settlehex-stats-settlement-tone: #94a3b8;
-  --settlehex-stats-city-tone: #637185;
-  --settlehex-stats-settlement-ink: var(--settlehex-ui-text-primary);
-}
-
-.scoreSegment {
-  display: flex;
-  flex-basis: 0;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  gap: var(--settlehex-ui-space-1);
-  min-width: 0;
-  overflow: hidden;
-  color: var(--settlehex-stats-bright-ink);
-  background-color: var(--settlehex-stats-seat);
-}
-
-.scoreSegment + .scoreSegment {
-  box-shadow: inset 2px 0 0 var(--settlehex-stats-card-face);
-}
-
-.scoreSegment[data-tone="settlements"] {
-  background-color: var(--settlehex-stats-settlement-tone);
-  color: var(--settlehex-stats-settlement-ink);
-}
-
-.scoreSegment[data-tone="cities"] {
-  background-color: var(--settlehex-stats-city-tone);
-}
-
-.scoreSegment[data-tone="award"] {
-  background-color: var(--settlehex-stats-award);
-  text-shadow: 0 1px 2px rgb(84 42 0 / .7);
-}
-
-.scoreSegment img {
-  width: 1.125rem;
-  height: 1.125rem;
-  object-fit: contain;
 }
 
 .legend {

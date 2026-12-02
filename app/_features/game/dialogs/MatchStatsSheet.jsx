@@ -14,6 +14,7 @@ import { DEFAULT_THEME_ID, getResourceIconPath, RESOURCE_ICON_FILES_BY_RESOURCE 
 import { DEV_CARD_SVGS, DEV_CARD_TEXT } from "../cards/devCardDisplayUtils";
 import { getMatchResult } from "../model/matchResult";
 import styles from "./MatchStatsSheet.module.css";
+import pointsStyles from "./MatchPointsCard.module.css";
 
 const POINT_SOURCES = [
   { key: "settlements", label: "Settlements", piece: "settlement", tone: "settlements" },
@@ -165,19 +166,19 @@ function PointsCard({ players }) {
   const scale = Math.max(1, ...players.map((player) => player.score ?? 0), ...totals);
 
   return (
-    <StatsCard title="Points">
-      <ul className={styles.scoreRows}>
+    <StatsCard title="Points" className={pointsStyles.pointsCard}>
+      <ul className={pointsStyles.scoreRows}>
         {players.map((player, playerIndex) => (
           <li key={player.id} data-seat={normalizePlayerColorId(player.color)}
             style={{ "--settlehex-stats-seat": getSeatInk(player.color) }}>
             <p className={`type-action-small ${styles.seatName}`}>{player.name} · {showValue(player.score)}</p>
             {totals[playerIndex] > 0 && (
-              <div className={styles.scoreBar} style={{ width: `${totals[playerIndex] * 100 / scale}%` }}>
+              <div className={pointsStyles.scoreBar} style={{ width: `${totals[playerIndex] * 100 / scale}%` }}>
                 {POINT_SOURCES.filter(({ key }) => player.points[key] > 0).map((source) => {
                   const value = player.points[source.key];
                   const title = `${source.label}: ${value}`;
                   return (
-                    <span key={source.key} className={`type-action-small ${styles.scoreSegment}`}
+                    <span key={source.key} className={`type-action-small ${pointsStyles.scoreSegment}`}
                       data-tone={source.tone} title={title} style={{ flexGrow: value }}
                     >
                       <Image src={source.icon ?? getPieceIcon(source.piece, player.color)} alt="" width={18} height={18} />
