@@ -212,6 +212,7 @@ function TradeFixture({
   preset = null,
   bankWithout = null,
   phone = false,
+  respond = true,
   onConfirm = fn(),
 }) {
   const [tradeAction, setTradeAction] = useState(() => ({
@@ -250,6 +251,7 @@ function TradeFixture({
     revision: server.revision,
     onConfirm: (payload, slots) => {
       onConfirm(payload, slots);
+      if (!respond) return;
       setServer(({ hand: before, gameLog: rows, revision }) => ({
         hand: [...applyDiscard(before, payload.give), ...payload.receive],
         gameLog: [...rows, {
@@ -265,6 +267,11 @@ function TradeFixture({
   const Bar = phone ? PhoneBar : PlayerBar;
   return (
     <main className="min-h-screen" tabIndex={-1} style={{ background: SETTLEHEX_TABLE_BACKGROUND }}>
+      {!respond && (
+        <Button onClick={() => setServer((state) => ({ ...state, revision: state.revision + 1 }))}>
+          Reject trade
+        </Button>
+      )}
       <Bar
         {...bgioProps}
         barProps={{
@@ -391,6 +398,34 @@ export const TradeDone = {
       () => expect(canvas.queryByRole("group", { name: "Trade with the bank" })).not.toBeInTheDocument(),
       { timeout: 4000 },
     );
+  },
+};
+
+const pause = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+
+export const TradePending = {
+  args: { respond: false, onConfirm: fn() },
+  render: renderTrade,
+  play: async ({ args, canvasElement }) => {
+    const canvas = getTradeCanvas(canvasElement);
+    args.onConfirm.mockClear();
+    await give(canvas, "wood", 4);
+    await userEvent.click(getBank(canvas, "ore"));
+    await userEvent.click(confirmButton(canvas));
+    await waitFor(() => expect(args.onConfirm).toHaveBeenCalledOnce());
+    // No result yet: the square stays off well past a second, and Enter does nothing.
+    await pause(1500);
+    await waitFor(() => expect(confirmButton(canvas)).toBeDisabled());
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(args.onConfirm).toHaveBeenCalledOnce());
+    // A new revision without a result means the move was refused: try again.
+    await userEvent.click(canvas.getByRole("button", { name: "Reject trade" }));
+    await waitFor(() => expect(confirmButton(canvas)).toBeEnabled());
+    await userEvent.click(confirmButton(canvas));
+    await waitFor(() => expect(args.onConfirm).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(confirmButton(canvas)).toBeDisabled());
+    // A lost update frees the trade after the fallback.
+    await waitFor(() => expect(confirmButton(canvas)).toBeEnabled(), { timeout: 6000 });
   },
 };
 

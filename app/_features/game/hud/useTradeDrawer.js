@@ -19,6 +19,10 @@ import {
   unreceiveResource,
 } from "./tradeSelection";
 
+// A trade is not idempotent, so a confirmed trade stays pending until its
+// result or a new revision arrives. This only covers a lost update.
+export const TRADE_RESULT_TIMEOUT_MS = 4500;
+
 export function useTradeDrawer({ action, core, coreTopology, log, hand, playerId, playFlight, captureTradeSlots }) {
   const { key, preset, openedAfterLogId, revision, blocked, onConfirm, onClose } = action ?? {};
   const rates = useMemo(() => getTradeRates({ core, coreTopology, playerId }), [core, coreTopology, playerId]);
@@ -54,9 +58,9 @@ export function useTradeDrawer({ action, core, coreTopology, log, hand, playerId
   const update = (next) => { if (next !== trade) setDraft({ key, trade: next }); };
 
   useEffect(() => {
-    // A rejected or lost packet leaves the trade available for another attempt.
+    // A rejected move sends no update, so a lost result frees the trade for another attempt.
     if (!submission) return undefined;
-    const id = setTimeout(() => setSubmission(null), 1000);
+    const id = setTimeout(() => setSubmission(null), TRADE_RESULT_TIMEOUT_MS);
     return () => clearTimeout(id);
   }, [submission]);
 
