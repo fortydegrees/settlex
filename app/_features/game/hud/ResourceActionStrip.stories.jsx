@@ -6,6 +6,7 @@ import { SETTLEHEX_TABLE_BACKGROUND } from "../../theme/backgrounds";
 import { Button } from "../../../ui/Button";
 import { OpponentPlayerBox } from "./OpponentPlayerBox";
 import { PlayerActionContainer } from "./PlayerActionContainer";
+import { useTradeDrawerDraft } from "./useTradeDrawer";
 import { MobilePlayerCockpit } from "./MobilePlayerCockpit";
 
 const PlayerBar = EffectsBoardWrapper(({ barProps }) => <PlayerActionContainer {...barProps} />);
@@ -243,8 +244,10 @@ function TradeFixture({
     moves: { buyDevCard: fn(), playDevCardStart: fn(), rollDice: fn(), endTurn: fn() },
   };
   const [timerSnapshot] = useState(() => ({ remainingMs: 24800, receivedAtMs: Date.now() }));
+  const draftState = useTradeDrawerDraft();
   const action = tradeAction && {
     ...tradeAction,
+    draftState,
     onConfirm: (payload, slots) => {
       onConfirm(payload, slots);
       setGameLog((rows) => [...rows, {

@@ -18,12 +18,27 @@ import {
   unreceiveResource,
 } from "./tradeSelection";
 
-export function useTradeDrawer({ action, core, coreTopology, log, hand, playerId, playFlight, captureTradeSlots }) {
-  const { key, preset, openedAfterLogId, revision, blocked, onConfirm, onClose } = action ?? {};
-  const rates = useMemo(() => getTradeRates({ core, coreTopology, playerId }), [core, coreTopology, playerId]);
-  const bank = useMemo(() => getBankStock(core), [core]);
+// The open trade belongs to the game screen so the desktop and phone HUDs
+// can exchange places without losing picks or submitting an in-flight trade twice.
+export function useTradeDrawerDraft() {
   const [draft, setDraft] = useState(null);
   const [submission, setSubmission] = useState(null);
+
+  useEffect(() => {
+    // A rejected or lost packet leaves the trade available for another attempt.
+    if (!submission) return undefined;
+    const id = setTimeout(() => setSubmission(null), 1000);
+    return () => clearTimeout(id);
+  }, [submission]);
+
+  return { draft, setDraft, submission, setSubmission };
+}
+
+export function useTradeDrawer({ action, core, coreTopology, log, hand, playerId, playFlight, captureTradeSlots }) {
+  const { key, preset, openedAfterLogId, revision, blocked, onConfirm, onClose } = action ?? {};
+  const { draft, setDraft, submission, setSubmission } = action?.draftState ?? {};
+  const rates = useMemo(() => getTradeRates({ core, coreTopology, playerId }), [core, coreTopology, playerId]);
+  const bank = useMemo(() => getBankStock(core), [core]);
   const lastAction = useRef(null);
   const renderedAction = useRef(null);
   const queuedFlights = useRef([]);
@@ -45,13 +60,6 @@ export function useTradeDrawer({ action, core, coreTopology, log, hand, playerId
   const editable = active && !blocked && !pending;
   const payload = getTradePayload({ trade, hand, rates, bank });
   const update = (next) => { if (next !== trade) setDraft({ key, trade: next }); };
-
-  useEffect(() => {
-    // A rejected or lost packet leaves the trade available for another attempt.
-    if (!submission) return undefined;
-    const id = setTimeout(() => setSubmission(null), 1000);
-    return () => clearTimeout(id);
-  }, [submission]);
 
   const view = action ? {
     kind: "trade", key, selecting: active, editable, pending, trade, rates, bank,

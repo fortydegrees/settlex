@@ -54,6 +54,7 @@ import { EffectsBoardWrapper, useLatestPropsOnEffect } from "bgio-effects/react"
 import { PlayerActionContainer } from "./hud/PlayerActionContainer";
 import { getResourceActionState } from "./hud/resourceActionSelection";
 import { getMaritimeTradeResult } from "./hud/tradeSelection";
+import { useTradeDrawerDraft } from "./hud/useTradeDrawer";
 import { useResourceActionDraft } from "./hud/useResourceAction";
 import { MobileMetaFeedTrigger, MobilePlayerCockpit } from "./hud/MobilePlayerCockpit";
 import { MobileMatchMenu } from "./hud/MobileMatchMenu";
@@ -1244,8 +1245,10 @@ export function GameScreen(bgioProps) {
     showBankCounts: bgioProps.G.gameSettings?.showYearOfPlentyBankCounts === true,
   } : null;
 
+  const tradeDraft = useTradeDrawerDraft();
   const tradeAction = tradeDrawer && tradeDrawerVisible && !isReplay ? {
     ...tradeDrawer,
+    draftState: tradeDraft,
     revision: bgioProps._stateID,
     blocked: resourceActionBlocked,
     onConfirm: handleTradeConfirm,
