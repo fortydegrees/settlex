@@ -374,3 +374,18 @@ hover wash that fades in 120ms and out 240ms, and a switch thumb that
 overshoots and stretches. Focus rings stay keyboard-only and unchanged. Shared
 owners adopt the targets in a follow-up site-wide sweep; feature code must not
 set its own timing.
+
+## 2026-12-03: player profiles and game history read the archive
+
+`/u/[username]` and `/u/[username]/games` (with `GET /api/profiles/[username]/games`)
+derive everything from `archived_matches`, `archived_match_players` and the
+archived final state; no profile tables were added. Scores use the engine's
+`getVictoryPoints` on the archived final core, and length is main-play turns,
+matching the replay's "Turn N". Duration is not shown: `started_at` is when
+the match was created, which includes lobby waiting. Opponents show their
+current username, falling back to the archived name. Public data is
+identity, joined month and finished games; never email, provider, guest
+status, last seen, chat or live games. The rating slot (`ratingSlot` prop) is
+reserved for the leaderboards work and renders nothing today. History rows are
+real links using the `settlehex-ui-selectable-row` recipe, which now gives
+`a[href]` rows the same hover and press feedback as action rows.

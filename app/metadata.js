@@ -72,6 +72,21 @@ export function createProfileMetadata(username) {
   };
 }
 
+// Filters and pages share one canonical URL.
+export function createGameHistoryMetadata(username) {
+  if (!username) return { title: "Game history" };
+  const title = `${username}’s game history`;
+  const description = `Finished SettleHex games and replays for ${username}.`;
+  const url = `/u/${encodeURIComponent(username)}/games`;
+  return {
+    title,
+    description,
+    alternates: { canonical: url },
+    openGraph: { ...SITE_METADATA.openGraph, title, description, url },
+    twitter: { ...SITE_METADATA.twitter, title, description },
+  };
+}
+
 export const createMatchMetadata = (matchID) => {
   const encodedMatchID = encodeURIComponent(String(matchID ?? ""));
   const matchPath = `/g/${encodedMatchID}`;

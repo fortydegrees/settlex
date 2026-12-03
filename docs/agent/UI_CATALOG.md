@@ -49,6 +49,13 @@ update the rendered cursor and scores. It remains a fixture, not a live archive.
 Result actions, perspective selectors and quiet turn-jump controls consume the
 existing shared recipes. Chart axes use the complete `type-chart-tick` role.
 
+The profiles slice replaces the public-profile stories with `SomeoneElse`,
+`YourOwn`, `NewPlayerOwn`, `NewPlayerSomeoneElse`, `LongHistoryLabels` and
+`Mobile`, and adds `Composed Surfaces/Account & Identity/Game History`
+(`FirstPage`, `LastPageFilteredToBots`, `NoGamesAgainstBots`, `PastTheLastPage`,
+`NewPlayerOwn`, `Mobile`) over fictional fixtures in
+`app/_features/profile/fixtures/`.
+
 The public-profile and homepage-metadata slice adds `LongHistoryLabels` and
 `LongReleaseNotes`. The latter uses fixture release data; it never edits the
 production release announcement. Profiles, top navigation and release details

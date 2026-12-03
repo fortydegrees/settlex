@@ -633,12 +633,17 @@
   .settlehex-ui-selectable-row::after { background: var(--settlehex-ui-surface-current); transition: opacity var(--settlehex-ui-motion-selection) var(--settlehex-ui-motion-settle); }
   .settlehex-ui-selectable-row[data-current="true"]::after { opacity: 1; }
   .settlehex-ui-selectable-row::before { background: var(--settlehex-ui-surface-row-wash); transition: opacity var(--settlehex-ui-motion-row-out) var(--settlehex-ui-motion-settle), background-color var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle); }
-  .settlehex-ui-selectable-row[role="button"] { cursor: pointer; }
+  .settlehex-ui-selectable-row[role="button"], a.settlehex-ui-selectable-row[href] { cursor: pointer; }
+  /* A row that navigates (a history row opening its replay) is a real link
+     with the same feedback as an action row. */
+  a.settlehex-ui-selectable-row[href] { color: inherit; text-decoration: none; }
   .settlehex-ui-selectable-row[data-disabled] { cursor: not-allowed; opacity: .6; }
   @media (hover: hover) {
-    .settlehex-ui-selectable-row[role="button"]:not([data-disabled]):hover::before { opacity: 1; transition-duration: var(--settlehex-ui-motion-row-in), var(--settlehex-ui-motion-feedback); }
+    .settlehex-ui-selectable-row[role="button"]:not([data-disabled]):hover::before,
+    a.settlehex-ui-selectable-row[href]:hover::before { opacity: 1; transition-duration: var(--settlehex-ui-motion-row-in), var(--settlehex-ui-motion-feedback); }
   }
   .settlehex-ui-selectable-row[role="button"]:not([data-disabled]):active::before,
+  a.settlehex-ui-selectable-row[href]:active::before,
   .settlehex-ui-selectable-row[data-keyboard-pressed="true"]::before { opacity: 1; background: var(--settlehex-ui-surface-row-wash-press); transition-duration: var(--settlehex-ui-motion-press); }
   @media (prefers-reduced-motion: reduce) {
     .settlehex-ui-selectable-row::before, .settlehex-ui-selectable-row::after { transition: none; }

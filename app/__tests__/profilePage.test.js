@@ -1,78 +1,132 @@
-import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { getPlayerNameHex } from "../_features/theme/playerColors.js";
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const repoRoot = path.resolve(__dirname, "..", "..");
-const modulePath = path.join(repoRoot, "app", "u", "[username]", "page-content.js");
+vi.mock("next/navigation", () => ({
+  notFound: () => { throw new Error("not found"); },
+  useRouter: () => ({ push: vi.fn() }),
+}));
+vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+// The filter is a client control over SegmentedControl (JSX in a .js file the
+// node test runner cannot load); this suite covers the server-rendered page.
+vi.mock("../_features/profile/GameHistoryFilter.jsx", () => ({ GameHistoryFilter: () => null }));
 
-const loadPageModule = async () => {
-  expect(fs.existsSync(modulePath)).toBe(true);
-  const href = pathToFileURL(modulePath).href
-    .replaceAll("%5B", "[")
-    .replaceAll("%5D", "]");
-  return import(`${href}?t=${Date.now()}`);
+const { createProfilePage } = await import("../u/[username]/page-content.js");
+const { createGameHistoryPage } = await import("../u/[username]/games/page-content.js");
+
+const account = {
+  id: "acct_ada",
+  currentUsername: "Ada Lovelace",
+  avatarEmoji: "🤠",
+  avatarColor: "sky",
+  createdAt: "2026-04-01T12:00:00.000Z",
 };
 
+const game = (index, overrides = {}) => ({
+  archivedMatchId: `arch_${index}`,
+  replayId: `rpl_${index}`,
+  matchId: `match_${index}`,
+  finishedAt: new Date(Date.UTC(2026, 10, 28 - index)).toISOString(),
+  result: "win",
+  opponent: { kind: "human", name: "Bea", username: "Bea", avatarEmoji: "🐢", avatarColor: "green" },
+  score: { player: 10, opponent: 6 },
+  turns: 31,
+  ending: "points",
+  ...overrides,
+});
+
+const summary = { totalGames: 12, wins: 7, losses: 5, winRate: 58, people: { games: 8, wins: 4 }, bots: { games: 4, wins: 3 } };
+const profile = {
+  account,
+  summary,
+  recentForm: ["win", "loss"],
+  recentGames: [game(1), game(2, { result: "loss", opponent: { kind: "bot", name: "Harbour", username: null } })],
+};
+
+const render = async (Page, props) => renderToStaticMarkup(await Page(props));
+const params = (username) => Promise.resolve({ username });
+
 describe("public profile page", () => {
-  it("loads profile data through getPublicProfile and renders replay links", async () => {
-    const { createProfilePage } = await loadPageModule();
-    const getPublicProfile = vi.fn().mockResolvedValue({
-      account: {
-        id: "acct_ada",
-        currentUsername: "Ada",
-        avatarEmoji: "🤠",
-        avatarColor: "sky",
-        createdAt: "2026-04-01T12:00:00.000Z",
-      },
-      summary: {
-        totalGames: 3,
-        wins: 2,
-        losses: 1,
-      },
-      recentMatches: [
-        {
-          archivedMatchId: "arch_3",
-          replayId: "rpl_3",
-          bgioMatchId: "match_3",
-          finishedAt: "2026-04-07T18:00:00.000Z",
-          gameName: "catan",
-          playerCount: 4,
-          result: "win",
-        },
-      ],
-    });
+  it("loads the profile by username and links each recent game to its replay", async () => {
+    const getPublicProfile = vi.fn().mockResolvedValue(profile);
+    const Page = createProfilePage({ getPublicProfile, getViewerAccountId: async () => null });
+    const html = await render(Page, { params: params("Ada Lovelace") });
 
-    const Page = createProfilePage({
-      getPublicProfile,
-      notFoundImpl: () => {
-        throw new Error("not found");
-      },
-    });
-
-    const element = await Page({
-      params: Promise.resolve({ username: "Ada" }),
-    });
-    const html = renderToStaticMarkup(element);
-
-    expect(getPublicProfile).toHaveBeenCalledWith("Ada");
-    expect(html).toContain("Ada");
+    expect(getPublicProfile).toHaveBeenCalledWith("Ada Lovelace");
     expect(html).toContain("🤠");
-    // Stored avatar colours are palette ids ("sky"), not CSS colours.
-    expect(html).toContain(`background-color:${getPlayerNameHex("sky")}`);
-    expect(html).toContain("Joined");
-    expect(html).toContain("Total games");
-    expect(html).toContain("/g/match_3");
-    expect(html).not.toContain("/replays/rpl_3");
+    // Stored avatar colours are palette ids, resolved to the player palette.
+    expect(html).toContain('data-avatar-color="sky"');
+    expect(html).toContain('href="/g/match_1"');
+    expect(html).toContain('href="/g/match_2"');
+    expect(html).toContain('href="/u/Ada%20Lovelace/games"');
+    expect(html).toContain('aria-label="Last 2, newest first: won, lost"');
+  });
+
+  it("adds owner-only actions only when the viewer owns the profile", async () => {
+    const getPublicProfile = vi.fn().mockResolvedValue({ ...profile, summary: { ...summary, totalGames: 0 }, recentForm: [], recentGames: [] });
+    const own = await render(createProfilePage({ getPublicProfile, getViewerAccountId: async () => "acct_ada" }), { params: params("Ada") });
+    const other = await render(createProfilePage({ getPublicProfile, getViewerAccountId: async () => "acct_bea" }), { params: params("Ada") });
+
+    expect(own).toContain('href="/account"');
+    expect(own).toContain('href="/"');
+    expect(other).not.toContain('href="/account"');
+    expect(other).not.toContain('href="/"');
+  });
+
+  it("is not found for an unknown username", async () => {
+    const Page = createProfilePage({ getPublicProfile: async () => null, getViewerAccountId: async () => null });
+    await expect(Page({ params: params("nobody") })).rejects.toThrow("not found");
   });
 
   it("names and links the profile when route params are asynchronous", async () => {
     const { generateMetadata } = await import("../u/[username]/page.js");
-    expect(await generateMetadata({ params: Promise.resolve({ username: "Ada" }) }))
+    expect(await generateMetadata({ params: params("Ada") }))
       .toMatchObject({ title: "Ada’s profile", alternates: { canonical: "/u/Ada" } });
+  });
+});
+
+describe("game history page", () => {
+  const history = (overrides = {}) => ({
+    account,
+    summary,
+    opponents: "bots",
+    page: 2,
+    pageSize: 2,
+    total: 5,
+    pageCount: 3,
+    games: [game(3), game(40)],
+    ...overrides,
+  });
+
+  it("passes the page and filter from the URL and links neighbouring pages in that filter", async () => {
+    const getPlayerGameHistory = vi.fn().mockResolvedValue(history());
+    const Page = createGameHistoryPage({ getPlayerGameHistory, getViewerAccountId: async () => null });
+    const html = await render(Page, {
+      params: params("Ada Lovelace"),
+      searchParams: Promise.resolve({ page: "2", opponents: ["bots", "people"] }),
+    });
+
+    expect(getPlayerGameHistory).toHaveBeenCalledWith("Ada Lovelace", { page: "2", opponents: "bots" });
+    expect(html).toContain('href="/g/match_3"');
+    expect(html).toContain('href="/u/Ada%20Lovelace/games?opponents=bots"');
+    expect(html).toContain('href="/u/Ada%20Lovelace/games?opponents=bots&amp;page=3"');
+    expect(html).toContain('href="/u/Ada%20Lovelace"');
+    // Games from different months are grouped under their month.
+    expect(html).toContain('aria-label="November 2026"');
+    expect(html).toContain('aria-label="October 2026"');
+  });
+
+  it("offers the newest page when a page is past the end", async () => {
+    const Page = createGameHistoryPage({
+      getPlayerGameHistory: async () => history({ page: 9, games: [] }),
+      getViewerAccountId: async () => null,
+    });
+    const html = await render(Page, { params: params("Ada Lovelace"), searchParams: Promise.resolve({ page: "9" }) });
+    expect(html).toContain('href="/u/Ada%20Lovelace/games?opponents=bots"');
+    expect(html).not.toContain('href="/g/');
+  });
+
+  it("is not found for an unknown username", async () => {
+    const Page = createGameHistoryPage({ getPlayerGameHistory: async () => null, getViewerAccountId: async () => null });
+    await expect(Page({ params: params("nobody"), searchParams: Promise.resolve({}) })).rejects.toThrow("not found");
   });
 });

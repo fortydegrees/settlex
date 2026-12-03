@@ -27,12 +27,14 @@ const routePaths = [
   ["app", "api", "match-alerts", "route.js"],
   ["app", "api", "match-alerts", "announce", "route.js"],
   ["app", "api", "match-alerts", "subscriptions", "route.js"],
+  ["app", "api", "profiles", "[username]", "games", "route.js"],
   ["app", "api", "scenarios", "route.js"],
 ];
 
 const pagePaths = [
   ["app", "replays", "[replayId]", "page.js"],
   ["app", "u", "[username]", "page.js"],
+  ["app", "u", "[username]", "games", "page.js"],
 ];
 
 const readRouteFile = (segments) =>
