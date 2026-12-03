@@ -12,12 +12,19 @@ import { LobbyRoom } from "./LobbyRoom";
 import { ensureLobbyIdentity, loadLobbyAccount } from "./lobbyIdentity";
 import { useLobbyRoom } from "./useLobbyRoom";
 
-function LobbyMessage({ title, body, onBack }) {
+function LobbyMessage({ title, body, onBack, onRetry, retrying }) {
   return (
     <PageFrame currentPath="/lobbies" width="narrow">
       <Panel bodyClassName="grid gap-ui-4 p-ui-6">
         <h1 className="type-title text-ink-primary">{title}</h1>
         {body ? <p className="type-body-small text-ink-secondary">{body}</p> : null}
+        {onRetry ? (
+          <div>
+            <Button variant="secondary" pending={retrying} pendingLabel="Retrying…" onClick={onRetry}>
+              Try again
+            </Button>
+          </div>
+        ) : null}
         {onBack ? <div><Button type="button" variant="secondary" onClick={onBack}>Back to home</Button></div> : null}
       </Panel>
     </PageFrame>
@@ -74,6 +81,10 @@ export function LobbyRoomClient({ lobbyId }) {
   if (!room.lobby) {
     if (room.loadError?.status === 404) {
       return <LobbyMessage title="Lobby not found" body="Check the link, or ask for a new one." onBack={() => router.push("/")} />;
+    }
+    if (room.loadError) {
+      return <LobbyMessage title="Couldn’t open the lobby" body="Check your connection and try again."
+        onRetry={room.retryLoad} retrying={Boolean(room.pending.load)} />;
     }
     return <LobbyMessage title="Opening the lobby…" />;
   }

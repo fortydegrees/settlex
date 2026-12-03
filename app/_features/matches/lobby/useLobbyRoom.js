@@ -179,6 +179,7 @@ export function useLobbyRoom({ lobbyId, initialLobby = null, ensureIdentity, nav
     lobby,
     view,
     loadError,
+    retryLoad: () => run("load", refresh),
     pending,
     error,
     setError,
