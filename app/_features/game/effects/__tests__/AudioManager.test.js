@@ -76,6 +76,24 @@ describe("AudioManager", () => {
     }
   });
 
+  it("plays each cue at its own level when two cues share a recording", () => {
+    const bus = createEffectBus();
+    const src = "/sounds/card_woosh.mp3";
+    const audio = createAudioManager({ bus, theme: {
+      travel: { src, volume: 0.4 },
+      purchase: { src, volume: 0.34 },
+    } });
+    audio.preload();
+    audio.unlock();
+    try {
+      for (const name of ["purchase", "travel"]) bus.emit({ type: "cue", payload: { name } });
+      const [howl] = howlInstances;
+      expect(howl.volume.mock.calls).toEqual([[0.34, 1], [0.4, 1]]);
+    } finally {
+      audio.destroy();
+    }
+  });
+
   it("replaces one whole cue while omitted cues keep their default sound", () => {
     const bus = createEffectBus();
     const audio = createAudioManager({ bus, soundOverrides: {
