@@ -16,6 +16,15 @@ Designs for the leaderboard, profile and result card are in the review canvas
 https://claude.ai/artifact/JZ5qNUvhnjPCUTYmct89WZ), which also carries a
 one-page summary of this memo.
 
+The leaderboard page uses the page kit's `DataList`. The player's row gets the
+kit's `currentTag` ("You"). When that row is outside the loaded rows, a copy is
+pinned at the top as a "Your place" group (`groupBy`). With Load more, the real
+row can load in later while the pinned copy is still shown. Once the player's
+row is among the loaded rows, drop the pinned group. Otherwise the same row
+appears twice, with the same `rowKey` and two rows marked `aria-current`. If
+the copy has to stay, give it its own key (such as `pinned-${id}`) and keep
+`currentKey` on only one of the two rows.
+
 ## The short version
 
 Use **Glicko-2, updated after every game** (the Lichess approach), on
