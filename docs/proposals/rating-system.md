@@ -33,8 +33,9 @@ Use **Glicko-2, updated after every game** (the Lichess approach), on
 | Provisional while | RD > 110 | About 9 games against settled players |
 | Leaderboard requires | claimed account, not provisional, a rated game in the last 30 days | Keeps the board honest while the player base is small |
 
-Show ratings as whole numbers, with a `?` while provisional (`1500?`), and show
-the change on the result card (`+14`, `−11`).
+Show ratings as whole numbers, with a `?` while provisional (`1500?`). On the
+result card, show each player's change beside their name (`+14`, `−11`) and
+their new rating in the line under it (`You · rating 1612`).
 
 Rated games are public matchmaking duels, plus lobby games whose creator turns
 **Rated** on and keeps the standard duel rules. Bot games never count. Ratings
@@ -222,7 +223,7 @@ a first-move advantage as a rating handicap, but we should **measure it from
 the archives first** (seat-0 win rate across human duels) and add it only if
 it is clearly above noise.
 
-## Launch data (decided: fresh start, two new archive columns)
+## Launch data (decided: fresh start, two new archive columns, a rating_changes table)
 
 Ratings **start fresh at launch**; old archives are not replayed. Before
 ratings ship, the archive gains two columns filled when a game is archived
@@ -234,15 +235,16 @@ ratings ship, the archive gains two columns filled when a game is archived
 - `end_reason`: `victoryPoints`, `Resignation`, `Disconnect Forfeit` or
   `AFK Forfeit`, from the final state.
 
-A `rating_changes` table (archived match, account, rating, RD and volatility
-before and after) is still proposed and **not yet approved**. Without it, the
-result card and profile trend would have to recompute ratings instead of
-reading them.
+A `rating_changes` table is **approved** (David, 3 December 2026). It holds one row
+per player per rated game: the archived match, the account, and rating, RD and
+volatility before and after. The result card, the profile trend and the
+leaderboard's 30-day change read from it instead of recomputing. Its rows are
+what `replayRatings` returns as `RatingChange`.
 
 Sequencing: the lobbies branch adds migration `0010_lobbies.sql` and the
 profiles branch changes `archiveFinishedMatch` (it now stores when play
-started). The archive columns should be added after both merge, as the next
-migration, so they do not collide.
+started). The archive columns and the `rating_changes` table should be added
+after both merge, in the next migration, so they do not collide.
 
 ## How the numbers behave
 
@@ -323,13 +325,15 @@ Answered by David on 3 December 2026:
    rated. ✔ (Rules for the switch above, to agree with the lobbies thread.)
 4. **Backfill**: none; ratings start fresh at launch. ✔
 5. **Archive fields**: `match_kind` and `end_reason` approved. ✔
-   `rating_changes` table: not yet answered.
+   `rating_changes` table approved. ✔
 6. **Leaderboard window**: 30 days. ✔
 7. **Provisional display**: `?` until settled, with a progress line. ✔
 
 Changed after the answers: starting RD lowered from 350 to 250 (see above).
+The result card shows each player's change inline beside their name rather
+than in a separate rating strip (David's note on the canvas). Shipping that
+needs an optional `ratingChange` on MatchResultCard rows.
 
 Still open:
 
-- Approve the `rating_changes` table?
 - Agree the Rated switch rules for lobbies (Duel preset only, timer not off)?
