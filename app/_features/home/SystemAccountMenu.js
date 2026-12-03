@@ -26,6 +26,8 @@ export function SystemAccountMenu({
   onOpenChange,
   onEditIdentity,
   onOpenAccount,
+  onOpenProfile = (username) => window.location.assign(`/u/${encodeURIComponent(username)}`),
+  onOpenGames = (username) => window.location.assign(`/u/${encodeURIComponent(username)}/games`),
   onOpenSignIn,
   onOpenSaveProfile,
   onSignOut,
@@ -52,6 +54,16 @@ export function SystemAccountMenu({
 
   const handleMenuItem = (action) => {
     setIsOpen(false);
+
+    if (action === "profile") {
+      onOpenProfile(displayName);
+      return;
+    }
+
+    if (action === "games") {
+      onOpenGames(displayName);
+      return;
+    }
 
     if (action === "account" && hasIdentity) {
       onOpenAccount();

@@ -467,6 +467,54 @@ discard 7), fell back to the legacy replay.
 The homepage's top link row leads with the site pages from `SITE_NAV_LINKS`
 (Lobbies, Leaderboard) ahead of the outside links. The full shared site header
 on the homepage still waits for the homepage rethink.
+## 2026-12-03: player profiles and game history read the archive
+
+`/u/[username]` and `/u/[username]/games` (with `GET /api/profiles/[username]/games`)
+derive everything from `archived_matches`, `archived_match_players` and the
+archived final state; no profile tables were added. Scores use the engine's
+`getVictoryPoints` on the archived final core, and length is main-play turns,
+matching the replay's "Turn N". The archiver works these out once and stores
+them as `summary_json.gameFacts` (`lib/server/profiles/archivedGameFacts.js`),
+so a history page never reads `final_state_json`; archives from before that
+are read from the replay row for the page's games only. Migration 0011 adds
+the indexes for a player's seats and case-insensitive name lookups. Opponents show their current username,
+falling back to the archived name. Public data is identity, joined month and
+finished games; never email, provider, last seen, chat or live games. The
+rating slot (`ratingSlot` prop) is reserved for the leaderboards work and
+renders nothing today.
+
+David's decisions: only claimed accounts have a public profile. A guest's
+`/u/<name>` is a 404, guest opponents are named but not linked, and the
+account menu offers "Your profile" to claimed accounts only. There is no
+option to hide game history.
+
+Duration: `ArchiveManager` records when play first leaves `preGame` and
+`archiveFinishedMatch` stores it as `started_at` and
+`summary_json.playStartedAt`. Before this, `started_at` was the match's
+creation time, lobby waiting included, so profiles show a duration only
+where `playStartedAt` exists; games archived earlier show none. The match
+stats sheet's duration (`deriveMatchStats`) reads `started_at` and becomes
+play time for new games too.
+
+Game rows are kit `DataList` rows: `rowLabel` makes the replay link an
+aria-labelled stretched target beside the opponent cell, so the opponent's
+name can be its own profile link, and history uses `groupBy` for month
+headings.
+
+On the page kit: both pages use `PageFrame`, `PageHeader`, `PageSection` and
+`PageState`, and history pages with `LoadMore autoLoad` (next page on scroll, button as the
+keyboard and error path) through the public games API
+(the `?page` URL parameter is gone; the filter stays in the URL). The API
+pages by keyset: `?cursor=` is the previous page's `nextCursor`, the
+(`finished_at`, `id`) of its last game, and `hasMore` comes from reading one
+game past the page. A game that finishes while the list is open doesn't
+shift later pages, and the count shown is only a label.
+
+Profile URLs are canonical: other casing, and a name the player gave up
+that nobody holds now, redirect to the current name (`username_history`).
+A forfeit before both players were ready shows "Before the start" with no
+score or turns, and the win rate leaves out games without a winner.
+"Your profile" and "Your games" are in the account menu for claimed accounts.
 
 ## 2026-12-03: one page kit for site pages
 
