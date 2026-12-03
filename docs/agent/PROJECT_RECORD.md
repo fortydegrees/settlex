@@ -386,7 +386,7 @@ After a match is archived, the game server queues it
 (`server/archive/analysis/createGameAnalysisRunner.js`, one game at a time). A
 worker thread rebuilds the native frames, runs the worker's `analyse` mode at
 each player decision in its own SettleGraph process, and stores the result in
-`archived_match_replays.analysis_json` (migration 0010). Each position records
+`archived_match_replays.analysis_json` (migration 0012). Each position records
 both its native frame and its notation frame (from the notation exporter's
 checkpoints), so compact and legacy replays can both show it. The replay
 payload carries it keyed to the frames it shows (`selectReplayAnalysis`).
