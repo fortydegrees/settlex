@@ -38,7 +38,7 @@ Use **Glicko-2, updated after every game** (the Lichess approach), on
 | τ (volatility constraint) | 0.5 | Middle of Glickman's 0.3–1.2 range; Catan's dice make streaks common, so keep volatility from overreacting |
 | Rating period | 1 day | Only drives how fast RD grows while a player is away |
 | RD bounds | 45 to 250 | Floor stops ratings freezing for daily players |
-| Volatility cap | 0.1 | Guards against lucky streaks inflating volatility |
+| Volatility cap | 0.1 | A safeguard only: with one game per update, volatility barely moves (still 0.060 after 300 games, streaks included), so the cap almost never applies |
 | Provisional while | RD > 110 | About 9 games against settled players |
 | Leaderboard requires | claimed account, not provisional, a rated game in the last 30 days | Keeps the board honest while the player base is small |
 
@@ -131,8 +131,10 @@ player's RD is high and less when both are well known.
 - *New players*: start at a high RD (250 here) and settle by themselves. "Provisional" is a
   principled threshold (RD > 110) rather than an arbitrary game count. Beating a
   provisional player moves an established rating very little.
-- *Inactivity*: RD grows with time away (by `σ² × days`), so a returning player
-  re-settles quickly. The rating itself never decays, so nobody is punished for
+- *Inactivity*: RD grows with time away (by `σ² × days`), up to the starting
+  RD, so a returning player re-settles quickly. Their first game back is rated
+  from that capped RD, so a long absence never makes them move more than a
+  newcomer would. The rating itself never decays, so nobody is punished for
   taking a break; the leaderboard simply hides inactive players.
 - *Bots*: as with Elo, either excluded or given a fixed anchor rating.
 - *Resignations/disconnects*: just results; see the policy below.
@@ -168,7 +170,8 @@ A game is rated when **all** of these hold (implemented as
 2. Both seats are humans with account ids, and the two accounts differ.
 3. The game has a winner (always true for archives today).
 4. It was not **aborted**: a resignation, disconnect or AFK forfeit while the
-   game was still in `preGame` or `placement` is unrated. Once the main phase
+   game was still in `preGame` or `placement` is unrated. That is the whole
+   opening, including after some settlements are down. Once the main phase
    starts, every ending counts.
 5. It came from public matchmaking. Lobby games, bot games and development
    scenarios never count.
@@ -182,8 +185,11 @@ leaving a losing position. Repeated abandoning is a conduct problem for a
 separate system (cooldowns, matchmaking penalties), not a rating problem.
 
 The aborted rule protects players from matchmaking glitches and from opponents
-who never show up: if nobody has placed their opening settlements yet, nobody's
-rating moves.
+who never show up: if the game ends before the opening placements are
+finished, nobody's rating moves. Because that covers the whole placement
+phase, a player who sees the opponent's opening settlements can still leave
+without losing rating. Whether to narrow the window (for example, abort only
+before the first settlement is placed) is an open question below.
 
 ### Guests
 
@@ -346,5 +352,13 @@ The result card shows each player's change inline beside their name rather
 than in a separate rating strip (David's note on the canvas). Shipping that
 needs an optional `ratingChange` on MatchResultCard rows.
 
-Nothing is open. Next: after the lobbies and profiles branches merge, add the
-archive columns and `rating_changes` in one migration, then wire ratings in.
+Still open:
+
+- **Abort window.** Today any forfeit before the opening placements finish is
+  unrated, so a player can see the opponent's opening and leave for free.
+  Keep that, or abort only before the first settlement is placed (or before
+  the leaver's own first placement)? Narrowing it needs how far the opening
+  got, which the final state holds but the planned `end_reason` column does not.
+
+Next: after the lobbies and profiles branches merge, add the archive columns
+and `rating_changes` in one migration, then wire ratings in.

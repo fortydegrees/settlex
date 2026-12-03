@@ -250,14 +250,12 @@ const rateAgainst = (
   at: number,
   config: Glicko2Config
 ): PlayerRating => {
-  // Both players are rated from their pre-game state, as of game time.
+  // Both players are rated from their pre-game state as of game time: RD grown
+  // for the time away and capped at the initial RD. The absence is already in
+  // that RD, so no further periods are added.
+  const playerAtGame = { ...player, deviation: deviationAt(player, at, config) };
   const opponentAtGame = { ...opponent, deviation: deviationAt(opponent, at, config) };
-  const next = ratePeriod(
-    player,
-    [{ opponent: opponentAtGame, score }],
-    elapsedPeriods(player, at, config),
-    config
-  );
+  const next = ratePeriod(playerAtGame, [{ opponent: opponentAtGame, score }], 0, config);
   return {
     rating: next.rating,
     deviation: clamp(next.deviation, config.minDeviation, config.initialDeviation),
@@ -267,8 +265,26 @@ const rateAgainst = (
   };
 };
 
-/** Rate one finished duel. Both players update simultaneously from their pre-game ratings. */
+const assertValidRating = (player: PlayerRating, role: string) => {
+  const valid =
+    Number.isFinite(player.rating) &&
+    Number.isFinite(player.deviation) &&
+    player.deviation > 0 &&
+    Number.isFinite(player.volatility) &&
+    player.volatility > 0 &&
+    (player.lastRatedAt === null || Number.isFinite(player.lastRatedAt));
+  if (!valid) throw new RangeError(`Invalid ${role} rating: ${JSON.stringify(player)}`);
+};
+
+/**
+ * Rate one finished duel. Both players update simultaneously from their
+ * pre-game ratings. Throws on a non-finite time or rating, so a bad input can
+ * never be stored as a NaN rating.
+ */
 export const rateDuel = ({ winner, loser, at }: RatedDuel, config?: Partial<Glicko2Config>): DuelOutcome => {
+  if (!Number.isFinite(at)) throw new RangeError(`Invalid game time: ${at}`);
+  assertValidRating(winner, "winner");
+  assertValidRating(loser, "loser");
   const resolved = resolveConfig(config);
   const nextWinner = rateAgainst(winner, loser, 1, at, resolved);
   const nextLoser = rateAgainst(loser, winner, 0, at, resolved);

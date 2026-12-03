@@ -122,6 +122,26 @@ describe("time away and provisional players", () => {
     expect(deviationAt(established(), START - DAY)).toBeCloseTo(60, 5);
   });
 
+  it("never rates a returning player as less certain than a newcomer", () => {
+    const opponent = established();
+    const away = (years: number) =>
+      established({ rating: 1382, deviation: 204, lastRatedAt: START - years * 365 * DAY });
+    const capped = established({ rating: 1382, deviation: GLICKO2_DEFAULTS.initialDeviation, lastRatedAt: START });
+    const gain = (player: PlayerRating) => rateDuel({ winner: player, loser: opponent, at: START }).winnerChange;
+    // Away long enough that their RD has hit the cap: rated exactly as at the cap.
+    expect(gain(away(1))).toBe(gain(capped));
+    expect(gain(away(2))).toBe(gain(capped));
+    expect(gain(away(10))).toBe(gain(capped));
+  });
+
+  it("refuses invalid input rather than storing a NaN rating", () => {
+    const ok = established();
+    expect(() => rateDuel({ winner: ok, loser: ok, at: Number.NaN })).toThrow(RangeError);
+    expect(() => rateDuel({ winner: established({ rating: Number.NaN }), loser: ok, at: START })).toThrow(RangeError);
+    expect(() => rateDuel({ winner: ok, loser: established({ lastRatedAt: Number.NaN }), at: START })).toThrow(RangeError);
+    expect(() => rateDuel({ winner: ok, loser: established({ deviation: 0 }), at: START })).toThrow(RangeError);
+  });
+
   it("settles a newcomer after about nine games against settled players", () => {
     let player = newPlayerRating();
     let at = START;

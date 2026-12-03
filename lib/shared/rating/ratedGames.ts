@@ -91,7 +91,9 @@ export const classifyRatedGame = (game: FinishedGame): RatedGameClassification =
   if (!winner || !loser) {
     return { rated: false, reason: "no-winner" };
   }
-  // Leaving before anyone has placed an opening settlement is an abort, not a loss.
+  // A forfeit at any point before the opening placements are finished (preGame
+  // or placement) is an abort, not a loss, even after some settlements are down.
+  // Whether to narrow that window is open; see docs/proposals/rating-system.md.
   const endedEarly = game.finalPhase != null && ABORTABLE_PHASES.has(game.finalPhase);
   const endedByForfeit = game.endReason != null && game.endReason !== "victoryPoints";
   if (endedEarly && endedByForfeit) {
