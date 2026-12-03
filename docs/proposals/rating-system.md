@@ -46,8 +46,8 @@ Show ratings as whole numbers, with a `?` while provisional (`1500?`). On the
 result card, show each player's change beside their name (`+14`, `−11`) and
 their new rating in the line under it (`You · rating 1612`).
 
-Rated games are public matchmaking duels, plus lobby games whose creator turns
-**Rated** on and keeps the standard duel rules. Bot games never count. Ratings
+Rated games are public matchmaking duels only. Lobby games (custom games and
+Play a Friend) and bot games never count, for now. Ratings
 start fresh at launch.
 
 ## What exists today
@@ -170,8 +170,7 @@ A game is rated when **all** of these hold (implemented as
 4. It was not **aborted**: a resignation, disconnect or AFK forfeit while the
    game was still in `preGame` or `placement` is unrated. Once the main phase
    starts, every ending counts.
-5. It came from public matchmaking, or from a lobby whose creator turned
-   Rated on and kept the standard duel rules. Bot games and development
+5. It came from public matchmaking. Lobby games, bot games and development
    scenarios never count.
 
 ### Resignations, disconnects and AFK
@@ -200,21 +199,24 @@ Bot games never change a rating. Profiles keep a separate "vs bots" record.
 (The alternative, a bot pinned at a fixed anchor rating, would fill the board
 faster but invites farming and needs re-measuring whenever the bot changes.)
 
-### Lobby games and Play a Friend (decided: unrated unless the creator opts in)
+### Lobby games and Play a Friend (decided: unrated for now)
 
-Public matchmaking is always rated. A lobby game (the lobbies thread's custom
-games, which now include Play a Friend) is unrated by default; its creator can
-turn **Rated** on. Proposed rules for that switch, for the lobbies thread:
+Public matchmaking is always rated. Lobby games (the lobbies thread's custom
+games, which now include Play a Friend) are **never rated for now** (David, 3
+December 2026). That keeps custom rules, friendly rematches and win-trading
+out of the ratings, and the lobbies thread needs no Rated switch.
 
-- Rated is offered only with the **Duel preset**. Changing points to win, dice,
+If a rated option comes back later, the earlier proposal still fits:
+
+- Offer Rated only with the **Duel preset**. Changing points to win, dice,
   discard limit, board or first player turns it off, because those games are
-  not comparable. Turn timer fast, standard or long is fine; "off" is not,
-  since the idle forfeit is what stops a rated game stalling forever.
-- Everyone sees the setting in the lobby before readying up, so nobody plays
-  a rated game by surprise.
-- Two accounts that keep trading wins in rated lobbies could inflate each
-  other. That is cheap to watch for later (repeated pairings); not worth
-  blocking at launch.
+  not comparable. A turn timer of fast, standard or long is fine; "off" is
+  not, since the idle forfeit is what stops a rated game stalling forever.
+- Everyone sees the setting in the lobby before readying up.
+- Watch for two accounts trading wins in repeated pairings.
+
+Adding it back means a rated flag on the archived match and one rule in
+`classifyRatedGame`.
 
 ### Seasons and resets
 
@@ -239,8 +241,7 @@ ratings ship, the archive gains two columns filled when a game is archived
 (approved by David):
 
 - `match_kind`: `public`, `lobby`, `bot_game` or `scenario`, from the live
-  match's setup data, plus whether the lobby creator turned Rated on and
-  whether the rules were customised.
+  match's setup data.
 - `end_reason`: `victoryPoints`, `Resignation`, `Disconnect Forfeit` or
   `AFK Forfeit`, from the final state.
 
@@ -330,8 +331,8 @@ Answered by David on 3 December 2026:
 
 1. **Rating system**: Glicko-2 with per-game updates. ✔
 2. **Bot games**: never rated. ✔
-3. **Friend games**: unrated by default; a lobby's creator can make a game
-   rated. ✔ (Rules for the switch above, to agree with the lobbies thread.)
+3. **Friend and custom games**: lobby games are unrated for now, with no
+   Rated switch. ✔ (Earlier answer, a creator opt-in, set aside the same day.)
 4. **Backfill**: none; ratings start fresh at launch. ✔
 5. **Archive fields**: `match_kind` and `end_reason` approved. ✔
    `rating_changes` table approved. ✔
@@ -343,6 +344,5 @@ The result card shows each player's change inline beside their name rather
 than in a separate rating strip (David's note on the canvas). Shipping that
 needs an optional `ratingChange` on MatchResultCard rows.
 
-Still open:
-
-- Agree the Rated switch rules for lobbies (Duel preset only, timer not off)?
+Nothing is open. Next: after the lobbies and profiles branches merge, add the
+archive columns and `rating_changes` in one migration, then wire ratings in.

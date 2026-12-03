@@ -21,8 +21,6 @@ const duel = (overrides: Partial<FinishedGame> = {}, winner = "ana", loser = "be
   endReason: "victoryPoints",
   finalPhase: "main",
   matchKind: "public",
-  ratedOptIn: false,
-  customRules: false,
   ...overrides,
 });
 
@@ -83,20 +81,8 @@ describe("which games are rated", () => {
     expect(classifyRatedGame(duel({ matchKind: "scenario" }))).toEqual({ rated: false, reason: "unrated-kind" });
   });
 
-  it("leaves lobby games, including Play a Friend, unrated unless the creator opts in", () => {
-    expect(classifyRatedGame(duel({ matchKind: "lobby" }))).toEqual({ rated: false, reason: "not-opted-in" });
-    expect(classifyRatedGame(duel({ matchKind: "lobby", ratedOptIn: true })).rated).toBe(true);
-  });
-
-  it("does not rate an opted-in lobby game with custom rules", () => {
-    expect(classifyRatedGame(duel({ matchKind: "lobby", ratedOptIn: true, customRules: true }))).toEqual({
-      rated: false,
-      reason: "custom-rules",
-    });
-  });
-
-  it("ignores the opt-in outside lobbies", () => {
-    expect(classifyRatedGame(duel({ matchKind: "scenario", ratedOptIn: true })).rated).toBe(false);
+  it("does not rate lobby games, including Play a Friend", () => {
+    expect(classifyRatedGame(duel({ matchKind: "lobby" }))).toEqual({ rated: false, reason: "unrated-kind" });
   });
 });
 

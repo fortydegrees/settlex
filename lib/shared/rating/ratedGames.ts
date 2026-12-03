@@ -45,10 +45,6 @@ export interface FinishedGame {
   /** Null when unknown; treated as the main phase. */
   finalPhase: FinalPhase | null;
   matchKind: MatchKind;
-  /** The lobby creator turned Rated on. Ignored for other kinds. */
-  ratedOptIn: boolean;
-  /** Any lobby rule differs from the standard duel (points, dice, discard limit...). */
-  customRules: boolean;
 }
 
 export type UnratedReason =
@@ -58,9 +54,7 @@ export type UnratedReason =
   | "same-account"
   | "no-winner"
   | "aborted"
-  | "unrated-kind"
-  | "not-opted-in"
-  | "custom-rules";
+  | "unrated-kind";
 
 export type RatedGameClassification =
   | { rated: true; winnerAccountId: string; loserAccountId: string }
@@ -68,10 +62,13 @@ export type RatedGameClassification =
 
 const ABORTABLE_PHASES: ReadonlySet<FinalPhase> = new Set(["preGame", "placement"]);
 
+/** Rated kinds of match. Lobby games are unrated for now; see the memo. */
+const RATED_KINDS: ReadonlySet<MatchKind> = new Set(["public"]);
+
 /**
- * David's decisions (3 December 2026): public matchmaking is rated; a lobby
- * game is rated only when its creator opts in and keeps the standard duel
- * rules; bot games and development scenarios never are.
+ * David's decisions (3 December 2026): public matchmaking is rated; lobby
+ * games (custom games and Play a Friend), bot games and development
+ * scenarios are not.
  */
 export const classifyRatedGame = (game: FinishedGame): RatedGameClassification => {
   if (game.rulesetId !== "duel" || game.seats.length !== 2) {
@@ -80,14 +77,8 @@ export const classifyRatedGame = (game: FinishedGame): RatedGameClassification =
   if (game.matchKind === "bot_game" || game.seats.some((seat) => seat.participantType !== "human")) {
     return { rated: false, reason: "bot-opponent" };
   }
-  if (game.matchKind === "scenario") {
+  if (!RATED_KINDS.has(game.matchKind)) {
     return { rated: false, reason: "unrated-kind" };
-  }
-  if (game.matchKind === "lobby" && !game.ratedOptIn) {
-    return { rated: false, reason: "not-opted-in" };
-  }
-  if (game.customRules) {
-    return { rated: false, reason: "custom-rules" };
   }
   if (game.seats.some((seat) => !seat.accountId)) {
     return { rated: false, reason: "missing-account" };
