@@ -14,7 +14,8 @@ Trade is a drawer that rises from behind your hand, like discard. It has two
 centred rows: the bank's cards on top, towards the board they come from, and
 what you give underneath, just above your hand. The card you pick drops
 towards you with a green arrow, and the cards you give carry a red arrow up.
-One square confirms.
+One square confirms. Where it can, it behaves like today's trade window: you
+can trade more than once and give more than one kind in one trade.
 
 David chose this direction (A, "two centred rows") from four on the v5 page:
 
@@ -57,12 +58,17 @@ the drawer at step 2.
    you, red ↑ what leaves. Hand tags repeat it: red "−4", green "+1".
    Changed from an earlier draft in which the picked card lifted up with a
    tick (canvas board "Change 5").
-4. **The hand shows what you can trade.** Lit cards carry their rate: 4:1 in
-   navy, a port's 3:1 or 2:1 in green. The rest dim. Nothing to learn first.
+4. **The hand shows what you can trade, while you trade.** With the drawer
+   open, lit cards carry their rate: 4:1 in navy, a port's 3:1 or 2:1 in
+   green. The rest dim. Outside the drawer the hand looks as it does today:
+   no tags, and a tradable card opens the drawer when tapped.
 5. **One tap gives the whole rate.** No − and + steppers (today's window has
-   20). Tapping the same card again trades twice (8 wood for 2 cards).
-6. **Undo by tapping what you placed.** Tap the give stack to send it back;
-   tap another lit card to give that instead; tap another bank card to switch.
+   20), but the same reach: tapping the same card again trades twice (8 wood
+   for 2 cards), and tapping another lit card adds it (4 wood + 2 sheep at a
+   2:1 port for 2 cards). You pick one bank card per rate you give, and you
+   can't pick a kind you are giving.
+6. **Undo by tapping what you placed.** Tap a give stack to send that kind
+   back to your hand; tap a picked bank card to put it back.
 7. **One confirm.** The square fills green only when the trade is valid.
    Close with the × on the drawer's corner, Esc, or Trade again; nothing
    moves until the green square.
@@ -92,7 +98,9 @@ open for a few seconds, and the cards stay full size.
   drawer looked lopsided and mostly empty.
 - **v5 · Four directions:** A to D, all centred. David picked A.
 - **v6 · Two centred rows:** A in full, with David's arrows (green in, red
-  out).
+  out; Change 5). Then Change 6: David asked for it to work like today's
+  window where it can, which settled the open questions on rate tags, trading
+  twice and giving two kinds.
 
 References David shared: Catan Universe (a fixed column per resource, bank
 above player), Catan Console Edition (counters above and below one row) and
@@ -105,8 +113,9 @@ counters, tabs and a window over the board, and copied no visuals.
 
 No change. `maritimeTrade` already takes `{ give, receive }` batches, and
 `getMaritimeTradeReceiveCount` and `bestTradeRate` already give the rate and
-the number of cards to pick. The drawer offers a subset of what the move
-accepts: one resource given per trade.
+the number of cards to pick, including for several kinds given at once. The
+drawer adds one rule of its own: it doesn't offer a kind you are giving,
+which the move would accept but which only swaps a card for itself.
 
 ## Build
 
@@ -115,15 +124,12 @@ accepts: one resource given per trade.
 2. Point the Trade dock card and the hand shortcut at it.
 3. Remove the trade mode from `TradeDiscardModal`.
 4. Regression tests for the selection state: whole-rate give, trading twice,
-   switching give, empty-bank picks, confirm only when valid.
+   giving two kinds, taking back, no pick of a kind you give, empty-bank
+   picks, confirm only when valid.
 
 ## Open questions
 
-1. Rate tags on your hand: only while the drawer is open, or all turn?
-   Proposed: only while it is open, plus on hover on desktop.
-2. Trading twice by tapping the same card again: keep it? Proposed: yes; the
-   stack shows 8.
-3. Giving two kinds at once (4 wood + 2 sheep for 2 cards): today's window
-   allows it. Proposed: drop it; tapping another lit card switches instead.
-4. Want-first (tap ore, then pay): proposed not for now. Revisit after
-   playtests.
+1. Want-first (tap ore, then pay): not for now. Revisit after playtests.
+
+Settled on 3 December: the drawer may cover the lower board; rate tags show
+only while trading; trading twice and giving two kinds both stay, as today.
