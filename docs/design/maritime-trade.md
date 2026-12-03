@@ -79,8 +79,9 @@ equally on both sides so the rows stay centred.
 - **Desktop:** cards 56×76; the drawer is the width of the player bar.
 - **Phone:** cards 40px wide; the square is 52×50 at the right.
 
-Trade-off: the drawer is two card rows tall, so on desktop it covers the lower
-edge of the board while it is open (see open question 1).
+The drawer is two card rows tall, so on desktop it covers the lower edge of
+the board while it is open. David accepted this on 3 December: the drawer is
+open for a few seconds, and the cards stay full size.
 
 ## How we got here
 
@@ -118,13 +119,11 @@ accepts: one resource given per trade.
 
 ## Open questions
 
-1. The drawer covers the lower board while it is open on desktop: acceptable,
-   or smaller cards? Proposed: acceptable; it is open for a few seconds.
-2. Rate tags on your hand: only while the drawer is open, or all turn?
+1. Rate tags on your hand: only while the drawer is open, or all turn?
    Proposed: only while it is open, plus on hover on desktop.
-3. Trading twice by tapping the same card again: keep it? Proposed: yes; the
+2. Trading twice by tapping the same card again: keep it? Proposed: yes; the
    stack shows 8.
-4. Giving two kinds at once (4 wood + 2 sheep for 2 cards): today's window
+3. Giving two kinds at once (4 wood + 2 sheep for 2 cards): today's window
    allows it. Proposed: drop it; tapping another lit card switches instead.
-5. Want-first (tap ore, then pay): proposed not for now. Revisit after
+4. Want-first (tap ore, then pay): proposed not for now. Revisit after
    playtests.
