@@ -53,6 +53,7 @@ import { EffectsBoardWrapper, useLatestPropsOnEffect } from "bgio-effects/react"
 
 import { PlayerActionContainer } from "./hud/PlayerActionContainer";
 import { getResourceActionState } from "./hud/resourceActionSelection";
+import { getMaritimeTradeResult } from "./hud/tradeSelection";
 import { useResourceActionDraft } from "./hud/useResourceAction";
 import { MobileMetaFeedTrigger, MobilePlayerCockpit } from "./hud/MobilePlayerCockpit";
 import { MobileMatchMenu } from "./hud/MobileMatchMenu";
@@ -826,7 +827,7 @@ export function GameScreen(bgioProps) {
       }
       reveal();
     }
-  }, [clearBuildPickup, clearDevCardPlayActors, isGameOver, isMeasured, isReplay, useDesktopResult]);
+  }, [clearBuildPickup, clearDevCardPlayActors, closeTradeDrawer, isGameOver, isMeasured, isReplay, useDesktopResult]);
 
   useEffect(() => {
     if (!isGameOver || !matchID || typeof window === "undefined") return;
@@ -1110,6 +1111,8 @@ export function GameScreen(bgioProps) {
   }, [effectsBus, isGameOver, isReplay, needsToDiscard, player]);
 
   const submittedTrade = useRef(null);
+  const turnNumberRef = useRef(turnNumber);
+  turnNumberRef.current = turnNumber;
   const handleTradeConfirm = (payload, slots) => {
     submittedTrade.current = slots?.length ? { turn: turnNumber, slots } : null;
     bgioProps.moves.maritimeTrade(payload);
@@ -1160,7 +1163,7 @@ export function GameScreen(bgioProps) {
   });
 
   const hasModalOpen = getHasBlockingModal({
-    tradeModalVisible: tradeDrawerVisible,
+    tradeDrawerVisible,
     needsToDiscard: !isReplay && needsToDiscard,
     devPlayModalVisible: !isReplay && devPlayModalVisible,
     showGameOverModal,
@@ -1416,7 +1419,7 @@ export function GameScreen(bgioProps) {
           if (event.type === "resource:maritime-trade") {
             const selection = submittedTrade.current;
             // The server builds the effect id, so match this seat's latest submission this turn.
-            const ours = Boolean(selection) && selection.turn === turnNumber &&
+            const ours = Boolean(selection) && selection.turn === turnNumberRef.current &&
               String(payload.playerId) === String(playerID);
             if (ours) submittedTrade.current = null;
             runner({
@@ -1556,7 +1559,6 @@ export function GameScreen(bgioProps) {
     playerID,
     resolveLandingCueForViewer,
     startDevCardRevealFromEffect,
-    turnNumber,
     themeId
   ]);
 

@@ -118,7 +118,7 @@ describe("gameScreenCommandState", () => {
   it("summarizes blocking modal state for keyboard shortcuts", () => {
     expect(
       getHasBlockingModal({
-        tradeModalVisible: false,
+        tradeDrawerVisible: false,
         needsToDiscard: false,
         devPlayModalVisible: false,
         showGameOverModal: false,
@@ -130,7 +130,7 @@ describe("gameScreenCommandState", () => {
 
     expect(
       getHasBlockingModal({
-        tradeModalVisible: false,
+        tradeDrawerVisible: false,
         needsToDiscard: true,
         devPlayModalVisible: false,
         showGameOverModal: false,

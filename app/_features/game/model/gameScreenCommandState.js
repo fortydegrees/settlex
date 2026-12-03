@@ -55,7 +55,7 @@ export function getTurnCommandState({
 }
 
 export function getHasBlockingModal({
-  tradeModalVisible,
+  tradeDrawerVisible,
   needsToDiscard,
   devPlayModalVisible,
   showGameOverModal,
@@ -64,7 +64,7 @@ export function getHasBlockingModal({
   showGameRules
 } = {}) {
   return Boolean(
-    tradeModalVisible ||
+    tradeDrawerVisible ||
       needsToDiscard ||
       devPlayModalVisible ||
       showGameOverModal ||
