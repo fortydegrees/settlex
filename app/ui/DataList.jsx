@@ -11,14 +11,17 @@ function MetaLine({ columns, row }) {
     .map((column) => ({ key: column.key, value: column.metaRender ? column.metaRender(row) : cellValue(column, row) }))
     .filter(({ value }) => value !== null && value !== undefined && value !== "");
   if (values.length === 0) return null;
+  // Separators are drawn by CSS before every item and clipped at the start of
+  // each line, so a caption that wraps never begins a line with "·".
   return (
-    <span className="settlehex-ui-data-meta mt-ui-0.5 flex sm:hidden min-w-0 flex-wrap gap-x-ui-1.5 type-caption text-ink-secondary">
-      {values.map(({ key, value }, index) => (
-        <span key={key} className="min-w-0">
-          {index > 0 ? <span aria-hidden="true" className="mr-ui-1.5">·</span> : null}
-          {value}
-        </span>
-      ))}
+    <span className="settlehex-ui-data-meta mt-ui-0.5 block sm:hidden min-w-0 type-caption text-ink-secondary">
+      <span className="settlehex-ui-data-meta-items">
+        {values.map(({ key, value }) => (
+          <span key={key} className="settlehex-ui-data-meta-item">
+            {value}
+          </span>
+        ))}
+      </span>
     </span>
   );
 }
@@ -52,7 +55,9 @@ function RowTarget({ href, onActivate, label, children }) {
 // keyboard focus) while columns stay aligned. Rows share the transcript-row
 // family: white wash on hover, quiet `current` wash for "you"/"this one".
 // `rowLabel` names the row link and moves it beside the primary content, so
-// that content may contain its own links. `groupBy` (rows already sorted)
+// that content may contain its own links. A primary column's `lead(row)`
+// (an avatar) sits before its content, so the phone caption line starts
+// under the name rather than under the avatar. `groupBy` (rows already sorted)
 // adds a heading row per run of rows, labelled by `groupLabel(key, rows)`.
 export function DataList({
   label,
@@ -159,15 +164,18 @@ export function DataList({
                           {targetLabel !== undefined ? (
                             <RowTarget href={href} onActivate={activate} label={targetLabel} />
                           ) : null}
-                          <span className="flex min-w-0 flex-col">
-                            {targetLabel !== undefined ? (
-                              cellValue(column, row)
-                            ) : (
-                              <RowTarget href={href} onActivate={activate}>
-                                {cellValue(column, row)}
-                              </RowTarget>
-                            )}
-                            {metaColumns.length > 0 ? <MetaLine columns={metaColumns} row={row} /> : null}
+                          <span className="flex min-w-0 items-center gap-ui-3">
+                            {column.lead ? column.lead(row) : null}
+                            <span className="flex min-w-0 flex-1 flex-col">
+                              {targetLabel !== undefined ? (
+                                cellValue(column, row)
+                              ) : (
+                                <RowTarget href={href} onActivate={activate}>
+                                  {cellValue(column, row)}
+                                </RowTarget>
+                              )}
+                              {metaColumns.length > 0 ? <MetaLine columns={metaColumns} row={row} /> : null}
+                            </span>
                           </span>
                         </>
                       ) : (

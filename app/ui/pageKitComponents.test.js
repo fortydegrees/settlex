@@ -86,6 +86,13 @@ describe("DataList", () => {
     expect(html).not.toMatch(/<a[^>]*href="\/g\/a"[^>]*>[^<]*<a/);
   });
 
+  it("puts a primary column's lead before a stack of its content and the phone caption", () => {
+    const withLead = [{ ...columns[0], lead: (row) => h("i", { "data-avatar": row.id }) }, ...columns.slice(1)];
+    const html = render(h(DataList, { label: "Players", columns: withLead, rows }));
+    // The caption (mode) shares a stack with the name, beside the avatar, not under it.
+    expect(html).toMatch(/<i data-avatar="a"><\/i><span class="[^"]*flex-col[^"]*">Ada<span class="settlehex-ui-data-meta/);
+  });
+
   it("groups runs of rows under heading rows without repeating the column header", () => {
     const grouped = [
       { id: "a", name: "Ada", rating: 1500, mode: "Rated", month: "December 2026" },
