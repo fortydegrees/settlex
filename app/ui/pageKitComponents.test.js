@@ -21,7 +21,7 @@ const columns = [
   { key: "mode", header: "Mode", phone: "meta" },
 ];
 const rows = [
-  { id: "a", name: "Ada", rating: 1500, mode: "Ranked" },
+  { id: "a", name: "Ada", rating: 1500, mode: "Rated" },
   { id: "b", name: "Bo", rating: 1400, mode: "Casual" },
 ];
 const count = (html, pattern) => (html.match(pattern) ?? []).length;
@@ -55,7 +55,7 @@ describe("DataList", () => {
 
   it("repeats phone-meta values under the primary cell", () => {
     const html = render(h(DataList, { label: "Players", columns, rows }));
-    expect(count(html, />Ranked</g)).toBe(2);
+    expect(count(html, />Rated</g)).toBe(2);
   });
 
   it("shows busy skeleton rows instead of records while loading", () => {
@@ -64,6 +64,49 @@ describe("DataList", () => {
     expect(html).not.toContain("Ada");
     expect(count(html, /data-skeleton="true"/g)).toBe(4);
     expect(html).toContain("Loading…");
+  });
+
+  it("with rowLabel, puts a labelled row link beside primary content that has links of its own", () => {
+    const linkedColumns = [
+      { key: "name", header: "Opponent", render: (row) => h("a", { href: `/u/${row.name}` }, row.name) },
+      ...columns.slice(1),
+    ];
+    const html = render(
+      h(DataList, {
+        label: "Games",
+        columns: linkedColumns,
+        rows,
+        rowHref: (row) => `/g/${row.id}`,
+        rowLabel: (row) => `Replay of your game against ${row.name}`,
+      })
+    );
+    // The row link is empty and named by rowLabel; the name link is not nested in it.
+    expect(html).toMatch(/<a aria-label="Replay of your game against Ada"[^>]*href="\/g\/a"[^>]*><\/a>/);
+    expect(html).toContain('<a href="/u/Ada">Ada</a>');
+    expect(html).not.toMatch(/<a[^>]*href="\/g\/a"[^>]*>[^<]*<a/);
+  });
+
+  it("groups runs of rows under heading rows without repeating the column header", () => {
+    const grouped = [
+      { id: "a", name: "Ada", rating: 1500, mode: "Rated", month: "December 2026" },
+      { id: "b", name: "Bo", rating: 1400, mode: "Casual", month: "December 2026" },
+      { id: "c", name: "Cy", rating: 1300, mode: "Casual", month: "November 2026" },
+    ];
+    const html = render(
+      h(DataList, {
+        label: "Games",
+        columns,
+        rows: grouped,
+        groupBy: (row) => row.month,
+        groupLabel: (month, monthRows) => `${month} · ${monthRows.length}`,
+      })
+    );
+    expect(count(html, /role="columnheader"/g)).toBe(3);
+    expect(count(html, /class="settlehex-ui-data-group"/g)).toBe(2);
+    expect(html).toContain("December 2026 · 2");
+    expect(html).toContain("November 2026 · 1");
+    expect(count(html, /aria-colspan="3"/g)).toBe(2);
+    expect(html.indexOf("November 2026")).toBeGreaterThan(html.indexOf("Bo"));
   });
 
   it("renders the caller's empty state when there are no rows", () => {
@@ -132,6 +175,15 @@ describe("PageFrame", () => {
     const html = render(h(PageFrame, { nav, account: h("button", null, "Account") }, h(PageHeader, { title: "Leaderboard" })));
     expect(html).toContain(">Account<");
     expect(html).toMatch(/<h1[^>]*>Leaderboard<\/h1>/);
+  });
+
+  it("offers a status slot between the header and the page content", () => {
+    const html = render(h(PageFrame, { nav }, h("p", null, "Body")));
+    const header = html.indexOf("</header>");
+    const slot = html.indexOf("data-settlehex-status-slot");
+    expect(header).toBeGreaterThan(-1);
+    expect(slot).toBeGreaterThan(header);
+    expect(slot).toBeLessThan(html.indexOf('id="page-content"'));
   });
 
   it("labels sections by their heading", () => {

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import { PlusIcon } from "@heroicons/react/20/solid";
 import { Button } from "../../../ui/Button";
 import { DataList, LoadMore } from "../../../ui/DataList";
@@ -47,8 +48,9 @@ export function SampleAccount({ signedIn = true }) {
   );
 }
 
-function PlayerCell({ player }) {
+function PlayerCell({ player, profileLink = false }) {
   const colour = getPlayerColorOption(player.colourId);
+  const nameClass = "min-w-0 truncate type-action-small text-ink-primary";
   return (
     <span className="flex min-w-0 items-center gap-ui-3">
       <span
@@ -57,7 +59,16 @@ function PlayerCell({ player }) {
       >
         {player.emoji}
       </span>
-      <span className="min-w-0 truncate type-action-small text-ink-primary">{player.name}</span>
+      {profileLink && !player.bot ? (
+        <Link
+          href={`/u/${encodeURIComponent(player.name)}`}
+          className={`settlehex-ui-link settlehex-ui-focus rounded-small ${nameClass}`}
+        >
+          {player.name}
+        </Link>
+      ) : (
+        <span className={nameClass}>{player.name}</span>
+      )}
     </span>
   );
 }
@@ -76,13 +87,20 @@ function ResultTag({ result }) {
 }
 
 const HISTORY_COLUMNS = [
-  { key: "opponent", header: "Opponent", primary: true, render: (row) => <PlayerCell player={row.opponent} /> },
+  { key: "opponent", header: "Opponent", primary: true, render: (row) => <PlayerCell player={row.opponent} profileLink /> },
   { key: "result", header: "Result", width: "5rem", render: (row) => <ResultTag result={row.result} /> },
   { key: "score", header: "Score", width: "4.5rem", numeric: true, phone: "show" },
   { key: "mode", header: "Mode", width: "6rem", phone: "meta" },
   { key: "length", header: "Length", width: "5rem", numeric: true, phone: "meta", render: (row) => `${row.minutes} min` },
   { key: "date", header: "Played", width: "5.5rem", numeric: true, phone: "meta", render: (row) => formatShortDate(row.finishedAt) },
 ];
+
+// History groups by month: the row opens the replay, the opponent's name
+// opens their profile, so the row link sits beside the cell (rowLabel).
+const monthFormat = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+const historyMonth = (row) => monthFormat.format(new Date(row.finishedAt));
+const historyRowLabel = (row) =>
+  `Replay: ${row.result === "win" ? "won" : "lost"} ${row.score} against ${row.opponent.name}, ${formatShortDate(row.finishedAt)}`;
 
 const PAGE_SIZE = 12;
 
@@ -129,6 +147,9 @@ export function HistorySample({ state = "content", loadMorePending, loadMoreErro
           columns={HISTORY_COLUMNS}
           rows={state === "empty" ? [] : rows}
           rowHref={(row) => `/g/${row.id}`}
+          rowLabel={historyRowLabel}
+          groupBy={historyMonth}
+          groupLabel={(month, monthRows) => `${month} · ${monthRows.length} ${monthRows.length === 1 ? "game" : "games"}`}
           loading={loading}
           empty={
             <PageState
@@ -187,15 +208,29 @@ const LEADERBOARD_COLUMNS = [
   { key: "rank", header: "#", width: "2.5rem", phoneWidth: "2rem", numeric: true },
   { key: "player", header: "Player", primary: true, render: (row) => <PlayerCell player={row.player} /> },
   { key: "rating", header: "Rating", width: "5rem", numeric: true },
-  { key: "record", header: "W–L", width: "5.5rem", numeric: true, phone: "meta", render: (row) => `${row.wins}–${row.losses}`, metaRender: (row) => `${row.wins} wins · ${row.losses} losses` },
-  { key: "winRate", header: "Win rate", width: "5.5rem", numeric: true, phone: "hide", render: (row) => `${Math.round((row.wins / (row.wins + row.losses)) * 100)}%` },
+  { key: "ratedGames", header: "Rated games", width: "6rem", numeric: true, phone: "meta", metaRender: (row) => `${row.ratedGames} games` },
+  { key: "change30", header: "Last 30 days", width: "9rem", numeric: true, phone: "meta", render: (row) => <RatingChange value={row.change30} />, metaRender: (row) => <RatingChange value={row.change30} suffix=" in 30 days" /> },
 ];
+
+// Rating change with an arrow for sighted readers and words for screen readers.
+function RatingChange({ value, suffix = "" }) {
+  if (value === 0) return <span>No change</span>;
+  const up = value > 0;
+  return (
+    <span>
+      <span aria-hidden="true">{up ? "▲" : "▼"} </span>
+      <span className="sr-only">{up ? "Up " : "Down "}</span>
+      {Math.abs(value)}
+      {suffix}
+    </span>
+  );
+}
 
 export function LeaderboardSample({ state = "content" }) {
   const { loading, retrying, retry } = useSampleState(state);
   return (
     <>
-      <PageHeader eyebrow="Season 3" title="Leaderboard" description="Ranked 1v1 ratings. Updated after every ranked game." />
+      <PageHeader title="Leaderboard" description="Rated 1v1 games against people. Updated after every rated game." />
       <PageSection flush title="Top players">
         {state === "error" ? (
           <PageState variant="error" title="The leaderboard didn't load" onRetry={retry} retrying={retrying} />
@@ -207,7 +242,7 @@ export function LeaderboardSample({ state = "content" }) {
             rowHref={(row) => `/u/${encodeURIComponent(row.player.name)}`}
             currentKey={LEADERBOARD_YOU}
             loading={loading}
-            empty={<PageState title="No ranked games yet this season" body="Play a ranked game to be the first on the board." />}
+            empty={<PageState title="No rated games yet" body="Play a rated game to be the first on the board." />}
           />
         )}
       </PageSection>

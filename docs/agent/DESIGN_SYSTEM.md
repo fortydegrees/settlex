@@ -126,7 +126,9 @@ kit owns frame, material, row feel and page states.
   row below 768px.
   Content is one centred column: `width` `narrow` (672px, forms), `default`
   (1024px, lists) or `wide` (1280px); gutters 12px phone, 24px from 640px;
-  sections 24px apart. Includes a skip link.
+  sections 24px apart. Includes a skip link. Overlay `StatusBanner`s (such as
+  the global rejoin banner) portal into a status slot under the header on kit
+  pages, so they push the page down instead of covering the header.
 - **Title** (`PageHeader`): on the table in the homepage's sky ink
   (`settlehex-ui-sky-ink`), `type-page` title, optional eyebrow, description,
   `back` link and actions. Page-level actions are solid; at most one heavy zone
@@ -144,6 +146,11 @@ kit owns frame, material, row feel and page states.
   tabular figures. On phones each non-primary column stays a cell
   (`phone: "show"`), folds into a caption line under the primary cell
   (`"meta"`, optional `metaRender`) or drops (`"hide"`).
+  When the primary cell holds its own links (an opponent's profile), pass
+  `rowLabel(row)`: the row link becomes an empty, labelled target beside the
+  content instead of wrapping it. `groupBy(row)` with `groupLabel(key, rows)`
+  adds heading rows for runs of sorted rows (months in game history) inside
+  one table, without repeating the column header.
 - **States** (`app/ui/PageState.jsx`): `PageState` replaces a section's content
   when there is nothing to show: `empty`, `error` (announced; `onRetry` gives a
   Try again that waits in place) and `signedOut` (`onSignIn`). If older content

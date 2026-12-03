@@ -74,6 +74,21 @@ export function describeListProgress({ shown = 0, total, hasMore } = {}) {
   return { text: `Showing ${formatCount(shown)} of ${formatCount(knownTotal)}`, canLoadMore };
 }
 
+// Splits rows into runs that share a group key, in the order given (callers
+// sort; a key that comes back later starts a new run). With no `groupBy` the
+// whole list is one unlabelled group.
+export function groupRows(rows = [], groupBy) {
+  if (typeof groupBy !== "function") return [{ key: null, rows }];
+  const groups = [];
+  for (const row of rows) {
+    const key = groupBy(row);
+    const last = groups[groups.length - 1];
+    if (last && last.key === key) last.rows.push(row);
+    else groups.push({ key, rows: [row] });
+  }
+  return groups;
+}
+
 // Skeleton bars vary in length so a loading list reads as rows of text rather
 // than a grid of identical blocks. Deterministic: no layout shift between renders.
 const SKELETON_WIDTHS = ["72%", "48%", "60%", "36%", "54%", "66%", "42%"];
