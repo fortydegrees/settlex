@@ -50,3 +50,16 @@ describe("lobby room presentation", () => {
     expect(describeLobbyPresetDetail(view())).toMatch(/15 points/);
   });
 });
+
+describe("join cue", () => {
+  it("plays for the host when someone takes a seat, and at no other change", async () => {
+    const { detectLobbyArrival } = await import("../lobbyPresentation.js");
+    const alone = view({ viewer: "h", seats: [host] });
+    const joined = view({ viewer: "h" });
+    expect(detectLobbyArrival(alone, joined)).toBe(true);
+    expect(detectLobbyArrival(null, joined)).toBe(false); // first load
+    expect(detectLobbyArrival(joined, alone)).toBe(false); // someone left
+    expect(detectLobbyArrival(view({ viewer: "g", seats: [guest] }), view({ viewer: "g" }))).toBe(false); // not the host
+    expect(detectLobbyArrival(view({ viewer: "g" }), view({ viewer: "g", hostAccountId: "g", seats: [guest] }))).toBe(false); // hand-over
+  });
+});

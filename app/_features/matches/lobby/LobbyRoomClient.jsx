@@ -5,6 +5,9 @@ import { useRouter } from "next/navigation";
 import { Panel } from "../../../ui/Panel";
 import { Button } from "../../../ui/Button";
 import { PageFrame } from "../../../ui/PageFrame";
+import { loadUiCue, playUiCue } from "../../../ui/uiCues";
+import { tabAttention } from "../../../../lib/client/tabAttention.js";
+import { detectLobbyArrival } from "./lobbyPresentation";
 import { LobbyRoom } from "./LobbyRoom";
 import { ensureLobbyIdentity, loadLobbyAccount } from "./lobbyIdentity";
 import { useLobbyRoom } from "./useLobbyRoom";
@@ -54,6 +57,19 @@ export function LobbyRoomClient({ lobbyId }) {
     if (wasHostRef.current === false && isHost) setNotice("The host left. You're the host now.");
     wasHostRef.current = isHost;
   }, [room.lobby]);
+
+  // The host hears someone take a seat, and a hidden tab says so in its title.
+  const previousLobbyRef = useRef(null);
+  useEffect(() => {
+    const previous = previousLobbyRef.current;
+    previousLobbyRef.current = room.lobby;
+    if (room.lobby?.viewer?.isHost) void loadUiCue("lobby:join");
+    if (!detectLobbyArrival(previous, room.lobby)) return;
+    playUiCue("lobby:join");
+    tabAttention.request("player-joined");
+  }, [room.lobby]);
+
+  useEffect(() => () => tabAttention.release("player-joined"), []);
 
   if (!room.lobby) {
     if (room.loadError?.status === 404) {

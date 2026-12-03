@@ -79,6 +79,15 @@ export function describeLobbyPresetDetail(lobby) {
   return `Changed from ${base}: ${changed.map((row) => row.label.toLowerCase()).join(", ")}.`;
 }
 
+// True when someone has just taken a seat in the host's own open lobby: the
+// moment the host hears the join cue. First loads, people leaving and the host
+// role changing hands stay quiet.
+export function detectLobbyArrival(previous, next) {
+  if (!previous || !next || previous.id !== next.id) return false;
+  if (next.status !== LOBBY_STATUS.OPEN || !next.viewer?.isHost || !previous.viewer?.isHost) return false;
+  return (next.seats?.length ?? 0) > (previous.seats?.length ?? 0);
+}
+
 // Which screen a viewer sees.
 export function resolveLobbyView(lobby) {
   if (!lobby || lobby.status === LOBBY_STATUS.CLOSED) return "closed";
