@@ -1,13 +1,7 @@
 import React from "react";
 import { CpuChipIcon } from "@heroicons/react/24/outline";
 import { cn } from "../../ui/cn";
-import { SITE_NAV_LINKS } from "../../ui/pageKit";
 import { getPlayerColorOption, getPlayerNameHex } from "../theme/playerColors.js";
-
-// The site nav for profile pages: the kit's public sections, limited to the
-// routes that exist on this branch. Drop the filter once /lobbies and
-// /leaderboard ship.
-export const PROFILE_SITE_NAV = SITE_NAV_LINKS.filter((link) => link.href === "/");
 
 const AVATAR_SIZES = {
   profile: "h-16 w-16 sm:h-[4.5rem] sm:w-[4.5rem]",

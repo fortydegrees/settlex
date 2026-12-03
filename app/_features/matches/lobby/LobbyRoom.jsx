@@ -89,15 +89,19 @@ function LobbySeat({ seat, seats, canPickColour, pending, onPickColour }) {
     <li className="settlehex-ui-inset flex min-h-[4.5rem] min-w-0 items-center gap-ui-3 px-ui-4 py-ui-3">
       <SeatAvatar seat={seat} />
       <div className="min-w-0 flex-1">
-        <div className={`truncate type-action ${seat ? "text-ink-primary" : "text-ink-secondary"}`}>
+        <div className={`[overflow-wrap:anywhere] type-action ${seat ? "text-ink-primary" : "text-ink-secondary"}`}>
           {seat ? seat.name : "Open seat"}
         </div>
-        {seat ? <SeatTags seat={seat} /> : <div className="type-caption text-ink-secondary">Waiting for a player</div>}
+        {seat ? (
+          <div className="mt-ui-1 flex flex-wrap items-center gap-ui-2">
+            <SeatTags seat={seat} />
+            {!seat.isHost ? <ReadyChip ready={seat.ready} /> : null}
+          </div>
+        ) : <div className="type-caption text-ink-secondary">Waiting for a player</div>}
       </div>
       {seat?.isYou && canPickColour ? (
         <ColourPicker seat={seat} seats={seats} disabled={pending} onPick={onPickColour} />
       ) : null}
-      {seat && !seat.isHost ? <ReadyChip ready={seat.ready} /> : null}
     </li>
   );
 }

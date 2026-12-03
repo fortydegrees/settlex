@@ -3,7 +3,7 @@ import { PageFrame, PageHeader, PageSection } from "../../ui/PageFrame.jsx";
 import { PageState } from "../../ui/PageState.jsx";
 import { GameHistoryFilter } from "./GameHistoryFilter";
 import { GameHistoryList } from "./GameHistoryList";
-import { PROFILE_SITE_NAV, ProfileLinkButton } from "./ProfileParts";
+import { ProfileLinkButton } from "./ProfileParts";
 import { formatGameCount, historyHref, profileHref } from "./profileFormat";
 
 const EMPTY_FILTER_COPY = {
@@ -17,7 +17,7 @@ export function GameHistoryView({ history, isOwnProfile = false, now = new Date(
   const hasGames = summary.totalGames > 0;
 
   return (
-    <PageFrame nav={PROFILE_SITE_NAV} currentPath={historyHref(username)}>
+    <PageFrame currentPath={historyHref(username)}>
       <PageHeader
         back={{ href: profileHref(username), label: isOwnProfile ? "Your profile" : username }}
         title={isOwnProfile ? "Your games" : `${username}’s games`}

@@ -2,7 +2,7 @@ import React from "react";
 import { PageFrame, PageHeader, PageSection } from "../../ui/PageFrame.jsx";
 import { PageState } from "../../ui/PageState.jsx";
 import { ProfileGameList } from "./ProfileGameList";
-import { PROFILE_SITE_NAV, ProfileAvatar, ProfileLinkButton } from "./ProfileParts";
+import { ProfileAvatar, ProfileLinkButton } from "./ProfileParts";
 import { ProfileStats } from "./ProfileStats";
 import { formatGameCount, formatJoined, historyHref, profileHref } from "./profileFormat";
 
@@ -23,7 +23,7 @@ export function PublicProfileView({ profile, isOwnProfile = false, ratingSlot = 
     ) : null;
 
   return (
-    <PageFrame nav={PROFILE_SITE_NAV} currentPath={profileHref(username)}>
+    <PageFrame currentPath={profileHref(username)}>
       {/* The identity avatar sits on the table beside the kit's page title. */}
       <div className="flex items-center gap-ui-4 sm:items-end">
         <ProfileAvatar emoji={account.avatarEmoji} color={account.avatarColor} />
