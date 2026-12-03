@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import { PlusIcon } from "@heroicons/react/20/solid";
 import { Button } from "../../../ui/Button";
 import { DataList, LoadMore } from "../../../ui/DataList";
@@ -47,8 +48,9 @@ export function SampleAccount({ signedIn = true }) {
   );
 }
 
-function PlayerCell({ player }) {
+function PlayerCell({ player, profileLink = false }) {
   const colour = getPlayerColorOption(player.colourId);
+  const nameClass = "min-w-0 truncate type-action-small text-ink-primary";
   return (
     <span className="flex min-w-0 items-center gap-ui-3">
       <span
@@ -57,7 +59,16 @@ function PlayerCell({ player }) {
       >
         {player.emoji}
       </span>
-      <span className="min-w-0 truncate type-action-small text-ink-primary">{player.name}</span>
+      {profileLink && !player.bot ? (
+        <Link
+          href={`/u/${encodeURIComponent(player.name)}`}
+          className={`settlehex-ui-link settlehex-ui-focus rounded-small ${nameClass}`}
+        >
+          {player.name}
+        </Link>
+      ) : (
+        <span className={nameClass}>{player.name}</span>
+      )}
     </span>
   );
 }
@@ -76,13 +87,20 @@ function ResultTag({ result }) {
 }
 
 const HISTORY_COLUMNS = [
-  { key: "opponent", header: "Opponent", primary: true, render: (row) => <PlayerCell player={row.opponent} /> },
+  { key: "opponent", header: "Opponent", primary: true, render: (row) => <PlayerCell player={row.opponent} profileLink /> },
   { key: "result", header: "Result", width: "5rem", render: (row) => <ResultTag result={row.result} /> },
   { key: "score", header: "Score", width: "4.5rem", numeric: true, phone: "show" },
   { key: "mode", header: "Mode", width: "6rem", phone: "meta" },
   { key: "length", header: "Length", width: "5rem", numeric: true, phone: "meta", render: (row) => `${row.minutes} min` },
   { key: "date", header: "Played", width: "5.5rem", numeric: true, phone: "meta", render: (row) => formatShortDate(row.finishedAt) },
 ];
+
+// History groups by month: the row opens the replay, the opponent's name
+// opens their profile, so the row link sits beside the cell (rowLabel).
+const monthFormat = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+const historyMonth = (row) => monthFormat.format(new Date(row.finishedAt));
+const historyRowLabel = (row) =>
+  `Replay: ${row.result === "win" ? "won" : "lost"} ${row.score} against ${row.opponent.name}, ${formatShortDate(row.finishedAt)}`;
 
 const PAGE_SIZE = 12;
 
@@ -129,6 +147,9 @@ export function HistorySample({ state = "content", loadMorePending, loadMoreErro
           columns={HISTORY_COLUMNS}
           rows={state === "empty" ? [] : rows}
           rowHref={(row) => `/g/${row.id}`}
+          rowLabel={historyRowLabel}
+          groupBy={historyMonth}
+          groupLabel={(month, monthRows) => `${month} · ${monthRows.length} ${monthRows.length === 1 ? "game" : "games"}`}
           loading={loading}
           empty={
             <PageState
