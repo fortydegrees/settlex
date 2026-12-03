@@ -109,6 +109,7 @@ mock only external callbacks. White-on-lime text contrast remains unresolved.
 | Account & Identity | Identity editor | `app/_features/account/IdentityModal.js` | Homepage/lobby | Suggested identity; existing identity; empty name; long username; emoji browser; mobile | Component and identity helpers | Dialog; picker selection; input validation | Both | Covered | None |
 | Account & Identity | Account menu | `app/_features/home/SystemAccountMenu.js` | Homepage top chrome | Signed out; guest; claimed; alert states; pending; error | Component and match-alert helper | Popover open/close; normal/reduced reviewed | 1440×900; 390×844 reviewed | Covered | None |
 | Account & Identity | Account/profile page | `app/_features/account/AccountPageView.js` | `/account` | No profile; guest; claimed; missing credentials; email submitting | `AccountPageView.js` and `getAccountProfileCopy` | Auth mode; form validation; submit pending | Both | Covered | `AccountPageClient.js` owns fetch, auth, provider redirects, and refresh |
+| Site pages | Page kit: frame, header, section, list, states, load more | `app/ui/PageFrame.jsx`, `DataList.jsx`, `PageState.jsx`, `pageKit.js` | Upcoming lobbies, profiles, history and leaderboards; `/dev/page-kit` | Content; loading skeleton; empty; error with retry; signed out; load more pending/failed/complete; current row; row actions; phone meta columns | Calling page (kit presets are generic) | Row hover/press wash; keyboard ring on whole row; Wait on retry and load more; nav current pill | 1440×900; 375/390×844 reviewed | Covered | Pages own data, routes and account wiring; the kit has no fetching |
 | Account & Identity | Public profile | `app/_features/profile/PublicProfileView.js` | `/u/[username]` | Empty recent matches; populated match history; mobile | View component | Replay link navigation | Both | Covered | `page-content.js` retains profile lookup and `notFound` |
 | Lobby & Matchmaking | Homepage title chrome and game-mode dock | `app/_features/home/HomeTitleChrome.js` | Homepage | Brand/status metadata; signed-out, guest, or claimed top chrome; idle; finding; creating; starting; release notes; mobile | Component constants and release info | Link hover; account popover; release disclosure; mode selection; pending feedback | Both | Covered | `HomeTableClient.js` retains board, auth, matchmaking, and navigation ownership |
 | Lobby & Matchmaking | Search/rescue modal | `app/_features/home/SearchingModal.js` | Homepage matchmaking | Finding table; alert rescue available; match found | Component and `matchmakingRescue.js` | Local rescue disclosure; cancel; alert action; normal/reduced reviewed | 1440×900; 390×844 reviewed | Covered | `HomeTableClient.js` owns matchmaking actions and match-alert adapter |
@@ -184,6 +185,24 @@ No live auth, matchmaking, push subscription or production deployment was tested
   scrollable when its chart extends beyond the visible drawer body.
 
 Notation archive stories in `app/_features/replay/ArchivedNotation.stories.jsx` exercise compact complete records, middle/terminal positions and a setup prefix through the production replay client and board. They complement the replay panel stories; private recording import remains separate.
+
+## Page kit (3 December 2026)
+
+`Product Patterns/Page Kit` renders three sample pages built only from the kit
+(game history, leaderboard, open lobbies) with fixture data from
+`app/_features/dev/page-kit/`. Stories: `HistoryPage`, `HistoryPhone`,
+`HistoryLoading`, `HistoryEmpty`, `HistoryError`, `HistorySignedOut`,
+`LoadMorePending`, `LoadMoreFailed`, `LeaderboardWithCurrentPlayer`,
+`LeaderboardPhone`, `LobbiesWithRowActions`, `LobbiesPhone`, `LobbiesLoading`
+and `Parts` (each part alone, including `Skeleton` and the three page states).
+Play functions check row links, the current nav item, the busy table, the
+retry action and the single current row. The dev route
+`/dev/page-kit/{history|leaderboard|lobbies}?state={content|loading|empty|error|signedOut}`
+composes the same samples with a floating state switcher. Usage rules live in
+`DESIGN_SYSTEM.md` under "Site pages". `pageKit.test.js` and
+`pageKitComponents.test.js` cover column layout, progress copy, nav matching
+and the rendered contracts.
+
 
 ## Shared interaction owners
 
