@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback } from "react";
+import React, { useCallback, useState } from "react";
 import { ChevronDownIcon, ChevronUpIcon } from "@heroicons/react/24/outline";
 import { Drawer } from "vaul";
 import {
@@ -14,6 +14,7 @@ import { Disclosure } from "../../../ui/Disclosure";
 import { SegmentedControl } from "../../../ui/SegmentedControl";
 import { Switch } from "../../../ui/Switch";
 import { Select } from "../../../ui/Select";
+import { ReplayAnalysisChart } from "./ReplayAnalysisChart";
 import { ReplayScoreChart } from "./ReplayScoreChart";
 import { ReplayStepControls } from "./ReplayStepControls";
 import {
@@ -34,6 +35,9 @@ export function ReplayPanel({
   victoryTarget,
   replayMetadata = null,
   showDiagnostics = false,
+  // Prototype: post-game production analysis (deriveProductionAnalysis).
+  // Only dev surfaces pass it today; without it the panel is unchanged.
+  analysis = null,
   open,
   mobileOpen,
   chartOpen = false,
@@ -49,6 +53,7 @@ export function ReplayPanel({
   onSeek,
 }) {
   const { width, isMeasured } = useWindowSize();
+  const [chartMode, setChartMode] = useState("score");
   // Match the game screen's compact replay HUD below its reserved lg side lane.
   const isPhoneLayout = isMeasured && width < 1024;
   const eventCount = timeline.events.length;
@@ -139,7 +144,7 @@ export function ReplayPanel({
     turn: timeline.events[eventIndex]?.displayTurn ?? turn,
     eventIndex,
   })).filter(({ turn }, index) => turn > 0 || index === 0);
-  const scoreChart = (
+  const scoreOnlyChart = (
     <ReplayScoreChart
       players={timeline.players}
       scoreSeries={timeline.scoreSeries}
@@ -151,6 +156,18 @@ export function ReplayPanel({
       onSeek={onSeek}
     />
   );
+  const chartTitle = analysis ? "Match charts" : "Score over time";
+  const scoreChart = analysis ? (
+    <div className="space-y-ui-3">
+      <SegmentedControl label="Chart" density="compact" value={chartMode} onValueChange={setChartMode}
+        options={[{ value: "score", label: "Score" }, { value: "luck", label: "Dice luck" }, { value: "production", label: "Production" }]} />
+      {chartMode === "score" ? scoreOnlyChart : (
+        <ReplayAnalysisChart players={timeline.players} analysis={analysis} mode={chartMode}
+          turnStarts={displayTurnStarts} currentEventIndex={currentEventIndex} eventCount={eventCount}
+          perspectiveId={perspectiveId} onSeek={onSeek} />
+      )}
+    </div>
+  ) : scoreOnlyChart;
   // The compact dock hides the rail, so this thin bar is the only cue to how
   // far through the match the collapsed dock is sitting.
   const progressPercent =
@@ -207,7 +224,7 @@ export function ReplayPanel({
                 }`}
               >
                 <span className="type-action-small text-ink-primary">
-                  Score over time
+                  {chartTitle}
                 </span>
                 <span
                   className={`grid h-[1.625rem] w-[1.625rem] place-items-center rounded-small bg-surface-hover text-ink-secondary settlehex-ui-disclosure-indicator ${
@@ -324,7 +341,7 @@ export function ReplayPanel({
                   className="settlehex-ui-button settlehex-ui-button-secondary settlehex-ui-focus mt-ui-3 flex min-h-[2.75rem] w-full items-center justify-between gap-ui-2 px-ui-3.5 text-left"
                 >
                   <span className="type-action-small text-ink-primary">
-                    Score over time
+                    {chartTitle}
                   </span>
                   <span className="type-caption text-ink-muted">{chartOpen ? "Hide" : "Show"}</span>
                 </button>}>

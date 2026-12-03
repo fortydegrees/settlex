@@ -14,6 +14,7 @@ export const createReplayPageClient = ({
     record = null,
     initialFrameIndex = 0,
     initialPerspectivePlayerID = null,
+    showReplayAnalysis = false,
   }) {
     const initialReplayPayload = useMemo(
       () => hydrateArchivedReplayPayload({ replay, ...(record ? { record } : { frames: frames ?? [] }) }),
@@ -30,6 +31,7 @@ export const createReplayPageClient = ({
         initialReplayPayload,
         initialPerspectivePlayerID,
         initialFrameIndex,
+        showReplayAnalysis,
       })
     );
   };

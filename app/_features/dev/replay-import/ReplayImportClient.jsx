@@ -10,7 +10,7 @@ import { Input } from "../../../ui/Input";
 import { SETTLEHEX_TABLE_BACKGROUND } from "../../theme/backgrounds";
 import { Panel } from "../../../ui/Panel";
 
-export function ReplayImportClient({ gameId = null, showReplayDiagnostics = false }) {
+export function ReplayImportClient({ gameId = null, showReplayDiagnostics = false, showReplayAnalysis = false }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("");
@@ -60,6 +60,7 @@ export function ReplayImportClient({ gameId = null, showReplayDiagnostics = fals
       initialPerspectivePlayerID={payload.replay.initialPerspectivePlayerID}
       onReplayLibraryOpen={() => router.push("/dev/replay-import")}
       showReplayDiagnostics={showReplayDiagnostics}
+      showReplayAnalysis={showReplayAnalysis}
     />
   </>;
 

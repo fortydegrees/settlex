@@ -35,6 +35,7 @@ import {
   getPreviousTurnEventIndex,
 } from "./replayTimeline";
 import { usePostgameReplayPayload } from "./usePostgameReplayPayload";
+import { deriveProductionAnalysis } from "../../../lib/replays/deriveProductionAnalysis.js";
 
 import { LazyDialog } from "../../ui/LazyDialog";
 
@@ -77,6 +78,7 @@ export function PostgameGameBoard(props) {
     initialFrameIndex = 0,
     onReplayLibraryOpen = null,
     showReplayDiagnostics = false,
+    showReplayAnalysis = false,
   } = props;
   const archivedMode = initialReplayPayload != null;
   const initialPayloadIdentityRef = useRef({
@@ -135,6 +137,12 @@ export function PostgameGameBoard(props) {
         participants: replay?.participants ?? [],
       }),
     [replay?.participants, safeFrames]
+  );
+  // Prototype analysis: engine-priced dice luck and production. Dev surfaces
+  // opt in; computed once per archive (about half a millisecond per roll).
+  const productionAnalysis = useMemo(
+    () => (showReplayAnalysis && safeFrames.length ? deriveProductionAnalysis({ frames: safeFrames, timeline }) : null),
+    [showReplayAnalysis, safeFrames, timeline]
   );
   const replayMatchData = useMemo(
     () => buildReplayMatchData(replay?.participants ?? []),
@@ -427,6 +435,7 @@ export function PostgameGameBoard(props) {
           onLibraryOpen: onReplayLibraryOpen,
           replayMetadata: replay?.metadata,
           showDiagnostics: showReplayDiagnostics,
+          analysis: productionAnalysis,
           open: displaySession.panelOpen,
           mobileOpen: displaySession.mobilePanelOpen,
           chartOpen: displaySession.chartOpen,
