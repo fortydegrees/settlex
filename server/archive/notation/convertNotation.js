@@ -3,7 +3,7 @@ import { validateHANSyntax } from "@settlehex/game-core";
 
 const unavailable = (errorCode) => ({ status: "unavailable", errorCode });
 const validCodes = new Set(["unsupported-source", "invalid-source", "serialization", "worker-error", "worker-exit", "worker-start", "timeout", "capacity"]);
-const fileWorkerExecArgv = () => {
+export const fileWorkerExecArgv = () => {
   const args = [];
   for (let i = 0; i < process.execArgv.length; i += 1) {
     const arg = process.execArgv[i];

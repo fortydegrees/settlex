@@ -117,12 +117,17 @@ It is a switch in the replay panel, *SettleGraph analysis*, not a new screen. Th
 
 Thresholds for the verdicts are placeholders until there is a calibration. Proposed starting point: under 0.03 is *close*, under 0.10 an *inaccuracy*, above that a *mistake*.
 
-### Serving it
+### Serving it (built: precomputed after archiving)
 
-- **On demand, finished games only.** An endpoint takes a finished or archived game, an event index and a perspective, and runs `analyse` on that frame. Live games are refused, server-side, so it can never be a cheat tool.
-- **Cache** results by game, event and model hash (from `BOT_MODELS.md`). A position never changes, so each answer is computed once.
-- **A separate worker** at low priority, so analysis can never slow live bots.
-- **Cost.** One forward pass per position; no search. Measured on a laptop with checkpoint 009, over every position of a 244-position bot-vs-bot duel: median about 11 ms per `analyse` call through the JS client, 95th percentile 13–30 ms across two runs. A full-game sweep for *Bot's read* is about 3 seconds.
+David chose to precompute rather than ask the server move by move, because the sweep is cheap and it keeps the board a front-end feature of the replay.
+
+- **When.** After a match is archived, the game server queues it. One game is analysed at a time, in a worker thread with its own SettleGraph process, so it can never slow live bots or the game loop. The queue holds 32 games and drops beyond that; a dropped or failed game simply has no analysis.
+- **What is stored.** `archived_match_replays.analysis_json` (migration 0010), format `settlehex-analysis` version 1. One entry per player decision: native frame, notation frame, seat, value (side to move), legal move count, top five choices with their website moves, the played move's rank and probability, and the probability of every settlement spot and robber tile when those are legal. `analysis_status` is `not-recorded`, `ready` or `unavailable` with a fixed error code.
+- **Fair by construction.** Only finished, archived games are analysed. There is no request path at all, so it cannot be used during a game.
+- **Delivery.** `buildArchivedReplayPayload` adds `analysis` to the replay payload, keyed to the frames that replay shows (`selectReplayAnalysis` in `lib/replays/replayAnalysis.js`). Compact replays use the notation frame, legacy replays the native frame.
+- **Measured.** A whole 219-move bot duel: 217 positions in about 2.4 seconds, including starting the thread and loading the model. Stored JSON about 68 KB; the replay's share is about 7 KB gzipped.
+- **Switch.** `SETTLEHEX_POSTGAME_ANALYSIS_ENABLED=1` on the game server, which also needs the SettleGraph worker and a selected model. Off by default and not set in any deployment.
+- **Not covered.** Games archived before this ship have no analysis; a backfill script would queue them. A discard is ranked one card at a time, so a discard position has a read but no "played" rank.
 
 ### The worker's `analyse` mode (built)
 
@@ -131,12 +136,12 @@ Thresholds for the verdicts are placeholders until there is a calibration. Propo
 - `DecisionEngine::analyse` and `rank_legal_actions` in `native/settlegraph/src/decision.rs`. The ranking breaks ties by lower action id, like `select_highest_legal`, so the first action is always what `decide` plays.
 - Health now lists `modes`. `SettleGraphV2Client.analyse()` refuses a worker that does not list `analyse` (an older build), and checks model identity, state id and the shape of the answer.
 - Tests: a model-free ranking test; an ignored test against checkpoint 009 (`SETTLEHEX_INCUMBENT_009_MODEL`) that checks `analyse` and `decide` agree on value, first action and plan, on an open board and mid-game; client tests with a stub worker. A probe over a whole bot-vs-bot duel also found `analyse`'s first action equal to `decide`'s at all 244 positions.
-- Nothing calls it yet outside tests. Bot play is unchanged: `decide` is untouched, and the existing end-to-end bot test passes against the new build.
+- The post-archive analysis job calls it. Bot play is unchanged: `decide` is untouched, and the existing end-to-end bot test passes against the new build.
 
 ### Order of work
 
 1. ~~`analyse` mode in the worker~~ Done on this branch (see below).
-2. Add the analysis endpoint with the finished-game gate and cache, using `SettleGraphV2Client.analyse`.
+2. ~~Precompute the analysis after archiving and send it with the replay~~ Done on this branch (see *Serving it*).
 3. Wire the panel switch, read bar, top choices and heatmap into the replay. Developers first, as with option D.
 4. Calibrate the read against archived and self-play outcomes before players see numbers.
 

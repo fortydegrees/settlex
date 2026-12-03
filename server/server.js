@@ -14,6 +14,7 @@ import { dispatchMatchUpdate } from "./dispatch/dispatchMatchUpdate.js"
 import { getPool } from "../lib/server/db/getPool.js"
 import { ArchiveManager } from "./archive/ArchiveManager.js"
 import { archiveFinishedMatch } from "./archive/archiveFinishedMatch.js"
+import { createGameAnalysisRunnerFromEnv } from "./archive/analysis/createGameAnalysisRunner.js"
 import { installMatchWipeCleanup } from "./archive/cleanupArchivedMatch.js"
 import { MatchChatStore } from "./chat/MatchChatStore.js"
 import { FinishedMatchRetentionManager } from "./lifecycle/FinishedMatchRetentionManager.js"
@@ -85,6 +86,8 @@ const finishedMatchRetentionManager = new FinishedMatchRetentionManager({
   cleanupArchivedMatch: ({ matchID }) => serverInstance.db.wipe(matchID),
   graceMs: finishedMatchCleanupGraceMs
 })
+// Post-game SettleGraph analysis, after archiving and off the live path.
+const gameAnalysisRunner = createGameAnalysisRunnerFromEnv({ getPool })
 const archiveManager = new ArchiveManager({
   archiveFinishedMatch: async ({ matchID }) => {
     const result = await archiveFinishedMatch({
@@ -96,6 +99,7 @@ const archiveManager = new ArchiveManager({
     if (result?.archivedMatchId) {
       finishedMatchRetentionManager.onArchived(matchID)
     }
+    if (result?.archived) gameAnalysisRunner?.enqueue(result.archivedMatchId)
     return result
   }
 })
