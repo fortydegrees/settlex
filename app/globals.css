@@ -752,6 +752,7 @@
   .settlehex-ui-data-row::before, .settlehex-ui-data-row::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; opacity: 0; }
   .settlehex-ui-data-row::after { background: var(--settlehex-ui-surface-inset); transition: opacity var(--settlehex-ui-motion-selection) var(--settlehex-ui-motion-settle); }
   .settlehex-ui-data-row[data-current="true"]::after { opacity: 1; }
+  .settlehex-ui-data-current-tag { background: var(--settlehex-ui-text-brand); color: var(--settlehex-ui-surface-selected); font-weight: 600; }
   .settlehex-ui-data-row::before { background: var(--settlehex-ui-surface-row-wash); transition: opacity var(--settlehex-ui-motion-row-out) var(--settlehex-ui-motion-settle), background-color var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle); }
   .settlehex-ui-data-row[data-interactive="true"] { cursor: pointer; }
   @media (hover: hover) {

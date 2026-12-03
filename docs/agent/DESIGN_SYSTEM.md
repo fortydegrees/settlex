@@ -142,7 +142,9 @@ kit owns frame, material, row feel and page states.
   behaviour come from the link itself; other controls in a row stay clickable.
   Rows use the transcript-row family: white wash on hover (in 120ms, out
   240ms), press wash, keyboard ring around the whole row. `currentKey` marks
-  "you" or "this one" with the quiet inset wash. Numeric columns align end with
+  "you" or "this one" with the quiet inset wash; add `currentTag` (a "You"
+  pill beside the name) where the player's own row must stand out, as on
+  leaderboards. Numeric columns align end with
   tabular figures. On phones each non-primary column stays a cell
   (`phone: "show"`), folds into a caption line under the primary cell
   (`"meta"`, optional `metaRender`) or drops (`"hide"`).
@@ -163,6 +165,10 @@ kit owns frame, material, row feel and page states.
 - **More** (`LoadMore`): progress copy and a solid Load more that waits in
   place; appended rows stay still (bulk loads do not Arrive). With `error` it
   becomes Try again with the message beside it. No numbered pagination.
+  `autoLoad` also loads the next page when the list's foot scrolls within a
+  screen of view, one page at a time and never after an error; the button
+  stays as the keyboard and fallback path. Use it for long personal lists
+  (game history), not where the foot holds other content people need to reach.
 
 ## Interaction responsibilities
 

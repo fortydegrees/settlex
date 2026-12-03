@@ -170,6 +170,7 @@ export function HistorySample({ state = "content", loadMorePending, loadMoreErro
             pending={loadMorePending ?? pending}
             error={loadMoreError}
             onLoadMore={loadMore}
+            autoLoad
           />
         ) : null}
       </>
@@ -245,6 +246,7 @@ export function LeaderboardSample({ state = "content" }) {
             rows={state === "empty" ? [] : LEADERBOARD_ROWS}
             rowHref={(row) => `/u/${encodeURIComponent(row.player.name)}`}
             currentKey={LEADERBOARD_YOU}
+            currentTag="You"
             loading={loading}
             empty={<PageState title="No rated games yet" body="Play a rated game to be the first on the board." />}
           />
