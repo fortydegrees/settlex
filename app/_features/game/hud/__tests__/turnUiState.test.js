@@ -12,7 +12,7 @@ const baseCtx = {
 
 describe("turnUiState", () => {
   describe("shouldCloseTradeDrawer", () => {
-    it("keeps the trade modal open while the viewer still owns postRoll", () => {
+    it("keeps the trade drawer open while the viewer still owns postRoll", () => {
       expect(
         shouldCloseTradeDrawer({
           tradeOpen: true,
@@ -24,7 +24,7 @@ describe("turnUiState", () => {
       ).toBe(false);
     });
 
-    it("closes the trade modal when the turn passes to another player", () => {
+    it("closes the trade drawer when the turn passes to another player", () => {
       expect(
         shouldCloseTradeDrawer({
           tradeOpen: true,
@@ -40,7 +40,7 @@ describe("turnUiState", () => {
       ).toBe(true);
     });
 
-    it("closes the trade modal when the viewer leaves postRoll", () => {
+    it("closes the trade drawer when the viewer leaves postRoll", () => {
       expect(
         shouldCloseTradeDrawer({
           tradeOpen: true,
