@@ -60,6 +60,25 @@ describe("cardTransferPayloads", () => {
     ]);
   });
 
+  it("starts a trade's cards from the drawer when the submission matches", () => {
+    const payload = { effectId: "trade:maritime:0:turn-5:log-12", playerId: "0", give: ["Wood", "Wood", "Wood", "Wood"], receive: ["Ore"] };
+    const slot = (resource, side) => ({ resource, side, face: {}, rect: { left: 1, top: 2, width: 56, height: 76 } });
+    const slots = [...Array(4).fill(null).map(() => slot("Wood", "give")), slot("Ore", "receive")];
+    const transfers = buildMaritimeTradeTransfers(payload, { effectId: payload.effectId, slots });
+    expect(transfers.map((transfer) => transfer.discardSlot?.resource)).toEqual(["Wood", "Wood", "Wood", "Wood", "Ore"]);
+    expect(buildMaritimeTradeTransfers(payload, { effectId: "other", slots }).some((transfer) => transfer.discardSlot)).toBe(false);
+    expect(buildMaritimeTradeTransfers(payload).some((transfer) => transfer.discardSlot)).toBe(false);
+  });
+
+  it("matches given cards to drawer slots by resource, not tap order", () => {
+    // Drawer renders Wood first; the player tapped Sheep first, so payload.give is Sheep-first.
+    const payload = { effectId: "trade:maritime:0:turn-7:log-3", playerId: "0", give: ["Sheep", "Sheep", "Wood"], receive: ["Ore"] };
+    const slot = (resource, side) => ({ resource, side, face: {}, rect: { left: 1, top: 2, width: 56, height: 76 } });
+    const slots = [slot("Wood", "give"), slot("Sheep", "give"), slot("Sheep", "give"), slot("Ore", "receive")];
+    const transfers = buildMaritimeTradeTransfers(payload, { effectId: payload.effectId, slots });
+    expect(transfers.map((transfer) => transfer.discardSlot)).toEqual([slots[1], slots[2], slots[0], slots[3]]);
+  });
+
   it("builds discard transfers with smaller destination scale", () => {
     expect(
       buildDiscardTransfers({
