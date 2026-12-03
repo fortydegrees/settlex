@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { buildTopology, createEmptyState } from "@settlehex/game-core";
+import { maritimeTrade } from "../../../../../lib/game-runtime/moves/tradeMoves.js";
 import {
   buildDevCardBuyTransfer,
   buildDiscardTransfers,
   buildMaritimeTradeTransfers,
+  getMaritimeTradeEffectId,
   buildRobberStealTransfers
 } from "../cardTransferPayloads";
 import {
@@ -68,6 +71,20 @@ describe("cardTransferPayloads", () => {
     expect(transfers.map((transfer) => transfer.discardSlot?.resource)).toEqual(["Wood", "Wood", "Wood", "Wood", "Ore"]);
     expect(buildMaritimeTradeTransfers(payload, { effectId: "other", slots }).some((transfer) => transfer.discardSlot)).toBe(false);
     expect(buildMaritimeTradeTransfers(payload).some((transfer) => transfer.discardSlot)).toBe(false);
+  });
+
+  it("predicts the effect id the maritime trade move emits", () => {
+    const core = createEmptyState(["0"]);
+    core.playerStateById["0"].resources = Array(8).fill("Ore");
+    const G = { core, coreTopology: buildTopology([]), gameLog: [{ id: 6 }], gameLogSeq: 6 };
+    const emitted = [];
+    const context = { G, playerID: "0", ctx: { turn: 9 }, effects: { maritimeTrade: (event) => emitted.push(event.effectId) } };
+    const trade = { give: Array(4).fill("Ore"), receive: ["Wood"] };
+    for (let i = 0; i < 2; i += 1) {
+      const predicted = getMaritimeTradeEffectId({ playerId: "0", turn: 9, gameLogSeq: G.gameLogSeq });
+      maritimeTrade.move(context, trade);
+      expect(emitted.at(-1)).toBe(predicted);
+    }
   });
 
   it("matches given cards to drawer slots by resource, not tap order", () => {
