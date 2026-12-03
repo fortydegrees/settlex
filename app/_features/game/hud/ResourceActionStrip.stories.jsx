@@ -215,9 +215,11 @@ function TradeFixture({
   onConfirm = fn(),
 }) {
   const [tradeAction, setTradeAction] = useState(() => ({
-    key: "trade-test", preset, openedAfterLogId: 0, revision: 1, blocked: false,
+    key: "trade-test", preset, openedAfterLogId: 0, blocked: false,
   }));
-  const [gameLog, setGameLog] = useState([]);
+  // One server update carries the new hand, the log row and the next revision together.
+  const [server, setServer] = useState(() => ({ hand: localHand, gameLog: [], revision: 1 }));
+  const { gameLog } = server;
   const { core, coreTopology, player } = useMemo(() => {
     const core = createEmptyState(["0", "1"]);
     const coreTopology = buildTopology([]);
@@ -230,11 +232,11 @@ function TradeFixture({
     if (bankWithout) core.bank.resources = core.bank.resources.filter((resource) => resource !== bankWithout);
     const player = {
       ...core.playerStateById["0"], id: "0", name: "MerryWheatXC", emoji: "🤑", color: "white",
-      resources: localHand,
+      resources: server.hand,
     };
     core.playerStateById["0"] = player;
     return { core, coreTopology, player };
-  }, [localHand, bankWithout]);
+  }, [server.hand, bankWithout]);
   const bgioProps = {
     plugins: {},
     G: { core, coreTopology, diceRoll: [3, 5], devCardPlay: null, gameLog, gameLogSeq: gameLog.length },
@@ -245,12 +247,17 @@ function TradeFixture({
   const [timerSnapshot] = useState(() => ({ remainingMs: 24800, receivedAtMs: Date.now() }));
   const action = tradeAction && {
     ...tradeAction,
+    revision: server.revision,
     onConfirm: (payload, slots) => {
       onConfirm(payload, slots);
-      setGameLog((rows) => [...rows, {
-        id: rows.length + 1, type: "trade:maritime", actorId: "0",
-        data: { give: countCards(payload.give), receive: countCards(payload.receive) },
-      }]);
+      setServer(({ hand: before, gameLog: rows, revision }) => ({
+        hand: [...applyDiscard(before, payload.give), ...payload.receive],
+        gameLog: [...rows, {
+          id: rows.length + 1, type: "trade:maritime", actorId: "0",
+          data: { give: countCards(payload.give), receive: countCards(payload.receive) },
+        }],
+        revision: revision + 1,
+      }));
       setTimeout(() => setTradeAction(null), 1200);
     },
     onClose: () => setTradeAction(null),
@@ -373,6 +380,12 @@ export const TradeDone = {
       give: ["Wood", "Wood", "Wood", "Wood"], receive: ["Ore"],
     });
     await waitFor(() => expect(canvas.getByRole("status")).toHaveTextContent("Traded"));
+    // The hand no longer holds the wood, but the closing drawer still shows the trade that was sent.
+    await waitFor(() => {
+      const drawer = canvasElement.querySelector('[role="group"][aria-label="Trade with the bank"]');
+      expect(drawer.querySelectorAll('img[data-trade-side="give"]')).toHaveLength(4);
+      expect(drawer.querySelectorAll('img[data-trade-side="receive"][data-trade-resource="Ore"]')).toHaveLength(1);
+    });
     // The closed drawer is hidden, not unmounted.
     await waitFor(
       () => expect(canvas.queryByRole("group", { name: "Trade with the bank" })).not.toBeInTheDocument(),

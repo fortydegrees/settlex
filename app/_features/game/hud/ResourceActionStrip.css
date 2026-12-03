@@ -506,7 +506,9 @@
   object-fit: fill;
 }
 
-.resource-action-trade img[data-card-in-flight] {
+.resource-action-trade img[data-card-in-flight],
+/* A traded card's ghost leaves from here, so the drawer's own copy steps aside. */
+.resource-action-trade img[data-discard-departing] {
   visibility: hidden;
 }
 

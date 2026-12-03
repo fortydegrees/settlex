@@ -120,3 +120,18 @@ export function getMaritimeTradeResult(log = [], playerId, afterLogId = -Infinit
   ));
   return entry ? { id: entry.id, give: entry.data?.give ?? {}, receive: entry.data?.receive ?? {} } : null;
 }
+
+export function getTradeFromResult(result) {
+  const expand = (counts) => STANDARD_RESOURCES.flatMap((resource) => {
+    const count = counts?.[resource];
+    return Number.isSafeInteger(count) && count > 0 ? Array(count).fill(resource) : [];
+  });
+  return { give: expand(result?.give), receive: expand(result?.receive) };
+}
+
+// Once confirmed, the drawer shows the trade that was sent, as sent: the
+// post-trade hand no longer covers it, so it must not be reconciled again.
+export function getShownTrade({ draft, submitted, pending, completed }) {
+  if (completed) return submitted ?? getTradeFromResult(completed);
+  return pending && submitted ? submitted : draft;
+}

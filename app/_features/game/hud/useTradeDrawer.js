@@ -7,6 +7,7 @@ import {
   getBankStock,
   getGiveSlotIndexes,
   getMaritimeTradeResult,
+  getShownTrade,
   getTradeDeltas,
   getTradePayload,
   getTradeRates,
@@ -38,10 +39,16 @@ export function useTradeDrawer({ action, core, coreTopology, log, hand, playerId
   // A new key (opening the drawer) starts from the preset hand card, if any.
   const base = draft && draft.key === key ? draft.trade
     : preset ? giveResource({ trade: EMPTY_TRADE, hand, rates, resource: preset }) : EMPTY_TRADE;
-  const trade = reconcileTrade({ trade: base, hand, rates, bank });
   const completed = action ? getMaritimeTradeResult(log ?? [], playerId, openedAfterLogId) : null;
   const active = Boolean(action && !completed);
-  const pending = Boolean(active && submission?.key === key && submission.revision === revision);
+  const submitted = submission?.key === key ? submission : null;
+  const pending = Boolean(active && submitted && submitted.revision === revision);
+  const trade = getShownTrade({
+    draft: reconcileTrade({ trade: base, hand, rates, bank }),
+    submitted: submitted?.trade,
+    pending,
+    completed,
+  });
   const editable = active && !blocked && !pending;
   const payload = getTradePayload({ trade, hand, rates, bank });
   const update = (next) => { if (next !== trade) setDraft({ key, trade: next }); };
@@ -75,7 +82,7 @@ export function useTradeDrawer({ action, core, coreTopology, log, hand, playerId
     canConfirm: editable && payload !== undefined,
     confirm: () => {
       if (!editable || payload === undefined) return;
-      setSubmission({ key, revision });
+      setSubmission({ key, revision, trade });
       onConfirm(payload, captureTradeSlots?.());
     },
     close: () => onClose?.(),
