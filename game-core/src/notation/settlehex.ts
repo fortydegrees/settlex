@@ -1,6 +1,6 @@
 import { getVictoryPoints } from '../rules/victory';
-import type { HANRecord, Card, Counts, Event, Resource, State } from './types';
-import { replayHAN } from './reader';
+import type { HANRecord, Card, Counts, Event, Resource, RuleOverrides, State } from './types';
+import { hanRuleLimits, replayHAN } from './reader';
 import { toHAN } from './encoder';
 import { mapSettleHexBoard, sourceResource, type BoardMapping } from './board';
 type AnyRecord = Record<string, any>;
@@ -66,14 +66,14 @@ function sourceCardDraw(before: AnyRecord, after: AnyRecord, actor: string): Car
   insist(delta.length === 1, 'development purchase has no unique actual card draw');
   return delta[0];
 }
-function validateRules(initial: AnyRecord): HANRecord['rules'] {
+function validateRules(initial: AnyRecord): Pick<HANRecord, 'version' | 'rules' | 'overrides'> {
   const core = initial?.G?.core,
     r = core?.ruleset;
   insist(core && r, 'initial authoritative core/ruleset missing');
   const n = core.players?.length;
   const duel = n === 2;
   insist((n === 2 || n === 3 || n === 4) && core.players.every((p: string, i: number) => p === String(i)), 'unsupported source seat order');
-  insist(r.victoryPointsToWin === (duel ? 15 : 10) && r.discardLimit === (duel ? 9 : 7), 'unsupported victory/discard rules');
+  insist(Number.isSafeInteger(r.victoryPointsToWin) && r.victoryPointsToWin >= 1 && Number.isSafeInteger(r.discardLimit) && r.discardLimit >= 0, 'unsupported victory/discard rules');
   insist(r.friendlyRobber?.enabled === true && r.friendlyRobber?.vpThreshold === 2, 'unsupported friendly robber rules');
   insist(r.allowPlayerTrades === !duel && r.bank?.finite === true && r.tradeRates?.bank === 4 && r.tradeRates?.genericPort === 3 && r.tradeRates?.specificPort === 2, 'unsupported bank/trade rules');
   insist(r.pieceLimits?.roads === 15 && r.pieceLimits?.settlements === 5 && r.pieceLimits?.cities === 4 && r.longestRoadMinLength === 5 && r.largestArmyMinKnights === 3, 'unsupported piece/award rules');
@@ -111,7 +111,14 @@ function validateRules(initial: AnyRecord): HANRecord['rules'] {
     insist(s && s.resources?.length === 0 && s.devCards?.length === 0, 'initial source player state is not empty');
   }
   insist(Object.keys(core.buildingsByNodeId ?? {}).length === 0 && Object.keys(core.roadsByEdgeId ?? {}).length === 0, 'initial source board is not empty');
-  return duel ? 'duel-friendly-omniscient-prototype-1' : 'base-friendly-omniscient-prototype-1';
+  const rules = duel ? 'duel-friendly-omniscient-prototype-1' : 'base-friendly-omniscient-prototype-1';
+  // A custom victory target or discard limit is written as a version 2
+  // override; a game on its profile's numbers stays a version 1 record.
+  const profile = hanRuleLimits({ rules });
+  const overrides: RuleOverrides = {};
+  if (r.victoryPointsToWin !== profile.victory) overrides.victory = r.victoryPointsToWin;
+  if (r.discardLimit !== profile.discardAbove) overrides.discardAbove = r.discardLimit;
+  return Object.keys(overrides).length ? { version: 2, rules, overrides } : { version: 1, rules };
 }
 function seat(source: string): string {
   insist(/^\d+$/.test(source), 'invalid source seat');
@@ -433,14 +440,15 @@ function exportSettleHexFrames(frames: SourceFrame[]): SettleHexExport {
   const initial = frames[0].state,
     final = frames[frames.length - 1].state,
     m = mapSettleHexBoard(initial);
-  const rules = validateRules(initial);
+  const { version, rules, overrides } = validateRules(initial);
   const winner = final.G.core.gameOver?.winnerId;
   insist(winner == null === (final.ctx.gameover == null), 'source core/context terminal result mismatch');
   if (winner != null) insist(final.ctx.gameover?.winnerId === winner && final.G.core.gameOver?.reason === 'victoryPoints', 'unsupported source terminal outcome');
   const record: HANRecord = {
     format: 'han-prototype',
-    version: 1,
+    version,
     rules,
+    ...(overrides ? { overrides } : {}),
     knowledge: 'omniscient',
     coverage: winner == null ? 'prefix' : 'complete',
     players: initial.G.core.players.map(seat),

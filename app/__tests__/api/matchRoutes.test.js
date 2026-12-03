@@ -498,8 +498,23 @@ describe("match API routes", () => {
     );
     expect(privateJoinResponse.status).toBe(403);
     expect(await privateJoinResponse.json()).toEqual({
-      error: "Private friend challenges must be joined through their challenge link.",
+      error: "This invite has ended. Ask your friend for a new link.",
     });
+    expect(joinMatchForAccount).not.toHaveBeenCalled();
+
+    getLiveMatch.mockResolvedValueOnce({
+      matchID: "lobby_game_1",
+      metadata: { setupData: { matchKind: "lobby", lobbyId: "abcdef123" } },
+      players: { 0: { id: 0, name: "Ada" }, 1: { id: 1, name: "" } },
+    });
+    const lobbySeatResponse = await JOIN(
+      new Request("http://localhost/api/matches/join", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", cookie: "settlehex_session=a.b" },
+        body: JSON.stringify({ matchID: "lobby_game_1", playerID: "1" }),
+      })
+    );
+    expect(lobbySeatResponse.status).toBe(403);
     expect(joinMatchForAccount).not.toHaveBeenCalled();
 
     getLiveMatch.mockResolvedValueOnce({
@@ -564,7 +579,8 @@ describe("match API routes", () => {
         credentials: "secret_join",
       })
     );
-    expect(withMatchMutationLock).toHaveBeenCalledTimes(5);
+    // Each join takes the matchmaking lock and the match's own.
+    expect(withMatchMutationLock).toHaveBeenCalledTimes(7);
     expect(withMatchMutationLock).toHaveBeenCalledWith(
       expect.objectContaining({
         matchID: "public-matchmaking:duel",

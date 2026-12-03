@@ -277,7 +277,8 @@
   .settlehex-ui-button:disabled > [aria-hidden="true"] { display: none; }
   /* Busy is not unavailable: a pending button keeps its colour and resting
      depth (like the homepage play buttons while finding), dimmed slightly. */
-  .settlehex-ui-button[aria-busy="true"]:disabled { cursor: progress; background: var(--settlehex-ui-button-face); color: var(--settlehex-ui-button-ink); box-shadow: inset 0 1px 0 var(--settlehex-ui-button-highlight), 0 2px 0 var(--settlehex-ui-button-base), 0 8px 16px -12px var(--settlehex-ui-button-shadow); filter: saturate(.85); }
+  .settlehex-ui-button[aria-busy="true"][aria-disabled="true"] { pointer-events: none; }
+  .settlehex-ui-button[aria-busy="true"]:is(:disabled, [aria-disabled="true"]) { cursor: progress; background: var(--settlehex-ui-button-face); color: var(--settlehex-ui-button-ink); box-shadow: inset 0 1px 0 var(--settlehex-ui-button-highlight), 0 2px 0 var(--settlehex-ui-button-base), 0 8px 16px -12px var(--settlehex-ui-button-shadow); filter: saturate(.85); }
   /* Heavy weight (interaction grammar): the press for actions that start or
      advance play. A thick edge under the face; hover lifts onto a deeper edge,
      press sinks onto a thin one. Owners set --heavy-edge (and may set
@@ -709,4 +710,71 @@
   }
 }
 
+/* Page kit: PageFrame, PageHeader, PageSection (app/ui/PageFrame.jsx), DataList
+   and LoadMore (app/ui/DataList.jsx), PageState and Skeleton (app/ui/PageState.jsx).
+   Sky ink matches the homepage's ambient copy over the blue table. Data rows
+   share the transcript-row family: hover wash in quickly and trailing out,
+   quiet current wash, keyboard ring on the whole row. */
+@layer components {
+  .settlehex-ui-sky-ink, .settlehex-ui-sky-ink-muted, .settlehex-ui-site-link { text-shadow: 0 1px 2px rgb(17 69 112 / .55); }
+  .settlehex-ui-sky-ink { color: var(--settlehex-ui-text-home-chrome); }
+  .settlehex-ui-sky-ink-muted { color: var(--settlehex-ui-text-home-chrome-muted); }
+  .settlehex-ui-site-brand { color: var(--settlehex-ui-text-hud-on-glass); font-size: 1.5rem; line-height: 1; filter: drop-shadow(0 1px 2px rgb(17 69 112 / .45)); }
+  @media (min-width: 640px) { .settlehex-ui-site-brand { font-size: 1.875rem; } }
+  .settlehex-ui-site-link { color: var(--settlehex-ui-text-home-chrome); transition: color var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle), text-decoration-color var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle), background-color var(--settlehex-ui-motion-selection) var(--settlehex-ui-motion-settle), transform var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle); }
+  .settlehex-ui-site-link:hover { color: var(--settlehex-ui-text-hud-on-glass); }
+  .settlehex-ui-site-link[aria-current="page"] { color: var(--settlehex-ui-text-hud-on-glass); background: var(--settlehex-ui-decoration-fill); box-shadow: inset 0 0 0 1px var(--settlehex-ui-decoration-ring); text-decoration-color: transparent; }
+  .settlehex-ui-site-nav-scroll { scrollbar-width: none; }
+  .settlehex-ui-site-nav-scroll::-webkit-scrollbar { display: none; }
+
+  .settlehex-ui-data-head, .settlehex-ui-data-row { display: grid; grid-template-columns: var(--data-list-columns-phone); column-gap: var(--settlehex-ui-space-3); align-items: center; padding-inline: var(--settlehex-ui-space-2); }
+  .settlehex-ui-data-head { padding-block: var(--settlehex-ui-space-1) var(--settlehex-ui-space-2); }
+  .settlehex-ui-data-row { position: relative; isolation: isolate; min-height: 3.25rem; padding-block: var(--settlehex-ui-space-2); border-radius: var(--settlehex-ui-radius-small); }
+  .settlehex-ui-data-group { padding: var(--settlehex-ui-space-5) var(--settlehex-ui-space-2) var(--settlehex-ui-space-1); }
+  .settlehex-ui-data-list > [role="rowgroup"]:nth-child(2) > .settlehex-ui-data-group { padding-top: var(--settlehex-ui-space-2); }
+  .settlehex-ui-data-cell { min-width: 0; overflow-wrap: anywhere; }
+  /* Phone caption line: every item gets a leading "·" in a gap that the line's
+     own negative start margin pushes outside the clipped box, so the first
+     item on each wrapped line shows none. */
+  .settlehex-ui-data-meta { overflow: hidden; }
+  .settlehex-ui-data-meta-items { display: flex; flex-wrap: wrap; margin-inline-start: -0.875rem; }
+  .settlehex-ui-data-meta-item { position: relative; min-width: 0; padding-inline-start: 0.875rem; }
+  .settlehex-ui-data-meta-item::before { content: "·"; content: "·" / ""; position: absolute; inset-inline-start: 0; width: 0.875rem; text-align: center; }
+  .settlehex-ui-data-cell[data-align="end"] { text-align: end; }
+  .settlehex-ui-data-cell[data-numeric] { font-variant-numeric: tabular-nums; }
+  .settlehex-ui-data-cell[data-align="end"] .settlehex-ui-skeleton { margin-inline-start: auto; }
+  @media (max-width: 639px) {
+    .settlehex-ui-data-cell[data-phone="meta"], .settlehex-ui-data-cell[data-phone="hide"] { display: none; }
+  }
+  @media (min-width: 640px) {
+    .settlehex-ui-data-head, .settlehex-ui-data-row { grid-template-columns: var(--data-list-columns); column-gap: var(--settlehex-ui-space-5); padding-inline: var(--settlehex-ui-space-3); }
+    .settlehex-ui-data-group { padding-inline: var(--settlehex-ui-space-3); }
+  }
+  .settlehex-ui-data-row::before, .settlehex-ui-data-row::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; opacity: 0; }
+  .settlehex-ui-data-row::after { background: var(--settlehex-ui-surface-inset); transition: opacity var(--settlehex-ui-motion-selection) var(--settlehex-ui-motion-settle); }
+  .settlehex-ui-data-row[data-current="true"]::after { opacity: 1; }
+  .settlehex-ui-data-current-tag { background: var(--settlehex-ui-text-brand); color: var(--settlehex-ui-surface-selected); font-weight: 600; }
+  .settlehex-ui-data-row::before { background: var(--settlehex-ui-surface-row-wash); transition: opacity var(--settlehex-ui-motion-row-out) var(--settlehex-ui-motion-settle), background-color var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle); }
+  .settlehex-ui-data-row[data-interactive="true"] { cursor: pointer; }
+  @media (hover: hover) {
+    .settlehex-ui-data-row[data-interactive="true"]:hover::before { opacity: 1; transition-duration: var(--settlehex-ui-motion-row-in), var(--settlehex-ui-motion-feedback); }
+  }
+  .settlehex-ui-data-row[data-interactive="true"]:active::before { opacity: 1; background: var(--settlehex-ui-surface-row-wash-press); transition-duration: var(--settlehex-ui-motion-press); }
+  .settlehex-ui-data-target { min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; text-decoration: none; cursor: pointer; }
+  .settlehex-ui-data-target::after { content: ""; position: absolute; inset: 0; border-radius: var(--settlehex-ui-radius-small); }
+  .settlehex-ui-data-target:focus-visible { outline: none; }
+  .settlehex-ui-data-target:focus-visible::after { outline: 2px var(--settlehex-ui-focus-style, solid) var(--settlehex-ui-focus); outline-offset: 2px; }
+  /* Controls inside a linked row sit above its stretched target. */
+  .settlehex-ui-data-cell :is(a, button, input, select, label):not(.settlehex-ui-data-target) { position: relative; z-index: 1; }
+
+  .settlehex-ui-skeleton { background: var(--settlehex-ui-border-default); animation: settlehex-ui-skeleton-pulse 1.6s var(--settlehex-ui-motion-settle) infinite alternate; }
+  .settlehex-ui-page-state-icon { background: var(--settlehex-ui-surface-inset); color: var(--settlehex-ui-text-brand); }
+  .settlehex-ui-page-state[data-variant="error"] .settlehex-ui-page-state-icon { background: var(--settlehex-ui-feedback-danger-face); color: var(--settlehex-ui-feedback-danger-marker); }
+  @media (prefers-reduced-motion: reduce) {
+    .settlehex-ui-site-link, .settlehex-ui-data-row::before, .settlehex-ui-data-row::after { transition: none; }
+    .settlehex-ui-skeleton { animation: none; }
+  }
+}
+
+@keyframes settlehex-ui-skeleton-pulse { from { opacity: .7; } to { opacity: .35; } }
 @keyframes settlehex-ui-spin { to { transform: rotate(1turn); } }

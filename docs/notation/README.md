@@ -2,7 +2,7 @@
 
 SettleHex is adopting an omniscient, replayable game record built around Hexil Action Notation (HAN). The record contains the starting board, a named rules profile and the decisions and random outcomes that actually occurred. A reader derives costs, production, awards and scores. The intended end state is for this portable record to be SettleHex’s **canonical saved game history**. The live engine continues to use its normal current-state representation; replay frames are derived views and may eventually become disposable seek caches.
 
-The format is experimental. Its explicit `han-prototype` version 1 identity is retained while the contract is tested in real archives. This is a SettleHex whole-game envelope using HAN actions, not an upstream Hexil file format or a published Catan standard.
+The format is experimental. Its explicit `han-prototype` version 1 identity is retained while the contract is tested in real archives; version 2 adds only an optional victory target and discard threshold for custom games (see FORMAT.md). This is a SettleHex whole-game envelope using HAN actions, not an upstream Hexil file format or a published Catan standard.
 
 The agreed next direction is **CGN**: a lean omniscient core with optional standardised session and analysis additions. See [CGN direction](CGN-DIRECTION.md); existing wire identifiers are unchanged.
 

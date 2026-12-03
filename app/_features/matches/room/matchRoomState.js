@@ -40,12 +40,11 @@ export function resolveLiveMatchClientMode({
 
 export function resolveOpenSeatSelection({
   credentials = null,
-  pendingChallengeState = null,
   spectatorMode = false,
   openSeats = [],
   playerID = "",
 } = {}) {
-  if (pendingChallengeState || spectatorMode || credentials) return playerID;
+  if (spectatorMode || credentials) return playerID;
   if (openSeats.length === 0) return playerID;
 
   const openSeatIds = new Set(openSeats.map((seat) => String(seat.id)));

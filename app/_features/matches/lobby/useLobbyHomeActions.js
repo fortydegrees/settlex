@@ -13,11 +13,6 @@ import {
   writeLastActiveMatch
 } from "../session/activeMatchStorage";
 import {
-  clearPendingFriendChallenge,
-  restorePendingFriendChallenge,
-  writePendingFriendChallenge
-} from "../session/pendingFriendChallenge";
-import {
   buildSuggestedGuestIdentity,
   readStoredPlayerIdentity,
   writeStoredPlayerIdentity
@@ -477,37 +472,6 @@ export function useLobbyHomeActions({
     restoreOrCreateAccount,
   ]);
 
-  useEffect(() => {
-    let cancelled = false;
-
-    const restorePendingChallengeState = async () => {
-      const restored = await restorePendingFriendChallenge({
-        storage: window.localStorage,
-        fetchImpl: fetch,
-        cancelPending: true,
-      });
-
-      if (cancelled || !restored) {
-        return;
-      }
-
-      if (restored.status === "cancel-failed") {
-        setError("Couldn't cancel the friend invite. Reload to retry; it may still be active.");
-        return;
-      }
-
-      if (restored.status === "accepted") {
-        router.push(restored.href);
-      }
-    };
-
-    void restorePendingChallengeState();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [router]);
-
   const persistJoinedSeat = useCallback(
     ({ matchID, playerID, credentials, playerName: nextPlayerName }) => {
       if (!credentials) return;
@@ -568,7 +532,7 @@ export function useLobbyHomeActions({
     setActiveActionId
   });
 
-  const createFriendChallenge = useCallback(async () => {
+  const openFriendLobby = useCallback(async () => {
     setError("");
     setActiveActionId("friend");
 
@@ -578,41 +542,30 @@ export function useLobbyHomeActions({
         throw new Error("Pick a username first.");
       }
 
+      // Play a Friend opens a private lobby: only people with its link can join,
+      // and the game starts when the host presses Start.
       const created = await appRequest({
-        route: "/api/challenges/create",
+        route: "/api/lobbies",
         init: {
-          method: "POST"
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ visibility: "private" })
         }
       });
 
-      if (!created?.matchID) {
-        throw new Error("Create succeeded but returned no matchID.");
+      if (!created?.lobbyUrl) {
+        throw new Error("Create succeeded but returned no lobby.");
       }
 
-      if (!created?.playerCredentials) {
-        throw new Error("Create succeeded but returned no credentials.");
-      }
-
-      persistJoinedSeat({
-        matchID: created.matchID,
-        playerID: created.playerID,
-        credentials: created.playerCredentials,
-        playerName: account.currentUsername
-      });
-      writePendingFriendChallenge(window.localStorage, {
-        matchID: created.matchID,
-        playerID: created.playerID
-      });
-
-      startGameNavigation(() => {
-        router.push(`/g/${created.matchID}`);
-        setActiveActionId(null);
-      });
+      // The lobby is a waiting room, not the game, so no game-start transition.
+      // The button stays pending until the lobby page replaces this one, so a
+      // second click can't open a second lobby.
+      router.push(created.lobbyUrl);
     } catch (err) {
-      setError(err?.message || "Failed to create challenge.");
+      setError(err?.message || "Failed to create a lobby.");
       setActiveActionId(null);
     }
-  }, [ensureAccountSession, persistJoinedSeat, router, startGameNavigation]);
+  }, [ensureAccountSession, router]);
 
   const playAgainstBot = useCallback(async (botKey = SETTLEGRAPH_BOT_KEY) => {
     setError("");
@@ -673,7 +626,6 @@ export function useLobbyHomeActions({
     }
 
     writeStoredPlayerIdentity(window.localStorage, {});
-    clearPendingFriendChallenge(window.localStorage);
     clearLastActiveMatch(window.localStorage);
     resetSearchAfterSignOut();
     setCurrentAccount(null);
@@ -746,7 +698,7 @@ export function useLobbyHomeActions({
     authOptions,
     actions: {
       playOnline: () => requirePlayIdentity({ intent: "online", action: play }),
-      playFriend: () => requirePlayIdentity({ intent: "friend", action: createFriendChallenge }),
+      playFriend: () => requirePlayIdentity({ intent: "friend", action: openFriendLobby }),
       playBot: playAgainstBot,
       openIdentity,
       openSignIn,

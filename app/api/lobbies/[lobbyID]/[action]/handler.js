@@ -1,0 +1,45 @@
+import { NextResponse } from "next/server";
+import { readMatchRequestBody } from "../../../../../lib/server/matches/matchRequest.js";
+import { writeMatchCredentialCookie } from "../../../../../lib/server/session/matchCredentialCookie.js";
+import {
+  getDefaultLobbyService,
+  lobbyErrorResponse,
+  lobbyUnauthorizedResponse,
+  readSessionAccount,
+} from "../../handler.js";
+import { requireLobbyId } from "../handler.js";
+
+// POST /api/lobbies/:lobbyID/:action. Every action acts as the signed-in
+// account; the lobby service decides what that account may do.
+const ACTIONS = {
+  join: { run: (service, args) => service.join(args) },
+  leave: { run: (service, args) => service.leave(args) },
+  close: { run: (service, args) => service.close(args) },
+  settings: { body: true, run: (service, args, body) => service.configure({ ...args, patch: body }) },
+  seat: { body: true, run: (service, args, body) => service.updateSeat({ ...args, patch: body }) },
+  start: { run: (service, args) => service.start(args) },
+  enter: { run: (service, args) => service.enter(args) },
+};
+
+export const createLobbyActionRoute =
+  ({ getSessionAccount, getService = getDefaultLobbyService, now = () => new Date() } = {}) =>
+  async (request, { params } = {}) => {
+    try {
+      const resolved = await params;
+      const action = Object.hasOwn(ACTIONS, resolved?.action) ? ACTIONS[resolved.action] : null;
+      if (!action) return NextResponse.json({ error: "Unknown lobby action." }, { status: 404 });
+      const lobbyId = requireLobbyId(resolved?.lobbyID);
+      const account = await readSessionAccount(request, getSessionAccount);
+      if (!account) return lobbyUnauthorizedResponse();
+      const body = action.body ? await readMatchRequestBody(request) : undefined;
+      const result = await action.run(getService(), { lobbyId, account, now: now() }, body);
+      const response = NextResponse.json(result);
+      // Starting or entering a game hands this player their seat in it.
+      if (result?.game?.credentials) writeMatchCredentialCookie(response, result.game);
+      return response;
+    } catch (error) {
+      return lobbyErrorResponse(error, "That didn't work. Try again.");
+    }
+  };
+
+export const POST = createLobbyActionRoute();

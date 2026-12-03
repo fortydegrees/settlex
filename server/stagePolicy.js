@@ -86,8 +86,32 @@ export function getStagePlayers(state, stageKey = resolveStageKey(state)) {
   return currentPlayer == null ? [] : [currentPlayer];
 }
 
-export function getStageTimeoutMs(stageKey) {
-  return DEFAULT_STAGE_TIMERS_MS[stageKey];
+// Turn timer presets a lobby host can pick (G.gameSettings.turnTimer).
+// "standard" is the table above. "off" keeps only the pre-game auto start, so
+// nothing is ever played for a player who is thinking, or who walked away.
+export const TURN_TIMER_PRESETS = Object.freeze({
+  fast: Object.freeze({ stageScale: 0.6, turnMs: 25000 }),
+  standard: Object.freeze({ stageScale: 1, turnMs: 45000 }),
+  long: Object.freeze({ stageScale: 2, turnMs: 90000 }),
+  off: Object.freeze({ stageScale: null, turnMs: null })
+});
+
+const UNSCALED_STAGE_KEYS = new Set(["preGame:waiting"]);
+
+export function resolveTurnTimerPreset(state) {
+  const id = state?.G?.gameSettings?.turnTimer;
+  return TURN_TIMER_PRESETS[id] ?? TURN_TIMER_PRESETS.standard;
+}
+
+export function getStageTimeoutMs(stageKey, preset = TURN_TIMER_PRESETS.standard) {
+  const normalMs = DEFAULT_STAGE_TIMERS_MS[stageKey];
+  if (normalMs == null || UNSCALED_STAGE_KEYS.has(stageKey)) return normalMs;
+  if (preset.stageScale == null) return undefined;
+  return Math.round(normalMs * preset.stageScale);
+}
+
+export function getTurnTimerMs(preset = TURN_TIMER_PRESETS.standard) {
+  return preset.turnMs;
 }
 
 export function getStageTimeoutMove(stageKey) {

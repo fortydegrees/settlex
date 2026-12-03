@@ -374,3 +374,112 @@ hover wash that fades in 120ms and out 240ms, and a switch thumb that
 overshoots and stretches. Focus rings stay keyboard-only and unchanged. Shared
 owners adopt the targets in a follow-up site-wide sweep; feature code must not
 set its own timing.
+
+## 2026-12-03: custom game lobbies, owned by the website
+
+Custom games and Play a Friend use lobbies at `/lobby/:id`. A lobby is a
+waiting room the website owns, in Postgres (`lobbies` and `lobby_seats`,
+migration 0010). The boardgame.io match is only created when the host
+presses Start.
+
+- **Why not a boardgame.io match.** A first version kept the lobby in a
+  match's seats. Two limits ruled that out once hosts could change rules
+  while people wait. A match fixes its `setupData`, and builds its board, at
+  creation. A seat's data can only be written with that seat's own
+  credentials, so the host role could never move to a guest.
+- **Settings.** `lib/shared/lobbySettings.js` defines board, dice, turn
+  timer, points to win, discard limit and first player. It also defines the
+  Duel and Standard presets. A preset is just a set of values: matching
+  values are that preset, and anything else is "custom". Every setting maps
+  onto something the game already reads per match:
+  - `boardSourceId`;
+  - `setupData.rules` (VP target, discard limit, dice mode), applied over
+    the duel ruleset in `resolveModeSetup` and validated there;
+  - `setupData.gameSettings.turnTimer`, which the TimerManager reads through
+    `TURN_TIMER_PRESETS` in `server/stagePolicy.js`. "Off" keeps only the
+    pre-game auto start.
+  
+  First player decides which lobby seat becomes game seat 0. Player trading
+  is not offered: nothing in the game plays domestic trades yet.
+- **Who may do what.** Every action is authorised by the signed-in account,
+  guests included. The host changes settings, visibility, closes and starts.
+  Each player picks their own colour, which the server refuses if it
+  conflicts with another seat's (`colorsConflict`). Guests toggle ready. A
+  settings change un-readies every guest, so nobody starts a game they didn't
+  agree to.
+- **Host hand-over.** When the host leaves, or their page stops checking in
+  for 5 minutes, the longest-waiting guest becomes host. The last one out
+  closes the lobby. A host closing the lobby while a guest is seated is asked
+  to confirm, and is offered Leave instead.
+- **Starting.** Start creates the match (always unlisted) and joins every
+  seat server-side, in first-player order, with each seat's chosen colour.
+  Each player's credentials stay in their lobby seat until that player's own
+  session collects them through `enter`, which also sets the credential
+  cookie. A failure part-way rolls the lobby back to open.
+- **Live updates.** An open lobby page follows a server-sent event stream
+  (`/api/lobbies/:id/events`). Every lobby write sends a Postgres `NOTIFY`
+  inside its transaction, so it goes out only when the write commits and
+  reaches every web process. One `LISTEN` connection per process fans out to
+  the open streams (`lib/server/lobbies/lobbyEvents.js`), and each stream
+  re-reads the lobby as its own viewer, so nobody's view is shared. A stream
+  also re-reads every 15 s: that is the seat's check-in, and it catches "Away",
+  which comes from time passing rather than from a write. The page polls every
+  1.5 s only while its stream is down. Changes reach other players in well
+  under 0.1 s locally.
+- **Visibility and watching.** Private lobbies are reached only by link.
+  Anyone with the link can watch once the game starts: the lobby page sends
+  visitors to the spectator board. The public Live list comes from the lobby
+  table and checks that the game is still running.
+- **Known gaps.**
+  - A match whose Start failed part-way is left on the game server.
+  - Lobbies and seats are never deleted; closed rows stay as history.
+
+Play a Friend now creates a private lobby. The friend-challenge routes, invite
+screen and pending-invite storage are removed (3 Dec 2026). Matches made as
+invites stay in storage, so `isFriendChallengeMatch` still keeps them out of
+public lists, matchmaking, alerts and the join route, and an unaccepted one
+shows "This invite has ended". Accepted invite games play and replay as usual.
+
+Review fixes (3 Dec 2026):
+- Lobby rows follow a claimed guest (`ON UPDATE CASCADE` on both account
+  references in 0010), like every other reference to `accounts`.
+- Start holds no lock while it talks to the game server. It claims the lobby
+  with a 45 s lease (`starting_at`, `start_token`) under the row lock, creates
+  and fills the match with an 8 s timeout per request, then records it under
+  the lock if the lease is still its own. A failed start releases the lease,
+  and a lapsed one frees the lobby. Other changes are refused while the lease
+  holds. Reads take the lock only when they have something to write.
+- Ready carries the `settingsKey` the guest was shown; a stale key is refused.
+- The public list leaves out stale and full lobbies in SQL, before its limit;
+  abandoned lobbies are closed in bulk at most once a minute; the list is shared
+  for 3 s and liveness for 30 s. An account may host 3 open lobbies and open 20
+  an hour. Guest accounts are still free to make, so a per-IP limit is still
+  open.
+- `/api/matches/join` refuses lobby games: their lobby hands out the seats.
+
+Custom rules reach notation (3 Dec 2026). A record whose victory target or
+discard limit differs from its profile is HAN `version: 2` with `overrides`
+(`victory`, `discardAbove`); records on profile numbers stay version 1, so a
+version-1-only reader rejects an overridden record instead of misreading it.
+Before this, every lobby off Duel's numbers, including 1v1 Standard (10 points,
+discard 7), fell back to the legacy replay.
+
+The homepage's top link row leads with the site pages from `SITE_NAV_LINKS`
+(Lobbies, Leaderboard) ahead of the outside links. The full shared site header
+on the homepage still waits for the homepage rethink.
+
+## 2026-12-03: one page kit for site pages
+
+Lobbies, profiles, game history and leaderboards share `PageFrame`,
+`PageHeader`, `PageSection`, `DataList`, `LoadMore`, `PageState` and
+`Skeleton` (`app/ui/`). The site header keeps the account control where the
+homepage puts it, and page titles sit on the table in the homepage's sky ink.
+Lists are ARIA tables on a CSS grid rather than `<table>`, so a whole row can
+be a real link with rounded row washes and a whole-row keyboard ring; phones
+fold secondary columns into a caption line. The current row uses the inset
+wash, because the white `surface-current` wash disappears on the light pane.
+Paging is "load more" only. The kit does no fetching; pages own data and
+routes.
+The site nav lists public sections only (Play, Lobbies, Leaderboard) so it
+reads the same signed in or out; your own profile and games live in the
+account menu.

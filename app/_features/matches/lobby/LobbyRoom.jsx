@@ -1,0 +1,257 @@
+"use client";
+
+import { useState } from "react";
+import { AlertDialog } from "../../../ui/AlertDialog";
+import { Banner } from "../../../ui/Banner";
+import { Button } from "../../../ui/Button";
+import { Input } from "../../../ui/Input";
+import { PageFrame } from "../../../ui/PageFrame";
+import { Panel } from "../../../ui/Panel";
+import { Popover } from "../../../ui/Popover";
+import { SwatchPicker } from "../../../ui/SwatchPicker";
+import { PLAYER_COLOR_OPTIONS, getPlayerColorOption } from "../../theme/playerColors";
+import { colorsConflict } from "../../theme/playerColorsInGame";
+import { InviteLinkField } from "./InviteLinkField";
+import { LobbySettingsPanel } from "./LobbySettingsPanel";
+import {
+  describeLobbyStatus,
+  describeLobbyVisibility,
+  resolveLobbyView,
+} from "./lobbyPresentation";
+
+function SeatAvatar({ seat }) {
+  if (!seat) {
+    return (
+      <span aria-hidden="true"
+        className="flex h-ui-10 w-ui-10 shrink-0 items-center justify-center rounded-pill border-2 border-dashed border-edge type-label text-ink-muted">
+        +
+      </span>
+    );
+  }
+  return (
+    <span aria-hidden="true"
+      className={`flex h-ui-10 w-ui-10 shrink-0 items-center justify-center rounded-pill type-section bg-gradient-to-t ${getPlayerColorOption(seat.color).gradient}`}>
+      {seat.emoji || seat.name?.slice(0, 1) || "?"}
+    </span>
+  );
+}
+
+function ColourPicker({ seat, seats, disabled, onPick }) {
+  const [open, setOpen] = useState(false);
+  const others = seats.filter((other) => !other.isYou).map((other) => other.color);
+  const options = PLAYER_COLOR_OPTIONS.map((option) => ({
+    ...option,
+    disabled: others.some((color) => colorsConflict(color, option.id)),
+  }));
+  return (
+    <Popover
+      open={open}
+      onOpenChange={setOpen}
+      align="end"
+      triggerAriaLabel="Change your colour"
+      triggerClassName="settlehex-ui-button-subtle flex min-h-[2.75rem] items-center gap-ui-2 rounded-pill px-ui-3 type-action-small"
+      triggerContent={
+        <>
+          <span aria-hidden="true" className={`h-ui-4 w-ui-4 rounded-pill ${getPlayerColorOption(seat.color).swatch}`} />
+          <span aria-hidden="true" className="md:hidden">Colour</span>
+        </>
+      }
+    >
+      <p className="px-ui-1 type-caption text-ink-secondary">Colours too close to your opponent&apos;s are greyed out.</p>
+      <SwatchPicker
+        options={options}
+        value={seat.color}
+        disabled={disabled}
+        onChange={(color) => {
+          setOpen(false);
+          if (color !== seat.color) onPick(color);
+        }}
+      />
+    </Popover>
+  );
+}
+
+function SeatTags({ seat }) {
+  const tags = [seat.isHost ? "Host" : null, seat.isYou ? "You" : null, seat.away ? "Away" : null].filter(Boolean);
+  return <div className="truncate type-caption text-ink-secondary">{tags.join(" · ") || "Player"}</div>;
+}
+
+function ReadyChip({ ready }) {
+  return (
+    <span className={`shrink-0 rounded-pill px-ui-3 py-ui-1 type-label ${ready ? "bg-surface-positive text-ink-positive" : "settlehex-ui-inset text-ink-secondary"}`}>
+      {ready ? "Ready" : "Not ready"}
+    </span>
+  );
+}
+
+function LobbySeat({ seat, seats, canPickColour, pending, onPickColour }) {
+  return (
+    <li className="settlehex-ui-inset flex min-h-[4.5rem] min-w-0 items-center gap-ui-3 px-ui-4 py-ui-3">
+      <SeatAvatar seat={seat} />
+      <div className="min-w-0 flex-1">
+        <div className={`truncate type-action ${seat ? "text-ink-primary" : "text-ink-secondary"}`}>
+          {seat ? seat.name : "Open seat"}
+        </div>
+        {seat ? <SeatTags seat={seat} /> : <div className="type-caption text-ink-secondary">Waiting for a player</div>}
+      </div>
+      {seat?.isYou && canPickColour ? (
+        <ColourPicker seat={seat} seats={seats} disabled={pending} onPick={onPickColour} />
+      ) : null}
+      {seat && !seat.isHost ? <ReadyChip ready={seat.ready} /> : null}
+    </li>
+  );
+}
+
+function SeatList({ lobby, canPickColour, pending, onPickColour }) {
+  const slots = Array.from({ length: lobby.seatCount }, (_, index) => lobby.seats[index] ?? null);
+  return (
+    <section aria-labelledby="lobby-seats-heading" className="grid gap-ui-3">
+      <h2 id="lobby-seats-heading" className="settlehex-ui-heading">
+        Players {lobby.seats.length}/{lobby.seatCount}
+      </h2>
+      <ul className="grid gap-ui-3">
+        {slots.map((seat, index) => (
+          <LobbySeat key={seat ? `${seat.name}-${index}` : `open-${index}`} seat={seat} seats={lobby.seats}
+            canPickColour={canPickColour} pending={pending} onPickColour={onPickColour} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function JoinForm({ playerName, playerNameReadOnly, pending, onPlayerNameChange, onJoin }) {
+  return (
+    <form className="grid gap-ui-3 sm:grid-cols-[1fr_auto] sm:items-end" onSubmit={onJoin}>
+      <label className="grid gap-ui-2 type-label text-ink-secondary">
+        Username
+        <Input
+          value={playerName}
+          readOnly={playerNameReadOnly}
+          onChange={(event) => onPlayerNameChange?.(event.target.value)}
+          placeholder="Player"
+          autoComplete="nickname"
+          maxLength={28}
+          pattern="[A-Za-z0-9_]+"
+          title="Use English letters, numbers, and underscores only."
+          required
+        />
+      </label>
+      <Button type="submit" size="lg" pending={pending} pendingLabel="Joining…" disabled={pending || !playerName.trim()}>
+        Join game
+      </Button>
+    </form>
+  );
+}
+
+export function LobbyRoom({
+  lobby,
+  playerName = "",
+  playerNameReadOnly = false,
+  pending = {},
+  error = "",
+  notice = "",
+  onPlayerNameChange,
+  onJoin,
+  onStart,
+  onConfigure,
+  onUpdateSeat,
+  onClose,
+  onLeave,
+  onBack,
+  onBrowse,
+}) {
+  const [confirmClose, setConfirmClose] = useState(false);
+  const view = resolveLobbyView(lobby);
+  const isClosed = view === "closed";
+  const isSeated = view === "host" || view === "guest";
+  const isFull = (lobby?.seats?.length ?? 0) >= (lobby?.seatCount ?? 2);
+  const you = lobby?.seats?.find((seat) => seat.isYou) ?? null;
+  const guests = (lobby?.seats ?? []).filter((seat) => !seat.isHost);
+  const busy = Object.values(pending).some(Boolean);
+  const eyebrow = isClosed ? "Lobby closed" : `${describeLobbyVisibility(lobby?.visibility)} lobby`;
+  const title = isClosed ? "This lobby has closed" : view === "visitor" ? "Join the game" : "Game lobby";
+
+  const requestClose = () => {
+    if (guests.length > 0) setConfirmClose(true);
+    else onClose?.();
+  };
+
+  return (
+    // A lobby belongs to the Lobbies section, private ones included, so the
+    // site header points back there and to Play.
+    <PageFrame currentPath="/lobbies">
+      <Panel bodyClassName="grid gap-ui-6 p-ui-5 sm:p-ui-6">
+        <header className="grid gap-ui-2">
+          <div className="settlehex-ui-label">{eyebrow}</div>
+          <h1 className="type-title text-ink-primary">{title}</h1>
+          <p role="status" className="type-body-small text-ink-secondary">{describeLobbyStatus(lobby)}</p>
+        </header>
+
+        <Banner show={Boolean(notice)} variant="neutral" title={notice} />
+
+        {!isClosed && lobby ? (
+          <div className="grid gap-ui-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+            <div className="grid content-start gap-ui-5">
+              <SeatList lobby={lobby} canPickColour={isSeated} pending={busy} onPickColour={(color) => onUpdateSeat?.({ color })} />
+              {isSeated ? <InviteLinkField path={`/lobby/${lobby.id}`} /> : null}
+            </div>
+            <LobbySettingsPanel lobby={lobby} canEdit={view === "host"} pending={busy} onConfigure={onConfigure} />
+          </div>
+        ) : null}
+
+        <Banner show={Boolean(error)} variant="danger" title="Lobby error" body={error} />
+
+        {view === "visitor" && !isFull ? (
+          <JoinForm playerName={playerName} playerNameReadOnly={playerNameReadOnly} pending={pending.join}
+            onPlayerNameChange={onPlayerNameChange} onJoin={onJoin} />
+        ) : null}
+
+        <footer className="flex flex-col-reverse gap-ui-3 border-t border-edge-subtle pt-ui-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col-reverse gap-ui-2 sm:flex-row">
+            {view === "host" ? (
+              <>
+                <Button type="button" variant="ghost" size="md" pending={pending.close} pendingLabel="Closing…" disabled={busy || lobby.starting} onClick={requestClose}>
+                  Close lobby
+                </Button>
+                {guests.length > 0 ? (
+                  <Button type="button" variant="ghost" size="md" pending={pending.leave} pendingLabel="Leaving…" disabled={busy || lobby.starting} onClick={() => onLeave?.("/")}>
+                    Leave, {guests[0].name} hosts
+                  </Button>
+                ) : null}
+              </>
+            ) : view === "guest" ? (
+              <Button type="button" variant="ghost" size="md" pending={pending.leave} pendingLabel="Leaving…" disabled={busy || lobby.starting} onClick={() => onLeave?.("/")}>
+                Leave lobby
+              </Button>
+            ) : (
+              <Button type="button" variant="ghost" size="md" onClick={onBack}>Back to home</Button>
+            )}
+          </div>
+          {view === "host" ? (
+            <Button type="button" size="lg" pending={pending.start || lobby.starting} pendingLabel="Starting…" disabled={!lobby.canStart || busy} onClick={onStart}>
+              Start game
+            </Button>
+          ) : view === "guest" ? (
+            <Button type="button" size="lg" variant={you?.ready ? "secondary" : "primary"} pending={pending.seat || lobby.starting}
+              pendingLabel={lobby.starting ? "Starting…" : "Saving…"} disabled={busy || lobby.starting}
+              onClick={() => onUpdateSeat?.({ ready: !you?.ready, settingsKey: lobby.settingsKey })}>
+              {you?.ready ? "Not ready" : "I'm ready"}
+            </Button>
+          ) : isClosed || (view === "visitor" && isFull) ? (
+            <Button type="button" size="lg" onClick={onBrowse}>Find a lobby</Button>
+          ) : null}
+        </footer>
+      </Panel>
+
+      <AlertDialog
+        open={confirmClose}
+        onOpenChange={setConfirmClose}
+        title="Close this lobby?"
+        description={`${guests.map((seat) => seat.name).join(" and ")} will lose their seat. To keep the lobby going without you, use Leave instead and they become the host.`}
+        confirmLabel="Close lobby"
+        cancelLabel="Keep it open"
+        onConfirm={onClose}
+      />
+    </PageFrame>
+  );
+}

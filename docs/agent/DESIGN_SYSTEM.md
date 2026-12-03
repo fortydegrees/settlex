@@ -62,7 +62,7 @@ site-wide sweep tracks the gaps.
 | Reshape | One surface changes shape | 240ms; content fades in late and out early |
 | Arrive | New item settles in once | 180ms fade and 3px rise; history and bulk loads stay still. Controls that swap in place use `settlehex-ui-motion-arrive` |
 | Update | A value changes with one brief cue | 180ms; gain/loss tints fade back |
-| Wait | Busy but steady | Spinner in place, width locked, no layout jump. `Button` takes `pending` and `pendingLabel`: both labels share one grid cell so the width holds, the button is disabled and `aria-busy`, and it keeps its colour (busy is not unavailable). Status text uses the shared `settlehex-ui-spinner`. Pending labels end in “…” |
+| Wait | Busy but steady | Spinner in place, width locked, no layout jump. `Button` takes `pending` and `pendingLabel`: both labels share one grid cell so the width holds, the button is disabled and `aria-busy`, and it keeps its colour (busy is not unavailable). Where a focused button can go pending without being pressed (Load more under auto-load), `pendingFocusable` keeps it focusable and inert (`aria-disabled`) so keyboard focus stays put. Status text uses the shared `settlehex-ui-spinner`. Pending labels end in “…” |
 
 Button weights follow the job, not the colour:
 
@@ -99,6 +99,81 @@ awards) and Vaul drawer gestures, which follow the finger and use Reshape or
 Close timing on release. Reduced motion keeps every state and drops movement,
 scale and delay. The interactive reference is the "Feel it" board on the
 audit canvas (https://claude.ai/artifact/Di6y9zW9HUmdC5YHpCzT3o).
+
+## Site pages: the page kit (3 December 2026)
+
+Standalone site pages (lobbies, profiles, game history, leaderboards) are built
+from one kit so they read as one product. Pages own their data and copy; the
+kit owns frame, material, row feel and page states.
+
+```jsx
+<PageFrame currentPath="/history" account={<SystemAccountMenu … />}>
+  <PageHeader eyebrow="Your games" title="Game history" description="…" />
+  <PageSection title="Finished games" actions={<SegmentedControl … />} flush>
+    <DataList label="Finished games" columns={columns} rows={rows}
+      rowHref={(row) => `/g/${row.id}`} loading={loading}
+      empty={<PageState title="No finished games yet" />} />
+    <LoadMore shown={rows.length} total={total} pending={pending} onLoadMore={next} />
+  </PageSection>
+</PageFrame>
+```
+
+- **Frame** (`app/ui/PageFrame.jsx`): the table background, a site header with
+  the wordmark (links home), section navigation and the account slot in the
+  homepage's top-right position. The nav lists public sections only (Play,
+  Lobbies, Leaderboard), the same signed in or out; personal pages such as your
+  profile and your games go in the account menu. The nav is a second scrolling
+  row below 768px.
+  Content is one centred column: `width` `narrow` (672px, forms), `default`
+  (1024px, lists) or `wide` (1280px); gutters 12px phone, 24px from 640px;
+  sections 24px apart. Includes a skip link. Overlay `StatusBanner`s (such as
+  the global rejoin banner) portal into a status slot under the header on kit
+  pages, so they push the page down instead of covering the header.
+- **Title** (`PageHeader`): on the table in the homepage's sky ink
+  (`settlehex-ui-sky-ink`), `type-page` title, optional eyebrow, description,
+  `back` link and actions. Page-level actions are solid; at most one heavy zone
+  per screen still applies.
+- **Sections** (`PageSection`): the light pane with an `h2`, optional
+  description and actions. `flush` lets a `DataList` run to the inner edge so
+  row washes line up with the heading.
+- **Lists** (`app/ui/DataList.jsx`): ARIA table semantics on a CSS grid. Each
+  row can be a real link (`rowHref`) or action (`onRowActivate`) through a
+  stretched target in the primary cell, so new-tab, keyboard and screen-reader
+  behaviour come from the link itself; other controls in a row stay clickable.
+  Rows use the transcript-row family: white wash on hover (in 120ms, out
+  240ms), press wash, keyboard ring around the whole row. `currentKey` marks
+  "you" or "this one" with the quiet inset wash; add `currentTag` (a "You"
+  pill beside the name) where the player's own row must stand out, as on
+  leaderboards. Numeric columns align end with
+  tabular figures. On phones each non-primary column stays a cell
+  (`phone: "show"`), folds into a caption line under the primary cell
+  (`"meta"`, optional `metaRender`) or drops (`"hide"`).
+  When the primary cell holds its own links (an opponent's profile), pass
+  `rowLabel(row)`: the row link becomes an empty, labelled target beside the
+  content instead of wrapping it. `groupBy(row)` with `groupLabel(key, rows)`
+  adds heading rows for runs of sorted rows (months in game history) inside
+  one table, without repeating the column header. Leave counts out of paged
+  group labels: Load more can split a group. A primary column's `lead(row)`
+  (an avatar) sits before its content, so on phones the caption line starts
+  under the name, not under the avatar.
+- **States** (`app/ui/PageState.jsx`): `PageState` replaces a section's content
+  when there is nothing to show: `empty`, `error` (announced; `onRetry` gives a
+  Try again that waits in place) and `signedOut` (`onSignIn`). If older content
+  is still on screen, show the error as a `Banner` instead. `DataList loading`
+  draws skeleton rows in the real column grid (`aria-busy`); `Skeleton` covers
+  custom layouts. Skeletons pulse slowly and stay still with reduced motion.
+  Its title is an h3 for a titled section; pass `headingLevel={2}` when it sits
+  straight under the page's h1.
+- **More** (`LoadMore`): progress copy and a solid Load more that waits in
+  place; appended rows stay still (bulk loads do not Arrive). With `error` it
+  becomes Try again with the message beside it. No numbered pagination.
+  `autoLoad` also loads the next page when the list's foot scrolls within a
+  screen of view, one page at a time and never after an error; the button
+  stays as the keyboard and fallback path. A page is asked for once per list
+  size, so a load that adds nothing does not repeat. The button stays
+  focusable while it waits, and when the last page removes it, focus moves to
+  the progress copy. Use it for long personal lists (game history), not where
+  the foot holds other content people need to reach.
 
 ## Interaction responsibilities
 
@@ -271,7 +346,8 @@ play-button metrics/material are preserved. `Foundations/Visual language` and
 its `TypographyRoles` story display the production contract.
 
 The next slice migrates `SystemAccountMenu`, `IdentityModal`, `MatchAlertControl`,
-`SearchingModal`, `PendingFriendChallengeScreen` and `OpenMatchRoom`. These six
+`SearchingModal`, `PendingFriendChallengeScreen` (since removed: friend invites
+are private lobbies now) and `OpenMatchRoom`. These six
 consumers now use complete roles, token spacing, semantic tones and role-based
 corners, with no remaining tracked findings. Callbacks, pending gates, search
 phases and lifecycle ownership are unchanged. Stories cover long identities,

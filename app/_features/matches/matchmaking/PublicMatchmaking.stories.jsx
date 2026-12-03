@@ -164,21 +164,21 @@ async function withLobby(canvasElement, exercise, {
 
 export const CreateWhileNavigating = {
   play: reportPlay(async ({ canvasElement }) => {
-    for (const [label, route] of [
-      [/^Play vs Bot/, "/api/matches/create"],
-      [/^Play a Friend/, "/api/challenges/create"],
+    for (const [label, route, response, href] of [
+      [/^Play vs Bot/, "/api/matches/create", { matchID: "created-match", playerID: "0", playerCredentials: "test-seat" }, "/g/created-match"],
+      [/^Play a Friend/, "/api/lobbies", { lobbyId: "created-lobby", lobbyUrl: "/lobby/created-lobby" }, "/lobby/created-lobby"],
     ]) {
       const ready = deferred();
       await withLobby(canvasElement, async view => {
-        view.api.respond = () => ({ matchID: "created-match", playerID: "0", playerCredentials: "test-seat" });
+        view.api.respond = () => response;
         const control = within(canvasElement).getByRole("button", { name: label });
         await act(async () => control.click());
-        expect(view.router.push).toHaveBeenCalledWith("/g/created-match");
+        expect(view.router.push).toHaveBeenCalledWith(href);
         expect(control).toBeDisabled();
         await act(async () => control.click());
         expect(view.requests.filter(request => request.route === route)).toHaveLength(1);
         await view.settle(() => ready.resolve());
-        expect(within(canvasElement).getByText("/g/created-match")).toBeVisible();
+        expect(within(canvasElement).getByText(href)).toBeVisible();
       }, { routeReady: ready.promise });
     }
   }),

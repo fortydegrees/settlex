@@ -18,13 +18,13 @@ const retainedRecordPath = resolve(
   "../../../docs/notation/examples/settlehex-complete.han.json",
 );
 
-function shortAuthoritativeArchive(tableTalk?: string) {
+function shortAuthoritativeArchive(tableTalk?: string, { numPlayers = 3, setupData }: { numPlayers?: number; setupData?: unknown } = {}) {
   const game = {
     ...createCatanGame({ includeDebugMoves: false, includeEffects: false, includeServerMoves: true }),
     seed: "notation-maintained-core",
   };
   const reducer = CreateGameReducer({ game, isClient: false });
-  const initialState = InitializeGame({ game, numPlayers: 3 });
+  const initialState = InitializeGame({ game, numPlayers, setupData });
   let state: any = initialState;
   const log: any[] = [];
   const move = (type: string, playerID: string, args: unknown[] = []) => {
@@ -35,7 +35,7 @@ function shortAuthoritativeArchive(tableTalk?: string) {
     log.push({ _stateID: before._stateID, action });
   };
 
-  for (const player of ["0", "1", "2"]) move("readyUp", player);
+  for (const player of initialState.ctx.playOrder) move("readyUp", player);
   while (state.ctx.phase === "placement") {
     const player = state.ctx.currentPlayer;
     const stage = state.ctx.activePlayers[player];
@@ -121,6 +121,36 @@ describe("maintained HAN notation", () => {
     const unsupported = structuredClone(archive);
     unsupported.initialState.G.core.ruleset.devCardsEnabled = false;
     expect(() => exportSettleHexNotationArchive(unsupported, buildReplayFrames)).toThrow(/development-card rule/);
+  });
+
+  it("records a custom victory target and discard limit, and replays to them", () => {
+    const custom = exportSettleHexNotationArchive(
+      shortAuthoritativeArchive(undefined, { numPlayers: 2, setupData: { rules: { victoryPointsToWin: 10, discardLimit: 7 } } }),
+      buildReplayFrames,
+    ).record;
+    expect(custom).toMatchObject({ version: 2, rules: "duel-friendly-omniscient-prototype-1", overrides: { victory: 10, discardAbove: 7 } });
+    expect(() => replayHAN(custom)).not.toThrow();
+
+    const duel = exportSettleHexNotationArchive(shortAuthoritativeArchive(undefined, { numPlayers: 2 }), buildReplayFrames).record;
+    expect(duel.version).toBe(1);
+    expect(duel).not.toHaveProperty("overrides");
+  });
+
+  it("plays a record to its overridden victory target and discard limit", () => {
+    const record = JSON.parse(readFileSync(retainedRecordPath, "utf8")) as HANRecord;
+    // The retained game is won at exactly 10 points, after explicit discards.
+    expect(() => replayHAN({ ...record, version: 2, overrides: { victory: 11 } })).toThrow(/winner/);
+    expect(() => replayHAN({ ...record, version: 2, overrides: { victory: 9 } })).toThrow(/after victory/);
+    expect(() => replayHAN({ ...record, version: 2, overrides: { discardAbove: 30 } })).toThrow(/discard/);
+  });
+
+  it("keeps overrides out of version 1 and requires real ones in version 2", () => {
+    const record = JSON.parse(readFileSync(retainedRecordPath, "utf8")) as HANRecord;
+    expect(() => validateHANSyntax({ ...record, overrides: { victory: 12 } })).toThrow(/version 1/);
+    expect(() => validateHANSyntax({ ...record, version: 2 })).toThrow(/must override/);
+    expect(() => validateHANSyntax({ ...record, version: 2, overrides: {} })).toThrow(/unsupported rule override/);
+    expect(() => validateHANSyntax({ ...record, version: 2, overrides: { victory: 10 } })).toThrow(/other than the profile/);
+    expect(() => validateHANSyntax({ ...record, version: 2, overrides: { robber: 3 } as never })).toThrow(/unsupported rule override/);
   });
 
   it("does not mark a missing terminal archive as complete", () => {

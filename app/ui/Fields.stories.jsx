@@ -54,7 +54,7 @@ export const SelectField = {
     <div className="max-w-sm">
       <Select aria-label="Match type" defaultValue="public-duel">
         <option value="public-duel">Public duel</option>
-        <option value="friend-challenge">Friend challenge</option>
+        <option value="private-lobby">Private lobby</option>
         <option value="bot-game">Play vs Bot</option>
       </Select>
     </div>
@@ -80,7 +80,7 @@ export const ClarityControls = {
       <p id="clarity-error" className="type-body-small text-ink-danger">Enter a complete email address.</p>
       <Select aria-label="Match type" defaultValue="duel">
         <option value="duel">Public duel</option>
-        <option value="friend">Friend challenge</option>
+        <option value="private">Private lobby</option>
       </Select>
       <Input aria-label="Disabled name" defaultValue="Waiting for a seat" disabled />
       <Button className="w-full" variant="secondary">

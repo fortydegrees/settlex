@@ -24,9 +24,9 @@ export * from "./board/boardUtils";
 export * from "./board/boardSpecs";
 export * from "./board/boardConfigs";
 export * from "./board/generateBoard";
-export { countHANCheckpoints, replayHAN, replayHANTrace, validateHANSyntax } from "./notation/reader";
+export { countHANCheckpoints, hanRuleLimits, replayHAN, replayHANTrace, validateHANSyntax } from "./notation/reader";
 export { exportSettleHexNotationArchive } from "./notation/settlehex";
-export type { HANRecord, State as HANState } from "./notation/types";
+export type { HANRecord, RuleOverrides as HANRuleOverrides, State as HANState } from "./notation/types";
 export type {
   SourceArchive as SettleHexNotationSourceArchive,
   SourceFrame as SettleHexNotationSourceFrame,

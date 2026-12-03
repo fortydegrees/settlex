@@ -60,6 +60,45 @@ describe("TimerManager", () => {
     expect(manager.getTimerSnapshot("turns").remainingMs).toBe(45_000);
   });
 
+  it("follows the match's turn timer preset", () => {
+    const dispatch = vi.fn();
+    const manager = new TimerManager({ dispatch });
+    const withTimer = (turnTimer, ctx) => baseState({ G: { core: {}, gameSettings: { turnTimer } }, ctx });
+
+    manager.onState("fast", withTimer("fast", { phase: "main", turn: 1, currentPlayer: "0", activePlayers: { 0: "preRoll" } }));
+    vi.advanceTimersByTime(2999);
+    expect(dispatch).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(dispatch).toHaveBeenCalledWith({ matchID: "fast", move: "autoRoll", playerID: "0" });
+
+    manager.onState("long", withTimer("long", { phase: "main", turn: 1, currentPlayer: "0", activePlayers: { 0: "postRoll" } }));
+    expect(manager.getTimerSnapshot("long")).toMatchObject({ kind: "turn", remainingMs: 90_000 });
+  });
+
+  it("plays nothing for a player when the match has its timer turned off", () => {
+    const dispatch = vi.fn();
+    const manager = new TimerManager({ dispatch });
+    const off = (ctx) => baseState({ G: { core: {}, gameSettings: { turnTimer: "off" } }, ctx });
+
+    manager.onState("off", off({ phase: "main", turn: 1, currentPlayer: "0", activePlayers: { 0: "preRoll" } }));
+    manager.onState("off", off({ phase: "main", turn: 1, currentPlayer: "0", activePlayers: { 0: "postRoll" } }));
+    vi.advanceTimersByTime(10 * 60_000);
+
+    expect(dispatch).not.toHaveBeenCalled();
+    expect(manager.getTimerSnapshot("off")).toBeNull();
+  });
+
+  it("still auto-starts the game when the timer is off", () => {
+    const dispatch = vi.fn();
+    const manager = new TimerManager({ dispatch });
+    manager.onState("off-start", baseState({
+      G: { core: {}, gameSettings: { turnTimer: "off" } },
+      ctx: { phase: "preGame", turn: 0, currentPlayer: "0", activePlayers: { 0: "waiting" } },
+    }));
+    vi.advanceTimersByTime(15_000);
+    expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ move: "autoStartGame" }));
+  });
+
   it("auto-places settlement after placement stage timeout", () => {
     const dispatch = vi.fn();
     const manager = new TimerManager({ dispatch });
