@@ -1,5 +1,17 @@
 # Project record and provenance
 
+## 3 December 2026 — bank trade drawer
+
+Bank and port trades moved from `TradeDiscardModal` to a trade mode of the
+resource-action drawer. `useTradeDrawer` owns the open state and the give and
+receive picks, `tradeSelection.js` holds the pure selection rules and
+`actionStripChoice.js` chooses what the strip shows. The old dialog keeps the
+discard and the phone Year of Plenty and Monopoly picks. The dock stays visible
+while trading so Trade can close the drawer, and the drawer sits above the dock
+on desktop and phone. Card flights start from the drawer's cards. The move is
+unchanged: `maritimeTrade({ give, receive })`, with no engine, runtime or
+server change.
+
 ## 1 December 2026 — desktop discard and postgame
 
 The game screen owns one discard draft per match, seat and turn. The phone and desktop

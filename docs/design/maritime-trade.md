@@ -1,7 +1,8 @@
 # Bank and port trades (design proposal)
 
-Status: proposal, 3 December 2026. Nothing here is built. It covers maritime
-trade (bank and ports) in today's 1v1 games only. Trading between players is
+Status: built on this branch (not yet released), 3 December 2026. The build
+follows [maritime-trade-build-plan.md](maritime-trade-build-plan.md). It covers
+maritime trade (bank and ports) in today's 1v1 games only. Trading between players is
 parked in [multiplayer-trading.md](multiplayer-trading.md).
 
 Review canvas (private), page "v6 · Two centred rows" (earlier rounds on the
