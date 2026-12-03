@@ -3,25 +3,19 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { LobbyBrowser } from "./LobbyBrowser";
-import { ensureLobbyIdentity, loadLobbyAccount } from "./lobbyIdentity";
+import { ensureLobbyIdentity } from "./lobbyIdentity";
 
 const LIST_REFRESH_MS = 5000;
 const EMPTY_LISTS = { open: [], live: [] };
 
 export function LobbyBrowserClient() {
   const router = useRouter();
-  const [account, setAccount] = useState(null);
-  const [username, setUsername] = useState("");
-  const [isPrivate, setIsPrivate] = useState(false);
-  const [presetId, setPresetId] = useState("duel");
-  const [createPending, setCreatePending] = useState(false);
   const [lists, setLists] = useState(EMPTY_LISTS);
   const [listsLoaded, setListsLoaded] = useState(false);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    loadLobbyAccount().then((response) => setAccount(response?.account ?? null)).catch(() => {});
-  }, []);
+  const [listError, setListError] = useState("");
+  const [retrying, setRetrying] = useState(false);
+  const [createPending, setCreatePending] = useState(false);
+  const [createError, setCreateError] = useState("");
 
   const refreshLists = useCallback(async () => {
     try {
@@ -29,10 +23,10 @@ export function LobbyBrowserClient() {
       const body = await response.json().catch(() => null);
       if (!response.ok) throw new Error(body?.error || "Failed to load lobbies.");
       setLists({ open: body?.open ?? [], live: body?.live ?? [] });
-    } catch (err) {
-      setError(err?.message || "Failed to load lobbies.");
-    } finally {
       setListsLoaded(true);
+      setListError("");
+    } catch (err) {
+      setListError(err?.message || "Failed to load lobbies.");
     }
   }, []);
 
@@ -42,40 +36,44 @@ export function LobbyBrowserClient() {
     return () => clearInterval(interval);
   }, [refreshLists]);
 
-  const createLobby = async (event) => {
-    event.preventDefault();
+  const retry = async () => {
+    setRetrying(true);
+    await refreshLists();
+    setRetrying(false);
+  };
+
+  // Opens a public Duel lobby; the host changes rules and privacy inside it.
+  // A visitor without an account gets a generated guest name, as Play a
+  // Friend gives them on the homepage.
+  const createLobby = async () => {
     setCreatePending(true);
-    setError("");
+    setCreateError("");
     try {
-      await ensureLobbyIdentity({ username });
+      await ensureLobbyIdentity({ generateName: true });
       const response = await fetch("/api/lobbies", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ visibility: isPrivate ? "private" : "public", preset: presetId }),
+        body: JSON.stringify({ visibility: "public" }),
       });
       const created = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(created?.error || "Failed to create a lobby.");
+      if (!response.ok) throw new Error(created?.error || "Failed to open a lobby.");
       router.push(created.lobbyUrl);
     } catch (err) {
-      setError(err?.message || "Failed to create a lobby.");
+      setCreateError(err?.message || "Failed to open a lobby.");
       setCreatePending(false);
     }
   };
 
   return (
     <LobbyBrowser
-      account={account}
-      username={username}
-      onUsernameChange={setUsername}
-      isPrivate={isPrivate}
-      onPrivateChange={setIsPrivate}
-      presetId={presetId}
-      onPresetChange={setPresetId}
-      createPending={createPending}
-      onCreate={createLobby}
       lists={lists}
       listsLoaded={listsLoaded}
-      error={error}
+      listError={listError}
+      retrying={retrying}
+      createPending={createPending}
+      createError={createError}
+      onCreate={createLobby}
+      onRetry={retry}
       onOpenLobby={(lobby, kind) => router.push(kind === "live" && lobby.gameMatchID ? `/g/${lobby.gameMatchID}` : lobby.lobbyUrl)}
     />
   );

@@ -1,172 +1,141 @@
 "use client";
 
-import Link from "next/link";
+import { PlusIcon } from "@heroicons/react/20/solid";
 import { Banner } from "../../../ui/Banner";
 import { Button } from "../../../ui/Button";
-import { Input } from "../../../ui/Input";
-import { Panel } from "../../../ui/Panel";
-import { SegmentedControl } from "../../../ui/SegmentedControl";
-import { Switch } from "../../../ui/Switch";
-import { SETTLEHEX_TABLE_BACKGROUND } from "../../theme/backgrounds";
+import { DataList } from "../../../ui/DataList";
+import { PageFrame, PageHeader, PageSection } from "../../../ui/PageFrame";
+import { PageState } from "../../../ui/PageState";
 import { getPlayerColorOption } from "../../theme/playerColors";
-import {
-  LOBBY_PRESET_CHOICES,
-  LOBBY_TIMER_CHOICES,
-  describeLobbyPreset,
-} from "./lobbyPresentation";
+import { LOBBY_TIMER_CHOICES, describeLobbyPreset } from "./lobbyPresentation";
 
-function MiniAvatar({ player }) {
+function Avatar({ player }) {
   return (
     <span
       aria-hidden="true"
-      className={`flex h-ui-8 w-ui-8 shrink-0 items-center justify-center rounded-pill type-label bg-gradient-to-t ${getPlayerColorOption(player?.color).gradient}`}
+      className={`settlehex-ui-avatar grid h-8 w-8 shrink-0 place-items-center rounded-pill bg-gradient-to-br ${getPlayerColorOption(player?.color).gradient}`}
     >
       {player?.emoji || player?.name?.slice(0, 1) || "?"}
     </span>
   );
 }
 
+function PlayersCell({ players, label }) {
+  return (
+    <span className="flex min-w-0 items-center gap-ui-3">
+      <span className="flex shrink-0 -space-x-ui-2">
+        {players.map((player, index) => <Avatar key={`${player.name}-${index}`} player={player} />)}
+      </span>
+      <span className="min-w-0 truncate type-action-small text-ink-primary">{label}</span>
+    </span>
+  );
+}
+
 const timerLabel = (timer) => LOBBY_TIMER_CHOICES.find((choice) => choice.value === timer)?.label ?? "Standard";
 
-export const describeListedLobby = (lobby) =>
-  `${describeLobbyPreset(lobby.preset, lobby.basePreset)} · ${lobby.settings?.victoryPoints} points · ${timerLabel(lobby.settings?.timer)} timer`;
+const hostLabel = (lobby) => lobby.hostName ?? lobby.players?.[0]?.name ?? "Someone";
+const matchLabel = (lobby) => (lobby.players ?? []).map((player) => player.name).join(" vs ");
 
-function LobbyRow({ lobby, kind, onOpen }) {
-  const players = lobby.players ?? [];
-  const title = kind === "live" ? players.map((player) => player.name).join(" vs ") : `${lobby.hostName ?? "Someone"}'s game`;
-  const detail = kind === "live"
-    ? describeListedLobby(lobby)
-    : `${players.length}/${lobby.seatCount} players · ${describeListedLobby(lobby)}`;
+// Shared rule columns: on phones they fold into a caption under the players.
+const ruleColumns = [
+  { key: "rules", header: "Rules", width: "minmax(0, 1.2fr)", phone: "meta", render: (lobby) => describeLobbyPreset(lobby.preset, lobby.basePreset) },
+  { key: "points", header: "Points", width: "4.5rem", numeric: true, phone: "meta", render: (lobby) => lobby.settings?.victoryPoints, metaRender: (lobby) => `${lobby.settings?.victoryPoints} points` },
+  { key: "timer", header: "Timer", width: "6rem", phone: "meta", render: (lobby) => timerLabel(lobby.settings?.timer), metaRender: (lobby) => `${timerLabel(lobby.settings?.timer)} timer` },
+];
+
+const actionColumn = (verb, labelFor, onOpen, kind) => ({
+  key: "action",
+  header: <span className="sr-only">Action</span>,
+  width: "5.5rem",
+  align: "end",
+  render: (lobby) => (
+    <Button type="button" size="sm" variant={kind === "open" ? "primary" : "secondary"}
+      aria-label={`${verb} ${labelFor(lobby)}`} onClick={() => onOpen(lobby, kind)}>
+      {verb}
+    </Button>
+  ),
+});
+
+function OpenLobbyButton({ pending, onCreate, size = "md" }) {
   return (
-    <li className="settlehex-ui-inset flex min-w-0 items-center gap-ui-3 px-ui-3 py-ui-3">
-      <div className="flex shrink-0 -space-x-ui-2">
-        {(kind === "live" ? players : players.slice(0, 1)).map((player, index) => <MiniAvatar key={`${player.name}-${index}`} player={player} />)}
-      </div>
-      <div className="min-w-0 flex-1">
-        <div className="truncate type-action text-ink-primary">{title}</div>
-        <div className="truncate type-caption text-ink-secondary">{detail}</div>
-      </div>
-      <Button type="button" size="sm" variant={kind === "live" ? "secondary" : "primary"} onClick={() => onOpen(lobby, kind)}
-        aria-label={`${kind === "live" ? "Watch" : "Join"} ${title}`}>
-        {kind === "live" ? "Watch" : "Join"}
-      </Button>
-    </li>
+    <Button type="button" variant="primary" size={size} pending={pending} pendingLabel="Opening…" disabled={pending} onClick={onCreate}>
+      <PlusIcon className="h-5 w-5" aria-hidden="true" />
+      Open a lobby
+    </Button>
   );
 }
 
-function LobbyList({ title, kind, lobbies, loaded, empty, onOpen }) {
-  const headingId = `lobby-list-${kind}`;
-  return (
-    <section aria-labelledby={headingId} className="grid gap-ui-3">
-      <h2 id={headingId} className="settlehex-ui-heading">{title}</h2>
-      {!loaded ? (
-        <div className="h-ui-16 animate-pulse rounded-small bg-surface-hover motion-reduce:animate-none" />
-      ) : lobbies.length === 0 ? (
-        <p className="settlehex-ui-inset px-ui-4 py-ui-4 type-body-small text-ink-secondary">{empty}</p>
-      ) : (
-        <ul className="grid gap-ui-2">
-          {lobbies.map((lobby) => <LobbyRow key={lobby.id} lobby={lobby} kind={kind} onOpen={onOpen} />)}
-        </ul>
-      )}
-    </section>
-  );
-}
-
+// /lobbies on the page kit: open lobbies to join, live public games to watch,
+// and one action to open your own. Rules, privacy and everything else are set
+// inside the lobby, so opening one asks nothing up front.
 export function LobbyBrowser({
-  account,
-  username,
-  onUsernameChange,
-  isPrivate,
-  onPrivateChange,
-  presetId,
-  onPresetChange,
-  createPending,
-  onCreate,
   lists,
   listsLoaded,
-  error,
+  listError = "",
+  retrying = false,
+  createPending = false,
+  createError = "",
+  onCreate,
+  onRetry,
   onOpenLobby,
 }) {
+  const failed = Boolean(listError) && !listsLoaded;
+  const openColumns = [
+    { key: "host", header: "Host", primary: true, render: (lobby) => <PlayersCell players={(lobby.players ?? []).slice(0, 1)} label={hostLabel(lobby)} /> },
+    ...ruleColumns,
+    actionColumn("Join", (lobby) => `${hostLabel(lobby)}'s game`, onOpenLobby, "open"),
+  ];
+  const liveColumns = [
+    { key: "players", header: "Players", primary: true, render: (lobby) => <PlayersCell players={lobby.players ?? []} label={matchLabel(lobby)} /> },
+    ...ruleColumns,
+    actionColumn("Watch", matchLabel, onOpenLobby, "live"),
+  ];
+
   return (
-    <div className="min-h-screen text-ink-primary" style={{ background: SETTLEHEX_TABLE_BACKGROUND }}>
-      <main className="mx-auto grid w-full max-w-5xl gap-ui-6 px-ui-4 py-ui-8">
-        <header className="flex flex-wrap items-end justify-between gap-ui-3">
-          <div>
-            <Link href="/" className="settlehex-ui-focus settlehex-ui-link settlehex-ui-link-underlined type-label text-ink-link">
-              Home
-            </Link>
-            <h1 className="mt-ui-2 type-page text-ink-primary">Lobbies</h1>
-          </div>
-        </header>
+    <PageFrame currentPath="/lobbies">
+      <PageHeader
+        title="Lobbies"
+        description="Join a waiting player, watch a live game, or open a lobby and set the rules yourself."
+        actions={<OpenLobbyButton pending={createPending} onCreate={onCreate} />}
+      />
 
-        <Banner show={Boolean(error)} variant="danger" title="Lobby error" body={error} />
+      <Banner show={Boolean(createError)} variant="danger" title="Couldn't open a lobby" body={createError} />
+      <Banner show={Boolean(listError) && !failed} variant="danger" title="Lobbies didn't refresh" body={listError} />
 
-        <div className="grid items-start gap-ui-6 md:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
-          <Panel title="Create a lobby" className="order-last md:order-first" bodyClassName="p-ui-5">
-            <form className="grid gap-ui-5" onSubmit={onCreate}>
-              {account ? null : (
-                <label className="grid gap-ui-2 type-label text-ink-secondary">
-                  Username
-                  <Input
-                    value={username}
-                    onChange={(event) => onUsernameChange(event.target.value)}
-                    placeholder="Player"
-                    autoComplete="nickname"
-                    maxLength={28}
-                    pattern="[A-Za-z0-9_]+"
-                    title="Use English letters, numbers, and underscores only."
-                    required
-                  />
-                </label>
-              )}
-              <div className="grid gap-ui-2">
-                <span className="type-label text-ink-secondary">Rules</span>
-                <SegmentedControl
-                  label="Rules"
-                  options={LOBBY_PRESET_CHOICES}
-                  value={presetId}
-                  onValueChange={onPresetChange}
-                />
-                <p className="type-caption text-ink-secondary">
-                  {LOBBY_PRESET_CHOICES.find((choice) => choice.value === presetId)?.description}{" "}
-                  You can change every rule in the lobby.
-                </p>
-              </div>
-              <div className="grid gap-ui-2">
-                <Switch checked={isPrivate} onCheckedChange={onPrivateChange}>Private</Switch>
-                <p className="type-caption text-ink-secondary">
-                  {isPrivate
-                    ? "Only people with the link can join or watch."
-                    : "Listed below for anyone to join, and to watch once it starts."}
-                </p>
-              </div>
-              <Button type="submit" size="lg" pending={createPending} pendingLabel="Creating…"
-                disabled={createPending || (!account && !username.trim())}>
-                Create lobby
-              </Button>
-            </form>
-          </Panel>
+      <PageSection flush title="Waiting for an opponent"
+        description={listsLoaded && lists.open.length > 0 ? `${lists.open.length} open` : null}>
+        {failed ? (
+          <PageState variant="error" title="Lobbies didn't load" onRetry={onRetry} retrying={retrying} />
+        ) : (
+          <DataList
+            label="Open lobbies"
+            columns={openColumns}
+            rows={lists.open}
+            loading={!listsLoaded}
+            skeletonRows={3}
+            empty={
+              <PageState
+                title="No open lobbies right now"
+                body="Open one and it shows here for anyone to join. You can make it private inside."
+                actions={<OpenLobbyButton size="sm" pending={createPending} onCreate={onCreate} />}
+              />
+            }
+          />
+        )}
+      </PageSection>
 
-          <Panel bodyClassName="grid gap-ui-6 p-ui-5">
-            <LobbyList
-              title="Open lobbies"
-              kind="open"
-              lobbies={lists.open}
-              loaded={listsLoaded}
-              empty="No open lobbies right now. Create one and it will show here."
-              onOpen={onOpenLobby}
-            />
-            <LobbyList
-              title="Live games"
-              kind="live"
-              lobbies={lists.live}
-              loaded={listsLoaded}
-              empty="No public games are being played right now."
-              onOpen={onOpenLobby}
-            />
-          </Panel>
-        </div>
-      </main>
-    </div>
+      {failed ? null : (
+        <PageSection flush title="Live games" description="Public games being played now. Anyone can watch.">
+          <DataList
+            label="Live games"
+            columns={liveColumns}
+            rows={lists.live}
+            loading={!listsLoaded}
+            skeletonRows={2}
+            empty={<PageState title="No public games right now" body="Games from public lobbies show here while they're played." />}
+          />
+        </PageSection>
+      )}
+    </PageFrame>
   );
 }

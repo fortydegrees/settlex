@@ -5,10 +5,10 @@ import { AlertDialog } from "../../../ui/AlertDialog";
 import { Banner } from "../../../ui/Banner";
 import { Button } from "../../../ui/Button";
 import { Input } from "../../../ui/Input";
+import { PageFrame } from "../../../ui/PageFrame";
 import { Panel } from "../../../ui/Panel";
 import { Popover } from "../../../ui/Popover";
 import { SwatchPicker } from "../../../ui/SwatchPicker";
-import { SETTLEHEX_TABLE_BACKGROUND } from "../../theme/backgrounds";
 import { PLAYER_COLOR_OPTIONS, getPlayerColorOption } from "../../theme/playerColors";
 import { colorsConflict } from "../../theme/playerColorsInGame";
 import { InviteLinkField } from "./InviteLinkField";
@@ -177,70 +177,70 @@ export function LobbyRoom({
   };
 
   return (
-    <div className="min-h-screen text-ink-primary" style={{ background: SETTLEHEX_TABLE_BACKGROUND }}>
-      <main className="mx-auto flex min-h-screen w-full max-w-4xl flex-col justify-center px-ui-4 py-ui-8">
-        <Panel bodyClassName="grid gap-ui-6 p-ui-5 sm:p-ui-6">
-          <header className="grid gap-ui-2">
-            <div className="settlehex-ui-label">{eyebrow}</div>
-            <h1 className="type-title text-ink-primary">{title}</h1>
-            <p role="status" className="type-body-small text-ink-secondary">{describeLobbyStatus(lobby)}</p>
-          </header>
+    // A lobby belongs to the Lobbies section, private ones included, so the
+    // site header points back there and to Play.
+    <PageFrame currentPath="/lobbies">
+      <Panel bodyClassName="grid gap-ui-6 p-ui-5 sm:p-ui-6">
+        <header className="grid gap-ui-2">
+          <div className="settlehex-ui-label">{eyebrow}</div>
+          <h1 className="type-title text-ink-primary">{title}</h1>
+          <p role="status" className="type-body-small text-ink-secondary">{describeLobbyStatus(lobby)}</p>
+        </header>
 
-          <Banner show={Boolean(notice)} variant="neutral" title={notice} />
+        <Banner show={Boolean(notice)} variant="neutral" title={notice} />
 
-          {!isClosed && lobby ? (
-            <div className="grid gap-ui-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
-              <div className="grid content-start gap-ui-5">
-                <SeatList lobby={lobby} canPickColour={isSeated} pending={busy} onPickColour={(color) => onUpdateSeat?.({ color })} />
-                {isSeated ? <InviteLinkField path={`/lobby/${lobby.id}`} /> : null}
-              </div>
-              <LobbySettingsPanel lobby={lobby} canEdit={view === "host"} pending={busy} onConfigure={onConfigure} />
+        {!isClosed && lobby ? (
+          <div className="grid gap-ui-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+            <div className="grid content-start gap-ui-5">
+              <SeatList lobby={lobby} canPickColour={isSeated} pending={busy} onPickColour={(color) => onUpdateSeat?.({ color })} />
+              {isSeated ? <InviteLinkField path={`/lobby/${lobby.id}`} /> : null}
             </div>
-          ) : null}
+            <LobbySettingsPanel lobby={lobby} canEdit={view === "host"} pending={busy} onConfigure={onConfigure} />
+          </div>
+        ) : null}
 
-          <Banner show={Boolean(error)} variant="danger" title="Lobby error" body={error} />
+        <Banner show={Boolean(error)} variant="danger" title="Lobby error" body={error} />
 
-          {view === "visitor" && !isFull ? (
-            <JoinForm playerName={playerName} playerNameReadOnly={playerNameReadOnly} pending={pending.join}
-              onPlayerNameChange={onPlayerNameChange} onJoin={onJoin} />
-          ) : null}
+        {view === "visitor" && !isFull ? (
+          <JoinForm playerName={playerName} playerNameReadOnly={playerNameReadOnly} pending={pending.join}
+            onPlayerNameChange={onPlayerNameChange} onJoin={onJoin} />
+        ) : null}
 
-          <footer className="flex flex-col-reverse gap-ui-3 border-t border-edge-subtle pt-ui-5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex flex-col-reverse gap-ui-2 sm:flex-row">
-              {view === "host" ? (
-                <>
-                  <Button type="button" variant="ghost" size="md" pending={pending.close} pendingLabel="Closing…" disabled={busy} onClick={requestClose}>
-                    Close lobby
-                  </Button>
-                  {guests.length > 0 ? (
-                    <Button type="button" variant="ghost" size="md" pending={pending.leave} pendingLabel="Leaving…" disabled={busy} onClick={() => onLeave?.("/")}>
-                      Leave, {guests[0].name} hosts
-                    </Button>
-                  ) : null}
-                </>
-              ) : view === "guest" ? (
-                <Button type="button" variant="ghost" size="md" pending={pending.leave} pendingLabel="Leaving…" disabled={busy} onClick={() => onLeave?.("/")}>
-                  Leave lobby
-                </Button>
-              ) : (
-                <Button type="button" variant="ghost" size="md" onClick={onBack}>Back to home</Button>
-              )}
-            </div>
+        <footer className="flex flex-col-reverse gap-ui-3 border-t border-edge-subtle pt-ui-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col-reverse gap-ui-2 sm:flex-row">
             {view === "host" ? (
-              <Button type="button" size="lg" pending={pending.start} pendingLabel="Starting…" disabled={!lobby.canStart || busy} onClick={onStart}>
-                Start game
-              </Button>
+              <>
+                <Button type="button" variant="ghost" size="md" pending={pending.close} pendingLabel="Closing…" disabled={busy} onClick={requestClose}>
+                  Close lobby
+                </Button>
+                {guests.length > 0 ? (
+                  <Button type="button" variant="ghost" size="md" pending={pending.leave} pendingLabel="Leaving…" disabled={busy} onClick={() => onLeave?.("/")}>
+                    Leave, {guests[0].name} hosts
+                  </Button>
+                ) : null}
+              </>
             ) : view === "guest" ? (
-              <Button type="button" size="lg" variant={you?.ready ? "secondary" : "primary"} pending={pending.seat}
-                pendingLabel="Saving…" disabled={busy} onClick={() => onUpdateSeat?.({ ready: !you?.ready })}>
-                {you?.ready ? "Not ready" : "I'm ready"}
+              <Button type="button" variant="ghost" size="md" pending={pending.leave} pendingLabel="Leaving…" disabled={busy} onClick={() => onLeave?.("/")}>
+                Leave lobby
               </Button>
-            ) : isClosed || (view === "visitor" && isFull) ? (
-              <Button type="button" size="lg" onClick={onBrowse}>Find a lobby</Button>
-            ) : null}
-          </footer>
-        </Panel>
-      </main>
+            ) : (
+              <Button type="button" variant="ghost" size="md" onClick={onBack}>Back to home</Button>
+            )}
+          </div>
+          {view === "host" ? (
+            <Button type="button" size="lg" pending={pending.start} pendingLabel="Starting…" disabled={!lobby.canStart || busy} onClick={onStart}>
+              Start game
+            </Button>
+          ) : view === "guest" ? (
+            <Button type="button" size="lg" variant={you?.ready ? "secondary" : "primary"} pending={pending.seat}
+              pendingLabel="Saving…" disabled={busy} onClick={() => onUpdateSeat?.({ ready: !you?.ready })}>
+              {you?.ready ? "Not ready" : "I'm ready"}
+            </Button>
+          ) : isClosed || (view === "visitor" && isFull) ? (
+            <Button type="button" size="lg" onClick={onBrowse}>Find a lobby</Button>
+          ) : null}
+        </footer>
+      </Panel>
 
       <AlertDialog
         open={confirmClose}
@@ -251,6 +251,6 @@ export function LobbyRoom({
         cancelLabel="Keep it open"
         onConfirm={onClose}
       />
-    </div>
+    </PageFrame>
   );
 }

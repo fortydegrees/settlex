@@ -2,6 +2,7 @@
 
 import { authClient } from "../../../../lib/client/authClient";
 import { readBrowserStorage } from "../../../../lib/client/browserStorage.js";
+import { buildSuggestedGuestIdentity } from "../../account/playerIdentityStorage";
 import { provisionFriendChallengeGuestIdentity } from "../room/friendChallengeClient";
 
 const readStored = (key, fallback) => {
@@ -22,8 +23,10 @@ const requestJson = async (route, init) => {
 export const loadLobbyAccount = () => requestJson("/api/account/me");
 
 // Signed-in players keep their account; a visitor becomes a guest under the
-// username they typed, exactly as joining a match link does.
-export function ensureLobbyIdentity({ username }) {
+// username they typed, exactly as joining a match link does. With
+// `generateName`, a visitor who typed nothing gets a generated guest name,
+// as Play a Friend gives them on the homepage.
+export function ensureLobbyIdentity({ username, generateName = false }) {
   return provisionFriendChallengeGuestIdentity({
     loadCurrentAccount: loadLobbyAccount,
     ensureAnonymousSession: async () => {
@@ -36,15 +39,17 @@ export function ensureLobbyIdentity({ username }) {
       return created.data;
     },
     upsertGuestIdentity: () => {
-      const name = String(username ?? "").trim();
-      if (!name) throw new Error("Pick a username first.");
+      const typed = String(username ?? "").trim();
+      const suggested = !typed && generateName ? buildSuggestedGuestIdentity() : null;
+      if (!typed && !suggested) throw new Error("Pick a username first.");
       return requestJson("/api/account/guest", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          username: name,
-          avatarEmoji: readStored("settlehex:lobby:playerEmoji", "😀"),
-          avatarColor: readStored("settlehex:lobby:playerColor", "royal"),
+          username: typed || suggested.name,
+          ...(suggested ? { usernameSource: "generated" } : {}),
+          avatarEmoji: suggested?.emoji ?? readStored("settlehex:lobby:playerEmoji", "😀"),
+          avatarColor: suggested?.color ?? readStored("settlehex:lobby:playerColor", "royal"),
         }),
       });
     },

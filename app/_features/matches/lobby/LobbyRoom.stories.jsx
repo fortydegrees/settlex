@@ -78,17 +78,10 @@ export const StartFailed = {
 };
 
 const browserArgs = {
-  account: { id: "a1", currentUsername: "HarbourFox" },
-  username: "",
-  isPrivate: false,
-  presetId: "duel",
-  createPending: false,
   listsLoaded: true,
-  error: "",
-  onUsernameChange: fn(),
-  onPrivateChange: fn(),
-  onPresetChange: fn(),
-  onCreate: fn((event) => event?.preventDefault?.()),
+  createPending: false,
+  onCreate: fn(),
+  onRetry: fn(),
   onOpenLobby: fn(),
 };
 
@@ -123,4 +116,8 @@ export const Browser = {
     />
   ),
 };
-export const BrowserEmpty = { render: () => <LobbyBrowser {...browserArgs} account={null} lists={{ open: [], live: [] }} /> };
+export const BrowserEmpty = { render: () => <LobbyBrowser {...browserArgs} lists={{ open: [], live: [] }} /> };
+export const BrowserLoading = { render: () => <LobbyBrowser {...browserArgs} listsLoaded={false} lists={{ open: [], live: [] }} /> };
+export const BrowserFailed = {
+  render: () => <LobbyBrowser {...browserArgs} listsLoaded={false} listError="Failed to load lobbies." lists={{ open: [], live: [] }} />,
+};

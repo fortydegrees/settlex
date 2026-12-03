@@ -4,22 +4,20 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Panel } from "../../../ui/Panel";
 import { Button } from "../../../ui/Button";
-import { SETTLEHEX_TABLE_BACKGROUND } from "../../theme/backgrounds";
+import { PageFrame } from "../../../ui/PageFrame";
 import { LobbyRoom } from "./LobbyRoom";
 import { ensureLobbyIdentity, loadLobbyAccount } from "./lobbyIdentity";
 import { useLobbyRoom } from "./useLobbyRoom";
 
 function LobbyMessage({ title, body, onBack }) {
   return (
-    <div className="min-h-screen text-ink-primary" style={{ background: SETTLEHEX_TABLE_BACKGROUND }}>
-      <main className="mx-auto flex min-h-screen w-full max-w-xl flex-col justify-center px-ui-4 py-ui-8">
-        <Panel bodyClassName="grid gap-ui-4 p-ui-6">
-          <h1 className="type-title text-ink-primary">{title}</h1>
-          {body ? <p className="type-body-small text-ink-secondary">{body}</p> : null}
-          {onBack ? <div><Button type="button" variant="secondary" onClick={onBack}>Back to home</Button></div> : null}
-        </Panel>
-      </main>
-    </div>
+    <PageFrame currentPath="/lobbies" width="narrow">
+      <Panel bodyClassName="grid gap-ui-4 p-ui-6">
+        <h1 className="type-title text-ink-primary">{title}</h1>
+        {body ? <p className="type-body-small text-ink-secondary">{body}</p> : null}
+        {onBack ? <div><Button type="button" variant="secondary" onClick={onBack}>Back to home</Button></div> : null}
+      </Panel>
+    </PageFrame>
   );
 }
 
