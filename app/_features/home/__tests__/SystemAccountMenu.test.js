@@ -5,7 +5,7 @@ describe("getSystemAccountMenuItems", () => {
   it("returns only production guest actions", () => {
     expect(
       getSystemAccountMenuItems("guest").map((item) => item.action)
-    ).toEqual(["profile", "saveProfile", "identity", "signOut"]);
+    ).toEqual(["saveProfile", "identity", "signOut"]);
   });
 
   it("returns only production claimed-account actions", () => {

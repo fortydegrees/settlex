@@ -60,7 +60,7 @@ export function PublicProfileView({ profile, isOwnProfile = false, ratingSlot = 
           <div className="mt-ui-1 flex flex-col gap-ui-2 sm:mt-ui-3">
             <ProfileGameColumns />
             <ProfileGameList games={recentGames} now={now} label="Recent games" />
-            <p className="px-ui-3 pt-ui-2 type-caption text-ink-secondary">Each game opens its replay. Scores show {isOwnProfile ? "your" : `${account.currentUsername}’s`} points first.</p>
+            <p className="px-ui-3 pt-ui-2 type-caption text-ink-secondary">Each game opens its replay; a name opens that player’s profile. Scores show {isOwnProfile ? "your" : `${account.currentUsername}’s`} points first.</p>
           </div>
         )}
       </section>

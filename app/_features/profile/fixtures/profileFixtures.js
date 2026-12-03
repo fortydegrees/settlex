@@ -12,23 +12,26 @@ const people = {
   ottoline: { kind: "human", name: "Ottoline", username: "Ottoline", avatarEmoji: "🦉", avatarColor: "gold" },
   pike: { kind: "human", name: "Pike", username: "Pike", avatarEmoji: "🐙", avatarColor: "red" },
   wren: { kind: "human", name: "Wren", username: "Wren", avatarEmoji: "🐦", avatarColor: "sky" },
+  // A guest is named but has no public profile to link to.
+  tidewater: { kind: "human", name: "Tidewater", username: null, avatarEmoji: "🌊", avatarColor: "teal" },
   harbour: { kind: "bot", name: "Harbour", username: null, avatarEmoji: null, avatarColor: null },
 };
 
+// Minutes of play; null for games archived before play start was recorded.
 const rows = [
-  ["win", people.juniper, 10, 6, 31, "points", "2026-12-02T19:10:00Z"],
-  ["win", people.harbour, 10, 4, 24, "points", "2026-12-02T12:40:00Z"],
-  ["loss", people.ottoline, 7, 10, 38, "points", "2026-12-01T21:05:00Z"],
-  ["win", people.pike, 6, 8, 19, "resignation", "2026-11-28T18:30:00Z"],
-  ["loss", people.juniper, 9, 10, 44, "points", "2026-11-27T20:00:00Z"],
-  ["win", people.harbour, 10, 7, 29, "points", "2026-11-25T17:45:00Z"],
-  ["win", people.wren, 10, 5, 27, "points", "2026-11-22T16:20:00Z"],
-  ["loss", people.ottoline, 5, 7, 16, "timeout", "2026-11-20T22:10:00Z"],
-  ["win", people.pike, 3, 2, 0, "disconnect", "2026-11-18T19:00:00Z"],
-  ["win", people.wren, 10, 8, 41, "points", "2026-10-30T18:00:00Z"],
+  ["win", people.juniper, 10, 6, 31, "points", "2026-12-02T19:10:00Z", 34],
+  ["win", people.harbour, 10, 4, 24, "points", "2026-12-02T12:40:00Z", 18],
+  ["loss", people.ottoline, 7, 10, 38, "points", "2026-12-01T21:05:00Z", 47],
+  ["win", people.tidewater, 6, 8, 19, "resignation", "2026-11-28T18:30:00Z", 26],
+  ["loss", people.juniper, 9, 10, 44, "points", "2026-11-27T20:00:00Z", 72],
+  ["win", people.harbour, 10, 7, 29, "points", "2026-11-25T17:45:00Z", 21],
+  ["win", people.wren, 10, 5, 27, "points", "2026-11-22T16:20:00Z", null],
+  ["loss", people.ottoline, 5, 7, 16, "timeout", "2026-11-20T22:10:00Z", null],
+  ["win", people.pike, 3, 2, 0, "disconnect", "2026-11-18T19:00:00Z", null],
+  ["win", people.wren, 10, 8, 41, "points", "2026-10-30T18:00:00Z", null],
 ];
 
-export const fixtureGames = rows.map(([result, opponent, player, other, turns, ending, finishedAt], index) => ({
+export const fixtureGames = rows.map(([result, opponent, player, other, turns, ending, finishedAt, minutes], index) => ({
   archivedMatchId: `archived-fixture-${index}`,
   replayId: `replay-fixture-${index}`,
   matchId: `settlehex-fixture-${index}`,
@@ -37,6 +40,7 @@ export const fixtureGames = rows.map(([result, opponent, player, other, turns, e
   opponent,
   score: { player, opponent: other },
   turns,
+  durationMs: minutes == null ? null : minutes * 60_000,
   ending,
 }));
 

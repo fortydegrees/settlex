@@ -6,7 +6,7 @@ import {
   UserCircleIcon,
 } from "@heroicons/react/24/outline";
 
-// Every account, guest or claimed, has a public profile page.
+// Only claimed accounts have a public profile page; guests do not.
 const PROFILE_ITEM = {
   label: "Your profile",
   icon: ChartBarIcon,
@@ -35,7 +35,6 @@ const SYSTEM_ACCOUNT_MENU_ITEMS = [
 export const getSystemAccountMenuItems = (accountStatus) =>
   accountStatus !== "claimed"
     ? [
-        PROFILE_ITEM,
         {
           label: "Save profile",
           icon: UserCircleIcon,

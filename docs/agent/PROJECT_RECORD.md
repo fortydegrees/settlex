@@ -381,11 +381,26 @@ set its own timing.
 derive everything from `archived_matches`, `archived_match_players` and the
 archived final state; no profile tables were added. Scores use the engine's
 `getVictoryPoints` on the archived final core, and length is main-play turns,
-matching the replay's "Turn N". Duration is not shown: `started_at` is when
-the match was created, which includes lobby waiting. Opponents show their
-current username, falling back to the archived name. Public data is
-identity, joined month and finished games; never email, provider, guest
-status, last seen, chat or live games. The rating slot (`ratingSlot` prop) is
-reserved for the leaderboards work and renders nothing today. History rows are
-real links using the `settlehex-ui-selectable-row` recipe, which now gives
-`a[href]` rows the same hover and press feedback as action rows.
+matching the replay's "Turn N". Opponents show their current username,
+falling back to the archived name. Public data is identity, joined month and
+finished games; never email, provider, last seen, chat or live games. The
+rating slot (`ratingSlot` prop) is reserved for the leaderboards work and
+renders nothing today.
+
+David's decisions: only claimed accounts have a public profile. A guest's
+`/u/<name>` is a 404, guest opponents are named but not linked, and the
+account menu offers "Your profile" to claimed accounts only. There is no
+option to hide game history.
+
+Duration: `ArchiveManager` records when play first leaves `preGame` and
+`archiveFinishedMatch` stores it as `started_at` and
+`summary_json.playStartedAt`. Before this, `started_at` was the match's
+creation time, lobby waiting included, so profiles show a duration only
+where `playStartedAt` exists; games archived earlier show none. The match
+stats sheet's duration (`deriveMatchStats`) reads `started_at` and becomes
+play time for new games too.
+
+History rows are list items holding a `settlehex-ui-row-link` that covers the
+row and opens the replay, so the opponent's name can be its own link above it.
+The `settlehex-ui-selectable-row` recipe gives a row with that link the same
+hover and press feedback as an action row.

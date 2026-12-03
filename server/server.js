@@ -86,11 +86,12 @@ const finishedMatchRetentionManager = new FinishedMatchRetentionManager({
   graceMs: finishedMatchCleanupGraceMs
 })
 const archiveManager = new ArchiveManager({
-  archiveFinishedMatch: async ({ matchID }) => {
+  archiveFinishedMatch: async ({ matchID, playStartedAt }) => {
     const result = await archiveFinishedMatch({
       pool: getPool(),
       serverDb: serverInstance?.db,
       matchID,
+      playStartedAt,
       chatMessages: matchChatStore.getMessages(matchID)
     })
     if (result?.archivedMatchId) {

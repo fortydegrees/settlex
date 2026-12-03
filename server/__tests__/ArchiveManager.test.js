@@ -44,6 +44,32 @@ describe("archive manager", () => {
     );
   });
 
+  it("archives the time play started, not when the match was created", async () => {
+    const { ArchiveManager } = await loadModule("ArchiveManager.js");
+    const archiveFinishedMatch = vi.fn().mockResolvedValue({ archived: true });
+    let clock = 1_000;
+    const manager = new ArchiveManager({ archiveFinishedMatch, now: () => clock });
+
+    await manager.onState("m1", { ctx: { phase: "preGame" } });
+    clock = 5_000;
+    await manager.onState("m1", { ctx: { phase: "placement" } });
+    clock = 9_000;
+    await manager.onState("m1", { ctx: { phase: "main" } });
+    await manager.onState("m1", { ctx: { phase: "main", gameover: { winnerId: "0" } } });
+
+    expect(archiveFinishedMatch).toHaveBeenCalledWith(expect.objectContaining({ matchID: "m1", playStartedAt: 5_000 }));
+  });
+
+  it("archives no play start for a match that ended before play began", async () => {
+    const { ArchiveManager } = await loadModule("ArchiveManager.js");
+    const archiveFinishedMatch = vi.fn().mockResolvedValue({ archived: true });
+    const manager = new ArchiveManager({ archiveFinishedMatch, now: () => 1_000 });
+
+    await manager.onState("m1", { ctx: { phase: "preGame", gameover: { winnerId: "1" } } });
+
+    expect(archiveFinishedMatch).toHaveBeenCalledWith(expect.objectContaining({ playStartedAt: null }));
+  });
+
   it("does not clean up the finished bgio match by default after archive succeeds", async () => {
     vi.useFakeTimers();
 
@@ -371,5 +397,31 @@ describe("archiveFinishedMatch", () => {
     expect(state.archivedMatches).toEqual([]);
     expect(client.query).toHaveBeenCalledWith("ROLLBACK");
     expect(client.release).toHaveBeenCalledOnce();
+  });
+
+  it("measures from the play start when the server saw one", async () => {
+    const { archiveFinishedMatch } = await loadModule("archiveFinishedMatch.js");
+    const record = () => ({
+      metadata: { gameName: "catan", createdAt: 1712500000000, updatedAt: 1712503600000, players: {} },
+      initialState: { G: {}, ctx: { phase: "preGame" } },
+      state: { G: {}, ctx: { phase: "main", gameover: { winnerId: "0" } } },
+      log: [],
+    });
+    const convertNotation = async () => ({ status: "unavailable", errorCode: "test" });
+
+    const timed = createArchivePool();
+    await archiveFinishedMatch({
+      pool: timed.pool, serverDb: { fetch: async () => record() }, matchID: "timed",
+      playStartedAt: 1712501800000, convertNotation,
+    });
+    expect(timed.state.archivedMatches[0]).toMatchObject({
+      startedAt: "2024-04-07T14:56:40.000Z",
+      summaryJson: { playStartedAt: "2024-04-07T14:56:40.000Z" },
+    });
+
+    const untimed = createArchivePool();
+    await archiveFinishedMatch({ pool: untimed.pool, serverDb: { fetch: async () => record() }, matchID: "untimed", convertNotation });
+    expect(untimed.state.archivedMatches[0].startedAt).toBe(new Date(1712500000000).toISOString());
+    expect(untimed.state.archivedMatches[0].summaryJson).not.toHaveProperty("playStartedAt");
   });
 });

@@ -57,12 +57,19 @@ const toParticipantRows = (metadataPlayers, winnerSeatId) => {
     });
 };
 
+const toIsoTime = (value) => {
+  if (value == null) return null;
+  const time = new Date(value);
+  return Number.isFinite(time.getTime()) ? time.toISOString() : null;
+};
+
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export const archiveFinishedMatch = async ({
   pool = getPool(),
   serverDb,
   matchID,
+  playStartedAt = null,
   chatMessages = [],
   maxTerminalFetchRetries = 20,
   terminalFetchRetryDelayMs = 25,
@@ -157,15 +164,20 @@ export const archiveFinishedMatch = async ({
 
     const archivedMatchId = randomUUID();
     const replayId = randomUUID();
-    const startedAt = liveRecord.metadata.createdAt
+    // started_at is when play began (both players ready) when the server saw
+    // it; otherwise, as before, when the match was created. summary_json only
+    // carries playStartedAt when it is the real play start.
+    const playStart = toIsoTime(playStartedAt);
+    const startedAt = playStart ?? (liveRecord.metadata.createdAt
       ? new Date(liveRecord.metadata.createdAt).toISOString()
-      : null;
+      : null);
     const finishedAt = liveRecord.metadata.updatedAt
       ? new Date(liveRecord.metadata.updatedAt).toISOString()
       : new Date().toISOString();
     const summaryJson = {
       matchID,
       finished: true,
+      ...(playStart ? { playStartedAt: playStart } : {}),
     };
 
     await client.query(

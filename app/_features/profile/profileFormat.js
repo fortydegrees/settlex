@@ -28,6 +28,15 @@ export const formatTurns = (turns) => {
   return `${turns} turn${turns === 1 ? "" : "s"}`;
 };
 
+// "34 min", "1 h 12 min". Null when the archive has no real play start.
+export const formatDuration = (ms) => {
+  if (ms == null) return null;
+  const minutes = Math.max(1, Math.round(ms / 60_000));
+  if (minutes < 60) return `${minutes} min`;
+  const rest = minutes % 60;
+  return `${Math.floor(minutes / 60)} h${rest ? ` ${rest} min` : ""}`;
+};
+
 // The profile's player first: "10–6".
 export const formatScore = ({ player, opponent } = {}) =>
   player == null || opponent == null ? "—" : `${player}–${opponent}`;
@@ -74,5 +83,8 @@ export const historyHref = (username, { page = 1, opponents = "all" } = {}) => {
   const query = params.toString();
   return `${profileHref(username)}/games${query ? `?${query}` : ""}`;
 };
+
+export const replayLabel = (game, now = new Date()) =>
+  `Replay of the game against ${game.opponent?.name ?? "an unknown opponent"}, ${formatGameDate(game.finishedAt, now)}`;
 
 export const replayHref = (game) => `/g/${encodeURIComponent(game.matchId)}`;

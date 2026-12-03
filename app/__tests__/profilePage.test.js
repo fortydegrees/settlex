@@ -30,6 +30,7 @@ const game = (index, overrides = {}) => ({
   opponent: { kind: "human", name: "Bea", username: "Bea", avatarEmoji: "🐢", avatarColor: "green" },
   score: { player: 10, opponent: 6 },
   turns: 31,
+  durationMs: 34 * 60_000,
   ending: "points",
   ...overrides,
 });
@@ -39,7 +40,11 @@ const profile = {
   account,
   summary,
   recentForm: ["win", "loss"],
-  recentGames: [game(1), game(2, { result: "loss", opponent: { kind: "bot", name: "Harbour", username: null } })],
+  recentGames: [
+    game(1),
+    game(2, { result: "loss", durationMs: null, opponent: { kind: "bot", name: "Harbour", username: null } }),
+    game(3, { opponent: { kind: "human", name: "Tidewater", username: null, avatarEmoji: "🌊", avatarColor: "teal" } }),
+  ],
 };
 
 const render = async (Page, props) => renderToStaticMarkup(await Page(props));
@@ -58,7 +63,19 @@ describe("public profile page", () => {
     expect(html).toContain('href="/g/match_1"');
     expect(html).toContain('href="/g/match_2"');
     expect(html).toContain('href="/u/Ada%20Lovelace/games"');
+    expect(html).toContain("31 turns · 34 min");
     expect(html).toContain('aria-label="Last 2, newest first: won, lost"');
+  });
+
+  it("links people with a public profile, but not bots or guests", async () => {
+    const Page = createProfilePage({ getPublicProfile: async () => profile, getViewerAccountId: async () => null });
+    const html = await render(Page, { params: params("Ada Lovelace") });
+
+    expect(html).toContain('href="/u/Bea"');
+    expect(html).not.toContain('href="/u/Harbour"');
+    expect(html).not.toContain('href="/u/Tidewater"');
+    expect(html).toContain("Tidewater");
+    expect(html).toContain('aria-label="Replay of the game against Tidewater, ');
   });
 
   it("adds owner-only actions only when the viewer owns the profile", async () => {
