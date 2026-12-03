@@ -176,13 +176,13 @@ export const Parts = {
       </PageSection>
       <div className="grid gap-ui-6 md:grid-cols-3">
         <PageSection>
-          <PageState />
+          <PageState headingLevel={2} />
         </PageSection>
         <PageSection>
-          <PageState variant="error" onRetry={() => {}} />
+          <PageState headingLevel={2} variant="error" onRetry={() => {}} />
         </PageSection>
         <PageSection>
-          <PageState variant="signedOut" onSignIn={() => {}} />
+          <PageState headingLevel={2} variant="signedOut" onSignIn={() => {}} />
         </PageSection>
       </div>
     </Frame>

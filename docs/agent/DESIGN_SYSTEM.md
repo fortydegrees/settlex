@@ -62,7 +62,7 @@ site-wide sweep tracks the gaps.
 | Reshape | One surface changes shape | 240ms; content fades in late and out early |
 | Arrive | New item settles in once | 180ms fade and 3px rise; history and bulk loads stay still. Controls that swap in place use `settlehex-ui-motion-arrive` |
 | Update | A value changes with one brief cue | 180ms; gain/loss tints fade back |
-| Wait | Busy but steady | Spinner in place, width locked, no layout jump. `Button` takes `pending` and `pendingLabel`: both labels share one grid cell so the width holds, the button is disabled and `aria-busy`, and it keeps its colour (busy is not unavailable). Status text uses the shared `settlehex-ui-spinner`. Pending labels end in “…” |
+| Wait | Busy but steady | Spinner in place, width locked, no layout jump. `Button` takes `pending` and `pendingLabel`: both labels share one grid cell so the width holds, the button is disabled and `aria-busy`, and it keeps its colour (busy is not unavailable). Where a focused button can go pending without being pressed (Load more under auto-load), `pendingFocusable` keeps it focusable and inert (`aria-disabled`) so keyboard focus stays put. Status text uses the shared `settlehex-ui-spinner`. Pending labels end in “…” |
 
 Button weights follow the job, not the colour:
 
@@ -162,13 +162,18 @@ kit owns frame, material, row feel and page states.
   is still on screen, show the error as a `Banner` instead. `DataList loading`
   draws skeleton rows in the real column grid (`aria-busy`); `Skeleton` covers
   custom layouts. Skeletons pulse slowly and stay still with reduced motion.
+  Its title is an h3 for a titled section; pass `headingLevel={2}` when it sits
+  straight under the page's h1.
 - **More** (`LoadMore`): progress copy and a solid Load more that waits in
   place; appended rows stay still (bulk loads do not Arrive). With `error` it
   becomes Try again with the message beside it. No numbered pagination.
   `autoLoad` also loads the next page when the list's foot scrolls within a
   screen of view, one page at a time and never after an error; the button
-  stays as the keyboard and fallback path. Use it for long personal lists
-  (game history), not where the foot holds other content people need to reach.
+  stays as the keyboard and fallback path. A page is asked for once per list
+  size, so a load that adds nothing does not repeat. The button stays
+  focusable while it waits, and when the last page removes it, focus moves to
+  the progress copy. Use it for long personal lists (game history), not where
+  the foot holds other content people need to reach.
 
 ## Interaction responsibilities
 

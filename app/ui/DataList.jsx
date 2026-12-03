@@ -1,9 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { cn } from "./cn";
-import { Button } from "./Button";
-import { AutoLoadTrigger } from "./AutoLoadTrigger";
-import { describeListProgress, groupRows, resolveColumns, skeletonWidth } from "./pageKit";
+import { groupRows, resolveColumns, skeletonWidth } from "./pageKit";
 
 const cellValue = (column, row) => (column.render ? column.render(row) : row[column.key]);
 
@@ -202,42 +200,6 @@ export function DataList({
   );
 }
 
-// Footer for a paged list: progress copy plus a solid "Load more" that waits
-// in place. Appended rows stay still (bulk loads do not Arrive). With `error`
-// the button retries and the message sits beside it. `autoLoad` also loads
-// the next page as the footer scrolls near; it pauses on error until Try again.
-export function LoadMore({ shown, total, hasMore, pending = false, error = "", onLoadMore, autoLoad = false }) {
-  const { text, canLoadMore } = describeListProgress({ shown, total, hasMore });
-  if (!text && !canLoadMore) return null;
-  return (
-    <>
-      {autoLoad && canLoadMore ? (
-        <AutoLoadTrigger armed={!pending && !error} shown={shown} onLoadMore={onLoadMore} />
-      ) : null}
-      <div className="flex flex-col items-center gap-ui-2 px-ui-2 pb-ui-2 pt-ui-3 sm:flex-row sm:justify-between sm:px-ui-3">
-        <p className="type-caption text-ink-secondary" aria-live="polite">
-          {text}
-        </p>
-        {canLoadMore ? (
-          <div className="flex w-full flex-col items-center gap-ui-2 sm:w-auto sm:flex-row">
-            {error ? (
-              <p role="alert" className="type-caption text-ink-danger">
-                {error}
-              </p>
-            ) : null}
-            <Button
-              variant="secondary"
-              size="sm"
-              className="w-full sm:w-auto"
-              pending={pending}
-              pendingLabel="Loading…"
-              onClick={onLoadMore}
-            >
-              {error ? "Try again" : "Load more"}
-            </Button>
-          </div>
-        ) : null}
-      </div>
-    </>
-  );
-}
+// LoadMore is a client component (it keeps keyboard focus as pages arrive);
+// it is exported from here too so lists and their footer import together.
+export { LoadMore } from "./LoadMore";
