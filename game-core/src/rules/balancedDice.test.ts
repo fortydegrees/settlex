@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { makeDeterministicRng } from "../deterministicRng";
 import {
   createBalancedDiceState,
-  drawBalancedDice
+  drawBalancedDice,
+  getBalancedDiceOdds,
+  recordBalancedDiceRoll
 } from "./balancedDice";
 
 const sequenceRng = (...values: number[]) => {
@@ -121,5 +124,62 @@ describe("balanced dice", () => {
     });
 
     expect(dice).toEqual([4, 4]);
+  });
+
+  it("reports the odds of the next draw without drawing", () => {
+    const state = createBalancedDiceState(["0", "1"]);
+    const before = JSON.stringify(state);
+
+    const odds = getBalancedDiceOdds(state, { playerId: "0", playerIds: ["0", "1"] });
+
+    expect(JSON.stringify(state)).toBe(before);
+    expect(odds[7]).toBeCloseTo(6 / 36, 12);
+    expect(odds[2]).toBeCloseTo(1 / 36, 12);
+    expect(Object.values(odds).reduce((sum, p) => sum + p, 0)).toBeCloseTo(1, 12);
+  });
+
+  it("makes a total less likely right after it is rolled", () => {
+    const state = createBalancedDiceState(["0", "1"]);
+    const fair = getBalancedDiceOdds(state, { playerId: "0", playerIds: ["0", "1"] });
+
+    recordBalancedDiceRoll(state, { playerId: "0", playerIds: ["0", "1"], totalDice: 8 });
+    const after = getBalancedDiceOdds(state, { playerId: "1", playerIds: ["0", "1"] });
+
+    expect(after[8]).toBeLessThan(fair[8]);
+    expect(after[6]).toBeGreaterThan(fair[6]);
+  });
+
+  it("rebuilds the same deck from the public rolls as the draws left", () => {
+    const playerIds = ["0", "1"];
+    const drawn = createBalancedDiceState(playerIds);
+    const rebuilt = createBalancedDiceState(playerIds);
+    const rng = makeDeterministicRng(7);
+
+    // Enough rolls to pass through several reshuffles and seven streaks.
+    for (let roll = 0; roll < 120; roll += 1) {
+      const playerId = playerIds[roll % 2];
+      const expectedOdds = getBalancedDiceOdds(rebuilt, { playerId, playerIds });
+      expect(getBalancedDiceOdds(drawn, { playerId, playerIds })).toEqual(expectedOdds);
+
+      const [a, b] = drawBalancedDice(drawn, { playerId, playerIds, rng });
+      recordBalancedDiceRoll(rebuilt, { playerId, playerIds, totalDice: a + b });
+    }
+
+    const countsByTotal = (state: ReturnType<typeof createBalancedDiceState>) =>
+      state.deck.map((entry) => [entry.totalDice, entry.dicePairs.length, entry.recentlyRolledCount]);
+    expect(countsByTotal(rebuilt)).toEqual(countsByTotal(drawn));
+    expect(rebuilt.cardsLeft).toBe(drawn.cardsLeft);
+    expect(rebuilt.recentTotals).toEqual(drawn.recentTotals);
+    expect(rebuilt.sevensRolledByPlayer).toEqual(drawn.sevensRolledByPlayer);
+    expect(rebuilt.sevenStreak).toEqual(drawn.sevenStreak);
+  });
+
+  it("refuses a roll the deck cannot have produced", () => {
+    const state = createBalancedDiceState(["0", "1"]);
+    recordBalancedDiceRoll(state, { playerId: "0", playerIds: ["0", "1"], totalDice: 2 });
+
+    expect(() =>
+      recordBalancedDiceRoll(state, { playerId: "1", playerIds: ["0", "1"], totalDice: 2 })
+    ).toThrow();
   });
 });
