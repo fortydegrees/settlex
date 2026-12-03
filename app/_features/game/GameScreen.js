@@ -1159,7 +1159,7 @@ export function GameScreen(bgioProps) {
     moves.resign();
   };
 
-  const { canRoll, canEnd } = getTurnCommandState({
+  const { canRoll: turnAllowsRoll, canEnd } = getTurnCommandState({
     isGameOver,
     playerID,
     ctx: bgioProps.ctx,
@@ -1167,6 +1167,27 @@ export function GameScreen(bgioProps) {
     core,
     coreTurn
   });
+
+  const [rollPending, setRollPending] = useState(false);
+  const rollRetryTimer = useRef(null);
+  useEffect(() => {
+    setRollPending(false);
+    return () => {
+      window.clearTimeout(rollRetryTimer.current);
+      rollRetryTimer.current = null;
+    };
+  }, [matchID, playerID, turnNumber, turnAllowsRoll]);
+  const canRoll = turnAllowsRoll && !rollPending;
+  const requestRoll = useCallback(() => {
+    if (!turnAllowsRoll || rollRetryTimer.current != null) return;
+    setRollPending(true);
+    // A dropped request can be retried if the server still expects a roll.
+    rollRetryTimer.current = window.setTimeout(() => {
+      rollRetryTimer.current = null;
+      setRollPending(false);
+    }, 3000);
+    moves.rollDice();
+  }, [moves, turnAllowsRoll]);
 
   const hasModalOpen = getHasBlockingModal({
     tradeDrawerVisible,
@@ -1315,7 +1336,7 @@ export function GameScreen(bgioProps) {
       event.preventDefault();
 
       if (canRoll) {
-        moves.rollDice();
+        requestRoll();
         return;
       }
       if (canEnd) {
@@ -1330,6 +1351,7 @@ export function GameScreen(bgioProps) {
   }, [
     canRoll,
     canEnd,
+    requestRoll,
     clearBuildPickup,
     hasModalOpen,
     isReplay,
@@ -1942,6 +1964,7 @@ TODO: accurately colour it
             gameStatus={gameStatus}
             activePlayerName={activePlayerName}
             canRoll={canRoll}
+            onRollDice={requestRoll}
             canEnd={canEnd}
             timerSnapshot={visibleTimerSnapshot}
             themeId={themeId}
@@ -1979,6 +2002,7 @@ TODO: accurately colour it
             statusType={gameStatus.statusType}
             gameStatus={gameStatus}
             canRoll={canRoll}
+            onRollDice={requestRoll}
             canEnd={canEnd}
             timerSnapshot={visibleTimerSnapshot}
             themeId={themeId}

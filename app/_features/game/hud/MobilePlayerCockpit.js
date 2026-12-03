@@ -183,6 +183,7 @@ export function MobilePlayerCockpit({
   gameStatus,
   activePlayerName,
   canRoll,
+  onRollDice = bgioProps.moves.rollDice,
   canEnd,
   timerSnapshot,
   themeId,
@@ -531,7 +532,7 @@ export function MobilePlayerCockpit({
                 canEnd={endTurnEnabled}
                 onHaptic={emitHaptic}
                 onRoll={
-                  !readOnly && rollEnabled ? () => moves.rollDice() : undefined
+                  !readOnly && rollEnabled ? onRollDice : undefined
                 }
                 onEndTurn={
                   !readOnly && endTurnEnabled

@@ -45,6 +45,7 @@ export const PlayerActionContainer = ({
   statusType,
   gameStatus,
   canRoll,
+  onRollDice = bgioProps.moves.rollDice,
   canEnd,
   timerSnapshot,
   themeId,
@@ -403,7 +404,7 @@ export const PlayerActionContainer = ({
               timerStatusType={statusType}
               timerStatusKind={gameStatus?.kind}
               rollContent={rollContent}
-              onRoll={!readOnly && rollEnabled ? () => moves.rollDice() : undefined}
+              onRoll={!readOnly && rollEnabled ? onRollDice : undefined}
               onEndTurn={!readOnly && endTurnEnabled ? handleEndTurn : undefined}
             />
           ) : null}
