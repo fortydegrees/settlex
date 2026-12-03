@@ -4,10 +4,9 @@ import { Button } from "../../ui/Button";
 import { StatusBanner } from "../../ui/StatusBanner";
 
 export function HomeErrorBanner({ error, onDismiss }) {
-  if (!error) return null;
-
   return (
     <StatusBanner
+      show={Boolean(error)}
       overlay
       overlayClassName="top-[5.25rem] sm:top-[6.25rem]"
       variant="danger"

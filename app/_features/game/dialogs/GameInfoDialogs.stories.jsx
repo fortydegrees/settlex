@@ -43,15 +43,17 @@ async function checkSettings({ canvasElement, args }) {
   const trigger = screen.getByRole("button", { name: "Open game settings" });
   await userEvent.click(trigger);
   await waitFor(() => expect(screen.getByRole("dialog", { name: "Game settings" })).toBeVisible());
-  const action = args.initialMuted ? "Unmute audio" : "Mute audio";
-  const nextAction = args.initialMuted ? "Mute audio" : "Unmute audio";
-  await userEvent.click(screen.getByRole("button", { name: action, exact: true }));
+  const audio = screen.getByRole("switch", { name: "Audio" });
+  const on = args.initialMuted ? "false" : "true";
+  const off = args.initialMuted ? "true" : "false";
+  expect(audio).toHaveAttribute("aria-checked", on);
+  await userEvent.click(audio);
   expect(args.onToggleMute).toHaveBeenCalledOnce();
-  expect(screen.getByText(args.initialMuted ? "On" : "Muted", { exact: true })).toBeVisible();
-  await userEvent.click(screen.getByRole("button", { name: nextAction, exact: true }));
+  expect(audio).toHaveAttribute("aria-checked", off);
+  await userEvent.click(audio);
   expect(args.onToggleMute).toHaveBeenCalledTimes(2);
   await checkDismissal(screen, "Game settings", trigger);
-  expect(screen.getByRole("button", { name: action, exact: true })).toBeVisible();
+  expect(screen.getByRole("switch", { name: "Audio" })).toHaveAttribute("aria-checked", on);
   // Only fixture state changes: no Howler, storage, provider or live match calls.
   expect(args.onToggleMute).toHaveBeenCalledTimes(2);
 }

@@ -1,10 +1,36 @@
 import { describe, expect, it } from "vitest";
 import {
+  getReplayDiagnosticLines,
   getReplayMobileDockClassName,
   getReplayRailOffset,
   getSegmentedReplayPerspectiveOptions,
   shouldUseSegmentedReplayPerspective,
 } from "../_features/replay/components/replayPanelLayout";
+
+describe("replay diagnostics", () => {
+  const replayMetadata = {
+    checkpoint: { label: "inputs" },
+    warnings: ["Some recorded messages are not supported in the game log."],
+  };
+  const currentEvent = {
+    annotation: { decision: { label: "Build road 12" }, notes: ["Bot considered 4 moves"] },
+  };
+
+  it("shows players none of the capture or analysis details", () => {
+    expect(getReplayDiagnosticLines({ replayMetadata, currentEvent })).toEqual([]);
+  });
+
+  it("lists checkpoint, chosen move, warnings and notes when diagnostics are requested", () => {
+    expect(
+      getReplayDiagnosticLines({ replayMetadata, currentEvent, showDiagnostics: true })
+    ).toEqual([
+      "Checkpoint: inputs",
+      "Chosen move: Build road 12",
+      "Some recorded messages are not supported in the game log.",
+      "Bot considered 4 moves",
+    ]);
+  });
+});
 
 const duel = [
   { id: "0", name: "Nora" },

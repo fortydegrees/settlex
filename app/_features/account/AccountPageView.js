@@ -149,13 +149,13 @@ export function AccountPageView({
                   placeholder="Password"
                 />
               </label>
-              <Button
+              <Button pending={isSubmitting === "email"} pendingLabel="Working…"
                 type="submit"
                 size="md"
                 className="w-full"
                 disabled={Boolean(isSubmitting)}
               >
-                {isSubmitting === "email" ? "Working..." : emailSubmitLabel}
+                {emailSubmitLabel}
               </Button>
             </form>
           ) : null}

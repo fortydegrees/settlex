@@ -17,6 +17,7 @@ import { Select } from "../../../ui/Select";
 import { ReplayScoreChart } from "./ReplayScoreChart";
 import { ReplayStepControls } from "./ReplayStepControls";
 import {
+  getReplayDiagnosticLines,
   getReplayMobileDockClassName,
   getSegmentedReplayPerspectiveOptions,
   shouldUseSegmentedReplayPerspective,
@@ -31,8 +32,8 @@ export function ReplayPanel({
   revealAllHands = true,
   onRevealAllHandsChange,
   victoryTarget,
-  canShowResults = true,
   replayMetadata = null,
+  showDiagnostics = false,
   open,
   mobileOpen,
   chartOpen = false,
@@ -40,7 +41,6 @@ export function ReplayPanel({
   onMobileOpenChange,
   onChartOpenChange,
   onPerspectiveChange,
-  onResultsOpen,
   onLibraryOpen = null,
   onPreviousEvent,
   onNextEvent,
@@ -52,7 +52,6 @@ export function ReplayPanel({
   // Match the game screen's compact replay HUD below its reserved lg side lane.
   const isPhoneLayout = isMeasured && width < 1024;
   const eventCount = timeline.events.length;
-  const atEnd = currentEventIndex >= Math.max(eventCount - 1, 0);
   const preserveBoardPointerDown = useCallback((event) => {
     event.preventDefault = () => {};
   }, []);
@@ -117,11 +116,6 @@ export function ReplayPanel({
     : turnText;
   const eventSummary = (
     <div className="mt-ui-3">
-      {replayMetadata?.checkpoint?.label ? (
-        <p className="mb-ui-2 type-caption text-ink-secondary">
-          Checkpoint: {replayMetadata.checkpoint.label}
-        </p>
-      ) : null}
       <div className="flex items-baseline justify-between gap-ui-3">
         <span className="min-w-0 truncate type-caption text-ink-secondary">
           {turnAndActorText}
@@ -136,13 +130,8 @@ export function ReplayPanel({
       >
         {currentEvent?.label ?? "Initial setup"}
       </div>
-      {currentEvent?.annotation?.decision ? (
-        <p className="mt-ui-2 type-body-small text-ink-primary">
-          Chosen move: {currentEvent.annotation.decision.label}
-        </p>
-      ) : null}
-      {[...(replayMetadata?.warnings ?? []), ...(currentEvent?.annotation?.notes ?? [])].map((note, index) => (
-        <p key={`${index}:${note}`} className="mt-ui-2 type-caption text-ink-secondary">{note}</p>
+      {getReplayDiagnosticLines({ replayMetadata, currentEvent, showDiagnostics }).map((line, index) => (
+        <p key={`${index}:${line}`} className="mt-ui-2 type-caption text-ink-secondary">{line}</p>
       ))}
     </div>
   );
@@ -173,7 +162,7 @@ export function ReplayPanel({
     <>
       {!isPhoneLayout ? (
         <aside
-          className="pointer-events-auto fixed right-4 top-[8.5rem] min-[1440px]:top-4 z-[45] max-h-[calc(100dvh-9.5rem)] min-[1440px]:max-h-[calc(100dvh-2rem)] w-[min(21rem,calc(100vw-2rem))] overflow-y-auto"
+          className="pointer-events-auto fixed right-4 top-[8.5rem] min-[1440px]:top-[5.25rem] z-[45] max-h-[calc(100dvh-9.5rem)] min-[1440px]:max-h-[calc(100dvh-6.25rem)] w-[min(21rem,calc(100vw-2rem))] overflow-y-auto"
           data-replay-panel="desktop"
           data-allow-interaction="true"
         >
@@ -187,8 +176,6 @@ export function ReplayPanel({
                 <span className="type-action-small">Replay</span>
                 <div className="flex min-w-0 flex-1 items-center justify-end gap-ui-1.5">
                   {open && onLibraryOpen ? <Button size="sm" variant="subtle" onClick={onLibraryOpen} aria-label="Saved games">Games</Button> : null}
-                  {open ? <Button size="sm" variant={atEnd ? "accent" : "subtle"}
-                    disabled={!canShowResults} onClick={onResultsOpen}>Results</Button> : null}
                   {control}
                 </div>
               </header>
@@ -215,7 +202,7 @@ export function ReplayPanel({
                 className="relative z-10" contentClassName="border-t border-edge-subtle bg-decoration-fill px-ui-3.5 pb-ui-3.5 pt-ui-3"
                 trigger={<button
                 type="button"
-                className={`relative z-10 flex shrink-0 items-center justify-between gap-ui-2 border-t border-edge-subtle px-ui-3.5 py-ui-2.5 text-left settlehex-ui-motion-feedback hover:bg-surface-hover ${
+                className={`settlehex-ui-focus settlehex-ui-focus-inset relative z-10 flex shrink-0 items-center justify-between gap-ui-2 border-t border-edge-subtle px-ui-3.5 py-ui-2.5 text-left settlehex-ui-motion-feedback hover:bg-surface-hover ${
                   chartOpen ? "bg-surface-hover" : "bg-decoration-fill"
                 }`}
               >
@@ -304,15 +291,6 @@ export function ReplayPanel({
                 </Drawer.Title>
                 <div className="flex items-center gap-ui-2">
                   {onLibraryOpen ? <Button size="sm" variant="subtle" onClick={onLibraryOpen} aria-label="Saved games">Games</Button> : null}
-                  <Button
-                    size="sm"
-                    variant={atEnd ? "accent" : "subtle"}
-                    className="h-11 min-h-[2.75rem]"
-                    disabled={!canShowResults}
-                    onClick={onResultsOpen}
-                  >
-                    Results
-                  </Button>
                   <Drawer.Close asChild>
                     <button
                       type="button"

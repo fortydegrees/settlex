@@ -424,7 +424,7 @@ function DevCardTrack({ cards, turns, held = false }) {
           const name = DEV_CARD_TEXT[card.cardType]?.name ?? "Unknown development card";
           const label = `${name}, bought on turn ${card.turn}${held ? ", held" : ""}`;
           return <Tooltip key={card.eventIndex ?? index} label={label} triggerAriaLabel={label}>
-            <button type="button" className={styles.devFan} style={{ left }}>
+            <button type="button" className={`${styles.devFan} settlehex-ui-focus`} style={{ left }}>
               <Image src={DEV_CARD_SVGS[card.cardType] ?? DEV_BACK} width={30} height={42} alt="" />
             </button>
           </Tooltip>;
@@ -609,7 +609,12 @@ export function MatchStatsSheet({ finalFocus, open, stats, status, onRetry, onCl
               <p role="alert">Match stats couldn’t be loaded.</p>
               {onRetry && <Button variant="secondary" size="sm" onClick={onRetry}>Retry</Button>}
             </>
-          ) : <p role="status">Loading match stats…</p>}
+          ) : (
+            <p role="status" className="inline-flex items-center gap-ui-2">
+              <span aria-hidden="true" className="settlehex-ui-spinner" />
+              Loading match stats…
+            </p>
+          )}
         </div>
       )}
     </Dialog>

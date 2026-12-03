@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Banner } from "./Banner";
+import { Presence } from "./Presence";
 import { cn } from "./cn";
 
 export function StatusBanner({
@@ -13,7 +14,9 @@ export function StatusBanner({
   className = "",
   overlay = false,
   overlayClassName = "",
+  show,
 }) {
+  // `show` makes the banner arrive and leave instead of popping (see Banner).
   const [mounted, setMounted] = useState(false);
   const banner = (
     <Banner
@@ -22,6 +25,7 @@ export function StatusBanner({
       body={body}
       actions={actions}
       className={className}
+      show={show}
     />
   );
 
@@ -37,6 +41,16 @@ export function StatusBanner({
     return null;
   }
 
+  const overlayBanner = (
+    <Banner
+      variant={variant}
+      title={title}
+      body={body}
+      actions={actions}
+      className={cn("pointer-events-auto w-full max-w-2xl", className)}
+    />
+  );
+
   return createPortal(
     <div
       className={cn(
@@ -44,13 +58,13 @@ export function StatusBanner({
         overlayClassName
       )}
     >
-      <Banner
-        variant={variant}
-        title={title}
-        body={body}
-        actions={actions}
-        className={cn("pointer-events-auto w-full max-w-2xl", className)}
-      />
+      {show === undefined ? (
+        overlayBanner
+      ) : (
+        <Presence show={show} className="flex w-full justify-center">
+          {show ? overlayBanner : null}
+        </Presence>
+      )}
     </div>,
     document.body
   );

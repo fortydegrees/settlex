@@ -1,4 +1,5 @@
 import React from "react";
+import { AnimatedCount } from "./AnimatedCount";
 import Image from "../../../ui/NextImage";
 import { DEFAULT_STACK_MAX_WIDTH, getCardStackLayout } from "./CardStackLayout";
 import { getBadgeClasses } from "./CardStackStyles";
@@ -52,7 +53,7 @@ export const CardStack = ({
       ))}
       {layout.showBadge && (
         <div className={getBadgeClasses(badgeTone)}>
-          {count}
+          <AnimatedCount value={count} />
         </div>
       )}
     </div>

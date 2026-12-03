@@ -1,5 +1,6 @@
 import React from "react";
 import { cn } from "./cn";
+import { Presence } from "./Presence";
 
 const VARIANT_STYLES = {
   neutral: {
@@ -26,7 +27,19 @@ export function Banner({
   body = null,
   actions = null,
   className = "",
+  show,
 }) {
+  // With `show`, the banner arrives and leaves (folding its space) instead of
+  // popping; callers may stop passing content once show is false.
+  if (show !== undefined) {
+    return (
+      <Presence show={show} collapse>
+        {show ? (
+          <Banner variant={variant} title={title} body={body} actions={actions} className={className} />
+        ) : null}
+      </Presence>
+    );
+  }
   const styles = VARIANT_STYLES[variant] ?? VARIANT_STYLES.neutral;
   const hasBody = Boolean(body);
 

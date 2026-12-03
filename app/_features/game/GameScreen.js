@@ -15,7 +15,11 @@ import {
 } from "@heroicons/react/24/outline";
 
 import { shouldCancelBuildAction } from "./hud/cancelBuildAction";
-import { getGameStatus, shouldShowGameStatusTimer } from "./model/gameStatus";
+import {
+  getGameStatus,
+  getReplayStatusTitle,
+  shouldShowGameStatusTimer
+} from "./model/gameStatus";
 import {
   getBuildPickupPieceType,
   shouldResetPlayerAction
@@ -25,7 +29,7 @@ import {
   getGameOverTitle
 } from "./model/gameScreenDisplayModel";
 import { getMatchResult } from "./model/matchResult";
-import { MatchResultPill } from "./dialogs/MatchResultPill";
+import { PostgameResultsButton } from "./dialogs/PostgameResultsButton";
 import { getOpponentHudLayout } from "./hud/opponentHudLayout";
 import { mergeVisibleLogEntries } from "../matches/presence/disconnectPresence";
 import {
@@ -293,7 +297,6 @@ export function GameScreen(bgioProps) {
   const playfieldCenterOffsetX = 0;
   const moves = bgioProps.moves;
   const isReplay = bgioProps.isReplay === true;
-  const replayStatusText = isReplay ? (bgioProps.replayTurn === 0 ? "Replay · Setup" : `Replay · Turn ${bgioProps.replayTurn ?? "—"}`) : null;
   const onWatchReplay = bgioProps.onWatchReplay;
   const onReplayMobileMetaPanelOpen =
     bgioProps.onReplayMobileMetaPanelOpen;
@@ -493,6 +496,10 @@ export function GameScreen(bgioProps) {
     viewerPlayerId: playerID,
     playerMap: nameMap
   });
+  // The replay strip repeats what the live strip said at this frame.
+  const replayStatusText = isReplay
+    ? getReplayStatusTitle(core, bgioProps.ctx, nameMap)
+    : null;
   const localMatchSeat = mergedMatchData.find(
     (seat) => String(seat?.id) === String(playerID)
   );
@@ -606,7 +613,6 @@ export function GameScreen(bgioProps) {
     ]
   );
   const resultOpen = isReplay ? bgioProps.replayResultsOpen : showGameOverModal;
-  const showResultPill = isGameOver && matchResult;
   const showResultsButton = isReplay
     ? bgioProps.replayCanShowResults !== false && !bgioProps.replayResultsOpen
     : isGameOver && gameOverSeenRef.current && !showGameOverModal && !showPostgame;
@@ -1719,26 +1725,9 @@ export function GameScreen(bgioProps) {
         </div>
       )}
 
-      {showResultsButton && showResultPill && (
-        <MatchResultPill result={matchResult} onShow={reopenResult}
-          onStats={openStats} buttonRef={resultPillButtonRef}
+      {showResultsButton && (
+        <PostgameResultsButton onShow={reopenResult} buttonRef={resultPillButtonRef}
           replayStatus={bgioProps.queuedReplayStatus} onRetry={bgioProps.onRetryReplay} />
-      )}
-      {showResultsButton && !showResultPill && (
-        <div className="fixed right-4 top-4 z-40" data-allow-interaction="true">
-          <GlassPillButton
-            onClick={() =>
-              isReplay
-                ? bgioProps.onReplayResultsOpen?.()
-                : setShowGameOverModal(true)
-            }
-            aria-label="Open game results"
-            data-allow-interaction="true"
-          >
-            <span aria-hidden="true">🏆</span>
-            <span>Results</span>
-          </GlassPillButton>
-        </div>
       )}
 
       <LeftMetaRail
@@ -2031,13 +2020,12 @@ TODO: accurately colour it
             </div>
           )}
 
-          {showConnectionBanner ? (
-            <StatusBanner
-              variant="danger"
-              title="Connection lost. Trying to reconnect…"
-              className="pointer-events-auto max-w-lg"
-            />
-          ) : null}
+          <StatusBanner
+            show={Boolean(showConnectionBanner)}
+            variant="danger"
+            title="Connection lost. Trying to reconnect…"
+            className="pointer-events-auto max-w-lg"
+          />
         </div>
       )}
 

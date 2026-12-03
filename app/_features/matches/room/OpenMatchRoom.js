@@ -52,13 +52,13 @@ export function OpenMatchRoom({
               <div className="mt-ui-3 flex flex-wrap gap-ui-2">
                 <Link
                   href="/"
-                  className="settlehex-ui-focus inline-flex min-h-[2.75rem] items-center type-label text-ink-link underline underline-offset-4"
+                  className="settlehex-ui-focus settlehex-ui-link settlehex-ui-link-underlined inline-flex min-h-[2.75rem] items-center type-label text-ink-link"
                 >
                   Back to lobby
                 </Link>
                 <Link
                   href="/account"
-                  className="settlehex-ui-focus inline-flex min-h-[2.75rem] items-center type-label text-ink-link underline underline-offset-4"
+                  className="settlehex-ui-focus settlehex-ui-link settlehex-ui-link-underlined inline-flex min-h-[2.75rem] items-center type-label text-ink-link"
                 >
                   Account
                 </Link>
@@ -71,20 +71,19 @@ export function OpenMatchRoom({
                   Spectate
                 </Button>
               ) : null}
-              <Button variant="secondary" size="sm" onClick={onRefresh} disabled={isLoadingMatch}>
-                {isLoadingMatch ? "Refreshing…" : "Refresh"}
+              <Button pending={isLoadingMatch} pendingLabel="Refreshing…" variant="secondary" size="sm" onClick={onRefresh} disabled={isLoadingMatch}>
+                Refresh
               </Button>
             </div>
           </div>
 
-          {error ? (
-            <Banner
-              variant="danger"
-              title="Match error"
-              body={error}
-              className="mt-ui-4"
-            />
-          ) : null}
+          <Banner
+            show={Boolean(error)}
+            variant="danger"
+            title="Match error"
+            body={error}
+            className="mt-ui-4"
+          />
 
           <div className="mt-ui-6 grid gap-ui-6 md:grid-cols-2">
             <section className="min-w-0">
@@ -139,12 +138,12 @@ export function OpenMatchRoom({
                     </Select>
                   </div>
                 </div>
-                <Button
+                <Button pending={joinPending} pendingLabel="Joining…"
                   type="submit"
                   disabled={joinPending || openSeats.length === 0}
                   className="w-full"
                 >
-                  {joinPending ? "Joining…" : "Join & Play"}
+                  Join & Play
                 </Button>
                 <div className="break-all type-caption text-ink-secondary">
                   Game server:{" "}

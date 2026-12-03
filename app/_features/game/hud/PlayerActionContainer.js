@@ -366,7 +366,7 @@ export const PlayerActionContainer = ({
         <div className="player-action-turn-controls pointer-events-none flex-1 flex items-end justify-end self-end pr-0">
           {showTurnControls ? (
             <TurnControlCluster
-              mode={readOnly ? "inactive" : turnControlMode}
+              mode={readOnly ? "replay" : turnControlMode}
               statusText={readOnly ? replayStatusText : discardSelecting ? "Discard" : gameStatus?.title}
               timerSnapshot={readOnly ? null : timerSnapshot}
               showTimer={readOnly ? false : gameStatus?.showTimer !== false}

@@ -12,6 +12,9 @@ import {
   startChallengeExpiryTicker,
 } from "./friendChallengeCountdown";
 
+const COPY_LABELS = ["Copy", "Copied", "Copy failed"];
+const COPY_STATUS_RESET_MS = 2400;
+
 function ChallengeExpiryCountdown({ expiresAt, nowMs }) {
   const [liveNowMs, setLiveNowMs] = useState(null);
   const presentation = getChallengeCountdownPresentation({
@@ -51,24 +54,28 @@ function ChallengeSeat({ label, seat, fallback }) {
   );
 }
 
+// Update: when the invite note turns into an error (or back), the new banner
+// remounts (its own key) and arrives in place rather than snapping.
 function ChallengeStatusBanner({ error, expiresAt, nowMs }) {
   if (error) {
     return (
       <Banner
+        key="error"
         variant="danger"
         title="Challenge error"
         body={error}
-        className="mt-ui-4"
+        className="settlehex-ui-motion-arrive mt-ui-4"
       />
     );
   }
 
   return (
     <Banner
+      key="invite"
       variant="neutral"
       title="Private invite"
       body={<ChallengeExpiryCountdown expiresAt={expiresAt} nowMs={nowMs} />}
-      className="mt-ui-4"
+      className="settlehex-ui-motion-arrive mt-ui-4"
     />
   );
 }
@@ -116,6 +123,13 @@ export function PendingFriendChallengeScreen({
     : isInviter
     ? "Share this link. The game starts here as soon as your friend joins."
     : playerNameReadOnly ? "Join this game with your current profile." : "Pick a username, then join this game.";
+
+  // Update: the label settles back to "Copy" so the next copy confirms again.
+  useEffect(() => {
+    if (!copyStatus) return undefined;
+    const timer = window.setTimeout(() => setCopyStatus(""), COPY_STATUS_RESET_MS);
+    return () => window.clearTimeout(timer);
+  }, [copyStatus]);
 
   const copyInvite = async () => {
     try {
@@ -197,11 +211,20 @@ export function PendingFriendChallengeScreen({
                         className="shrink-0"
                         onClick={copyInvite}
                       >
-                        {copyStatus || "Copy"}
+                        {/* Every label sits in one grid cell, so the button keeps the
+                            width of the longest and the input beside it never moves. */}
+                        <span className="grid">
+                          {COPY_LABELS.map((label) => (
+                            <span key={label} aria-hidden="true" className="invisible [grid-area:1/1]">{label}</span>
+                          ))}
+                          <span key={copyStatus || "Copy"} className="settlehex-ui-motion-arrive [grid-area:1/1]">
+                            {copyStatus || "Copy"}
+                          </span>
+                        </span>
                       </Button>
                     </div>
                   </label>
-                  <Button
+                  <Button pending={cancelPending} pendingLabel="Cancelling…"
                     type="button"
                     size="lg"
                     variant="danger"
@@ -209,7 +232,7 @@ export function PendingFriendChallengeScreen({
                     disabled={cancelPending}
                     onClick={onCancel}
                   >
-                    {cancelPending ? "Canceling..." : "Cancel challenge"}
+                    Cancel challenge
                   </Button>
                 </div>
               ) : isExpired ? (
@@ -222,7 +245,7 @@ export function PendingFriendChallengeScreen({
                   >
                     Back to lobby
                   </Button>
-                  <Button
+                  <Button pending={isLoadingMatch} pendingLabel="Refreshing…"
                     type="button"
                     variant="secondary"
                     size="md"
@@ -230,7 +253,7 @@ export function PendingFriendChallengeScreen({
                     disabled={isLoadingMatch}
                     onClick={onRefresh}
                   >
-                    {isLoadingMatch ? "Refreshing..." : "Refresh"}
+                    Refresh
                   </Button>
                 </div>
               ) : (
@@ -250,13 +273,13 @@ export function PendingFriendChallengeScreen({
                       className="text-center"
                     />
                   </label>
-                  <Button
+                  <Button pending={joinPending} pendingLabel="Joining…"
                     type="submit"
                     size="lg"
                     className="w-full"
                     disabled={joinPending || !playerName.trim()}
                   >
-                    {joinPending ? "Joining..." : "Join game"}
+                    Join game
                   </Button>
                   <Button
                     type="button"

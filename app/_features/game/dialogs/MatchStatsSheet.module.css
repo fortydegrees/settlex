@@ -90,7 +90,7 @@
 }
 
 .scroller:focus-visible {
-  outline: 2px solid var(--settlehex-ui-focus);
+  outline: 2px var(--settlehex-ui-focus-style, solid) var(--settlehex-ui-focus);
   outline-offset: -2px;
 }
 
@@ -426,7 +426,11 @@
   transform: translate(-50%, -50%);
 }
 .devFan img { width: 100%; height: auto; filter: drop-shadow(0 2px 2px rgb(15 23 42 / .23)); }
-.devFan:hover, .devFan:focus { z-index: 2; }
+/* Hover lifts the card out of the fan (`translate` composes with the centring
+   transform); the keyboard ring comes from settlehex-ui-focus. */
+.devFan { transition: translate var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle); }
+.devFan:hover, .devFan:focus-visible { z-index: 2; translate: 0 calc(-1 * var(--settlehex-ui-space-0-5)); }
+@media (prefers-reduced-motion: reduce) { .devFan { transition: none; } }
 .devHeld {
   grid-column: 3;
   padding-inline: var(--settlehex-ui-space-4);

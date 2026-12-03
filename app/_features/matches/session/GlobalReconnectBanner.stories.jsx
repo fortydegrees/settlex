@@ -2,7 +2,7 @@ import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { PathnameContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime";
-import { expect, within } from "@storybook/test";
+import { expect, waitFor, within } from "@storybook/test";
 import { GlobalReconnectBanner } from "./GlobalReconnectBanner";
 import { ACTIVE_MATCH_STORAGE_KEY } from "./activeMatchStorage";
 import { readBrowserStorage } from "../../../../lib/client/browserStorage.js";
@@ -126,7 +126,8 @@ export const RejoinAndDismiss = {
     expect(view.navigations).toEqual(["/g/m1"]);
     await view.click("Dismiss");
     await view.render("/account");
-    expect(view.screen.queryByRole("button", { name: "Rejoin match" })).not.toBeInTheDocument();
+    // Dismiss plays the banner's exit before it unmounts.
+    await waitFor(() => expect(view.screen.queryByRole("button", { name: "Rejoin match" })).not.toBeInTheDocument());
     expect(view.requests).toHaveLength(1);
     expect(view.records.has(ACTIVE_MATCH_STORAGE_KEY)).toBe(true);
   })),

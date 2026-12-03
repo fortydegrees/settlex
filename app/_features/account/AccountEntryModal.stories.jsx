@@ -132,7 +132,7 @@ export const EmailSubmitting = {
     });
     await userEvent.click(signInButtons.at(-1));
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Working..." })).toBeDisabled()
+      expect(screen.getByRole("button", { name: "Working…" })).toBeDisabled()
     );
   },
 };

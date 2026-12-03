@@ -3,6 +3,7 @@
 import React from "react";
 import { Button } from "../../../ui/Button";
 import { Dialog } from "../../../ui/Dialog";
+import { Switch } from "../../../ui/Switch";
 
 // State and match configuration stay in GameScreen; these are the same
 // production compositions used by the isolated Storybook fixtures.
@@ -27,20 +28,11 @@ export function GameSettingsDialog({
       }
     >
       <div className="space-y-ui-3">
-        <div className="settlehex-ui-inset px-ui-4 py-ui-3">
-          <div className="flex items-center justify-between gap-ui-4">
-            <span className="type-action-small text-ink-primary">Audio</span>
-            <span className="type-label text-ink-secondary">{isMuted ? "Muted" : "On"}</span>
-          </div>
-          <Button
-            variant={isMuted ? "primary" : "secondary"}
-            size="sm"
-            className="mt-ui-3 w-full"
-            onClick={onToggleMute}
-            data-allow-interaction="true"
-          >
-            {isMuted ? "Unmute audio" : "Mute audio"}
-          </Button>
+        {/* Select: on/off is the shared switch, not a button that swaps colour. */}
+        <div className="settlehex-ui-inset px-ui-2 py-ui-1">
+          <Switch checked={!isMuted} onCheckedChange={() => onToggleMute?.()} data-allow-interaction="true">
+            Audio
+          </Switch>
         </div>
         <div className="settlehex-ui-inset flex items-center justify-between gap-ui-4 px-ui-4 py-ui-3">
           <span className="type-action-small text-ink-primary">Theme</span>

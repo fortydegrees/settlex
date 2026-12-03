@@ -516,7 +516,7 @@ export function MobilePlayerCockpit({
             ) : (
               <div
                 className={joinClassNames(
-                  "mobile-command-row__status flex h-[3.85rem] min-w-0 items-center justify-center border px-ui-3 text-center type-hud-status max-[380px]:h-[3.25rem] max-[380px]:type-hud-status-compact",
+                  "mobile-command-row__status settlehex-ui-motion-arrive flex h-[3.85rem] min-w-0 items-center justify-center border px-ui-3 text-center type-hud-status max-[380px]:h-[3.25rem] max-[380px]:type-hud-status-compact",
                   readOnly && "col-span-2"
                 )}
                 data-mobile-command-status="true"

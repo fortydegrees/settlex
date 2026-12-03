@@ -76,6 +76,7 @@ export function PostgameGameBoard(props) {
     initialPerspectivePlayerID = null,
     initialFrameIndex = 0,
     onReplayLibraryOpen = null,
+    showReplayDiagnostics = false,
   } = props;
   const archivedMode = initialReplayPayload != null;
   const initialPayloadIdentityRef = useRef({
@@ -370,8 +371,20 @@ export function PostgameGameBoard(props) {
   if (archivedMode && !replayActive) {
     return h(
       "div",
-      { className: "replay-status-page", role: "status" },
-      "Loading replay…"
+      {
+        className:
+          "replay-status-page grid min-h-[60vh] place-items-center p-ui-6",
+        role: "status",
+      },
+      h(
+        "span",
+        {
+          className:
+            "settlehex-ui-pane inline-flex items-center gap-ui-3 px-ui-5 py-ui-4 type-action-small text-ink-primary",
+        },
+        h("span", { "aria-hidden": "true", className: "settlehex-ui-spinner" }),
+        "Loading replay…"
+      )
     );
   }
 
@@ -411,9 +424,9 @@ export function PostgameGameBoard(props) {
           perspectiveId: displaySession.perspectiveId,
           revealAllHands: displaySession.revealAllHands,
           victoryTarget,
-          canShowResults: isComplete,
           onLibraryOpen: onReplayLibraryOpen,
           replayMetadata: replay?.metadata,
+          showDiagnostics: showReplayDiagnostics,
           open: displaySession.panelOpen,
           mobileOpen: displaySession.mobilePanelOpen,
           chartOpen: displaySession.chartOpen,
@@ -426,7 +439,6 @@ export function PostgameGameBoard(props) {
             dispatch({ type: "setPerspective", perspectiveId }),
           onRevealAllHandsChange: (reveal) =>
             dispatch({ type: "setRevealAllHands", reveal }),
-          onResultsOpen: () => dispatch({ type: "openResults" }),
           onPreviousEvent: previousEvent,
           onNextEvent: nextEvent,
           onPreviousTurn: previousTurn,

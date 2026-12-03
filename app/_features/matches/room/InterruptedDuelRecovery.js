@@ -28,14 +28,13 @@ export function InterruptedDuelRecovery({
             The other player left before the duel could begin. You can return
             to the lobby or look for another opponent now.
           </p>
-          {error ? (
-            <Banner
-              variant="danger"
-              title="Couldn’t leave the duel"
-              body={error}
-              className="mt-ui-5"
-            />
-          ) : null}
+          <Banner
+            show={Boolean(error)}
+            variant="danger"
+            title="Couldn’t leave the duel"
+            body={error}
+            className="mt-ui-5"
+          />
           <div className="mt-ui-6 flex flex-col gap-ui-3 sm:flex-row">
             <Button
               variant="secondary"
@@ -45,12 +44,12 @@ export function InterruptedDuelRecovery({
             >
               Return to lobby
             </Button>
-            <Button
+            <Button pending={pending} pendingLabel="Checking duel…"
               className="w-full"
               disabled={pending}
               onClick={onLookAgain}
             >
-              {pending ? "Checking duel…" : "Look again"}
+              Look again
             </Button>
           </div>
         </Panel>

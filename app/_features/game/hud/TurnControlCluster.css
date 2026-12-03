@@ -36,9 +36,12 @@
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
 }
+/* The press and depth come from .settlehex-ui-heavy; these colour its edge. */
 .turn-control-cluster__button-core--end-turn {
-  background: linear-gradient(180deg, rgba(185,235,54,0.92), rgba(132,204,22,0.84));
-  box-shadow: 0 10px 18px rgba(132,204,22,0.12), inset 0 1px 0 rgba(255,255,255,0.28);
+  --heavy-highlight: rgba(255,255,255,0.42);
+  --heavy-edge: rgba(63,98,18,0.82);
+  --heavy-shadow: rgba(54,83,20,0.55);
+  background: linear-gradient(180deg, rgba(185,235,54,0.96), rgba(132,204,22,0.9));
   color: var(--settlehex-ui-text-hud-control-active);
 }
 .turn-control-cluster__button-core--standby {

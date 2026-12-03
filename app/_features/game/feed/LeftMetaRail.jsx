@@ -195,7 +195,7 @@ function DesktopFeedFrame({ panel, isOpen, onMinimize, onRestore }) {
         <Tooltip label={isOpen ? `Minimize ${panel.label}` : panel.label} side="right">
           <button
             type="button"
-            className={joinClassNames("settlehex-ui-feed-toggle settlehex-ui-feed-minimize settlehex-ui-focus relative z-10 text-ink-secondary", isOpen && "settlehex-ui-feed-header")}
+            className={joinClassNames("settlehex-ui-feed-toggle settlehex-ui-feed-minimize settlehex-ui-focus settlehex-ui-focus-inset relative z-10 text-ink-secondary", isOpen && "settlehex-ui-feed-header")}
             aria-label={isOpen ? `Minimize ${panel.label}` : panel.label}
             aria-expanded={isOpen}
             aria-controls={`desktop-meta-panel-${panel.id}`}

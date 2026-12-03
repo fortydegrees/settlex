@@ -84,6 +84,20 @@ Everything is in **D major**, built from the Glasslift game-start anchor.
 | game:win | game-win.mp3 | "Ta-Da": D–A–B statement → land D5 → crown D6 |
 | game:lose | game-lose.mp3 | exact mirror: D–G–F falling → settle → sink |
 
+**Button presses (3 December 2026).** Heavy buttons click like physical
+buttons: table layer, no pitch, no meaning. They are recorded multi-sample
+sprites from Josh Comeau's MIT-licensed [Button Sounds](https://buttons.joshwcomeau.com/)
+(the only shipped sounds David didn't make; see the third-party notices),
+played by `usePressSound` in `app/ui/pressSounds.js` rather than the game's
+cue bus, because the homepage has no game effects. Each press draws a random
+press sample (never the one just played) and the release draws its own,
+with ±10% pitch.
+
+| Button | Sound | Notes |
+|---|---|---|
+| End turn, desktop and phone | `button-sounds/low-thumps.mp3` (6 samples), volume 0.5 | press, then release when the pointer or key lets go; on phone the hold fill sits between them; `turn:end`'s Full Stop follows at the hand-off, so audition the two together when retuning |
+| Homepage play buttons | `button-sounds/hi75-soft.mp3` (7 samples), volume 0.4 | lighter, so the game-start jingle stays the event |
+
 Wiring lives in `app/_features/game/effects/soundThemes.js` (theme map; unknown cue
 names no-op; every cue remains eligible in background tabs, subject to mute,
 audio unlock and browser suspension) and

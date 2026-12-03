@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { expect, fn, userEvent, within } from "@storybook/test";
 import { GameOverModal } from "./GameOverModal";
-import { MatchResultPill } from "./MatchResultPill";
+import { PostgameResultsButton } from "./PostgameResultsButton";
 import { getMatchResult } from "../model/matchResult";
 import { SETTLEHEX_TABLE_BACKGROUND } from "../../theme/backgrounds";
 
@@ -51,7 +51,7 @@ function ResultExample({
         onViewSummary={onStats}
         onLobby={fn()}
       />
-      {!open && <MatchResultPill result={result} onShow={() => setOpen(true)} onStats={onStats} />}
+      {!open && <PostgameResultsButton onShow={() => setOpen(true)} />}
     </div>
   );
 }

@@ -2,6 +2,8 @@
 import React, { useState, useMemo } from "react";
 import { Dialog } from "../../../ui/Dialog";
 import { Button } from "../../../ui/Button";
+import { ToggleButton } from "../../../ui/ToggleButton";
+import { AnimatedCount } from "../cards/AnimatedCount";
 import { STANDARD_RESOURCES } from "../../theme/gameAssets";
 import { countActionResources } from "../hud/resourceActionSelection";
 import {
@@ -271,18 +273,18 @@ const TradeDiscardForm = ({
                         <button
                           onClick={() => decrement(res)}
                           aria-label={`Decrease give ${res}`}
-                          className="settlehex-ui-focus w-6 h-6 flex items-center justify-center type-action-small text-ink-secondary hover:text-ink-danger disabled:opacity-30"
+                          className="settlehex-ui-choice settlehex-ui-focus !min-h-0 !min-w-0 h-8 w-8 rounded-pill flex items-center justify-center type-action-small text-ink-secondary hover:text-ink-danger disabled:opacity-30"
                           disabled={selectedCount === 0}
                         >
                           -
                         </button>
                         <span className="w-4 text-center type-label text-ink-primary">
-                          {selectedCount}
+                          <AnimatedCount value={selectedCount} />
                         </span>
                         <button
                           onClick={() => increment(res, available)}
                           aria-label={`Increase give ${res}`}
-                          className="settlehex-ui-focus w-6 h-6 flex items-center justify-center type-action-small text-ink-secondary hover:text-ink-primary disabled:opacity-30"
+                          className="settlehex-ui-choice settlehex-ui-focus !min-h-0 !min-w-0 h-8 w-8 rounded-pill flex items-center justify-center type-action-small text-ink-secondary hover:text-ink-primary disabled:opacity-30"
                           disabled={
                             (isTrade
                               ? selectedCount + getTradeRate(res) > available
@@ -346,18 +348,18 @@ const TradeDiscardForm = ({
                           <button
                             onClick={() => decrement(res, "receive")}
                             aria-label={`Decrease receive ${res}`}
-                            className="settlehex-ui-focus w-6 h-6 flex items-center justify-center type-action-small text-ink-secondary hover:text-ink-danger disabled:opacity-30"
+                            className="settlehex-ui-choice settlehex-ui-focus !min-h-0 !min-w-0 h-8 w-8 rounded-pill flex items-center justify-center type-action-small text-ink-secondary hover:text-ink-danger disabled:opacity-30"
                             disabled={selectedCount === 0}
                           >
                             -
                           </button>
                           <span className="w-4 text-center type-label text-ink-primary">
-                            {selectedCount}
+                            <AnimatedCount value={selectedCount} />
                           </span>
                           <button
                             onClick={() => increment(res, available, "receive")}
                             aria-label={`Increase receive ${res}`}
-                            className="settlehex-ui-focus w-6 h-6 flex items-center justify-center type-action-small text-ink-secondary hover:text-ink-primary disabled:opacity-30"
+                            className="settlehex-ui-choice settlehex-ui-focus !min-h-0 !min-w-0 h-8 w-8 rounded-pill flex items-center justify-center type-action-small text-ink-secondary hover:text-ink-primary disabled:opacity-30"
                             disabled={
                               totalSelectedReceive >= tradeReceiveCapacity ||
                               selectedCount >= available ||
@@ -426,18 +428,18 @@ const TradeDiscardForm = ({
                         <button
                           onClick={() => decrement(res)}
                           aria-label={`Decrease selection ${res}`}
-                          className="settlehex-ui-focus w-6 h-6 flex items-center justify-center type-action-small text-ink-secondary hover:text-ink-danger disabled:opacity-30"
+                          className="settlehex-ui-choice settlehex-ui-focus !min-h-0 !min-w-0 h-8 w-8 rounded-pill flex items-center justify-center type-action-small text-ink-secondary hover:text-ink-danger disabled:opacity-30"
                           disabled={selectedCount === 0}
                         >
                           -
                         </button>
                         <span className="w-4 text-center type-label text-ink-primary">
-                          {selectedCount}
+                          <AnimatedCount value={selectedCount} />
                         </span>
                         <button
                           onClick={() => increment(res, available)}
                           aria-label={`Increase selection ${res}`}
-                          className="settlehex-ui-focus w-6 h-6 flex items-center justify-center type-action-small text-ink-secondary hover:text-ink-primary disabled:opacity-30"
+                          className="settlehex-ui-choice settlehex-ui-focus !min-h-0 !min-w-0 h-8 w-8 rounded-pill flex items-center justify-center type-action-small text-ink-secondary hover:text-ink-primary disabled:opacity-30"
                           disabled={disableIncrement || isDisabled}
                         >
                           +
@@ -460,15 +462,13 @@ const TradeDiscardForm = ({
                   const isSelected = (selected[res] || 0) > 0;
 
                   return (
-                    <button
+                    // Select: the shared toggle, so the choice reads like every other picker.
+                    <ToggleButton
                       key={res}
-                      onClick={() => increment(res, 1)}
+                      pressed={isSelected}
+                      onPressedChange={() => increment(res, 1)}
                       aria-label={`Claim ${res}`}
-                      className={`settlehex-ui-focus flex flex-col items-center p-ui-2 rounded-small transition-all ${
-                        isSelected
-                          ? "bg-surface-positive ring-2 ring-ink-positive shadow-sm scale-105"
-                          : "hover:bg-surface-hover"
-                      }`}
+                      className="flex flex-col items-center p-ui-2 rounded-small"
                     >
                       <img
                         src={getResourceIconPath(themeId, res)}
@@ -482,7 +482,7 @@ const TradeDiscardForm = ({
                           )
                         }
                       />
-                    </button>
+                    </ToggleButton>
                   );
                 })}
               </div>
@@ -492,7 +492,7 @@ const TradeDiscardForm = ({
           {/* SUMMARY / STATUS */}
           {isDiscard && (
             <div className="text-center type-body-small text-ink-secondary">
-              Selected: <span className={totalSelected === requiredDiscardCount ? "text-ink-positive type-action-small" : "text-ink-danger type-action-small"}>{totalSelected}</span> / {requiredDiscardCount}
+              Selected: <span className={totalSelected === requiredDiscardCount ? "text-ink-positive type-action-small" : "text-ink-danger type-action-small"}><AnimatedCount value={totalSelected} /></span> / {requiredDiscardCount}
             </div>
           )}
           {isDevMode && (
@@ -505,7 +505,7 @@ const TradeDiscardForm = ({
                     : "text-ink-danger type-action-small"
                 }
               >
-                {totalSelected}
+                <AnimatedCount value={totalSelected} />
               </span>{" "}
               / {devMaxSelections}
             </div>

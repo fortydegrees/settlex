@@ -44,6 +44,62 @@ in a clicked text field does not restore the outline. Existing `:focus-visible`
 rules remain the fallback before the owner mounts. Keep the input-mode behaviour
 shared rather than adding per-control blur handlers or removing keyboard focus.
 
+## Interaction grammar (locked 3 December 2026)
+
+Every interactive element uses one of ten verbs, with one feel per verb.
+Shared owners implement them; feature code never sets its own timing. Values
+marked *target* are approved but not yet adopted by every owner; the
+site-wide sweep tracks the gaps.
+
+| Verb | Feel | Spec |
+| --- | --- | --- |
+| Hover | Brightens and lifts slightly; never instant, never nothing | 140ms standard. Buttons up 1px; rows, tabs, segments get a white wash. Rows: 55% wash, in 120ms, out 240ms (*target*) |
+| Press | Sinks quickly, springs back | 90ms press easing (*target*). Buttons down 2px; tabs, segments, toggles scale .97; flat buttons dip 1px |
+| Focus | Ring only when navigating by keyboard | `FocusModality`; a ring after a mouse click or tap is a bug. Styling unchanged |
+| Select | Marker slides to the choice | 190ms. Switch thumb overshoots slightly and stretches while held (*target*) |
+| Open | Rises in and settles | 220ms: fade, 6px rise, .985 → 1; backdrop 140ms |
+| Close | Leaves faster than it came | 160ms accelerating exit. Anything that appears and disappears without Base UI uses `Presence` (`app/ui/Presence.js`): `Banner`/`StatusBanner` take `show`, and `collapse` folds in-flow messages so nothing below jumps |
+| Reshape | One surface changes shape | 240ms; content fades in late and out early |
+| Arrive | New item settles in once | 180ms fade and 3px rise; history and bulk loads stay still. Controls that swap in place use `settlehex-ui-motion-arrive` |
+| Update | A value changes with one brief cue | 180ms; gain/loss tints fade back |
+| Wait | Busy but steady | Spinner in place, width locked, no layout jump. `Button` takes `pending` and `pendingLabel`: both labels share one grid cell so the width holds, the button is disabled and `aria-busy`, and it keeps its colour (busy is not unavailable). Status text uses the shared `settlehex-ui-spinner`. Pending labels end in “…” |
+
+Button weights follow the job, not the colour:
+
+- **Heavy**: the action that starts or advances play (homepage play buttons,
+  End turn, the phone Roll Dice button). Thick edge, 2px lift with a deeper edge, presses 2px
+  down onto a thin edge. Use the shared `settlehex-ui-heavy` recipe
+  (`app/globals.css`) and colour it per button with `--heavy-highlight`,
+  `--heavy-edge` and `--heavy-shadow`; do not set `box-shadow` or `transform`
+  on a heavy button elsewhere, since unlayered feature CSS would beat the
+  recipe. A press the pointer no longer drives (the phone End turn hold) sets
+  `data-pressed="true"` to stay down. The desktop dice are an image control,
+  not a heavy button. At most one heavy zone per screen. Heavy buttons with a press sound
+  use `usePressSound` (`app/ui/pressSounds.js`): a random press sample on
+  pointer or key down, a random release sample when it lets go, slight pitch
+  variation, silent when audio is muted. End turn uses `low-thumps`; the
+  homepage play buttons use the lighter `hi75-soft`. Solid and quiet buttons
+  stay silent.
+- **Solid**: commits a choice in a form or dialog (`Button` primary/secondary).
+  Thin edge, 1px lift, 2px press.
+- **Quiet**: tools and chrome (utility, ghost, subtle, `IconButton`,
+  `GlassPillButton`, game utilities). No edge; brightens, dips slightly.
+- **Text links** use `settlehex-ui-link` (`app/globals.css`): the underline
+  fades in on hover (140ms) instead of snapping, the caller's ink shifts on the
+  same timing, and a press dips 1px. Links that are always underlined add
+  `settlehex-ui-link-underlined` (a soft underline that firms up on hover).
+  Callers own colour and need a non-inline display for the dip.
+- **Changing numbers** (counts, badges, steppers, totals) use `AnimatedCount`
+  (`app/_features/game/cards/AnimatedCount.jsx`) for the Update cue. Ticking
+  timers do not: a cue every second is noise. A label that swaps in place
+  (Copy → Copied) stacks every label in one grid cell so the width holds.
+
+Excluded: game-moment choreography (dice, card flights, confetti, robber,
+awards) and Vaul drawer gestures, which follow the finger and use Reshape or
+Close timing on release. Reduced motion keeps every state and drops movement,
+scale and delay. The interactive reference is the "Feel it" board on the
+audit canvas (https://claude.ai/artifact/Di6y9zW9HUmdC5YHpCzT3o).
+
 ## Interaction responsibilities
 
 Every new or changed control needs an intentional response, including a deliberate

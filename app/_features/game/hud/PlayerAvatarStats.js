@@ -4,6 +4,7 @@ import longestRoadIcon from "../../../../public/svgs/icon_longest_road.svg";
 import largestArmyIcon from "../../../../public/svgs/icon_largest_army.svg";
 import resCardBackIcon from "../../../../public/svgs/cards/resource/card_rescardback.svg";
 import { AnimatedCount } from "../cards/AnimatedCount";
+import { Presence } from "../../../ui/Presence";
 import { StatusBubble } from "./StatusBubble";
 import { STATUS_TYPES } from "../model/gameStatus";
 import { getDiscardRequirement } from "../model/gameScreenCommandState";
@@ -135,13 +136,13 @@ export const PlayerAvatarStats = ({
             className="object-contain"
           />
         </div>
-        <span
+        <AnimatedCount
+          value={currentRoadLength}
           className={`w-6 text-center drop-shadow-[0_1.2px_1.2px_rgba(0,0,0,0.8)] ${
             hasLongestRoad ? "type-hud-award-desktop-earned text-ink-hud-award" : "type-hud-award-desktop text-ink-hud-on-glass"
           }`}
-        >
-          {currentRoadLength}
-        </span>
+          ariaLabel={`Longest road: ${currentRoadLength}`}
+        />
       </div>
       <div className="flex items-center" id={`p${player.id}-largest-army`}>
         <div className="w-8 h-8 flex items-center justify-center">
@@ -153,13 +154,13 @@ export const PlayerAvatarStats = ({
             className="object-contain"
           />
         </div>
-        <span
+        <AnimatedCount
+          value={currentArmySize}
           className={`w-6 text-center drop-shadow-[0_1.2px_1.2px_rgba(0,0,0,0.8)] ${
             hasLargestArmy ? "type-hud-award-desktop-earned text-ink-hud-award" : "type-hud-award-desktop text-ink-hud-on-glass"
           }`}
-        >
-          {currentArmySize}
-        </span>
+          ariaLabel={`Largest army: ${currentArmySize}`}
+        />
       </div>
     </div>
   );
@@ -238,8 +239,11 @@ export const PlayerAvatarStats = ({
           )}
         </span>
       </div>
-      {isSeatWarning ? (
-        <span className="settlehex-hud-presence absolute left-1/2 top-full mt-ui-2 inline-flex min-w-[7rem] -translate-x-1/2 items-center justify-center gap-ui-0 rounded-pill px-ui-2.5 py-ui-0.5 type-hud-presence whitespace-nowrap">
+      <Presence
+        show={isSeatWarning}
+        className="pointer-events-none absolute inset-x-0 top-full mt-ui-2 flex justify-center"
+      >
+        <span className="settlehex-hud-presence inline-flex min-w-[7rem] items-center justify-center gap-ui-0 rounded-pill px-ui-2.5 py-ui-0.5 type-hud-presence whitespace-nowrap">
           <span>{presenceLabel}</span>
           {presenceTimerText ? (
             <span className="inline-block min-w-[2rem] tabular-nums text-right">
@@ -247,7 +251,7 @@ export const PlayerAvatarStats = ({
             </span>
           ) : null}
         </span>
-      ) : null}
+      </Presence>
       {showDiscardPresence && (
         <DiscardPresence count={discardCount} above={presenceAbove} timerSnapshot={discardTimer} hidden={isSeatWarning} />
       )}

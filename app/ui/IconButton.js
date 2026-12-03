@@ -12,7 +12,8 @@ const SIZE_STYLES = {
 
 export const IconButton = React.forwardRef(function IconButton(
   {
-    variant = "secondary",
+    // Icon-only controls are tools and chrome: quiet weight by default.
+    variant = "subtle",
     size = "md",
     className = "",
     children,
