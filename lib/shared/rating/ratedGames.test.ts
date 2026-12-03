@@ -19,7 +19,7 @@ const duel = (overrides: Partial<FinishedGame> = {}, winner = "ana", loser = "be
     { participantType: "human", accountId: loser, result: "loss" },
   ],
   endReason: "victoryPoints",
-  finalPhase: "main",
+  buildingsPlaced: 9,
   matchKind: "public",
   ...overrides,
 });
@@ -30,19 +30,26 @@ describe("which games are rated", () => {
   });
 
   it.each([
-    ["Resignation", "main"],
-    ["Disconnect Forfeit", "main"],
-    ["AFK Forfeit", "main"],
-  ] as const)("counts a %s after the opening as an ordinary result", (endReason, finalPhase) => {
-    expect(classifyRatedGame(duel({ endReason, finalPhase })).rated).toBe(true);
+    ["Resignation", 9],
+    ["Disconnect Forfeit", 9],
+    ["AFK Forfeit", 9],
+  ] as const)("counts a %s in the main game as an ordinary result", (endReason, buildingsPlaced) => {
+    expect(classifyRatedGame(duel({ endReason, buildingsPlaced })).rated).toBe(true);
   });
 
-  it.each([
-    ["Resignation", "preGame"],
-    ["Disconnect Forfeit", "placement"],
-    ["AFK Forfeit", "placement"],
-  ] as const)("treats a %s during %s as an abort", (endReason, finalPhase) => {
-    expect(classifyRatedGame(duel({ endReason, finalPhase }))).toEqual({ rated: false, reason: "aborted" });
+  it.each(["Resignation", "Disconnect Forfeit", "AFK Forfeit"] as const)(
+    "treats a %s before any settlement is placed as an abort",
+    (endReason) => {
+      expect(classifyRatedGame(duel({ endReason, buildingsPlaced: 0 }))).toEqual({ rated: false, reason: "aborted" });
+    }
+  );
+
+  it.each([1, 2, 3])("rates leaving the opening once %i settlement(s) are on the board", (buildingsPlaced) => {
+    expect(classifyRatedGame(duel({ endReason: "Resignation", buildingsPlaced })).rated).toBe(true);
+  });
+
+  it("rates a forfeit when how far the game got is unknown", () => {
+    expect(classifyRatedGame(duel({ endReason: "AFK Forfeit", buildingsPlaced: null })).rated).toBe(true);
   });
 
   it("does not rate bot games", () => {
@@ -90,7 +97,7 @@ describe("replaying games", () => {
   const games = [
     duel({ finishedAt: START + 2 * DAY }, "ben", "cat"),
     duel({ finishedAt: START }, "ana", "ben"),
-    duel({ finishedAt: START + DAY, endReason: "Resignation", finalPhase: "placement" }, "cat", "ana"),
+    duel({ finishedAt: START + DAY, endReason: "Resignation", buildingsPlaced: 0 }, "cat", "ana"),
     duel({ finishedAt: START + 3 * DAY }, "ana", "cat"),
   ];
 

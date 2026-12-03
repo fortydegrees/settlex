@@ -68,8 +68,9 @@ Investigated on `design/interaction-grammar@7f26e4ab`.
 - **End reasons** are `victoryPoints`, `Resignation`, `Disconnect Forfeit` and
   `AFK Forfeit` (`lib/game-runtime/moves/gameOver.js`). The reason is **not a
   column**: it is only inside `archived_match_replays.final_state_json`
-  (`G.core.gameOver.reason`). The final phase (`ctx.phase`: `preGame`,
-  `placement`, `main`) is there too, which is what an "aborted" rule needs.
+  (`G.core.gameOver.reason`). So is the board (`G.core.buildingsByNodeId`),
+  which says whether anyone had placed a settlement: what the "aborted" rule
+  needs.
 - **Match kind is not archived.** Friend challenges (`matchKind:
   "friend_challenge"`), bot games (`matchKind: "bot_game"`), unlisted LLM duels
   and development scenarios (`devScenarioState`) are marked only in the live
@@ -169,27 +170,27 @@ A game is rated when **all** of these hold (implemented as
 1. Mode is `duel` with exactly two seats.
 2. Both seats are humans with account ids, and the two accounts differ.
 3. The game has a winner (always true for archives today).
-4. It was not **aborted**: a resignation, disconnect or AFK forfeit while the
-   game was still in `preGame` or `placement` is unrated. That is the whole
-   opening, including after some settlements are down. Once the main phase
-   starts, every ending counts.
+4. It was not **aborted**: a resignation, disconnect or AFK forfeit before
+   anyone has placed a settlement is unrated. Once a settlement is on the
+   board, every ending counts, including leaving during the rest of the
+   opening.
 5. It came from public matchmaking. Lobby games, bot games and development
    scenarios never count.
 
 ### Resignations, disconnects and AFK
 
-After the placement phase, **all three are ordinary losses** for the player
+Once a settlement is on the board, **all three are ordinary losses** for the player
 who left and ordinary wins for the opponent, with no extra penalty. This is
 what Lichess and chess.com do, and it is the only rule that cannot be gamed by
 leaving a losing position. Repeated abandoning is a conduct problem for a
 separate system (cooldowns, matchmaking penalties), not a rating problem.
 
 The aborted rule protects players from matchmaking glitches and from opponents
-who never show up: if the game ends before the opening placements are
-finished, nobody's rating moves. Because that covers the whole placement
-phase, a player who sees the opponent's opening settlements can still leave
-without losing rating. Whether to narrow the window (for example, abort only
-before the first settlement is placed) is an open question below.
+who never show up: if the game ends before anyone has placed a settlement,
+nobody's rating moves. It stops there on purpose (David, 3 December 2026): a
+player who has seen the opponent's opening settlement and leaves takes an
+ordinary loss. The count comes from the final state when the game is rated
+(`G.core.buildingsByNodeId`), so it needs no archive column.
 
 ### Guests
 
@@ -352,13 +353,8 @@ The result card shows each player's change inline beside their name rather
 than in a separate rating strip (David's note on the canvas). Shipping that
 needs an optional `ratingChange` on MatchResultCard rows.
 
-Still open:
+Also decided the same day: leaving counts as a loss once any settlement is on
+the board; only a forfeit before the first settlement is an abort.
 
-- **Abort window.** Today any forfeit before the opening placements finish is
-  unrated, so a player can see the opponent's opening and leave for free.
-  Keep that, or abort only before the first settlement is placed (or before
-  the leaver's own first placement)? Narrowing it needs how far the opening
-  got, which the final state holds but the planned `end_reason` column does not.
-
-Next: after the lobbies and profiles branches merge, add the archive columns
+Nothing is open. Next: after the lobbies and profiles branches merge, add the archive columns
 and `rating_changes` in one migration, then wire ratings in.

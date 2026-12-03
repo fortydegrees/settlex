@@ -17,9 +17,6 @@ import {
 /** How the game ended; mirrors GAME_OVER_REASONS in lib/game-runtime/moves/gameOver.js. */
 export type EndReason = "victoryPoints" | "Resignation" | "Disconnect Forfeit" | "AFK Forfeit";
 
-/** boardgame.io phase the game ended in. */
-export type FinalPhase = "preGame" | "placement" | "main";
-
 /**
  * How the match was created: the proposed `match_kind` archive column.
  * "lobby" is a custom game, including Play a Friend, which now opens a
@@ -42,8 +39,12 @@ export interface FinishedGame {
   seats: readonly FinishedGameSeat[];
   /** Null when not recorded; treated as a normal finish. */
   endReason: EndReason | null;
-  /** Null when unknown; treated as the main phase. */
-  finalPhase: FinalPhase | null;
+  /**
+   * Settlements and cities on the board when the game ended: the size of the
+   * final state's G.core.buildingsByNodeId. Null when unknown; treated as an
+   * opening that had started.
+   */
+  buildingsPlaced: number | null;
   matchKind: MatchKind;
 }
 
@@ -60,7 +61,6 @@ export type RatedGameClassification =
   | { rated: true; winnerAccountId: string; loserAccountId: string }
   | { rated: false; reason: UnratedReason };
 
-const ABORTABLE_PHASES: ReadonlySet<FinalPhase> = new Set(["preGame", "placement"]);
 
 /** Rated kinds of match. Lobby games are unrated for now; see the memo. */
 const RATED_KINDS: ReadonlySet<MatchKind> = new Set(["public"]);
@@ -91,12 +91,12 @@ export const classifyRatedGame = (game: FinishedGame): RatedGameClassification =
   if (!winner || !loser) {
     return { rated: false, reason: "no-winner" };
   }
-  // A forfeit at any point before the opening placements are finished (preGame
-  // or placement) is an abort, not a loss, even after some settlements are down.
-  // Whether to narrow that window is open; see docs/proposals/rating-system.md.
-  const endedEarly = game.finalPhase != null && ABORTABLE_PHASES.has(game.finalPhase);
+  // A forfeit before anyone has placed a settlement is an abort, not a loss.
+  // Once a settlement is on the board, leaving is a loss (David, 3 December
+  // 2026), so nobody can see the opponent's opening and leave for free.
+  const nothingPlaced = game.buildingsPlaced === 0;
   const endedByForfeit = game.endReason != null && game.endReason !== "victoryPoints";
-  if (endedEarly && endedByForfeit) {
+  if (nothingPlaced && endedByForfeit) {
     return { rated: false, reason: "aborted" };
   }
   return {
