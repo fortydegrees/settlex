@@ -23,6 +23,10 @@ const DEV_CARD_HEIGHT = 72;
 const TRANSFER_STAGGER = 0.045;
 const TRANSFER_DURATION = 0.52;
 const FADE_DURATION = 0.08;
+const POP_IN_DURATION = 0.12;
+// Gap between one wave of cards landing and the next setting off (a port
+// trade's given cards, then its received cards).
+export const TRANSFER_WAVE_PAUSE = 0.04;
 const HIDDEN_CARD = "hidden";
 
 const getCardSize = (kind) =>
@@ -187,6 +191,31 @@ export const getRobberStealVisibleResource = ({
   });
 };
 
+const landingTime = (transfer, start) =>
+  start + (transfer.discardSlot ? 0 : POP_IN_DURATION) + (transfer.duration ?? TRANSFER_DURATION);
+
+// Start time, in seconds, of each transfer. Cards in a wave set off a stagger
+// apart (a transfer's own `stagger`, else the default); a transfer with a
+// higher `wave` waits until every card of the earlier waves has landed, plus a
+// short pause.
+export function scheduleTransferStarts(transfers = []) {
+  const starts = new Array(transfers.length);
+  const waves = [...new Set(transfers.map((transfer) => transfer?.wave ?? 0))].sort((a, b) => a - b);
+  let waveStart = 0;
+  waves.forEach((wave, waveIndex) => {
+    let landed = waveStart;
+    let slot = 0;
+    transfers.forEach((transfer, index) => {
+      if ((transfer?.wave ?? 0) !== wave) return;
+      starts[index] = waveStart + slot * (transfer?.stagger ?? TRANSFER_STAGGER);
+      landed = Math.max(landed, landingTime(transfer, starts[index]));
+      slot += 1;
+    });
+    if (waveIndex < waves.length - 1) waveStart = landed + TRANSFER_WAVE_PAUSE;
+  });
+  return starts;
+}
+
 export function createCardTransferRunner({
   getLayerEl,
   getEndpointEl,
@@ -204,6 +233,7 @@ export function createCardTransferRunner({
 
     const transfers = resolveTransfers?.(payload) ?? payload.transfers ?? [];
     if (!Array.isArray(transfers) || transfers.length === 0) return;
+    const starts = scheduleTransferStarts(transfers);
 
     transfers.forEach((transfer, index) => {
       const slot = transfer.discardSlot;
@@ -245,7 +275,7 @@ export function createCardTransferRunner({
       });
 
       const timeline = gsap.timeline({
-        delay: index * TRANSFER_STAGGER,
+        delay: starts[index],
         onComplete: finish,
         onInterrupt: finish,
       });
@@ -253,7 +283,7 @@ export function createCardTransferRunner({
         timeline.to(el, {
           opacity: 1,
           scale: 1.04,
-          duration: 0.12,
+          duration: POP_IN_DURATION,
           ease: "back.out(1.8)"
         });
       }

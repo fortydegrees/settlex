@@ -28,9 +28,11 @@ export function SandboxClient() {
   useEffect(() => {
     if (typeof window !== "undefined") {
       const searchParams = new URLSearchParams(window.location.search);
+      const linkedPreset = searchParams.get("preset");
+      if (SANDBOX_PRESETS.some(({ id }) => id === linkedPreset)) setSelectedPresetId(linkedPreset);
       const nextIsViewportWall = searchParams.get("viewportWall") === "1";
       setIsViewportWall(nextIsViewportWall);
-      setIsPanelCollapsed(nextIsViewportWall);
+      setIsPanelCollapsed(nextIsViewportWall || linkedPreset?.startsWith("production-eight") === true);
     }
     setIsMounted(true);
   }, []);

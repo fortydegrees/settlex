@@ -74,12 +74,16 @@ import { createEffectBus } from "./effects/EffectBus";
 import { createResourceDistributionRunner } from "./effects/resourceDistribution";
 import { createPiecePlacementRunner } from "./effects/placePiece";
 import { createDevCardPlayRunner } from "./effects/devCardPlay";
+import { getChatMessageCueDecision } from "./effects/chatMessageCue";
 import {
   advancePlayerResourceSnapshots,
   createCardTransferRunner,
   getRobberStealVisibleResource
 } from "./effects/cardTransfer";
 import { createRobberMoveRunner } from "./effects/robberMove";
+import { resolveRobberLandingCue } from "./effects/robberLandingCue";
+import { createRobberStealGate } from "./effects/robberStealGate";
+import { resolveAwardCue } from "./effects/awardCue";
 import { createAwardClaimRunner } from "./effects/awardClaim";
 import {
   getDevCardPlayMotionPolicy,
@@ -265,6 +269,8 @@ export function GameScreen(bgioProps) {
   const latestGRef = useRef(bgioProps.G);
   latestGRef.current = bgioProps.G;
   const previousResourcesByPlayerIdRef = useRef(new Map());
+  const robberStealGateRef = useRef(null);
+  if (!robberStealGateRef.current) robberStealGateRef.current = createRobberStealGate();
   const currentResourcesByPlayerIdRef = useRef(new Map());
   const effectsBus = useMemo(() => createEffectBus(), []);
   const { width, height, isMeasured } = useWindowSize();
@@ -341,6 +347,41 @@ export function GameScreen(bgioProps) {
   //can be null for spectator?
   //TODO: handle null/spectator
   const playerID = bgioProps.playerID;
+  const chatMessages = bgioProps.chatMessages;
+  const chatCueStateRef = useRef(null);
+  useEffect(() => {
+    if (isReplay) return;
+    const { play, nextState } = getChatMessageCueDecision({
+      chatMessages: chatMessages ?? [],
+      playerID,
+      now: Date.now(),
+      prevState: chatCueStateRef.current
+    });
+    chatCueStateRef.current = nextState;
+    if (play) effectsBus.emit({ type: "cue", payload: { name: "chat:message" } });
+  }, [chatMessages, effectsBus, isReplay, playerID]);
+  const resolveLandingCueForViewer = useCallback(
+    ({ tileId, actorId }) =>
+      resolveRobberLandingCue({
+        core: latestGRef.current?.core,
+        topology: latestGRef.current?.coreTopology,
+        tileId,
+        viewerPlayerId: playerID ?? null,
+        actorId: actorId ?? null
+      }),
+    [playerID]
+  );
+  const handleLocalRobberLanded = useCallback(
+    (tileId) => {
+      effectsBus.emit({
+        type: "cue",
+        payload: {
+          name: resolveLandingCueForViewer({ tileId, actorId: playerID })
+        }
+      });
+    },
+    [effectsBus, playerID, resolveLandingCueForViewer]
+  );
   const matchID = bgioProps.matchID ?? "default";
 
   const core = bgioProps.G.core;
@@ -1375,10 +1416,11 @@ export function GameScreen(bgioProps) {
                 previousResourcesByPlayerId: previousResourcesByPlayerIdRef.current,
                 currentPlayerViewMap: latestPlayerViewMapRef.current
               });
-              runner({
-                ...payload,
-                transfers: buildRobberStealTransfers({ payload, visibleResource })
-              });
+              // Read the hands now; the card itself waits for the robber.
+              const transfers = buildRobberStealTransfers({ payload, visibleResource });
+              robberStealGateRef.current.afterLanding(() =>
+                runner({ ...payload, transfers })
+              );
             });
           }
         };
@@ -1399,11 +1441,20 @@ export function GameScreen(bgioProps) {
           getTiles: () => latestGRef.current?.tiles ?? [],
           viewerPlayerId: playerID,
           emitCue,
+          getLandingCueName: (payload) =>
+            resolveLandingCueForViewer({
+              tileId: payload?.toTileId,
+              actorId: payload?.actorId
+            }),
+          onLanded: () => robberStealGateRef.current.land(),
           playWhileHidden: true,
           themeId
         });
 
-        return (event) => runner(event?.payload);
+        return (event) => {
+          robberStealGateRef.current.arm();
+          runner(event?.payload);
+        };
       },
       awardClaim: ({ layerRef, emitCue, afterPaint }) => {
         const runner = createAwardClaimRunner({
@@ -1472,6 +1523,7 @@ export function GameScreen(bgioProps) {
     freezeKnightDisplayFromPayload,
     leftMetaRailLayoutInset,
     playerID,
+    resolveLandingCueForViewer,
     startDevCardRevealFromEffect,
     themeId
   ]);
@@ -1502,24 +1554,35 @@ export function GameScreen(bgioProps) {
     };
     const handleDevSandboxRobberMove = (event) => {
       const detail = event?.detail ?? {};
-      effectsBus.emit({
-        type: "robber:move",
-        payload: buildSandboxRobberMovePayload({
-          detail,
-          fallbackActorId: opponents[0]?.id,
-          viewerPlayerId: playerID
-        })
+      const payload = buildSandboxRobberMovePayload({
+        detail,
+        fallbackActorId: opponents[0]?.id,
+        viewerPlayerId: playerID
       });
+      effectsBus.emit({ type: "robber:move", payload });
+      // The engine emits the steal alongside the move; the steal gate holds
+      // the card until the hop lands, exactly as in a live game.
+      if (detail.victimId != null) {
+        effectsBus.emit({
+          type: "resource:robber-steal",
+          payload: {
+            effectId: `${payload.effectId}:steal`,
+            thiefId: payload.actorId,
+            victimId: detail.victimId
+          }
+        });
+      }
     };
     const handleDevSandboxAwardClaim = (event) => {
       const detail = event?.detail ?? {};
-      effectsBus.emit({
-        type: "award:claim",
-        payload: buildSandboxAwardClaimPayload({
-          detail,
-          effectiveColorByPlayerId
-        })
+      const payload = buildSandboxAwardClaimPayload({
+        detail,
+        effectiveColorByPlayerId
       });
+      effectsBus.emit({ type: "award:claim", payload });
+      // The same per-viewer award sound the live game plays (see GameEffects).
+      const cueName = resolveAwardCue({ ...payload, viewerPlayerId: playerID });
+      if (cueName) effectsBus.emit({ type: "cue", payload: { name: cueName } });
     };
 
     window.addEventListener(
@@ -1628,6 +1691,7 @@ export function GameScreen(bgioProps) {
             playerColorMap={effectiveColorByPlayerId}
             playerNames={nameMap}
             robberPlacementMotionMode={robberPlacementMotionMode}
+            onRobberLanded={handleLocalRobberLanded}
             boardLayoutLeftInset={leftMetaRailLayoutInset}
             boardLayoutReservedHeight={boardLayoutReservedHeight}
             themeId={themeId}
@@ -1786,6 +1850,7 @@ export function GameScreen(bgioProps) {
           onReleaseLogRows={releaseLogRows}
           isWinner={isWinner}
           gameStartMatchID={matchID}
+          presentRollDistribution={bgioProps.presentRollDistribution}
           preloadSounds
         />
       )}

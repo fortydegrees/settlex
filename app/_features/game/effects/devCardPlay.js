@@ -51,6 +51,9 @@ const OPPONENT_REVEAL_PAUSE = 0.3;
 const OPPONENT_FLIP_DURATION = 0.42;
 const START_POP_DURATION = 0.32;
 const START_SETTLE_DURATION = 0.18;
+// Your own card is face up from the start; its sound lands once the card has
+// mostly popped out of your hand. An opponent's sounds when its face turns up.
+export const LOCAL_FACE_CUE_AT = 0.2;
 const RESOURCE_FLOW_DELAY = 0.18;
 const RESOURCE_FLOW_FADE_DURATION = 0.08;
 const YOP_RESOURCE_HOLD_DURATION = 0.62;
@@ -67,6 +70,8 @@ const RESOURCE_FLOW_DEFAULT_CONFIG = Object.freeze({
   simultaneousTravel: false
 });
 const RESOURCE_FLOW_CONFIG_BY_CARD = Object.freeze({
+  // Cards leaving a hand share one spacing (see DISCARD_STAGGER).
+  monopoly: { ...RESOURCE_FLOW_DEFAULT_CONFIG, stagger: 0.08 },
   yearOfPlenty: {
     stagger: 0.4,
     popFromScale: 0.2,
@@ -336,10 +341,12 @@ const runDevCardResourceFlow = ({
           if (activeAnimations === 0) onResourcesComplete?.();
         }
       })
+      // Monopoly cards leave someone's hand, so they take the leaving woosh;
+      // Year of Plenty cards pop out of the bank.
       .call(() =>
         emitCue?.(
           payload.cardType === "monopoly"
-            ? "resource:travel:start"
+            ? "resource:travel:out"
             : "resource:pop:start"
         )
       )
@@ -518,8 +525,10 @@ export function createDevCardPlayRunner({
       const playCue = `devcard:${payload.cardType}:play`;
       const flipCue = `devcard:${payload.cardType}:flip`;
       emitCue?.(perspective === "local" ? playCue : flipCue);
+      const emitFaceCue = () => emitCue?.(`devcard:${payload.cardType}:face`);
       if (motionPolicy === "reduced") {
         gsap.set(el, { x: park.x, y: park.y, opacity: 1, scale: playedScale });
+        emitFaceCue();
         return;
       }
 
@@ -547,6 +556,7 @@ export function createDevCardPlayRunner({
           }, `+=${OPPONENT_REVEAL_PAUSE}`)
           .call(() => {
             if (img) img.src = getDevCardFaceSrc(payload.cardType);
+            emitFaceCue();
           })
           .set(el, { rotationY: -90 })
           .to(el, {
@@ -554,6 +564,8 @@ export function createDevCardPlayRunner({
             duration: OPPONENT_FLIP_DURATION / 2,
             ease: "back.out(1.4)"
           });
+      } else {
+        actor.intro.call(emitFaceCue, null, LOCAL_FACE_CUE_AT);
       }
       return;
     }

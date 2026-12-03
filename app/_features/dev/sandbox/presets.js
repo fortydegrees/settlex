@@ -137,6 +137,23 @@ const createPreRollScenario = () => {
   return G;
 };
 
+const createProductionEightScenario = () => {
+  const { G } = createPlacementGame(2);
+  setNormalTurnState(G);
+  const [paying, blocked] = G.tiles.filter(({ tile }) => tile.number === 8);
+  const payingNode = Object.values(paying.tile.nodes)[0];
+  const blockedNode = Object.values(blocked.tile.nodes)[0];
+  G.core.buildingsByNodeId = {
+    [payingNode]: { type: "city", ownerId: "0" },
+    [blockedNode]: { type: "settlement", ownerId: "1" }
+  };
+  G.core.playerStateById["0"].citiesRemaining--;
+  G.core.playerStateById["1"].settlementsRemaining--;
+  G.core.robberTileId = blocked.tile.id;
+  G.core.ruleset.diceMode = "random";
+  return G;
+};
+
 const createPostRollScenario = () => {
   const G = createStartedGame(4);
   setNormalTurnState(G, { playerId: "0", turnPhase: "postRoll" });
@@ -226,6 +243,13 @@ const PRESET_DEFINITIONS = [
     numPlayers: 4,
     createScenarioState: createPreRollScenario
   },
+  ...[
+    ["production-eight", "Production 8 · after payout"],
+    ["production-eight-current", "Production 8 · current timing"]
+  ].map(([id, label]) => ({
+    id, label, numPlayers: 2, fixedDice: [3, 5],
+    createScenarioState: createProductionEightScenario
+  })),
   {
     id: "post-roll",
     label: "Post-roll",

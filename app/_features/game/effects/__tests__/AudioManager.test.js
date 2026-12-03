@@ -86,7 +86,7 @@ describe("AudioManager", () => {
     for (const name of ["build:settlement", "build:city", "turn:end", "unknown:cue"]) {
       bus.emit({ type: "cue", payload: { name } });
     }
-    expect(playLog).toEqual(["/sounds/road.mp3", "/sounds/settle.mp3"]);
+    expect(playLog).toEqual(["/sounds/road.mp3", "/sounds/city.mp3"]);
     audio.destroy();
   });
 

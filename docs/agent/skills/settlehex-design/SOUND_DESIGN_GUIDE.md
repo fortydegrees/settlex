@@ -47,6 +47,12 @@ Everything is in **D major**, built from the Glasslift game-start anchor.
 - **Audio urgency is personal.** Negative/urgent cues fire for the local
   player only (your award claims, your low clock); shared visuals may cover
   both players, but sound about someone else's problem is noise.
+  **Tile outcomes are public.** A cue that reports what happened at a tile
+  (resource pops, the robber-block deflation, the robber landing thud) plays
+  for everyone, like the board flash it accompanies. "This tile was denied"
+  is true for both players; only the feeling differs. A personal layer goes
+  on top as a glyph (the robber landing on you), never in place of the public
+  sound. David confirmed the robber-block cue is public by design (2026-12-02).
 - **Game-start belongs to a fresh board load, not match-found** — the homepage
   primes the asset and a successful match commit arms a short-lived,
   match-scoped transition. GameEffects consumes that marker atomically when
@@ -64,7 +70,10 @@ Everything is in **D major**, built from the Glasslift game-start anchor.
   unison — the core voice, Sonic Pi `:beep` DNA), `sine_pluck` (motion),
   `sine_bloom` (octave-bloom arrivals), `beep_droop` (deflation), `sub_thump`
   + 700 Hz knock (ground that survives laptop speakers), filtered-noise
-  risers (lift — if you can point at the whoosh, it's too loud).
+  risers (lift — if you can point at the whoosh, it's too loud), and
+  `felt` (a felt piano: harmonic partials that fade faster the higher they
+  are, a soft hammer), which belongs to the dev-card play family only, so
+  those cues stand apart from the glass interface voice.
 - **Anti-patterns**: no FM/inharmonic pings in sine-pure contexts (they read
   as fantasy shimmer — a banned aesthetic); no chiptune, orchestration,
   casino, or wooden-tabletop sounds; awards/lesser cues never get win's bloom.
@@ -78,8 +87,22 @@ Everything is in **D major**, built from the Glasslift game-start anchor.
 | turn:end | turn-end.mp3 | "Full Stop": one muted low-D dot, quietest cue |
 | award:claim:road | award-road.mp3 | fanfare walking 5-6-7-8, panning L→R |
 | award:claim:army | award-army.mp3 | martial ta-ta-ta → held bugle third |
+| award:lost:road | award-lost-road.mp3 | the road claim mirrored around D: G–F–E♭–D walking down, B♭ blooming in under the D; only the player who lost it |
+| award:lost:army | award-lost-army.mp3 | the army claim mirrored around D: three high G pickups fall a sixth to B♭, G blooming in under it; only the player who lost it |
 | discard:required | discard-required.mp3 | "Chromatic Sigh": G–F♯–F, last note sags flat |
 | resource:blocked | resource-blocked.mp3 | payout that deflates (A→F micro-droop) |
+| build:city | city.mp3 | table layer: the settlement knock three semitones down and softened, over a short audible body thump that starts exactly with it; heavier than a settlement, longer than a road's click |
+| robber:land | robber-land.mp3 | table layer: landing thud, low settle noise, a whisper of air; no pitch; everyone hears it |
+| robber:land:you | robber-land-you.mp3 | the same thud with a low-F breath glyph premixed under it; only for a viewer whose buildings the landing blocks |
+| resource:travel:start | card_woosh.mp3 | table layer: a card arriving in a hand (payouts, a trade's received cards, Year of Plenty) |
+| resource:travel:out | card-woosh-out.mp3 | table layer: the same woosh tilted darker; a card leaving a hand (discards, a trade's given cards, Monopoly) |
+| resource:steal | card-woosh-steal.mp3 | table layer: the same woosh tilted brighter, which brings its own high partials forward as a small chime; a robber steal, heard by both players |
+| devcard:reveal:face | devcard-reveal.mp3 | "this is what you got": a short rising noise swish into an open A-over-D chord with a little room, as a bought card's face turns up; the buyer only; doesn't resolve |
+| devcard:knight:face | devcard-knight.mp3 | "Stand": felt piano; a B grace note into an open low A–E–A chord on a thump, soldiers standing to; no tune, just weight; both players |
+| devcard:roadBuilding:face | devcard-road-building.mp3 | "Two roads": felt piano; two little two-note steps, F♯–A then B–C♯, one road and then the next; stops on C♯, "act now"; both players |
+| devcard:yearOfPlenty:face | devcard-year-of-plenty.mp3 | "Two gifts, lower": felt piano; two soft two-note chords, D/F♯ then G/B, one per card, in the middle-low register so it isn't a fanfare; both players |
+| devcard:monopoly:face | devcard-monopoly.mp3 | "Flurry": felt piano; a fast low run A–B–D–E–F♯ that hangs on B, scooped up all at once; both players |
+| chat:message | chat-message.mp3 | the first 7 ms of a soft recorded mouse click (Button Sounds), darkened: a tiny tick, the quietest cue; only for someone else's new message, one per quick run of messages |
 | timer:low / timer:critical | timer-low/critical.mp3 | tick + half-tick per second; critical rises a fourth; local player's clock only |
 | game:win | game-win.mp3 | "Ta-Da": D–A–B statement → land D5 → crown D6 |
 | game:lose | game-lose.mp3 | exact mirror: D–G–F falling → settle → sink |
@@ -87,7 +110,7 @@ Everything is in **D major**, built from the Glasslift game-start anchor.
 **Button presses (3 December 2026).** Heavy buttons click like physical
 buttons: table layer, no pitch, no meaning. They are recorded multi-sample
 sprites from Josh Comeau's MIT-licensed [Button Sounds](https://buttons.joshwcomeau.com/)
-(the only shipped sounds David didn't make; see the third-party notices),
+(with the chat tick cut from the same pack, the only shipped sounds David didn't make; see the third-party notices),
 played by `usePressSound` in `app/ui/pressSounds.js` rather than the game's
 cue bus, because the homepage has no game effects. Each press draws a random
 press sample (never the one just played) and the release draws its own,
@@ -107,10 +130,84 @@ prompt and live match identity), `app/_features/game/hud/LowTimerCue.js` (owns i
 ticker so GameScreen never re-renders), and the transition arming/preload path
 in `app/_features/home/HomeTableClient.js` and
 `app/_features/matches/lobby/useLobbyHomeActions.js`. Card transfers support a per-transfer `cueName`
-override (`effects/cardTransfer.js`) — the route for premixed woosh+glyph
-variants.
+override (`effects/cardTransfer.js`); the builders in
+`effects/cardTransferPayloads.js` use it to pick the direction woosh. A
+transfer's `wave` holds it back until every card of the earlier waves has
+landed, plus `TRANSFER_WAVE_PAUSE` (0.04 s): a port trade's given cards fly
+out first, then its received cards come in. A transfer's `stagger` sets the
+gap between cards leaving a hand, picked by ear on 2026-12-03: 110 ms for a
+trade's given cards, so each reads, and 80 ms for discards and Monopoly. Audition with a port trade in
+`/dev/sandbox` (roll, add cards with *Quick resources*, then *Trade*).
+The robber landing has two emitters, because the mover never sees the hop
+animation: `effects/robberMove.js` fires on the hop's squash frame (~0.94 s)
+for everyone else, or immediately when reduced motion skips the hop, and
+`board/Board.js` (`onRobberLanded`) fires when the mover's dragged robber comes
+to rest (on click in minimal-motion mode). Both resolve the cue through
+`effects/robberLandingCue.js`, which decides plain thud vs glyph per viewer.
+Audition both in `/dev/sandbox`: the *Robber move* preset for your own
+placement, and *Opponent Robber onto You / Elsewhere* for the hop.
+A steal waits for that landing: the engine emits `robberMove` and
+`robberSteal` together, so `effects/robberStealGate.js` holds the card transfer
+until the hop runner reports the landing (`onLanded`), then starts it 150 ms
+later so its woosh falls about 0.3 s after the thud. The mover, who sees no
+hop, gets the steal straight away; a landing that never reports releases it
+after 2.5 s. The steal carries no glyph of its own: the victim's low F is on
+the landing. Its woosh is the bright `resource:steal` for both players.
+Monopoly plays one leaving woosh per card taken, for everyone, with no glyph
+(decided 2026-12-03).
+A bought dev card's reveal chime is timed to the picture, not the flip's
+start: `getDevCardFaceShowsAfter` (in
+`effects/dev-card-purchase/devCardPurchaseRevealModel.js`) finds when the face
+first shows (the 3D flip passes edge-on about 60 ms in, because its ease
+overshoots), and the cue starts `DEV_CARD_REVEAL_CHIME_LEAD` (0.22 s, the
+swish before the chord) earlier, so the chord lands on the face. If the flip's
+speed or ease changes, the chime follows. Audition it by buying a card in
+`/dev/sandbox`.
+A played dev card names itself as its face shows (`effects/devCardPlay.js`,
+`devcard:<cardType>:face`, picked 2026-12-03): your own card is face up from
+the start, so its sound lands `LOCAL_FACE_CUE_AT` (0.2 s) in, once it has
+mostly popped out of your hand; an opponent's sounds in the same frame its
+face swaps in at the flip's midpoint (about 1.01 s after the flip woosh).
+Under reduced motion it plays straight away. The four share one felt-piano
+voice, so "a dev card was played" is one colour and the tune says which, and
+they are levelled to the same loudness (K about -24). Audition the opponent
+side with *Opponent Plays …* in `/dev/sandbox`. Your own play only reaches
+the runner through boardgame.io's `devCardPlayStarted` effect, which the
+sandbox doesn't deliver, so check that side in a real game or by sending the
+sandbox's `settlehex:dev-sandbox:devcard-play` event with your own player id
+(with a dev card in hand, so the card has somewhere to come from).
+A chat message clicks for whoever receives it (`effects/chatMessageCue.js`,
+used in `GameScreen.js`): messages already there when the game opens, and
+your own, stay silent, and after a click further messages are silent for
+`CHAT_CUE_QUIET_MS` (3 s), so a run of "gg" "wp" is one tick. Replays stay
+silent. The sandbox has no chat connection, so check it in a real game.
+Award sounds resolve per viewer in `effects/awardCue.js` (claim for the new
+owner, loss for the previous owner, nothing for anyone else); `GameEffects.js`
+and the sandbox's award replays both use it. When a cut leaves Longest Road
+unclaimed, `awardLost` plays the road-loss cue for the previous owner.
+Audition the award sounds with *Replay Road / Army Takeover* in `/dev/sandbox`.
 Tests: `app/_features/game/effects/__tests__/soundThemes.test.js` (mapping assertions) and
 `app/_features/game/effects/__tests__/SoundCueWiring.source.test.js` (emitter source checks).
+
+## Table-layer balance
+
+Balanced on 2026-12-03 by perceived loudness (K-weighted momentary maximum,
+`ffmpeg -loglevel verbose -af volume=V,ebur128=framelog=verbose`), at each
+cue's theme volume. Approximate in-game levels:
+
+| Group | Sounds | Level |
+|---|---|---|
+| Pieces | settlement −27, city −24.5 (a little bigger), road −28 (a little lighter) | about −27 |
+| Robber | landing thud | about −26 |
+| Cards | woosh per card (arriving and leaving at 0.4; the bright steal woosh at 0.3, because its chime sounds louder than it measures) | about −31 |
+| Pops | resource pop, dev-card reveal pop | about −30, level with a woosh: it plays once per card |
+| Dice | lead-in and layered throws | −32 to −40, left as they are |
+
+The pop keeps its original file (David likes its snap); only its volume
+dropped, from 0.4 to 0.18. Its brief upward chirp sits between family pitches,
+but at ~20 ms it reads as a click, not a note, so it doesn't clash with D major.
+Sine-pure retunes (A on D, B on A) lost the snap: the original's bright,
+noisy attack is what makes it feel juicy.
 
 ## The working process (with David)
 
@@ -147,13 +244,92 @@ Tests: `app/_features/game/effects/__tests__/soundThemes.test.js` (mapping asser
 - **Win/lose are structural twins** — when win's shape changes, re-derive lose
   as its interval-exact inversion rather than leaving a stale mirror.
 - **Never sweep concurrent working-tree changes into sound commits.**
+- **One misfortune glyph per moment.** In 1v1, a steal from you only ever
+  comes with the robber landing on your tile. The landing carries the low-F
+  glyph, and the steal stays a plain card woosh, so "I got robbed" sounds
+  once. David re-auditioned glyph-on-both against landing-only on 2026-12-02
+  and kept landing-only. A Monopoly glyph on the first card taken was tried
+  and dropped (2026-12-03): the leaving wooshes already say "cards went".
+- **Order the sounds the way the story happens.** The engine emitted the steal
+  and the robber's move together, so the victim's card flew off about 0.8 s
+  before the robber landed: the consequence before the cause. When two
+  effects share a moment, sequence the later one off the earlier one's
+  animation, not off the engine's emit order.
+- **Derive variants by re-rendering the recipe, never by editing the mix.**
+  The first award-loss attempt re-pitched single notes inside the shipped
+  claim files. Spectra said the old note was gone, but David still heard the
+  original chord under the new one: shimmer, room and attack partly stayed at
+  the old pitch. Rebuilding the claim from measurements (verified by ear
+  against the shipped file) and rendering the loss from that same recipe fixed
+  it. The shipped claims stayed; only the losses use the rebuild.
+- **Judge low sounds on laptop speakers.** City round 1 ("Heavy") was 73%
+  sub-bass below 120 Hz. Laptops barely play that, so what David heard was the
+  short pitched-down knock, close to a road's click. The fix was a body thump
+  with harmonics in the audible low-mids, aligned to the knock's onset (the
+  Heavy sub also started ~50 ms early, smearing into two hits).
+- **Measure loudness the way the ear does.** Peak or plain RMS levels counted
+  sub-bass the ear barely hears and made the table layer look 17 dB wide; on a
+  K-weighted measure most of it was within 4 dB. A crude "laptop speaker"
+  simulation (a 180 Hz high-pass) then said the robber thud was nearly silent
+  on laptops, but David hears it fine on his. Trust real ears on real
+  speakers over a simulated speaker. David doesn't want separate sounds for
+  laptops and headphones: one sound has to work on both.
+- **Direction beats variety.** Random takes of the woosh and pop (re-EQ'd or
+  resynthesised per play) were auditioned on 2026-12-03 and dropped: they
+  drifted in timing and smeared overlapping cards (a four-card discard
+  sounded worse), and none told the player anything. Splitting the woosh by
+  what the card is doing (arriving, leaving, stolen) gave variety that
+  carries meaning. Keep the takes loudness-matched and onset-aligned to the
+  original, so only the colour changes. A trade only reads as out-then-in if
+  the animation plays it that way, so the received cards wait for the given
+  ones.
+- **Check a new tune against every shipped cue's notes.** Dev-card round 1's
+  Knight rose D to A in the glass voice: the exact notes and voice of
+  your-turn, so David heard it as the same sound. Its Road Building opened on
+  the road award's first two notes. Pitch-track the shipped cues and avoid
+  reusing an opening interval in the same voice. A new family of cues (dev
+  cards) can take its own instrument, shared by the whole family.
+- **Pick per card, and keep the family's shape.** The dev-card sounds took
+  six rounds (2026-12-03). The harp was "too real"; the felt piano stayed. A
+  seven-note sweep made Monopoly "too different" next to three- and four-note
+  siblings, and Year of Plenty high up sounded like a celebration. Offering
+  three or four takes per card, with each card picked on its own and a
+  button that plays the take after the other three, got there. David kept
+  asking for "several quick notes" for Monopoly, so the short-chord shape
+  the others share wasn't a rule he wanted for every card.
+- **Subtle means short, dark and quiet, in that order.** The chat tick took
+  five rounds (2026-12-03). Whole recorded clicks were too long; very short
+  synthesised ticks and pops were "way too hard" (instant starts, bright
+  highs); soft pitched boops and plucks were still too strong. A volume
+  slider on the audition page and an "In a game" button (a settlement, then
+  the tick) helped. The winner was the darkened first instant of a soft
+  mouse click, cut from 30 ms down to 7 ms; the extra length had been a few
+  tiny re-hits and a tail, not the click itself.
+- **Your own actions need their own trigger.** Animations that skip the actor
+  (the robber hop, for example) can't be the only place a sound fires.
+
+## Designed, waiting for their feature
+
+Sounds picked ahead of the features they belong to (2026-12-03), so wiring
+them later is only the trigger. Check each in context once the feature runs.
+
+| Sound | Asset | Who hears it, and when |
+|---|---|---|
+| `trade:offer:received` (in the theme, nothing emits it yet) | trade-offer.mp3, volume 0.5 | "Call": B and E plucks into a held C♯ in the glass voice; act now, as urgent as discard:required. Only the player being offered a trade, and again for a counter-offer. Accepted needs no sound of its own (the card wooshes carry it); withdrawn or expired stays silent. |
+| lobby join (not in the game theme) | lobby-join.mp3, volume 0.5 | "Hello": D and F♯ plucks rising into a ringing B, with a little room. The host of a custom game when someone joins, alongside `tabAttention` flashing the tab title; leaving is silent. It plays outside a game, so it belongs with the homepage's own player (`app/ui/pressSounds.js` style), not the game's AudioManager. It could also mark a matchmaking game being found. |
+
+Still open: a quiet sound for the offering player when an offer is declined.
+The takes auditioned were Shrug (C♯ falling to an A that sags slightly), Cards
+back (the leaving woosh alone) and Cards back with that sagging A under it;
+none was picked yet.
 
 ## Parked backlog (agreed, deliberately not built)
 
-Robber-landing + steal-glyph proposals (on the artifact board, unwired) ·
-trade-confirmed tick · trade-offer attention cue (when `offerTrade` in
-`lib/game-runtime/Game.js` ships — discard-class) · chat message · invalid-action feedback ·
-opponent award-loss (currently local claims only) · ambience/music (untouched
+Tile-flash "this tile paid" sound (2026-12-03: candidates Lift, Glint and Step,
+twins of the robber-block droop, didn't land; David leans towards a glimmer
+but worries it would grate on nearly every roll; wait until the producing-tile
+animation is settled, then design the sound to it) · invalid-action feedback ·
+ambience/music (untouched
 category; the homepage's "ambient tabletop life" direction is the natural
 opening). A Catan Universe audio audit (2026-08) confirmed no other missing
 event classes.

@@ -1,5 +1,15 @@
 # Current integration progress
 
+## 2026-12-03 resource production timing audition
+
+On the 1440×900 sandbox board, `?preset=production-eight-current` and
+`?preset=production-eight` use the same 3 + 5 roll, city payout, and blocked
+settlement. In Chrome the current sweeps began about 1 s before the first card
+appeared. In the preview the paying token brightened on the first pop, and the
+blocked token darkened about 300 ms after the last card landed. The existing HUD
+count transition began about half a second before the last card landed in both
+runs. Reset roll restores the fixture. The preview is local to its sandbox preset.
+
 ## 2026-10-31: background gameplay and resume
 
 Added behavioral coverage with the installed bgio-effects emitter and real GSAP:

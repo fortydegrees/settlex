@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useEffectListener, useEffectQueue } from "bgio-effects/react";
 import { createGamePresentation, syncGameVisibility } from "./gamePresentation";
 import { isDocumentHidden } from "../../../../lib/client/visibility";
@@ -11,6 +11,7 @@ import { createTurnStartCueGate, DEFAULT_TURN_START_STATE, getTurnStartCueDecisi
 import { buildDiceRollTimeline } from "./diceRollTimeline";
 import { playGameStartTransition } from "./gameStartTransition.js";
 import { getActionLogRows } from "../feed/animatedGameLog.js";
+import { resolveAwardCue } from "./awardCue";
 
 const hasCardDistribution = (props) =>
   props?.plugins?.effects?.data?.queue?.some(({ type, payload }) =>
@@ -33,6 +34,7 @@ export function GameEffects({
   onHoldLogRows,
   onReleaseLogRows,
   gameStartMatchID = null,
+  presentRollDistribution,
   preloadSounds = false
 }) {
   const localBus = useMemo(() => createEffectBus(), []);
@@ -157,18 +159,19 @@ export function GameEffects({
     (payload, props) => {
       const actionType = Array.isArray(payload) ? "build:settlement" : "roll";
       const { payoutIds } = getActionLogRows(props?.G?.gameLog, actionType) ?? {};
-      bus.emit({
-        type: "resource:distribution",
-        payload,
-        onComplete: payoutIds?.length ? () => onReleaseLogRows?.(payoutIds) : undefined
-      });
+      const releaseRows = payoutIds?.length ? () => onReleaseLogRows?.(payoutIds) : undefined;
+      if (presentRollDistribution && actionType === "roll") {
+        presentRollDistribution({ payload, bus, releaseRows });
+        return;
+      }
+      bus.emit({ type: "resource:distribution", payload, onComplete: releaseRows });
       // The roll hit a paying number but the robber blocked the tile --
       // pairs with the board's blocked-tile flash.
       if (payload?.blockedTileIds?.length) {
         bus.emit({ type: "cue", payload: { name: "resource:blocked" } });
       }
     },
-    [bus, onReleaseLogRows]
+    [bus, onReleaseLogRows, presentRollDistribution]
   );
 
   useEffectListener(
@@ -249,6 +252,12 @@ export function GameEffects({
     [bus]
   );
 
+  const playAwardCue = useCallback((payload) => {
+    if (!payload) return;
+    const cueName = resolveAwardCue({ ...payload, viewerPlayerId: playerID });
+    if (cueName) bus.emit({ type: "cue", payload: { name: cueName } });
+  }, [bus, playerID]);
+
   useEffectListener(
     "awardClaimed",
     (payload) => {
@@ -262,19 +271,12 @@ export function GameEffects({
           effectId: payload.effectId
         });
       }
-      if (
-        payload.playerId != null &&
-        String(payload.playerId) === String(playerID)
-      ) {
-        const cueName =
-          payload.awardType === "largestArmy"
-            ? "award:claim:army"
-            : "award:claim:road";
-        bus.emit({ type: "cue", payload: { name: cueName } });
-      }
+      playAwardCue(payload);
     },
-    [bus, playerID]
+    [bus, playAwardCue]
   );
+
+  useEffectListener("awardLost", playAwardCue, [playAwardCue]);
 
   useEffectListener(
     "maritimeTrade",

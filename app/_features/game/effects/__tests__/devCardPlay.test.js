@@ -31,7 +31,9 @@ vi.mock("gsap", () => {
   };
 });
 
+import { gsap } from "gsap";
 import {
+  LOCAL_FACE_CUE_AT,
   createDevCardPlayRunner,
   getDevCardPlayActorKey,
   getDevCardPlayedScale,
@@ -100,7 +102,67 @@ describe("devCardPlay runner", () => {
       });
       run({ playerId: "1", effectId: "played", cardType: "knight", phase: "start" });
       expect(layer.children[0].querySelector("img").src).toBe("/svgs/cards/development/knight.svg");
-      expect(emitCue.mock.calls).toEqual([["devcard:knight:flip"]]);
+      expect(emitCue.mock.calls).toEqual([["devcard:knight:flip"], ["devcard:knight:face"]]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("sounds an opponent's card as its face turns up", () => {
+    const rect = { left: 0, top: 0, bottom: 72, width: 52, height: 72 };
+    const layer = makeElement(rect);
+    const faceShowing = [];
+    const emitCue = vi.fn((name) => {
+      faceShowing.push([name, layer.children[0].querySelector("img").src]);
+    });
+    vi.stubGlobal("document", {
+      hidden: false,
+      getElementById: () => null,
+      createElement: (tag) => ({ ...makeElement(rect), tagName: tag.toUpperCase() }),
+    });
+    try {
+      const run = createDevCardPlayRunner({
+        layerEl: layer,
+        getSourceEl: () => makeElement(rect),
+        getPerspective: () => "opponent",
+        getMotionPolicy: () => "full",
+        emitCue,
+      });
+      run({ playerId: "1", effectId: "played", cardType: "monopoly", phase: "start" });
+      expect(faceShowing).toEqual([
+        ["devcard:monopoly:flip", "/svgs/cards/development/card_devcardback.svg"],
+        ["devcard:monopoly:face", "/svgs/cards/development/monopoly.svg"]
+      ]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("sounds your own card once it has popped out of your hand", () => {
+    const rect = { left: 0, top: 0, bottom: 72, width: 52, height: 72 };
+    const layer = makeElement(rect);
+    const emitCue = vi.fn();
+    vi.stubGlobal("document", {
+      hidden: false,
+      getElementById: () => null,
+      createElement: (tag) => ({ ...makeElement(rect), tagName: tag.toUpperCase() }),
+    });
+    try {
+      const run = createDevCardPlayRunner({
+        layerEl: layer,
+        getSourceEl: () => makeElement(rect),
+        getPerspective: () => "local",
+        getMotionPolicy: () => "full",
+        emitCue,
+      });
+      gsap.timeline.mockClear();
+      run({ playerId: "0", effectId: "played", cardType: "yearOfPlenty", phase: "start" });
+      expect(emitCue.mock.calls).toEqual([
+        ["devcard:yearOfPlenty:play"],
+        ["devcard:yearOfPlenty:face"]
+      ]);
+      const intro = gsap.timeline.mock.results[0].value;
+      expect(intro.call).toHaveBeenCalledWith(expect.any(Function), null, LOCAL_FACE_CUE_AT);
     } finally {
       vi.unstubAllGlobals();
     }

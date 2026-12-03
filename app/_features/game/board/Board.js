@@ -99,6 +99,7 @@ export function CatanBoard({
   buildPickup,
   setBuildPickup,
   robberPlacementMotionMode,
+  onRobberLanded,
   boardViewportScale = 1,
   boardLayoutLeftInset = 0,
   boardLayoutReservedHeight,
@@ -151,6 +152,8 @@ export function CatanBoard({
   const [suppressBuildHighlights, setSuppressBuildHighlights] = useState(false);
   const [localPendingCityNodeId, setLocalPendingCityNodeId] = useState(null);
   const [pendingRobberPlacement, setPendingRobberPlacement] = useState(null);
+  // Tile whose landing sound is waiting on the dragged robber coming to rest.
+  const awaitingRobberLandingTileIdRef = useRef(null);
   const [robberChoiceTileId, setRobberChoiceTileId] = useState(null);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const [hasCoarsePointer, setHasCoarsePointer] = useState(false);
@@ -598,13 +601,25 @@ export function CatanBoard({
       setRobberChoiceTileId(null);
       if (resolvedRobberPlacementMotionMode === "playful") {
         setPendingRobberPlacement({ tileId, settled: false });
+        awaitingRobberLandingTileIdRef.current = tileId;
       }
       moves.moveRobber(...args);
+      // Minimal motion has no settle animation: the robber is down on click.
+      if (resolvedRobberPlacementMotionMode !== "playful") {
+        onRobberLanded?.(tileId);
+      }
     },
-    [G.core, G.coreTopology, isRobberPlacementActive, moves, playerID, resolvedRobberPlacementMotionMode]
+    [G.core, G.coreTopology, isRobberPlacementActive, moves, onRobberLanded, playerID, resolvedRobberPlacementMotionMode]
   );
 
   const handleRobberPreviewSettled = useCallback((tileId) => {
+    if (
+      awaitingRobberLandingTileIdRef.current != null &&
+      String(awaitingRobberLandingTileIdRef.current) === String(tileId)
+    ) {
+      awaitingRobberLandingTileIdRef.current = null;
+      onRobberLanded?.(tileId);
+    }
     setPendingRobberPlacement((currentPlacement) => {
       if (
         currentPlacement == null ||
@@ -616,7 +631,7 @@ export function CatanBoard({
 
       return { ...currentPlacement, settled: true };
     });
-  }, []);
+  }, [onRobberLanded]);
 
   const handleRobberTargetRegister = useCallback(({ tileId, element }) => {
     setRobberTargetElementsByTileId((currentTargets) => {

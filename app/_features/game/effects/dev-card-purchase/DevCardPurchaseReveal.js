@@ -1,7 +1,12 @@
 /* eslint-disable @next/next/no-img-element */
 import React, { useEffect, useRef, useState } from "react";
 import { gsap } from "gsap";
-import { getDevCardRevealDurations } from "./devCardPurchaseRevealModel";
+import {
+  DEV_CARD_3D_FLIP_OVERSHOOT,
+  DEV_CARD_REVEAL_CHIME_LEAD,
+  getDevCardFaceShowsAfter,
+  getDevCardRevealDurations
+} from "./devCardPurchaseRevealModel";
 
 const DEV_CARD_FACE_SVGS = Object.freeze({
   knight: "/svgs/cards/development/knight.svg",
@@ -185,6 +190,21 @@ export function DevCardPurchaseReveal({
       "<"
     );
     timeline.to({}, { duration: durations.holdAfterBackReveal });
+    // "This is what you got": the chime's swish rises through the turn and its
+    // chord lands as the face comes into view, so it starts a little before
+    // the flip. Only the buyer sees the face, and only they hear it.
+    const faceShowsAt =
+      timeline.duration() + getDevCardFaceShowsAfter({ durations, flipVariant });
+    timeline.call(
+      () => {
+        effectsBus?.emit({
+          type: "cue",
+          payload: { name: "devcard:reveal:face" },
+        });
+      },
+      null,
+      Math.max(0, faceShowsAt - DEV_CARD_REVEAL_CHIME_LEAD)
+    );
     if (isMidpointFlip) {
       timeline.to(flipNode, {
         rotationY: 90,
@@ -204,7 +224,7 @@ export function DevCardPurchaseReveal({
       timeline.to(card3dNode, {
         rotationY: 180,
         duration: durations.flip,
-        ease: "back.out(1.15)",
+        ease: `back.out(${DEV_CARD_3D_FLIP_OVERSHOOT})`,
       });
     }
     timeline.to({}, { duration: durations.holdOnFace });
@@ -234,7 +254,7 @@ export function DevCardPurchaseReveal({
       document.removeEventListener("visibilitychange", settle);
       timeline.kill();
     };
-  }, [effectsBus, getDestinationRect, isMidpointFlip, reveal, revealCardSrc]);
+  }, [effectsBus, flipVariant, getDestinationRect, isMidpointFlip, reveal, revealCardSrc]);
 
   if (!reveal) return null;
 
