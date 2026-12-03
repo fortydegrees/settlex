@@ -241,7 +241,9 @@ ratings ship, the archive gains two columns filled when a game is archived
 (approved by David):
 
 - `match_kind`: `public`, `lobby`, `bot_game` or `scenario`, from the live
-  match's setup data.
+  match's `setupData.matchKind`. Games started from a lobby already set it to
+  `lobby`, along with `setupData.lobbyId` (`buildLobbyGameSetupData` in
+  `lib/shared/lobbySettings.js` on the lobbies branch).
 - `end_reason`: `victoryPoints`, `Resignation`, `Disconnect Forfeit` or
   `AFK Forfeit`, from the final state.
 
