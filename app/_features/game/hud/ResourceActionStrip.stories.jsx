@@ -322,6 +322,22 @@ export const TradeTwice = {
   },
 };
 
+export const TradeForTwoOfAKind = {
+  args: { localHand: Array(8).fill("Wood"), onConfirm: fn() },
+  render: renderTrade,
+  play: async ({ args, canvasElement }) => {
+    const canvas = getTradeCanvas(canvasElement);
+    args.onConfirm.mockClear();
+    await give(canvas, "wood", 4);
+    await give(canvas, "wood", 4);
+    await userEvent.click(getBank(canvas, "ore"));
+    await userEvent.click(await canvas.findByRole("button", { name: "Get another ore" }));
+    await userEvent.click(confirmButton(canvas));
+    await waitFor(() => expect(args.onConfirm).toHaveBeenCalledOnce());
+    expect(args.onConfirm.mock.calls[0][0]).toEqual({ give: Array(8).fill("Wood"), receive: ["Ore", "Ore"] });
+  },
+};
+
 export const TradeTwoKinds = {
   render: renderTrade,
   play: async ({ canvasElement }) => {

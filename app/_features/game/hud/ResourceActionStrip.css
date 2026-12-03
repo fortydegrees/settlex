@@ -572,6 +572,17 @@
   min-height: 1.125rem;
 }
 
+.resource-action-trade-add {
+  position: absolute;
+  top: calc(-1 * var(--settlehex-ui-space-1));
+  left: calc(-1 * var(--settlehex-ui-space-1));
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  cursor: pointer;
+}
+
 .resource-action-trade-empty {
   position: absolute;
   inset: 50% auto auto 50%;

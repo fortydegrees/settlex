@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
-import { ArrowDownIcon, ArrowUpIcon, CheckIcon, XMarkIcon } from "@heroicons/react/24/solid";
+import { ArrowDownIcon, ArrowUpIcon, CheckIcon, PlusIcon, XMarkIcon } from "@heroicons/react/24/solid";
 import React, { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { STANDARD_RESOURCES } from "../../theme/gameAssets";
 import {
@@ -276,22 +276,31 @@ function TradeLanes({ action, active, themeId }) {
           const picked = action.trade.receive.filter((card) => card === resource).length;
           const empty = action.bank && (action.bank[resource] ?? 0) === 0;
           const canPick = active && action.canReceive(resource);
+          const canPickAnother = picked > 0 && canPick && action.trade.receive.length < action.capacity;
           return (
-            <button
-              key={resource} type="button"
-              className="resource-action-trade-pick settlehex-ui-focus rounded-small"
-              data-picked={picked > 0 || undefined} data-empty={empty || undefined}
-              data-waiting={action.trade.give.length === 0 || undefined}
-              aria-pressed={picked > 0}
-              aria-label={empty ? `${resource}, none left in the bank` : picked ? `Unpick ${resource.toLowerCase()}` : `Get ${resource.toLowerCase()}`}
-              disabled={!active || !action.editable || (!picked && !canPick)}
-              onClick={() => (picked ? action.unreceive(resource) : action.receive(resource))}
-            >
-              <TradeCard resource={resource} themeId={themeId} side={picked ? "receive" : "bank"} />
-              {picked > 1 && <span className="resource-action-trade-count settlehex-hud-piece-count-badge rounded-pill" aria-hidden="true">{picked}</span>}
-              {empty && <span className="resource-action-trade-empty rounded-pill type-hud-card-copy" aria-hidden="true">0 left</span>}
-              {picked > 0 && <span className="resource-action-trade-arrow mobile-primary-turn-button--end-turn" data-direction="in" aria-hidden="true"><ArrowDownIcon className="h-3.5 w-3.5" /></span>}
-            </button>
+            <span key={resource} className="relative inline-flex">
+              <button
+                type="button"
+                className="resource-action-trade-pick settlehex-ui-focus rounded-small"
+                data-picked={picked > 0 || undefined} data-empty={empty || undefined}
+                data-waiting={action.trade.give.length === 0 || undefined}
+                aria-pressed={picked > 0}
+                aria-label={empty ? `${resource}, none left in the bank` : picked ? `Unpick ${resource.toLowerCase()}` : `Get ${resource.toLowerCase()}`}
+                disabled={!active || !action.editable || (!picked && !canPick)}
+                onClick={() => (picked ? action.unreceive(resource) : action.receive(resource))}
+              >
+                <TradeCard resource={resource} themeId={themeId} side={picked ? "receive" : "bank"} />
+                {picked > 1 && <span className="resource-action-trade-count settlehex-hud-piece-count-badge rounded-pill" aria-hidden="true">{picked}</span>}
+                {empty && <span className="resource-action-trade-empty rounded-pill type-hud-card-copy" aria-hidden="true">0 left</span>}
+                {picked > 0 && <span className="resource-action-trade-arrow mobile-primary-turn-button--end-turn" data-direction="in" aria-hidden="true"><ArrowDownIcon className="h-3.5 w-3.5" /></span>}
+              </button>
+              {canPickAnother && (
+                <button type="button" className="resource-action-trade-add settlehex-hud-piece-count-badge settlehex-ui-focus rounded-pill"
+                  aria-label={`Get another ${resource.toLowerCase()}`} onClick={() => action.receive(resource)}>
+                  <PlusIcon className="h-4 w-4" aria-hidden="true" />
+                </button>
+              )}
+            </span>
           );
         })}
       </div>
