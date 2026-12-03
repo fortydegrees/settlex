@@ -281,9 +281,9 @@ export const TradeOpen = {
   render: renderTrade,
   play: async ({ canvasElement }) => {
     const canvas = getTradeCanvas(canvasElement);
-    await expect(canvas.getByRole("button", { name: "Give 4 wood" })).toBeEnabled();
-    await expect(canvas.getByRole("button", { name: "Give 2 sheep" })).toBeEnabled();
-    await expect(canvas.getByRole("button", { name: "Give 4 ore" })).toBeDisabled();
+    await waitFor(() => expect(canvas.getByRole("button", { name: "Give 4 wood" })).toBeEnabled());
+    await waitFor(() => expect(canvas.getByRole("button", { name: "Give 2 sheep" })).toBeEnabled());
+    await waitFor(() => expect(canvas.getByRole("button", { name: "Give 4 ore" })).toBeDisabled());
   },
 };
 
@@ -293,8 +293,8 @@ export const TradeFromHandCard = {
   play: async ({ canvasElement }) => {
     const canvas = getTradeCanvas(canvasElement);
     const stack = canvas.getByRole("button", { name: "Take back 4 wood" });
-    await expect(stack.querySelectorAll("img")).toHaveLength(4);
-    await expect(canvas.queryByRole("button", { name: /get wood/i })).not.toBeInTheDocument();
+    await waitFor(() => expect(stack.querySelectorAll("img")).toHaveLength(4));
+    await waitFor(() => expect(canvas.queryByRole("button", { name: /get wood/i })).not.toBeInTheDocument());
   },
 };
 
@@ -304,8 +304,8 @@ export const TradeReady = {
     const canvas = getTradeCanvas(canvasElement);
     await give(canvas, "wood", 4);
     await userEvent.click(getBank(canvas, "ore"));
-    await expect(confirmButton(canvas)).toBeEnabled();
-    await expect(canvas.getByRole("button", { name: "Unpick ore" })).toHaveAttribute("aria-pressed", "true");
+    await waitFor(() => expect(confirmButton(canvas)).toBeEnabled());
+    await waitFor(() => expect(canvas.getByRole("button", { name: "Unpick ore" })).toHaveAttribute("aria-pressed", "true"));
   },
 };
 
@@ -318,7 +318,7 @@ export const TradeTwice = {
     await give(canvas, "wood", 4);
     await userEvent.click(getBank(canvas, "brick"));
     await userEvent.click(getBank(canvas, "ore"));
-    await expect(confirmButton(canvas)).toBeEnabled();
+    await waitFor(() => expect(confirmButton(canvas)).toBeEnabled());
   },
 };
 
@@ -330,9 +330,9 @@ export const TradeTwoKinds = {
     await give(canvas, "sheep", 2);
     await userEvent.click(getBank(canvas, "brick"));
     await userEvent.click(getBank(canvas, "ore"));
-    await expect(confirmButton(canvas)).toBeEnabled();
-    await expect(canvas.getByRole("button", { name: "Take back 4 wood" })).toBeVisible();
-    await expect(canvas.getByRole("button", { name: "Take back 2 sheep" })).toBeVisible();
+    await waitFor(() => expect(confirmButton(canvas)).toBeEnabled());
+    await waitFor(() => expect(canvas.getByRole("button", { name: "Take back 4 wood" })).toBeVisible());
+    await waitFor(() => expect(canvas.getByRole("button", { name: "Take back 2 sheep" })).toBeVisible());
   },
 };
 
@@ -341,10 +341,10 @@ export const TradeTakeBack = {
   play: async ({ canvasElement }) => {
     const canvas = getTradeCanvas(canvasElement);
     await give(canvas, "sheep", 2);
-    await expect(getBank(canvas, "ore")).toBeEnabled();
+    await waitFor(() => expect(getBank(canvas, "ore")).toBeEnabled());
     await userEvent.click(canvas.getByRole("button", { name: "Take back 2 sheep" }));
-    await expect(canvas.queryByRole("button", { name: /take back/i })).not.toBeInTheDocument();
-    await expect(getBank(canvas, "ore")).toBeDisabled();
+    await waitFor(() => expect(canvas.queryByRole("button", { name: /take back/i })).not.toBeInTheDocument());
+    await waitFor(() => expect(getBank(canvas, "ore")).toBeDisabled());
   },
 };
 
@@ -354,8 +354,8 @@ export const TradeEmptyBank = {
   play: async ({ canvasElement }) => {
     const canvas = getTradeCanvas(canvasElement);
     await give(canvas, "wood", 4);
-    await expect(canvas.getByRole("button", { name: "Ore, none left in the bank" })).toBeDisabled();
-    await expect(getBank(canvas, "brick")).toBeEnabled();
+    await waitFor(() => expect(canvas.getByRole("button", { name: "Ore, none left in the bank" })).toBeDisabled());
+    await waitFor(() => expect(getBank(canvas, "brick")).toBeEnabled());
   },
 };
 
@@ -368,7 +368,7 @@ export const TradeDone = {
     await give(canvas, "wood", 4);
     await userEvent.click(getBank(canvas, "ore"));
     await userEvent.click(confirmButton(canvas));
-    await expect(args.onConfirm).toHaveBeenCalledOnce();
+    await waitFor(() => expect(args.onConfirm).toHaveBeenCalledOnce());
     await expect(args.onConfirm.mock.calls[0][0]).toEqual({
       give: ["Wood", "Wood", "Wood", "Wood"], receive: ["Ore"],
     });

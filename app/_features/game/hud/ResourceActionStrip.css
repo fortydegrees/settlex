@@ -424,6 +424,15 @@
   width: 32rem;
 }
 
+/* The dock's cards stay usable while trading (Trade closes the drawer), so the
+   drawer sits above them. The dock rises 60% of the 5rem holder (3rem) plus its
+   1rem bottom padding, then the 3rem cards: 7rem above the holder's bottom, so 2rem
+   above its top edge. The same 1px gap as the phone drawer. */
+.player-action-hand .resource-action-strip-position[data-kind="trade"] {
+  --dock-overhang: 2rem;
+  bottom: calc(100% + var(--dock-overhang) + 1px);
+}
+
 .resource-action-strip[data-kind="trade"] {
   --trade-card-width: 3.5rem;
   /* A stacked card shows one step of the card beneath: the card is four steps wide. */
