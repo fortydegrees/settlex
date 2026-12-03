@@ -1,4 +1,4 @@
-import type { HANRecord, Board, Card, Counts, Event, Formula, Piece, Resource, State } from './types';
+import type { HANRecord, RulesProfile, Board, Card, Counts, Event, Formula, Piece, Resource, State } from './types';
 // HAN replay is independent of the SettleHex source-frame exporter.
 const resources: Resource[] = ['B', 'G', 'L', 'O', 'W'];
 const cards: Card[] = ['k', 'm', 'r', 'v', 'y'];
@@ -39,11 +39,41 @@ const empty = (): Counts => ({
 });
 const total = (c: Formula) => resources.reduce((n, r) => n + (c[r] ?? 0), 0);
 const clone = <T,>(v: T): T => structuredClone(v);
+const PROFILE_LIMITS: Record<RulesProfile, { victory: number; discardAbove: number }> = {
+  'base-omniscient-prototype-1': { victory: 10, discardAbove: 7 },
+  'base-friendly-omniscient-prototype-1': { victory: 10, discardAbove: 7 },
+  'duel-friendly-omniscient-prototype-1': { victory: 15, discardAbove: 9 }
+};
+// The victory target and discard threshold a record plays to: its profile's,
+// unless a version 2 record overrides them.
+export function hanRuleLimits(record: Pick<HANRecord, 'rules' | 'overrides'>): { victory: number; discardAbove: number } {
+  const profile = PROFILE_LIMITS[record.rules];
+  return {
+    victory: record.overrides?.victory ?? profile.victory,
+    discardAbove: record.overrides?.discardAbove ?? profile.discardAbove
+  };
+}
+// Version 1 never carries overrides, so an older reader cannot misread one.
+// A version 2 record carries at least one, each different from its profile.
+function validateOverrides(record: HANRecord): void {
+  const o = record.overrides;
+  if (record.version === 1) {
+    requireThat(o === undefined, 'version 1 records cannot override rules');
+    return;
+  }
+  requireThat(o !== null && typeof o === 'object' && !Array.isArray(o), 'version 2 records must override rules');
+  const keys = Object.keys(o);
+  requireThat(keys.length > 0 && keys.every(k => k === 'victory' || k === 'discardAbove'), 'unsupported rule override');
+  const profile = PROFILE_LIMITS[record.rules];
+  if (o.victory !== undefined) requireThat(Number.isSafeInteger(o.victory) && o.victory >= 1 && o.victory !== profile.victory, 'victory override must be a positive integer other than the profile\'s');
+  if (o.discardAbove !== undefined) requireThat(Number.isSafeInteger(o.discardAbove) && o.discardAbove >= 0 && o.discardAbove !== profile.discardAbove, 'discard override must be a non-negative integer other than the profile\'s');
+}
 function validate(record: HANRecord): void {
   requireThat(record && typeof record === 'object', 'record must be an object');
   requireThat(record.format === 'han-prototype', 'unsupported format');
-  requireThat(record.version === 1, 'unsupported version');
+  requireThat(record.version === 1 || record.version === 2, 'unsupported version');
   requireThat(['base-omniscient-prototype-1', 'base-friendly-omniscient-prototype-1', 'duel-friendly-omniscient-prototype-1'].includes(record.rules), 'unsupported rules');
+  validateOverrides(record);
   requireThat(record.knowledge === 'omniscient', 'knowledge must be omniscient');
   requireThat(record.coverage === 'prefix' || record.coverage === 'complete', 'unsupported coverage');
   requireThat(Array.isArray(record.players) && (record.rules === 'duel-friendly-omniscient-prototype-1' ? record.players.length === 2 : record.players.length === 3 || record.players.length === 4) && record.players.every((p, i) => p === String(i + 1)), 'players must be ordered 1,2,3[,4] without duplicates');
@@ -281,7 +311,7 @@ function derive(s: State, record: HANRecord): void {
   s.awards.army = award(s.knights, 3, s.awards.army);
   s.awards.road = award(Object.fromEntries(record.players.map(p => [p, longest(s, record.board, p)])), 5, s.awards.road);
   for (const p of record.players) s.points[p] = Object.values(s.buildings).filter(b => b.owner === p).reduce((n, b) => n + (b.kind === 'city' ? 2 : 1), 0) + [...s.dev[p].old, ...s.dev[p].fresh].filter(c => c === 'v').length + (s.awards.army === p ? 2 : 0) + (s.awards.road === p ? 2 : 0);
-  if (s.points[s.current] >= (record.rules === 'duel-friendly-omniscient-prototype-1' ? 15 : 10)) {
+  if (s.points[s.current] >= hanRuleLimits(record).victory) {
     s.winner = s.current;
     s.phase = 'finished';
   }
@@ -350,7 +380,7 @@ function apply(s: State, record: HANRecord, event: Event, paid = false): void {
         const n = event.dice[0] + event.dice[1];
         if (n === 7) {
           s.returnPhase = 'actions';
-          s.pendingDiscards = record.players.filter(p => total(s.hands[p]) > (record.rules === 'duel-friendly-omniscient-prototype-1' ? 9 : 7));
+          s.pendingDiscards = record.players.filter(p => total(s.hands[p]) > hanRuleLimits(record).discardAbove);
           s.phase = s.pendingDiscards.length ? 'discard' : 'robber';
           break;
         }

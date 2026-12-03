@@ -53,9 +53,16 @@ export type Event = {
 } | {
   type: 'end';
 };
+export type RulesProfile = 'base-omniscient-prototype-1' | 'base-friendly-omniscient-prototype-1' | 'duel-friendly-omniscient-prototype-1';
+/** Version 2 only: the profile's victory target and discard threshold, changed. */
+export interface RuleOverrides {
+  victory?: number;
+  discardAbove?: number;
+}
 export interface Envelope {
-  version: 1;
-  rules: 'base-omniscient-prototype-1' | 'base-friendly-omniscient-prototype-1' | 'duel-friendly-omniscient-prototype-1';
+  version: 1 | 2;
+  rules: RulesProfile;
+  overrides?: RuleOverrides;
   knowledge: 'omniscient';
   coverage: 'complete' | 'prefix';
   players: string[];

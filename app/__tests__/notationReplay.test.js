@@ -27,6 +27,13 @@ describe('direct saved-record post-game consumer',()=>{
     expect(remarksAt(4).at(-1)).toMatchObject({actorId:'1',data:{text:'My turn now.'}});
     expect(open(prefix).frames).toHaveLength(5);
   });
+  it('replays a custom game to its own victory target and discard limit',()=>{
+    const custom={...saved,version:2,overrides:{victory:12,discardAbove:9},coverage:'prefix',result:null,actions:saved.actions.slice(0,3)};
+    const payload=buildNotationReplayFile(custom,{ playerIdBySeat: { '1':'0', '2':'1', '3':'2', '4':'3' } });
+    expect(payload.frames.at(-1).state.G.core.ruleset).toMatchObject({victoryPointsToWin:12,discardLimit:9});
+    const plain=buildNotationReplayFile({...custom,version:1,overrides:undefined},{ playerIdBySeat: { '1':'0', '2':'1', '3':'2', '4':'3' } });
+    expect(plain.frames.at(-1).state.G.core.ruleset).toMatchObject({victoryPointsToWin:10,discardLimit:7});
+  });
   it('rejects speech with an unknown seat or an out-of-range anchor',()=>{
     const prefix={...saved,coverage:'prefix',result:null,actions:saved.actions.slice(0,1)};
     for (const remark of [
