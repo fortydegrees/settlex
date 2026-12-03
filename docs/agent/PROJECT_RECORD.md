@@ -400,17 +400,14 @@ where `playStartedAt` exists; games archived earlier show none. The match
 stats sheet's duration (`deriveMatchStats`) reads `started_at` and becomes
 play time for new games too.
 
-History rows are list items holding a `settlehex-ui-row-link` that covers the
-row and opens the replay, so the opponent's name can be its own link above it.
-The `settlehex-ui-selectable-row` recipe gives a row with that link the same
-hover and press feedback as an action row.
+Game rows are kit `DataList` rows: `rowLabel` makes the replay link an
+aria-labelled stretched target beside the opponent cell, so the opponent's
+name can be its own profile link, and history uses `groupBy` for month
+headings.
 
 On the page kit: both pages use `PageFrame`, `PageHeader`, `PageSection` and
 `PageState`, and history pages with `LoadMore` through the public games API
-(the `?page` URL parameter is gone; the filter stays in the URL). The game
-rows stay a profile-owned list rather than `DataList` for now: `DataList`
-wraps the primary cell in its row link, so the opponent cell cannot hold the
-opponent's profile link, and it has no group headings for the month groups.
+(the `?page` URL parameter is gone; the filter stays in the URL).
 "Your profile" and "Your games" are in the account menu for claimed accounts.
 
 ## 2026-12-03: one page kit for site pages

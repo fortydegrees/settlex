@@ -634,17 +634,11 @@
   .settlehex-ui-selectable-row[data-current="true"]::after { opacity: 1; }
   .settlehex-ui-selectable-row::before { background: var(--settlehex-ui-surface-row-wash); transition: opacity var(--settlehex-ui-motion-row-out) var(--settlehex-ui-motion-settle), background-color var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle); }
   .settlehex-ui-selectable-row[role="button"] { cursor: pointer; }
-  /* A row that navigates (a history row opening its replay) holds a link
-     covering the whole row, so other links in the row (an opponent's name)
-     can sit above it. The row gives that link the action row's feedback. */
-  .settlehex-ui-row-link { position: absolute; inset: 0; border-radius: inherit; }
   .settlehex-ui-selectable-row[data-disabled] { cursor: not-allowed; opacity: .6; }
   @media (hover: hover) {
-    .settlehex-ui-selectable-row[role="button"]:not([data-disabled]):hover::before,
-    .settlehex-ui-selectable-row:has(> .settlehex-ui-row-link:hover)::before { opacity: 1; transition-duration: var(--settlehex-ui-motion-row-in), var(--settlehex-ui-motion-feedback); }
+    .settlehex-ui-selectable-row[role="button"]:not([data-disabled]):hover::before { opacity: 1; transition-duration: var(--settlehex-ui-motion-row-in), var(--settlehex-ui-motion-feedback); }
   }
   .settlehex-ui-selectable-row[role="button"]:not([data-disabled]):active::before,
-  .settlehex-ui-selectable-row:has(> .settlehex-ui-row-link:active)::before,
   .settlehex-ui-selectable-row[data-keyboard-pressed="true"]::before { opacity: 1; background: var(--settlehex-ui-surface-row-wash-press); transition-duration: var(--settlehex-ui-motion-press); }
   @media (prefers-reduced-motion: reduce) {
     .settlehex-ui-selectable-row::before, .settlehex-ui-selectable-row::after { transition: none; }

@@ -1,7 +1,7 @@
 import React from "react";
 import { PageFrame, PageHeader, PageSection } from "../../ui/PageFrame.jsx";
 import { PageState } from "../../ui/PageState.jsx";
-import { ProfileGameColumns, ProfileGameList } from "./ProfileGameList";
+import { ProfileGameList } from "./ProfileGameList";
 import { PROFILE_SITE_NAV, ProfileAvatar, ProfileLinkButton } from "./ProfileParts";
 import { ProfileStats } from "./ProfileStats";
 import { formatGameCount, formatJoined, historyHref, profileHref } from "./profileFormat";
@@ -58,7 +58,6 @@ export function PublicProfileView({ profile, isOwnProfile = false, ratingSlot = 
           />
         ) : (
           <div className="flex flex-col gap-ui-2">
-            <ProfileGameColumns />
             <ProfileGameList games={recentGames} now={now} label="Recent games" />
             <p className="px-ui-3 pb-ui-1 pt-ui-2 type-caption text-ink-secondary">
               Each game opens its replay; a name opens that player’s profile. Scores show {isOwnProfile ? "your" : `${username}’s`} points first.

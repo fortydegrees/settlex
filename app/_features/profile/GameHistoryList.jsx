@@ -2,17 +2,16 @@
 
 import React, { useMemo, useState } from "react";
 import { LoadMore } from "../../ui/DataList.jsx";
-import { ProfileGameColumns, ProfileGameList } from "./ProfileGameList";
-import { appendNewGames, groupGamesByMonth, historyApiHref, nextHistoryPage } from "./profileFormat";
+import { ProfileGameList } from "./ProfileGameList";
+import { appendNewGames, historyApiHref, nextHistoryPage } from "./profileFormat";
 
-// The full history, grouped by month, with older games loaded in place. The
+// The full history, under month headings, with older games loaded in place. The
 // server renders the first page; later pages come from the public games API.
 export function GameHistoryList({ username, opponents, initialGames, total, pageSize, now }) {
   const [games, setGames] = useState(initialGames);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const nowDate = useMemo(() => new Date(now), [now]);
-  const groups = groupGamesByMonth(games);
 
   const loadMore = async () => {
     setPending(true);
@@ -30,14 +29,8 @@ export function GameHistoryList({ username, opponents, initialGames, total, page
   };
 
   return (
-    <div className="flex flex-col gap-ui-2">
-      <ProfileGameColumns />
-      {groups.map((group) => (
-        <section key={group.label} aria-label={group.label} className="flex flex-col gap-ui-1">
-          <h3 className="settlehex-ui-label px-ui-2 pt-ui-3 sm:px-ui-3">{group.label}</h3>
-          <ProfileGameList games={group.games} now={nowDate} />
-        </section>
-      ))}
+    <div className="flex flex-col">
+      <ProfileGameList games={games} now={nowDate} label="Finished games" groupByMonth />
       <LoadMore shown={games.length} total={total} pending={pending} error={error} onLoadMore={loadMore} />
     </div>
   );

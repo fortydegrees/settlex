@@ -62,18 +62,6 @@ export const formLabel = (form) =>
     ? "No finished games yet"
     : `Last ${form.length}, newest first: ${form.map((result) => resultLabel(result).toLowerCase()).join(", ")}`;
 
-// Consecutive games that share a month, newest first.
-export const groupGamesByMonth = (games) => {
-  const groups = [];
-  for (const game of games) {
-    const label = formatMonthGroup(game.finishedAt);
-    const last = groups.at(-1);
-    if (last?.label === label) last.games.push(game);
-    else groups.push({ label, games: [game] });
-  }
-  return groups;
-};
-
 export const profileHref = (username) => `/u/${encodeURIComponent(username)}`;
 
 export const historyHref = (username, { page = 1, opponents = "all" } = {}) => {
@@ -101,7 +89,11 @@ export const appendNewGames = (shown, loaded) => {
   return [...shown, ...loaded.filter((game) => !seen.has(game.archivedMatchId))];
 };
 
-export const replayLabel = (game, now = new Date()) =>
-  `Replay of the game against ${game.opponent?.name ?? "an unknown opponent"}, ${formatGameDate(game.finishedAt, now)}`;
+// The row link's name: "Replay: won 10–6 against Juniper, 2 Dec".
+export const replayLabel = (game, now = new Date()) => {
+  const outcome = game.result ? `${resultLabel(game.result).toLowerCase()} ` : "";
+  const score = formatScore(game.score);
+  return `Replay: ${outcome}${score === "—" ? "" : `${score} `}against ${game.opponent?.name ?? "an unknown opponent"}, ${formatGameDate(game.finishedAt, now)}`;
+};
 
 export const replayHref = (game) => `/g/${encodeURIComponent(game.matchId)}`;

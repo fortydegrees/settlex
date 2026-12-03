@@ -82,7 +82,9 @@ describe("public profile page", () => {
     expect(html).not.toContain('href="/u/Harbour"');
     expect(html).not.toContain('href="/u/Tidewater"');
     expect(html).toContain("Tidewater");
-    expect(html).toContain('aria-label="Replay of the game against Tidewater, ');
+    expect(html).toContain('aria-label="Replay: won 10–6 against Tidewater, ');
+    // The replay link sits beside the name, never around it: no nested links.
+    expect(html).not.toMatch(/<a [^>]*>(?:(?!<\/a>).)*<a /s);
   });
 
   it("adds owner-only actions only when the viewer owns the profile", async () => {
@@ -138,8 +140,8 @@ describe("game history page", () => {
     expect(html).toContain("Showing 2 of 5");
     expect(html).toContain("Load more");
     // Games from different months are grouped under their month.
-    expect(html).toContain('aria-label="November 2026"');
-    expect(html).toContain('aria-label="October 2026"');
+    expect(html).toMatch(/aria-colspan="\d+"[^>]*>November 2026</);
+    expect(html).toMatch(/aria-colspan="\d+"[^>]*>October 2026</);
   });
 
   it("says when a filter has no games and offers a first game only to the owner", async () => {
