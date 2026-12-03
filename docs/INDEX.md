@@ -22,6 +22,7 @@ agent/UI_STYLE_EXCEPTIONS.md - Owned artwork and geometry contracts
 architecture/overview.md - Architecture and source reading path
 customization/themes-and-sounds.md - Customize board art and game sounds
 deploy/oci-mvp.md - OCI MVP Deployment
+design/maritime-trade.md - Bank and port trades (design proposal)
 design/multiplayer-trading.md - Trading in 3–4 player games (design proposal)
 getting-started.md - Getting started
 notation/CGN-DIRECTION.md - CGN direction

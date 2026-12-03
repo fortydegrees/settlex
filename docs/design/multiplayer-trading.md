@@ -1,6 +1,8 @@
 # Trading in 3–4 player games (design proposal)
 
-Status: proposal, 3 December 2026 (v2, the trade drawer). Nothing here is built. SettleHex is 1v1
+Status: parked, 3 December 2026 (v2, the trade drawer). Bank and port trades
+come first: see [maritime-trade.md](maritime-trade.md), which supersedes the
+bank and port parts of this doc. Nothing here is built. SettleHex is 1v1
 today and Duel turns player trades off; this designs the trade UI ahead of
 3–4 player games.
 
