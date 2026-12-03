@@ -230,7 +230,7 @@ export function GameScreen(bgioProps) {
   const [pendingDevCardReveal, setPendingDevCardReveal] = useState(null);
   const [activeDevCardReveal, setActiveDevCardReveal] = useState(null);
   const [tradeDrawer, setTradeDrawer] = useState(null); // { key, preset, openedAfterLogId }
-  const tradeLogId = useRef(0);
+  const tradeOpenCount = useRef(0);
   const closeTradeDrawer = useCallback(() => setTradeDrawer(null), []);
   const [readySent, setReadySent] = useState(false);
   const [isMuted, setIsMuted] = useState(readStoredMute);
@@ -1096,9 +1096,9 @@ export function GameScreen(bgioProps) {
     // Building and trading are mutually exclusive: cancel any build first.
     setPlayerAction(null);
     clearBuildPickup();
-    tradeLogId.current += 1;
+    tradeOpenCount.current += 1;
     setTradeDrawer({
-      key: `${matchID}:${playerID}:${turnNumber}:trade:${tradeLogId.current}`,
+      key: `${matchID}:${playerID}:${turnNumber}:trade:${tradeOpenCount.current}`,
       preset: resource ?? null,
       openedAfterLogId: bgioProps.G.gameLogSeq ?? 0
     });

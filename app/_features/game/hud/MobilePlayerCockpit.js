@@ -372,7 +372,6 @@ export function MobilePlayerCockpit({
           className="mobile-player-cockpit flex flex-col"
           data-mobile-player-cockpit="true"
           data-discard-active={Boolean(discard) || undefined}
-          data-trade-active={tradeOpen || undefined}
           data-allow-interaction="true"
         >
           <div
