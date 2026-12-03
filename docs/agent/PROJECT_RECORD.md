@@ -410,7 +410,7 @@ presses Start.
   - `setupData.gameSettings.turnTimer`, which the TimerManager reads through
     `TURN_TIMER_PRESETS` in `server/stagePolicy.js`. "Off" keeps only the
     pre-game auto start.
-  
+
   First player decides which lobby seat becomes game seat 0. Player trading
   is not offered: nothing in the game plays domestic trades yet.
 - **Who may do what.** Every action is authorised by the signed-in account,

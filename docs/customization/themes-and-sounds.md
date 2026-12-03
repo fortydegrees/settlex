@@ -232,8 +232,6 @@ pnpm exec vitest run app/_features/game/effects/__tests__ app/_features/theme/__
 pnpm exec eslint app/_features/game/effects/AudioManager.js app/_features/game/effects/GameEffects.js
 ```
 
-For the shipped assets' authorship and third-party licences, see
-[third-party notices and asset authorship](../third-party-notices.md). David Pratt
-has confirmed that he created all currently shipped sounds. Supply your own
-licensed files for replacements and retain any required attribution; successful
-loading or rendering does not establish an asset's licence.
+The shipped audio includes David Pratt’s game effects and three samples from
+Button Sounds. Supply licensed files for replacements and retain any required
+attribution. See the [third-party notices and asset authorship](../third-party-notices.md).

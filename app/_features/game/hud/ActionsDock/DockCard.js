@@ -245,7 +245,7 @@ export const DockCard = ({ action }) => {
         // Press on pointer down, for touch as well as mouse.
         onPointerDown={(event) => {
           if (!action.enabled || (event.pointerType === "mouse" && event.button !== 0)) return;
-          go(scale, 
+          go(scale,
             getPressedCardScale({ isHovered, isSelected: action.selected })
           );
           go(y, PRESS_LIFT_PX);

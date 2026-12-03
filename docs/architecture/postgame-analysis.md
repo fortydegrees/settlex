@@ -163,4 +163,3 @@ All of it draws on the existing replay: no new board, no new screen.
 1. Verdict names: *Inaccuracy* and *Mistake* are chess words and may read as harsh for a dice game. Alternatives: *Slip* and *Costly*, or no verdicts until the read is calibrated.
 2. Should the board show only the top three, or the full heatmap (as drawn)? The full map teaches more; the top three are quieter.
 3. Should the read bar be visible by default, or only with the switch on? It is the most eye-catching part and the least trustworthy until calibrated.
-

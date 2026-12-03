@@ -12,9 +12,9 @@ repository; they are not required to run or customize SettleHex.
 The public tree retains the active `public/sounds/` clips. Older root sample collections and unselected public
 audio studies are preserved privately; historical sample names are not current
 checkout instructions. Extend the cue map and audition a reviewed source rather
-than recovering an arbitrary old clip. David Pratt confirmed on 10 November
-2026 that he created all currently shipped sounds; see
-[asset authorship](../../../third-party-notices.md#other-source-and-assets).
+than recovering an arbitrary old clip. David Pratt created the game effects. The two press sample sprites and the
+chat tick use Button Sounds recordings. See the
+[asset credits](../../../third-party-notices.md#button-sounds-press-samples).
 “Recording” below describes the design account rather than a verified production
 method. The private kit does not reproduce every shipped clip.
 
