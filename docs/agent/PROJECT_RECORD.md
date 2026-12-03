@@ -374,3 +374,16 @@ hover wash that fades in 120ms and out 240ms, and a switch thumb that
 overshoots and stretches. Focus rings stay keyboard-only and unchanged. Shared
 owners adopt the targets in a follow-up site-wide sweep; feature code must not
 set its own timing.
+
+## 2026-12-03: one page kit for site pages
+
+Lobbies, profiles, game history and leaderboards share `PageFrame`,
+`PageHeader`, `PageSection`, `DataList`, `LoadMore`, `PageState` and
+`Skeleton` (`app/ui/`). The site header keeps the account control where the
+homepage puts it, and page titles sit on the table in the homepage's sky ink.
+Lists are ARIA tables on a CSS grid rather than `<table>`, so a whole row can
+be a real link with rounded row washes and a whole-row keyboard ring; phones
+fold secondary columns into a caption line. The current row uses the inset
+wash, because the white `surface-current` wash disappears on the light pane.
+Paging is "load more" only. The kit does no fetching; pages own data and
+routes.

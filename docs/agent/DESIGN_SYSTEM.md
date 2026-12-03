@@ -100,6 +100,57 @@ Close timing on release. Reduced motion keeps every state and drops movement,
 scale and delay. The interactive reference is the "Feel it" board on the
 audit canvas (https://claude.ai/artifact/Di6y9zW9HUmdC5YHpCzT3o).
 
+## Site pages: the page kit (3 December 2026)
+
+Standalone site pages (lobbies, profiles, game history, leaderboards) are built
+from one kit so they read as one product. Pages own their data and copy; the
+kit owns frame, material, row feel and page states.
+
+```jsx
+<PageFrame currentPath="/history" account={<SystemAccountMenu … />}>
+  <PageHeader eyebrow="Your games" title="Game history" description="…" />
+  <PageSection title="Finished games" actions={<SegmentedControl … />} flush>
+    <DataList label="Finished games" columns={columns} rows={rows}
+      rowHref={(row) => `/g/${row.id}`} loading={loading}
+      empty={<PageState title="No finished games yet" />} />
+    <LoadMore shown={rows.length} total={total} pending={pending} onLoadMore={next} />
+  </PageSection>
+</PageFrame>
+```
+
+- **Frame** (`app/ui/PageFrame.jsx`): the table background, a site header with
+  the wordmark (links home), section navigation and the account slot in the
+  homepage's top-right position. The nav is a second scrolling row below 768px.
+  Content is one centred column: `width` `narrow` (672px, forms), `default`
+  (1024px, lists) or `wide` (1280px); gutters 12px phone, 24px from 640px;
+  sections 24px apart. Includes a skip link.
+- **Title** (`PageHeader`): on the table in the homepage's sky ink
+  (`settlehex-ui-sky-ink`), `type-page` title, optional eyebrow, description,
+  `back` link and actions. Page-level actions are solid; at most one heavy zone
+  per screen still applies.
+- **Sections** (`PageSection`): the light pane with an `h2`, optional
+  description and actions. `flush` lets a `DataList` run to the inner edge so
+  row washes line up with the heading.
+- **Lists** (`app/ui/DataList.jsx`): ARIA table semantics on a CSS grid. Each
+  row can be a real link (`rowHref`) or action (`onRowActivate`) through a
+  stretched target in the primary cell, so new-tab, keyboard and screen-reader
+  behaviour come from the link itself; other controls in a row stay clickable.
+  Rows use the transcript-row family: white wash on hover (in 120ms, out
+  240ms), press wash, keyboard ring around the whole row. `currentKey` marks
+  "you" or "this one" with the quiet inset wash. Numeric columns align end with
+  tabular figures. On phones each non-primary column stays a cell
+  (`phone: "show"`), folds into a caption line under the primary cell
+  (`"meta"`, optional `metaRender`) or drops (`"hide"`).
+- **States** (`app/ui/PageState.jsx`): `PageState` replaces a section's content
+  when there is nothing to show: `empty`, `error` (announced; `onRetry` gives a
+  Try again that waits in place) and `signedOut` (`onSignIn`). If older content
+  is still on screen, show the error as a `Banner` instead. `DataList loading`
+  draws skeleton rows in the real column grid (`aria-busy`); `Skeleton` covers
+  custom layouts. Skeletons pulse slowly and stay still with reduced motion.
+- **More** (`LoadMore`): progress copy and a solid Load more that waits in
+  place; appended rows stay still (bulk loads do not Arrive). With `error` it
+  becomes Try again with the message beside it. No numbered pagination.
+
 ## Interaction responsibilities
 
 Every new or changed control needs an intentional response, including a deliberate

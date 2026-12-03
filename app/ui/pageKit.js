@@ -1,0 +1,93 @@
+// Pure layout and copy rules for the page kit (PageFrame, DataList, LoadMore).
+// Kept free of JSX so node-run tests can exercise them directly.
+
+export const PAGE_WIDTHS = Object.freeze({
+  narrow: "max-w-2xl",
+  default: "max-w-5xl",
+  wide: "max-w-7xl",
+});
+
+// Default site navigation for standalone pages. Routes other than "/" are the
+// planned destinations; pages pass their own `nav` until those routes exist.
+export const SITE_NAV_LINKS = Object.freeze([
+  Object.freeze({ label: "Play", href: "/" }),
+  Object.freeze({ label: "Lobbies", href: "/lobbies" }),
+  Object.freeze({ label: "Leaderboard", href: "/leaderboard" }),
+  Object.freeze({ label: "History", href: "/history" }),
+]);
+
+const PHONE_MODES = new Set(["show", "meta", "hide"]);
+const DEFAULT_WIDTH = "minmax(0, 1fr)";
+
+// Normalises DataList columns. One column is primary (the first marked
+// `primary`, else the first): it holds the row link and is always shown.
+// On phones every other column either stays a cell (`phone: "show"`), folds
+// into a caption line under the primary cell (`"meta"`), or drops (`"hide"`).
+export function resolveColumns(columns = []) {
+  if (columns.length === 0) {
+    return { columns: [], primaryKey: null, template: "", phoneTemplate: "" };
+  }
+  const primaryKey = (columns.find((column) => column.primary) ?? columns[0]).key;
+  const resolved = columns.map((column) => {
+    const isPrimary = column.key === primaryKey;
+    const phone = isPrimary ? "show" : PHONE_MODES.has(column.phone) ? column.phone : "show";
+    const align = column.align === "end" || column.numeric ? "end" : "start";
+    return {
+      ...column,
+      isPrimary,
+      phone,
+      align,
+      numeric: Boolean(column.numeric),
+      width: column.width ?? (isPrimary ? "minmax(0, 2fr)" : DEFAULT_WIDTH),
+    };
+  });
+  return {
+    columns: resolved,
+    primaryKey,
+    template: resolved.map((column) => column.width).join(" "),
+    phoneTemplate: resolved
+      .filter((column) => column.phone === "show")
+      .map((column) => column.phoneWidth ?? column.width)
+      .join(" "),
+  };
+}
+
+const formatCount = (value) => new Intl.NumberFormat("en-GB").format(value);
+
+// Copy and availability for the "load more" footer. `total` may be unknown;
+// then `hasMore` from the caller's cursor decides whether more can load.
+export function describeListProgress({ shown = 0, total, hasMore } = {}) {
+  const knownTotal = Number.isFinite(total) ? Math.max(total, shown) : null;
+  const canLoadMore = knownTotal === null ? Boolean(hasMore) : shown < knownTotal;
+  const noun = (count) => (count === 1 ? "result" : "results");
+  if (shown === 0) return { text: "", canLoadMore };
+  if (knownTotal === null) {
+    return { text: `Showing ${formatCount(shown)} ${noun(shown)}`, canLoadMore };
+  }
+  if (!canLoadMore) {
+    return {
+      text: shown === 1 ? "Showing the only result" : `Showing all ${formatCount(knownTotal)} ${noun(knownTotal)}`,
+      canLoadMore,
+    };
+  }
+  return { text: `Showing ${formatCount(shown)} of ${formatCount(knownTotal)}`, canLoadMore };
+}
+
+// Skeleton bars vary in length so a loading list reads as rows of text rather
+// than a grid of identical blocks. Deterministic: no layout shift between renders.
+const SKELETON_WIDTHS = ["72%", "48%", "60%", "36%", "54%", "66%", "42%"];
+export function skeletonWidth(rowIndex, columnIndex, { numeric = false } = {}) {
+  if (numeric) return columnIndex % 2 === 0 ? "2.5rem" : "3rem";
+  return SKELETON_WIDTHS[(rowIndex * 3 + columnIndex * 2) % SKELETON_WIDTHS.length];
+}
+
+// A nav link is current on its own route and below it ("/lobbies/abc" is
+// within Lobbies); the home link is current only on "/".
+export function isNavLinkCurrent(href, currentPath) {
+  if (!currentPath || !href) return false;
+  const clean = (value) => (value.length > 1 ? value.replace(/\/+$/, "") : value);
+  const target = clean(href);
+  const path = clean(currentPath.split(/[?#]/)[0]);
+  if (target === "/") return path === "/";
+  return path === target || path.startsWith(`${target}/`);
+}
