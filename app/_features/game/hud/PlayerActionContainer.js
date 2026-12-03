@@ -17,6 +17,7 @@ import { useLocalPlayerDockModel } from "./useLocalPlayerDockModel";
 import { ResourceActionStrip, useResourceActionFlight } from "./ResourceActionStrip";
 import { useResourceAction } from "./useResourceAction";
 import { useTradeDrawer } from "./useTradeDrawer";
+import { chooseStripKind, nextLastLiveKind } from "./actionStripChoice";
 import "../../theme/hudGlass.css";
 import {
   RESOURCE_ICON_FILES_BY_RESOURCE,
@@ -126,6 +127,10 @@ export const PlayerActionContainer = ({
     captureTradeSlots,
   });
   const tradeOpen = Boolean(liveTrade);
+  const lastLiveKind = React.useRef(null);
+  lastLiveKind.current = nextLastLiveKind(lastLiveKind.current, { trade: tradeOpen, resource: Boolean(liveResourceAction) });
+  const stripKind = chooseStripKind({ trade: tradeOpen, resource: Boolean(liveResourceAction), lastKind: lastLiveKind.current });
+  const tradeGiven = (resource) => liveTrade.trade.give.filter((card) => card === resource).length;
   const discardSelecting = liveResourceAction?.kind === "discard" && liveResourceAction.selecting;
   const discardComplete = liveResourceAction?.kind === "discard" && !liveResourceAction.selecting;
 
@@ -300,7 +305,9 @@ export const PlayerActionContainer = ({
                       const canQuickTrade = !liveResourceAction && !tradeOpen && canQuickTradeResource(resource);
                       return (
                         <CardIcon
-                          resourceCount={discardSelecting ? liveResourceAction.remaining(resource) : resourceCounts[resource] ?? 0}
+                          resourceCount={discardSelecting
+                            ? liveResourceAction.remaining(resource)
+                            : (resourceCounts[resource] ?? 0) - (tradeOpen ? tradeGiven(resource) : 0)}
                           key={resource}
                           resource={resource}
                           isLast={resource === Object.keys(RESOURCE_ICON_FILES_BY_RESOURCE).at(-1)}
@@ -366,8 +373,8 @@ export const PlayerActionContainer = ({
           >
             <div
               className="settlehex-ui-motion-presence resource-action-presence resource-action-build"
-              data-open={!liveResourceAction && !tradeOpen}
-              inert={Boolean(liveResourceAction || tradeOpen) || undefined}
+              data-open={!liveResourceAction}
+              inert={Boolean(liveResourceAction) || undefined}
             >
               <Dock>
                 {dynamicActions.map((action, index) =>
@@ -379,7 +386,7 @@ export const PlayerActionContainer = ({
                 )}
               </Dock>
             </div>
-            {!readOnly && (liveTrade || (!liveResourceAction && lastTrade)
+            {!readOnly && (stripKind === "trade"
               ? <ResourceActionStrip current={liveTrade} lastAction={lastTrade} themeId={themeId} playFlight={playFlight} />
               : <ResourceActionStrip current={liveResourceAction} lastAction={lastAction} themeId={themeId} playFlight={playFlight} />)}
           </div>

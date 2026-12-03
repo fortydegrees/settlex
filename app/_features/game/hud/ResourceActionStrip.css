@@ -342,6 +342,11 @@
   padding-block: var(--settlehex-ui-space-2);
 }
 
+/* The trade drawer keeps the dock (its Trade card closes it), so it sits above the dock row. */
+.mobile-player-inventory > .resource-action-strip-position[data-kind="trade"] {
+  bottom: calc(100% + 3.15rem - var(--settlehex-ui-space-5) + 1px);
+}
+
 .mobile-player-inventory .resource-action-hand {
   flex: 1;
   min-width: 2.75rem;
@@ -485,8 +490,10 @@
 
 .resource-action-trade img {
   display: block;
+  flex: none;
   width: var(--trade-card-width);
-  aspect-ratio: 56 / 76;
+  max-width: none;
+  height: calc(var(--trade-card-width) * 76 / 56);
   object-fit: fill;
 }
 

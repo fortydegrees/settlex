@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { EffectsBoardWrapper } from "bgio-effects/react";
 import { buildTopology, createEmptyState } from "@settlehex/game-core";
 import { expect, fn, userEvent, waitFor, within } from "@storybook/test";
@@ -218,20 +218,23 @@ function TradeFixture({
     key: "trade-test", preset, openedAfterLogId: 0, revision: 1, blocked: false,
   }));
   const [gameLog, setGameLog] = useState([]);
-  const core = createEmptyState(["0", "1"]);
-  const coreTopology = buildTopology([]);
-  core.phase = "normal";
-  core.turn.phase = "postRoll";
-  core.turn.hasRolled = true;
-  // A sheep port the local player has settled, so sheep trades at 2:1.
-  coreTopology.portsByNodeId = { 5: "Sheep" };
-  core.buildingsByNodeId[5] = { ownerId: "0", type: "settlement" };
-  if (bankWithout) core.bank.resources = core.bank.resources.filter((resource) => resource !== bankWithout);
-  const player = {
-    ...core.playerStateById["0"], id: "0", name: "MerryWheatXC", emoji: "🤑", color: "white",
-    resources: localHand,
-  };
-  core.playerStateById["0"] = player;
+  const { core, coreTopology, player } = useMemo(() => {
+    const core = createEmptyState(["0", "1"]);
+    const coreTopology = buildTopology([]);
+    core.phase = "normal";
+    core.turn.phase = "postRoll";
+    core.turn.hasRolled = true;
+    // A sheep port the local player has settled, so sheep trades at 2:1.
+    coreTopology.portsByNodeId = { 5: "Sheep" };
+    core.buildingsByNodeId[5] = { ownerId: "0", type: "settlement" };
+    if (bankWithout) core.bank.resources = core.bank.resources.filter((resource) => resource !== bankWithout);
+    const player = {
+      ...core.playerStateById["0"], id: "0", name: "MerryWheatXC", emoji: "🤑", color: "white",
+      resources: localHand,
+    };
+    core.playerStateById["0"] = player;
+    return { core, coreTopology, player };
+  }, [localHand, bankWithout]);
   const bgioProps = {
     plugins: {},
     G: { core, coreTopology, diceRoll: [3, 5], devCardPlay: null, gameLog, gameLogSeq: gameLog.length },
@@ -369,7 +372,8 @@ export const TradeDone = {
     await expect(args.onConfirm.mock.calls[0][0]).toEqual({
       give: ["Wood", "Wood", "Wood", "Wood"], receive: ["Ore"],
     });
-    await waitFor(() => expect(canvas.getByText("Traded")).toBeVisible());
+    await waitFor(() => expect(canvas.getByRole("status")).toHaveTextContent("Traded"));
+    // The closed drawer is hidden, not unmounted.
     await waitFor(
       () => expect(canvas.queryByRole("group", { name: "Trade with the bank" })).not.toBeInTheDocument(),
       { timeout: 4000 },

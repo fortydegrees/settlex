@@ -36,7 +36,7 @@ export function useTradeDrawer({ action, core, coreTopology, log, hand, playerId
   });
 
   // A new key (opening the drawer) starts from the preset hand card, if any.
-  const base = draft?.key === key ? draft.trade
+  const base = draft && draft.key === key ? draft.trade
     : preset ? giveResource({ trade: EMPTY_TRADE, hand, rates, resource: preset }) : EMPTY_TRADE;
   const trade = reconcileTrade({ trade: base, hand, rates, bank });
   const completed = action ? getMaritimeTradeResult(log ?? [], playerId, openedAfterLogId) : null;

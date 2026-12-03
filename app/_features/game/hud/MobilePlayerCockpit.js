@@ -21,6 +21,7 @@ import { useLocalPlayerCommands } from "./useLocalPlayerCommands";
 import { ResourceActionStrip, useResourceActionFlight } from "./ResourceActionStrip";
 import { useResourceAction } from "./useResourceAction";
 import { useTradeDrawer } from "./useTradeDrawer";
+import { chooseStripKind, nextLastLiveKind } from "./actionStripChoice";
 import { getPlayerColorOption } from "../../theme/playerColors";
 import {
   RESOURCE_ICON_FILES_BY_RESOURCE,
@@ -317,6 +318,10 @@ export function MobilePlayerCockpit({
     captureTradeSlots,
   });
   const tradeOpen = Boolean(liveTrade);
+  const lastLiveKind = useRef(null);
+  lastLiveKind.current = nextLastLiveKind(lastLiveKind.current, { trade: tradeOpen, resource: Boolean(discard) });
+  const stripKind = chooseStripKind({ trade: tradeOpen, resource: Boolean(discard), lastKind: lastLiveKind.current });
+  const tradeGiven = (resource) => liveTrade.trade.give.filter((card) => card === resource).length;
   const danger = isOverLimit && (!discard || discard.selecting);
   const canOpenDevTray = hasVisibleDevCards && !discard && !tradeOpen;
   const { discardCount } = getDiscardRequirement({ coreTurn: G.core?.turn, playerID: player.id, player });
@@ -370,7 +375,7 @@ export function MobilePlayerCockpit({
           data-allow-interaction="true"
         >
           <div
-            inert={Boolean(discard) || tradeOpen}
+            inert={Boolean(discard)}
             className={`relative flex h-[3.15rem] items-end justify-center gap-ui-4 overflow-visible ${
               isDevTrayOpen
                 ? "z-[70] -mb-ui-5"
@@ -393,7 +398,7 @@ export function MobilePlayerCockpit({
             data-discard-selecting={discard?.selecting || undefined}
             data-trade-selecting={tradeOpen || undefined}
           >
-            {!readOnly && (liveTrade || (!discard && lastTrade)
+            {!readOnly && (stripKind === "trade"
               ? <ResourceActionStrip current={liveTrade} lastAction={lastTrade} themeId={themeId} playFlight={playFlight} />
               : <ResourceActionStrip current={discard} lastAction={lastAction} themeId={themeId} playFlight={playFlight} />)}
             <div ref={flightLayer} className="resource-action-flight-layer" aria-hidden="true" />
@@ -475,7 +480,9 @@ export function MobilePlayerCockpit({
                   key={resource}
                   playerId={player.id}
                   resource={resource}
-                  count={discard?.selecting ? discard.remaining(resource) : resourceCounts[resource] ?? 0}
+                  count={discard?.selecting
+                    ? discard.remaining(resource)
+                    : (resourceCounts[resource] ?? 0) - (tradeOpen ? tradeGiven(resource) : 0)}
                   discardControl={discard?.selecting ? { enabled: discard.canPick(resource) } : undefined}
                   canQuickTrade={!discard && !tradeOpen && canQuickTradeResource(resource)}
                   tradeControl={tradeOpen ? {
