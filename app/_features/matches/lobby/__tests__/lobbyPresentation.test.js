@@ -37,6 +37,15 @@ describe("lobby room presentation", () => {
     expect(describeLobbyStatus(view({ viewer: "g" }))).toMatch(/tell the host you're ready/);
   });
 
+  it("tells both players the game is starting while the match is being made", () => {
+    const starting = { seats: [host, { ...guest, ready: true }], startingAt: now };
+    for (const viewer of ["h", "g"]) {
+      const lobby = view({ viewer, ...starting });
+      expect(lobby).toMatchObject({ starting: true, canStart: false });
+      expect(describeLobbyStatus(lobby)).toBe("Starting the game…");
+    }
+  });
+
   it("names a custom lobby after the preset it came from and marks what changed", () => {
     const settings = applyLobbySettingsPatch(resolveLobbyPreset("duel"), { victoryPoints: 12 });
     const lobby = view({ viewer: "h", settings });

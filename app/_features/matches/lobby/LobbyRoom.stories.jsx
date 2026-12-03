@@ -55,6 +55,8 @@ export const HostWaitingForReady = { args: { lobby: lobby({ seats: [hostSeat, gu
 export const HostReadyToStart = { args: { lobby: lobby({ seats: [hostSeat, { ...guestSeat, ready: true }] }) } };
 export const GuestNotReady = { args: { lobby: lobby({ viewer: "a2", seats: [hostSeat, guestSeat] }) } };
 export const GuestReady = { args: { lobby: lobby({ viewer: "a2", seats: [hostSeat, { ...guestSeat, ready: true }] }) } };
+// The host pressed Start and the game server is creating the match.
+export const GuestWhileStarting = { args: { lobby: lobby({ viewer: "a2", seats: [hostSeat, { ...guestSeat, ready: true }], startingAt: now }) } };
 export const GuestBecameHost = {
   args: {
     notice: "The host left. You're the host now.",

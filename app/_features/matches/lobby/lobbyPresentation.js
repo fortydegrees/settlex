@@ -122,6 +122,7 @@ export function describeLobbyStatus(lobby) {
   const isPublic = lobby?.visibility === LOBBY_VISIBILITY.PUBLIC;
   const notReady = (lobby?.seats ?? []).filter((seat) => !seat.isHost && !seat.ready);
   const you = lobby?.seats?.find((seat) => seat.isYou);
+  if (lobby?.starting && (view === "host" || view === "guest")) return "Starting the game…";
   switch (view) {
     case "host":
       if (!isFull(lobby)) {

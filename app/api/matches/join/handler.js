@@ -6,7 +6,7 @@ import {
   reserveAlertsBeforeHumanJoin,
   restoreAlertsAfterFailedHumanJoin,
 } from "../../../../lib/server/matchAlerts/humanMatchAlertPause.js";
-import { isFriendChallengeMatch } from "../../../../lib/server/matches/matchSetupData.js";
+import { getMatchSetupData, isFriendChallengeMatch } from "../../../../lib/server/matches/matchSetupData.js";
 import { isBotMatch } from "../../../../lib/server/matches/botMatch.js";
 import { findHumanSeatForAccount } from "../../../../lib/server/matches/humanSeatOwnership.js";
 import { getLiveMatch } from "../../../../lib/server/matches/getLiveMatch.js";
@@ -78,6 +78,17 @@ export const createMatchJoinRoute =
             return {
               response: NextResponse.json(
                 { error: "This invite has ended. Ask your friend for a new link." },
+                { status: 403 }
+              ),
+            };
+          }
+
+          // A lobby seats its players itself. A seat someone gave up stays
+          // empty rather than going to whoever has the match id.
+          if (getMatchSetupData(liveMatch)?.matchKind === "lobby") {
+            return {
+              response: NextResponse.json(
+                { error: "Seats in a lobby game are only given out by its lobby." },
                 { status: 403 }
               ),
             };

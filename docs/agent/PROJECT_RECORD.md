@@ -440,6 +440,23 @@ invites stay in storage, so `isFriendChallengeMatch` still keeps them out of
 public lists, matchmaking, alerts and the join route, and an unaccepted one
 shows "This invite has ended". Accepted invite games play and replay as usual.
 
+Review fixes (3 Dec 2026):
+- Lobby rows follow a claimed guest (`ON UPDATE CASCADE` on both account
+  references in 0010), like every other reference to `accounts`.
+- Start holds no lock while it talks to the game server. It claims the lobby
+  with a 45 s lease (`starting_at`, `start_token`) under the row lock, creates
+  and fills the match with an 8 s timeout per request, then records it under
+  the lock if the lease is still its own. A failed start releases the lease,
+  and a lapsed one frees the lobby. Other changes are refused while the lease
+  holds. Reads take the lock only when they have something to write.
+- Ready carries the `settingsKey` the guest was shown; a stale key is refused.
+- The public list leaves out stale and full lobbies in SQL, before its limit;
+  abandoned lobbies are closed in bulk at most once a minute; the list is shared
+  for 3 s and liveness for 30 s. An account may host 3 open lobbies and open 20
+  an hour. Guest accounts are still free to make, so a per-IP limit is still
+  open.
+- `/api/matches/join` refuses lobby games: their lobby hands out the seats.
+
 Custom rules reach notation (3 Dec 2026). A record whose victory target or
 discard limit differs from its profile is HAN `version: 2` with `overrides`
 (`victory`, `discardAbove`); records on profile numbers stay version 1, so a

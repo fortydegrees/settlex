@@ -210,17 +210,17 @@ export function LobbyRoom({
           <div className="flex flex-col-reverse gap-ui-2 sm:flex-row">
             {view === "host" ? (
               <>
-                <Button type="button" variant="ghost" size="md" pending={pending.close} pendingLabel="Closing…" disabled={busy} onClick={requestClose}>
+                <Button type="button" variant="ghost" size="md" pending={pending.close} pendingLabel="Closing…" disabled={busy || lobby.starting} onClick={requestClose}>
                   Close lobby
                 </Button>
                 {guests.length > 0 ? (
-                  <Button type="button" variant="ghost" size="md" pending={pending.leave} pendingLabel="Leaving…" disabled={busy} onClick={() => onLeave?.("/")}>
+                  <Button type="button" variant="ghost" size="md" pending={pending.leave} pendingLabel="Leaving…" disabled={busy || lobby.starting} onClick={() => onLeave?.("/")}>
                     Leave, {guests[0].name} hosts
                   </Button>
                 ) : null}
               </>
             ) : view === "guest" ? (
-              <Button type="button" variant="ghost" size="md" pending={pending.leave} pendingLabel="Leaving…" disabled={busy} onClick={() => onLeave?.("/")}>
+              <Button type="button" variant="ghost" size="md" pending={pending.leave} pendingLabel="Leaving…" disabled={busy || lobby.starting} onClick={() => onLeave?.("/")}>
                 Leave lobby
               </Button>
             ) : (
@@ -228,12 +228,13 @@ export function LobbyRoom({
             )}
           </div>
           {view === "host" ? (
-            <Button type="button" size="lg" pending={pending.start} pendingLabel="Starting…" disabled={!lobby.canStart || busy} onClick={onStart}>
+            <Button type="button" size="lg" pending={pending.start || lobby.starting} pendingLabel="Starting…" disabled={!lobby.canStart || busy} onClick={onStart}>
               Start game
             </Button>
           ) : view === "guest" ? (
-            <Button type="button" size="lg" variant={you?.ready ? "secondary" : "primary"} pending={pending.seat}
-              pendingLabel="Saving…" disabled={busy} onClick={() => onUpdateSeat?.({ ready: !you?.ready })}>
+            <Button type="button" size="lg" variant={you?.ready ? "secondary" : "primary"} pending={pending.seat || lobby.starting}
+              pendingLabel={lobby.starting ? "Starting…" : "Saving…"} disabled={busy || lobby.starting}
+              onClick={() => onUpdateSeat?.({ ready: !you?.ready, settingsKey: lobby.settingsKey })}>
               {you?.ready ? "Not ready" : "I'm ready"}
             </Button>
           ) : isClosed || (view === "visitor" && isFull) ? (
