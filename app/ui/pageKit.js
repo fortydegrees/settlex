@@ -107,3 +107,45 @@ export function isNavLinkCurrent(href, currentPath) {
   if (target === "/") return path === "/";
   return path === target || path.startsWith(`${target}/`);
 }
+
+// Watches the invisible marker at a paged list's foot and asks for the next
+// page when it comes within reach. `update({ armed, shown, onLoadMore })` runs
+// after every render: `armed` (not loading, no error) only gates watching. A
+// page is asked for at most once per list size: when a load starts, the size
+// it started from is noted, and watching resumes only once `shown` differs, so
+// a load that adds no rows stays quiet instead of firing again while the
+// marker is still in view. A shrunk list (a filter reset) watches again.
+export function createAutoLoadWatcher(marker, { rootMargin = "0px", Observer = globalThis.IntersectionObserver } = {}) {
+  let observer = null;
+  let loadedFrom = null;
+  let current = { armed: false, shown: 0, onLoadMore: null };
+
+  const stop = () => {
+    observer?.disconnect();
+    observer = null;
+  };
+  const start = () => {
+    if (observer || !marker || typeof Observer !== "function") return;
+    observer = new Observer(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        stop();
+        loadedFrom = current.shown;
+        current.onLoadMore?.();
+      },
+      { rootMargin }
+    );
+    observer.observe(marker);
+  };
+
+  return {
+    update(next) {
+      // A load started elsewhere (the button) counts too.
+      if (current.armed && !next.armed) loadedFrom = next.shown;
+      current = next;
+      if (current.armed && current.shown !== loadedFrom) start();
+      else stop();
+    },
+    dispose: stop,
+  };
+}

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowLeftIcon } from "@heroicons/react/20/solid";
 import { cn } from "./cn";
 import { BrandWordmark } from "./DisplayText";
+import { StatusSlot } from "./StatusSlot";
 import { PAGE_WIDTHS, SITE_NAV_LINKS, isNavLinkCurrent } from "./pageKit";
 import { SETTLEHEX_TABLE_BACKGROUND } from "../_features/theme/backgrounds";
 
@@ -83,7 +84,7 @@ export function PageFrame({
       {/* Overlay status banners (StatusBanner overlay, e.g. the global rejoin
           banner) portal here on kit pages: in the page flow under the header,
           never over the wordmark, nav or account control. */}
-      <div data-settlehex-status-slot="" className={cn("mx-auto w-full min-w-0 px-ui-3 sm:px-ui-6", maxWidth)} />
+      <StatusSlot className={cn("mx-auto w-full min-w-0 px-ui-3 sm:px-ui-6", maxWidth)} />
       <main
         id="page-content"
         tabIndex={-1}

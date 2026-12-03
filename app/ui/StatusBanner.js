@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { Banner } from "./Banner";
 import { Presence } from "./Presence";
+import { getStatusSlot, subscribeStatusSlot } from "./StatusSlot";
 import { cn } from "./cn";
 
 export function StatusBanner({
@@ -18,6 +19,7 @@ export function StatusBanner({
 }) {
   // `show` makes the banner arrive and leave instead of popping (see Banner).
   const [mounted, setMounted] = useState(false);
+  const pageSlot = useSyncExternalStore(subscribeStatusSlot, getStatusSlot, () => null);
   const banner = (
     <Banner
       variant={variant}
@@ -43,7 +45,8 @@ export function StatusBanner({
 
   // Site pages built on PageFrame offer a status slot under their header; an
   // overlay banner joins the page flow there instead of covering the header.
-  const pageSlot = document.querySelector("[data-settlehex-status-slot]");
+  // The slot registers itself (StatusSlot), so after a client navigation the
+  // banner moves to the new page's slot, or back to the overlay.
   if (pageSlot) {
     const slotBanner = (
       <div className="flex justify-center pt-ui-4">

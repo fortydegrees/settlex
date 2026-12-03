@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { SITE_NAV_LINKS, describeListProgress, groupRows, isNavLinkCurrent, resolveColumns, skeletonWidth } from "./pageKit";
+import { describe, expect, it, vi } from "vitest";
+import { SITE_NAV_LINKS, createAutoLoadWatcher, describeListProgress, groupRows, isNavLinkCurrent, resolveColumns, skeletonWidth } from "./pageKit";
 
 describe("resolveColumns", () => {
   it("makes the first column primary unless one is marked, and always shows it on phones", () => {
@@ -101,5 +101,80 @@ describe("skeletonWidth", () => {
     expect(skeletonWidth(2, 1)).toBe(skeletonWidth(2, 1));
     expect(new Set([0, 1, 2, 3].map((row) => skeletonWidth(row, 0))).size).toBeGreaterThan(1);
     expect(skeletonWidth(0, 2, { numeric: true })).toMatch(/rem$/);
+  });
+});
+
+describe("createAutoLoadWatcher", () => {
+  // A stand-in IntersectionObserver: like the real one, a newly observing
+  // instance reports the marker's current visibility straight away.
+  function harness({ inView = true } = {}) {
+    const state = { inView, live: [] };
+    class FakeObserver {
+      constructor(callback) {
+        this.callback = callback;
+      }
+      observe() {
+        state.live.push(this);
+        if (state.inView) this.callback([{ isIntersecting: true }]);
+      }
+      disconnect() {
+        state.live = state.live.filter((observer) => observer !== this);
+      }
+    }
+    const onLoadMore = vi.fn();
+    const watcher = createAutoLoadWatcher({}, { Observer: FakeObserver });
+    return { state, onLoadMore, watcher, update: (armed, shown) => watcher.update({ armed, shown, onLoadMore }) };
+  }
+
+  it("asks for the next page when the marker is in reach, once per page", () => {
+    const { onLoadMore, update } = harness();
+    update(true, 12);
+    expect(onLoadMore).toHaveBeenCalledTimes(1);
+    update(false, 12); // loading
+    update(true, 24); // page arrived, marker still in reach
+    expect(onLoadMore).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not fire again after a load that adds no rows", () => {
+    const { state, onLoadMore, update } = harness();
+    update(true, 12);
+    update(false, 12);
+    update(true, 12); // nothing new came back; the marker is still in view
+    update(true, 12); // later renders change nothing either
+    expect(onLoadMore).toHaveBeenCalledTimes(1);
+    expect(state.live).toHaveLength(0);
+  });
+
+  it("treats a Load more press like its own fire", () => {
+    const { state, onLoadMore, update } = harness({ inView: false });
+    update(true, 12);
+    update(false, 12); // the button started a load
+    state.inView = true;
+    update(true, 12); // and it added nothing
+    expect(onLoadMore).not.toHaveBeenCalled();
+  });
+
+  it("stays quiet after an error until a retry brings rows", () => {
+    const { onLoadMore, update } = harness();
+    update(true, 12);
+    update(false, 12); // loading, then failed: armed stays false
+    update(false, 12);
+    expect(onLoadMore).toHaveBeenCalledTimes(1);
+    update(true, 24); // Try again succeeded
+    expect(onLoadMore).toHaveBeenCalledTimes(2);
+  });
+
+  it("watches again when the list shrinks (a filter reset) and stops on dispose", () => {
+    const { state, onLoadMore, update, watcher } = harness();
+    update(true, 48);
+    update(false, 48);
+    update(true, 12);
+    expect(onLoadMore).toHaveBeenCalledTimes(2);
+    state.inView = false;
+    update(false, 12);
+    update(true, 24);
+    expect(state.live).toHaveLength(1);
+    watcher.dispose();
+    expect(state.live).toHaveLength(0);
   });
 });
