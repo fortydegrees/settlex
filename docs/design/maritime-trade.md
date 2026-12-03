@@ -4,26 +4,39 @@ Status: proposal, 3 December 2026. Nothing here is built. It covers maritime
 trade (bank and ports) in today's 1v1 games only. Trading between players is
 parked in [multiplayer-trading.md](multiplayer-trading.md).
 
-Review canvas (private), page "v3 · Bank & port trade":
+Review canvas (private), page "v4 · Bank trade, lined up" (earlier options on
+"v3 · Bank trade options (A–C)"):
 https://claude.ai/artifact/NcX4XSpYq9a1fLmeM83Tr3
 
 ## Summary
 
 The trade window (`TradeDiscardModal` in trade mode) goes. A bank or port
-trade uses the same blue drawer as discard and Year of Plenty, rising from
-behind your hand. The drawer reads left to right as one sentence:
+trade uses the same blue drawer as discard and Year of Plenty. The drawer is
+as wide as the player bar and sits on it, with **one column per resource,
+lined up with your hand tiles**:
 
-> **you give** these cards → **you get** this card ✓
+| Row | What it shows |
+| --- | --- |
+| Top | The bank's card for that resource |
+| Middle | The cards you give of that resource |
+| Bottom (the player bar) | Your hand tile, with its rate tag |
+
+Cards only move up and down their own column: what you give rises from your
+tile, what you get drops from the bank. That shows the direction of the trade,
+so the drawer needs no arrows and little text. The green square sits to the
+right, over the development cards; on phone it sits over the avatar.
 
 ## The flow: four taps
 
 1. **Tap Trade.** The drawer rises. Hand cards you have enough of light up
    with their rate tag; the rest dim. Title: "Trade". Hint: "Tap a lit card in
    your hand".
+   An empty slot waits above each lit card. The bank row shows all five
+   cards, faint.
 2. **Tap a lit card (wood).** The whole rate flies up in one tap: four wood
-   cards stack in the Give slot, captioned "Bank 4:1". The hand tile shows
-   "−4". The four other resources appear on the right as bank cards. Hint:
-   "Now pick the card you want".
+   stack in the slot above your wood tile, which shows "−4". The bank row
+   wakes up, except wood: you can't get what you give. Hint: "Now tap the card
+   you want".
 3. **Tap the card you want (ore).** It stands up with a tick and the others
    dim. The square turns green. Hint: "4 wood for 1 ore".
 4. **Tap the green square** (or Enter). Wood goes to the bank, ore flies into
@@ -54,30 +67,30 @@ the drawer at step 2.
 
 ## Layout
 
-- **Desktop:** the drawer sits above the player bar, about 640px wide, in one
-  row: title and hint, Give stack, arrow, four bank cards, square.
-- **Phone:** the phone discard drawer, centred above the cockpit's player row:
-  title and hint on top, then the same row with smaller cards (34×46).
+- **Desktop:** the drawer is 798px, the width of the player bar: a row-label
+  column over the avatar ("Bank", "You give"), five 104px columns over the
+  five hand tiles, and the square over the development cards. Cards are
+  56×76.
+- **Phone:** the drawer is as wide as the cockpit's player row: the square
+  over the avatar, five columns over the five tiles, cards 34×46, title and
+  hint centred on top.
 
-## Layout option: a tall drawer
+## How we got here
 
-David suggested a taller drawer with the bank's cards on top, since they come
-from the board, and what you give underneath, next to your hand. The canvas
-compares three versions at the same step:
+- **v3 A · Wide:** one row reading "give → get ✓". Clear, but the bank's cards
+  sat to the side.
+- **v3 B and C · Tall:** David suggested putting the bank's cards above,
+  towards the board they come from. B added curved arrows; C relied on the
+  card flights. David preferred tall, centred, without arrows.
+- **v4 · Lined up:** tall, centred on the player bar, and aligned by column
+  so the movement explains itself.
 
-- **A · Wide** (above): reads left to right like a sentence; covers the least
-  of the board, but the bank's cards sit sideways.
-- **B · Tall, with curved arrows:** the bank's cards are on top and yours are
-  below. A pair of curved arrows beside the rows shows the swap: a fainter one
-  going up to the bank, a white one coming down to you. Taller, so it covers
-  more of the board.
-- **C · Tall, no arrows:** the card flights do the arrows' job (wood flies up,
-  ore flies down), but nothing shows direction before the first tap.
-
-Proposed: B, with the arrows quiet and beside the cards rather than between
-them, so a new player sees the swap before anything moves. C is the fallback
-if the arrows feel busy in play. The flow, taps and rules are the same in all
-three.
+References David shared: Catan Universe (a fixed column per resource, bank
+above player), Catan Console Edition (counters above and below one row) and
+Colonist (picker, want and give areas). We kept the column idea and the empty
+slot that shows where a card will go. Our bottom row is the real hand rather
+than a copy of it, and the rate sits on the hand tile. We left out counters,
+tabs and a window over the board, and copied no visuals.
 
 ## Engine
 
@@ -97,12 +110,13 @@ accepts: one resource given per trade.
 
 ## Open questions
 
-0. Wide drawer (A) or tall drawer (B with arrows, C without)? Proposed: B.
-1. Rate tags on your hand: only while the drawer is open, or all turn?
+1. Phone: the green square sits over the avatar, the one free spot in the
+   cockpit row. OK there?
+2. Rate tags on your hand: only while the drawer is open, or all turn?
    Proposed: only while it is open, plus on hover on desktop.
-2. Trading twice by tapping the same card again: keep it? Proposed: yes; the
-   engine already allows it.
-3. Giving two kinds at once (4 wood + 2 sheep for 2 cards): today's window
+3. Trading twice by tapping the same card again: keep it? Proposed: yes; the
+   stack shows 8.
+4. Giving two kinds at once (4 wood + 2 sheep for 2 cards): today's window
    allows it. Proposed: drop it; tapping another lit card switches instead.
-4. Want-first (tap ore, then pay): proposed not for now. Revisit after
+5. Want-first (tap ore, then pay): proposed not for now. Revisit after
    playtests.
