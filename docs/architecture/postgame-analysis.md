@@ -45,7 +45,7 @@ Nothing changes in the order of things: result card → Match stats → replay. 
 - **Match stats** gains a *Dice luck* card. For each seat it shows cards received against cards expected, the difference in cards, and what the robber cost. Two new key moments have Watch links: the swing roll and the costliest robber.
 - **Replay panel**: the chart disclosure becomes *Match charts*, with a segmented control: Score · Dice luck · Production. All three share the seek-by-chart interaction. On a phone the same control sits in the replay tray.
 
-The design proposal canvas shows both surfaces on desktop and phone.
+The [design proposal canvas](https://claude.ai/artifact/Rq1dfrKJWX9hUy8stY4C9q) shows both surfaces on desktop and phone, plus the later "bot's read" idea. It is private to David until he shares it.
 
 ## Prototype (on this branch)
 
