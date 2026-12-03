@@ -4,27 +4,31 @@ Status: proposal, 3 December 2026. Nothing here is built. It covers maritime
 trade (bank and ports) in today's 1v1 games only. Trading between players is
 parked in [multiplayer-trading.md](multiplayer-trading.md).
 
-Review canvas (private), page "v4 · Bank trade, lined up" (earlier options on
-"v3 · Bank trade options (A–C)"):
+Review canvas (private), page "v5 · Four directions" (earlier rounds on the
+v4, v3, v2 and v1 pages):
 https://claude.ai/artifact/NcX4XSpYq9a1fLmeM83Tr3
 
-## Summary
+## Status of the layout
 
-The trade window (`TradeDiscardModal` in trade mode) goes. A bank or port
-trade uses the same blue drawer as discard and Year of Plenty. The drawer is
-as wide as the player bar and sits on it, with **one column per resource,
-lined up with your hand tiles**:
+The layout is open: David is choosing between four directions, all centred on
+the hand and drawn at the same two moments ("Choosing" and "Ready") on the
+canvas page "v5 · Four directions":
 
-| Row | What it shows |
-| --- | --- |
-| Top | The bank's card for that resource |
-| Middle | The cards you give of that resource |
-| Bottom (the player bar) | Your hand tile, with its rate tag |
+| | Direction | How it reads |
+| --- | --- | --- |
+| A | Two centred rows | The bank's cards on top, what you give underneath |
+| B | The exchange | Two big slots, "4 wood for ?", with a small bank picker below |
+| C | Want first | Tap the card you want; the drawer lists the ways you can pay |
+| D | Slim strip | Only the bank in the drawer; what you give lifts out of your hand tile |
 
-Cards only move up and down their own column: what you give rises from your
-tile, what you get drops from the bank. That shows the direction of the trade,
-so the drawer needs no arrows and little text. The green square sits to the
-right, over the development cards; on phone it sits over the avatar.
+Proposed: **B**. The whole trade sits in two big cards in the middle, and the
+"?" says exactly what is left to do. It is short and symmetrical, and on
+phone the pair and the picker stack. The flow below is written for the
+earlier lined-up layout (v4); the taps and rules hold for every direction.
+
+The v4 layout (one column per resource, lined up with the hand) was dropped:
+with the cards in their resource's column, the drawer looked lopsided and
+mostly empty.
 
 ## The flow: four taps
 
@@ -110,8 +114,7 @@ accepts: one resource given per trade.
 
 ## Open questions
 
-1. Phone: the green square sits over the avatar, the one free spot in the
-   cockpit row. OK there?
+1. Which direction: A, B, C or D? Proposed: B.
 2. Rate tags on your hand: only while the drawer is open, or all turn?
    Proposed: only while it is open, plus on hover on desktop.
 3. Trading twice by tapping the same card again: keep it? Proposed: yes; the
