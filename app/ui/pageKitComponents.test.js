@@ -66,6 +66,56 @@ describe("DataList", () => {
     expect(html).toContain("Loading…");
   });
 
+  it("with rowLabel, puts a labelled row link beside primary content that has links of its own", () => {
+    const linkedColumns = [
+      { key: "name", header: "Opponent", render: (row) => h("a", { href: `/u/${row.name}` }, row.name) },
+      ...columns.slice(1),
+    ];
+    const html = render(
+      h(DataList, {
+        label: "Games",
+        columns: linkedColumns,
+        rows,
+        rowHref: (row) => `/g/${row.id}`,
+        rowLabel: (row) => `Replay of your game against ${row.name}`,
+      })
+    );
+    // The row link is empty and named by rowLabel; the name link is not nested in it.
+    expect(html).toMatch(/<a aria-label="Replay of your game against Ada"[^>]*href="\/g\/a"[^>]*><\/a>/);
+    expect(html).toContain('<a href="/u/Ada">Ada</a>');
+    expect(html).not.toMatch(/<a[^>]*href="\/g\/a"[^>]*>[^<]*<a/);
+  });
+
+  it("puts a primary column's lead before a stack of its content and the phone caption", () => {
+    const withLead = [{ ...columns[0], lead: (row) => h("i", { "data-avatar": row.id }) }, ...columns.slice(1)];
+    const html = render(h(DataList, { label: "Players", columns: withLead, rows }));
+    // The caption (mode) shares a stack with the name, beside the avatar, not under it.
+    expect(html).toMatch(/<i data-avatar="a"><\/i><span class="[^"]*flex-col[^"]*">Ada<span class="settlehex-ui-data-meta/);
+  });
+
+  it("groups runs of rows under heading rows without repeating the column header", () => {
+    const grouped = [
+      { id: "a", name: "Ada", rating: 1500, mode: "Rated", month: "December 2026" },
+      { id: "b", name: "Bo", rating: 1400, mode: "Casual", month: "December 2026" },
+      { id: "c", name: "Cy", rating: 1300, mode: "Casual", month: "November 2026" },
+    ];
+    const html = render(
+      h(DataList, {
+        label: "Games",
+        columns,
+        rows: grouped,
+        groupBy: (row) => row.month,
+        groupLabel: (month, monthRows) => `${month} · ${monthRows.length}`,
+      })
+    );
+    expect(count(html, /role="columnheader"/g)).toBe(3);
+    expect(count(html, /class="settlehex-ui-data-group"/g)).toBe(2);
+    expect(html).toContain("December 2026 · 2");
+    expect(html).toContain("November 2026 · 1");
+    expect(count(html, /aria-colspan="3"/g)).toBe(2);
+    expect(html.indexOf("November 2026")).toBeGreaterThan(html.indexOf("Bo"));
+  });
+
   it("renders the caller's empty state when there are no rows", () => {
     const html = render(h(DataList, { label: "Players", columns, rows: [], empty: h("p", null, "Nobody yet") }));
     expect(html).toBe("<p>Nobody yet</p>");

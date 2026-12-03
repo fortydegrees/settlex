@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import { PlusIcon } from "@heroicons/react/20/solid";
 import { Button } from "../../../ui/Button";
 import { DataList, LoadMore } from "../../../ui/DataList";
@@ -47,19 +48,32 @@ export function SampleAccount({ signedIn = true }) {
   );
 }
 
-function PlayerCell({ player }) {
+// Avatar for a primary column's `lead`, so the phone caption sits under the name.
+function PlayerAvatar({ player }) {
   const colour = getPlayerColorOption(player.colourId);
   return (
-    <span className="flex min-w-0 items-center gap-ui-3">
-      <span
-        aria-hidden="true"
-        className={`settlehex-ui-avatar grid h-8 w-8 shrink-0 place-items-center rounded-pill bg-gradient-to-br ${colour.gradient}`}
-      >
-        {player.emoji}
-      </span>
-      <span className="min-w-0 truncate type-action-small text-ink-primary">{player.name}</span>
+    <span
+      aria-hidden="true"
+      className={`settlehex-ui-avatar grid h-8 w-8 shrink-0 place-items-center rounded-pill bg-gradient-to-br ${colour.gradient}`}
+    >
+      {player.emoji}
     </span>
   );
+}
+
+function PlayerName({ player, profileLink = false }) {
+  const nameClass = "min-w-0 truncate type-action-small text-ink-primary";
+  if (profileLink && !player.bot) {
+    return (
+      <Link
+        href={`/u/${encodeURIComponent(player.name)}`}
+        className={`settlehex-ui-link settlehex-ui-focus max-w-full self-start rounded-small ${nameClass}`}
+      >
+        {player.name}
+      </Link>
+    );
+  }
+  return <span className={`block ${nameClass}`}>{player.name}</span>;
 }
 
 function ResultTag({ result }) {
@@ -76,13 +90,22 @@ function ResultTag({ result }) {
 }
 
 const HISTORY_COLUMNS = [
-  { key: "opponent", header: "Opponent", primary: true, render: (row) => <PlayerCell player={row.opponent} /> },
+  { key: "opponent", header: "Opponent", primary: true, lead: (row) => <PlayerAvatar player={row.opponent} />, render: (row) => <PlayerName player={row.opponent} profileLink /> },
   { key: "result", header: "Result", width: "5rem", render: (row) => <ResultTag result={row.result} /> },
   { key: "score", header: "Score", width: "4.5rem", numeric: true, phone: "show" },
   { key: "mode", header: "Mode", width: "6rem", phone: "meta" },
   { key: "length", header: "Length", width: "5rem", numeric: true, phone: "meta", render: (row) => `${row.minutes} min` },
-  { key: "date", header: "Played", width: "5.5rem", numeric: true, phone: "meta", render: (row) => formatShortDate(row.finishedAt) },
+  // On phones the month heading stands in for the date, so the caption stays one line.
+  { key: "date", header: "Played", width: "5.5rem", numeric: true, phone: "hide", render: (row) => formatShortDate(row.finishedAt) },
 ];
+
+// History groups by month: the row opens the replay, the opponent's name
+// opens their profile, so the row link sits beside the cell (rowLabel).
+// Month headings carry no count: with Load more a month can span pages.
+const monthFormat = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+const historyMonth = (row) => monthFormat.format(new Date(row.finishedAt));
+const historyRowLabel = (row) =>
+  `Replay: ${row.result === "win" ? "won" : "lost"} ${row.score} against ${row.opponent.name}, ${formatShortDate(row.finishedAt)}`;
 
 const PAGE_SIZE = 12;
 
@@ -129,6 +152,8 @@ export function HistorySample({ state = "content", loadMorePending, loadMoreErro
           columns={HISTORY_COLUMNS}
           rows={state === "empty" ? [] : rows}
           rowHref={(row) => `/g/${row.id}`}
+          rowLabel={historyRowLabel}
+          groupBy={historyMonth}
           loading={loading}
           empty={
             <PageState
@@ -185,7 +210,7 @@ export function HistorySample({ state = "content", loadMorePending, loadMoreErro
 
 const LEADERBOARD_COLUMNS = [
   { key: "rank", header: "#", width: "2.5rem", phoneWidth: "2rem", numeric: true },
-  { key: "player", header: "Player", primary: true, render: (row) => <PlayerCell player={row.player} /> },
+  { key: "player", header: "Player", primary: true, lead: (row) => <PlayerAvatar player={row.player} />, render: (row) => <PlayerName player={row.player} /> },
   { key: "rating", header: "Rating", width: "5rem", numeric: true },
   { key: "ratedGames", header: "Rated games", width: "6rem", numeric: true, phone: "meta", metaRender: (row) => `${row.ratedGames} games` },
   { key: "change30", header: "Last 30 days", width: "9rem", numeric: true, phone: "meta", render: (row) => <RatingChange value={row.change30} />, metaRender: (row) => <RatingChange value={row.change30} suffix=" in 30 days" /> },
@@ -230,7 +255,7 @@ export function LeaderboardSample({ state = "content" }) {
 }
 
 const LOBBY_COLUMNS = [
-  { key: "host", header: "Host", primary: true, render: (row) => <PlayerCell player={row.host} /> },
+  { key: "host", header: "Host", primary: true, lead: (row) => <PlayerAvatar player={row.host} />, render: (row) => <PlayerName player={row.host} /> },
   { key: "mode", header: "Mode", width: "5.5rem", phone: "meta" },
   { key: "rules", header: "Rules", width: "minmax(0, 1.4fr)", phone: "meta" },
   { key: "timer", header: "Timer", width: "6rem", phone: "hide" },

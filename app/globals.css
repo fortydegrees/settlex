@@ -729,7 +729,16 @@
   .settlehex-ui-data-head, .settlehex-ui-data-row { display: grid; grid-template-columns: var(--data-list-columns-phone); column-gap: var(--settlehex-ui-space-3); align-items: center; padding-inline: var(--settlehex-ui-space-2); }
   .settlehex-ui-data-head { padding-block: var(--settlehex-ui-space-1) var(--settlehex-ui-space-2); }
   .settlehex-ui-data-row { position: relative; isolation: isolate; min-height: 3.25rem; padding-block: var(--settlehex-ui-space-2); border-radius: var(--settlehex-ui-radius-small); }
+  .settlehex-ui-data-group { padding: var(--settlehex-ui-space-5) var(--settlehex-ui-space-2) var(--settlehex-ui-space-1); }
+  .settlehex-ui-data-list > [role="rowgroup"]:nth-child(2) > .settlehex-ui-data-group { padding-top: var(--settlehex-ui-space-2); }
   .settlehex-ui-data-cell { min-width: 0; overflow-wrap: anywhere; }
+  /* Phone caption line: every item gets a leading "·" in a gap that the line's
+     own negative start margin pushes outside the clipped box, so the first
+     item on each wrapped line shows none. */
+  .settlehex-ui-data-meta { overflow: hidden; }
+  .settlehex-ui-data-meta-items { display: flex; flex-wrap: wrap; margin-inline-start: -0.875rem; }
+  .settlehex-ui-data-meta-item { position: relative; min-width: 0; padding-inline-start: 0.875rem; }
+  .settlehex-ui-data-meta-item::before { content: "·"; content: "·" / ""; position: absolute; inset-inline-start: 0; width: 0.875rem; text-align: center; }
   .settlehex-ui-data-cell[data-align="end"] { text-align: end; }
   .settlehex-ui-data-cell[data-numeric] { font-variant-numeric: tabular-nums; }
   .settlehex-ui-data-cell[data-align="end"] .settlehex-ui-skeleton { margin-inline-start: auto; }
@@ -738,6 +747,7 @@
   }
   @media (min-width: 640px) {
     .settlehex-ui-data-head, .settlehex-ui-data-row { grid-template-columns: var(--data-list-columns); column-gap: var(--settlehex-ui-space-5); padding-inline: var(--settlehex-ui-space-3); }
+    .settlehex-ui-data-group { padding-inline: var(--settlehex-ui-space-3); }
   }
   .settlehex-ui-data-row::before, .settlehex-ui-data-row::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; opacity: 0; }
   .settlehex-ui-data-row::after { background: var(--settlehex-ui-surface-inset); transition: opacity var(--settlehex-ui-motion-selection) var(--settlehex-ui-motion-settle); }

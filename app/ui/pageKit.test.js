@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SITE_NAV_LINKS, describeListProgress, isNavLinkCurrent, resolveColumns, skeletonWidth } from "./pageKit";
+import { SITE_NAV_LINKS, describeListProgress, groupRows, isNavLinkCurrent, resolveColumns, skeletonWidth } from "./pageKit";
 
 describe("resolveColumns", () => {
   it("makes the first column primary unless one is marked, and always shows it on phones", () => {
@@ -57,6 +57,21 @@ describe("describeListProgress", () => {
 
   it("shows nothing before the first page", () => {
     expect(describeListProgress({ shown: 0, total: 0 })).toEqual({ text: "", canLoadMore: false });
+  });
+});
+
+describe("groupRows", () => {
+  it("keeps one unlabelled group without a groupBy", () => {
+    expect(groupRows([1, 2])).toEqual([{ key: null, rows: [1, 2] }]);
+  });
+
+  it("splits consecutive runs in the order given", () => {
+    const groups = groupRows(["a1", "a2", "b1", "a3"], (value) => value[0]);
+    expect(groups.map((group) => [group.key, group.rows])).toEqual([
+      ["a", ["a1", "a2"]],
+      ["b", ["b1"]],
+      ["a", ["a3"]],
+    ]);
   });
 });
 

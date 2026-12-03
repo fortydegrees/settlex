@@ -146,6 +146,14 @@ kit owns frame, material, row feel and page states.
   tabular figures. On phones each non-primary column stays a cell
   (`phone: "show"`), folds into a caption line under the primary cell
   (`"meta"`, optional `metaRender`) or drops (`"hide"`).
+  When the primary cell holds its own links (an opponent's profile), pass
+  `rowLabel(row)`: the row link becomes an empty, labelled target beside the
+  content instead of wrapping it. `groupBy(row)` with `groupLabel(key, rows)`
+  adds heading rows for runs of sorted rows (months in game history) inside
+  one table, without repeating the column header. Leave counts out of paged
+  group labels: Load more can split a group. A primary column's `lead(row)`
+  (an avatar) sits before its content, so on phones the caption line starts
+  under the name, not under the avatar.
 - **States** (`app/ui/PageState.jsx`): `PageState` replaces a section's content
   when there is nothing to show: `empty`, `error` (announced; `onRetry` gives a
   Try again that waits in place) and `signedOut` (`onSignIn`). If older content
