@@ -12,7 +12,9 @@ so the numbers below can be checked and tuned before anything ships:
   (`buildLeaderboard`).
 
 Designs for the leaderboard, profile and result card are in the review canvas
-linked from David's design canvas.
+(private artifact `8e26230b-ef04-4fa1-a177-86c82cc3427a`,
+https://claude.ai/artifact/JZ5qNUvhnjPCUTYmct89WZ), which also carries a
+one-page summary of this memo.
 
 ## The short version
 
