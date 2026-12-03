@@ -650,6 +650,10 @@
   opacity: 0;
 }
 
+[data-trade-selecting] .resource-action-hand:not([data-trade-lit])::before {
+  opacity: .35;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .resource-action-presence[data-open="false"],
   .resource-action-selected:not(:disabled):is(:hover, :focus-visible),
