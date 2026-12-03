@@ -277,7 +277,8 @@
   .settlehex-ui-button:disabled > [aria-hidden="true"] { display: none; }
   /* Busy is not unavailable: a pending button keeps its colour and resting
      depth (like the homepage play buttons while finding), dimmed slightly. */
-  .settlehex-ui-button[aria-busy="true"]:disabled { cursor: progress; background: var(--settlehex-ui-button-face); color: var(--settlehex-ui-button-ink); box-shadow: inset 0 1px 0 var(--settlehex-ui-button-highlight), 0 2px 0 var(--settlehex-ui-button-base), 0 8px 16px -12px var(--settlehex-ui-button-shadow); filter: saturate(.85); }
+  .settlehex-ui-button[aria-busy="true"][aria-disabled="true"] { pointer-events: none; }
+  .settlehex-ui-button[aria-busy="true"]:is(:disabled, [aria-disabled="true"]) { cursor: progress; background: var(--settlehex-ui-button-face); color: var(--settlehex-ui-button-ink); box-shadow: inset 0 1px 0 var(--settlehex-ui-button-highlight), 0 2px 0 var(--settlehex-ui-button-base), 0 8px 16px -12px var(--settlehex-ui-button-shadow); filter: saturate(.85); }
   /* Heavy weight (interaction grammar): the press for actions that start or
      advance play. A thick edge under the face; hover lifts onto a deeper edge,
      press sinks onto a thin one. Owners set --heavy-edge (and may set

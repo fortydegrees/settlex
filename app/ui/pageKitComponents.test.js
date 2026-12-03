@@ -3,15 +3,30 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 // Button and DisplayText are .js files with JSX, which node-run tests cannot
-// parse; stand-ins keep the kit's own markup under test.
+// parse; stand-ins keep the kit's own markup under test. The Button stand-in
+// follows the real pending contract: disabled while pending, unless
+// `pendingFocusable` asks for an inert but focusable button instead.
 vi.mock("./Button", () => ({
-  Button: ({ children, pending, pendingLabel, variant, size, ...props }) =>
-    React.createElement("button", { ...props, "data-pending": pending ? "true" : undefined }, pending ? pendingLabel : children),
+  Button: React.forwardRef(function Button({ children, pending, pendingLabel, pendingFocusable, variant, size, ...props }, ref) {
+    const inert = Boolean(pending && pendingFocusable);
+    return React.createElement(
+      "button",
+      {
+        ...props,
+        ref,
+        disabled: pending && !inert ? true : undefined,
+        "aria-disabled": inert ? "true" : undefined,
+        "data-pending": pending ? "true" : undefined,
+      },
+      pending ? pendingLabel : children
+    );
+  }),
 }));
 vi.mock("./DisplayText", () => ({ BrandWordmark: () => React.createElement("span", null, "SettleHex") }));
 import { DataList, LoadMore } from "./DataList.jsx";
 import { PageFrame, PageHeader, PageSection } from "./PageFrame.jsx";
 import { PageState } from "./PageState.jsx";
+import { getStatusSlot, registerStatusSlot, subscribeStatusSlot } from "./StatusSlot.jsx";
 
 const h = React.createElement;
 const render = (element) => renderToStaticMarkup(element);
@@ -143,6 +158,18 @@ describe("LoadMore", () => {
     expect(html).toContain('data-pending="true"');
   });
 
+  it("keeps the waiting button focusable, so an auto-load cannot drop keyboard focus", () => {
+    const html = render(h(LoadMore, { shown: 20, total: 50, pending: true, onLoadMore: () => {}, autoLoad: true }));
+    const button = html.match(/<button[^>]*>/)?.[0] ?? "";
+    expect(button).toContain('aria-disabled="true"');
+    expect(button).not.toMatch(/\sdisabled=/);
+  });
+
+  it("keeps the progress copy focusable for when the last page removes the button", () => {
+    const html = render(h(LoadMore, { shown: 50, total: 50 }));
+    expect(html).toMatch(/<p[^>]*tabindex="-1"[^>]*>Showing all 50 results/);
+  });
+
   it("turns into a retry with the error beside it", () => {
     const html = render(h(LoadMore, { shown: 20, total: 50, error: "Couldn't load more games.", onLoadMore: () => {} }));
     expect(html).toContain('role="alert"');
@@ -169,6 +196,11 @@ describe("PageState", () => {
     const custom = render(h(PageState, { variant: "signedOut", onSignIn: () => {}, actions: h("a", { href: "/account" }, "Create account") }));
     expect(custom).toContain("Create account");
     expect(custom).not.toContain("<button");
+  });
+
+  it("titles itself as a section heading by default, at the caller's level when asked", () => {
+    expect(render(h(PageState, {}))).toMatch(/<h3[^>]*>Nothing here yet<\/h3>/);
+    expect(render(h(PageState, { headingLevel: 2 }))).toMatch(/<h2[^>]*>Nothing here yet<\/h2>/);
   });
 
   it("uses the caller's copy over the preset", () => {
@@ -212,5 +244,26 @@ describe("PageFrame", () => {
     const id = html.match(/aria-labelledby="([^"]+)"/)?.[1];
     expect(id).toBeTruthy();
     expect(html).toContain(`id="${id}"`);
+  });
+});
+
+describe("status slot registry", () => {
+  it("follows the page that is on screen across a client navigation", () => {
+    const seen = [];
+    const unsubscribe = subscribeStatusSlot(() => seen.push(getStatusSlot()));
+    const oldPage = { page: "old" };
+    const newPage = { page: "new" };
+
+    const leaveOld = registerStatusSlot(oldPage);
+    expect(getStatusSlot()).toBe(oldPage);
+    // The new page may register before the old one finishes unmounting.
+    const leaveNew = registerStatusSlot(newPage);
+    leaveOld();
+    expect(getStatusSlot()).toBe(newPage);
+    // A page without PageFrame: banners fall back to their overlay.
+    leaveNew();
+    expect(getStatusSlot()).toBeNull();
+    expect(seen).toEqual([oldPage, newPage, null]);
+    unsubscribe();
   });
 });
