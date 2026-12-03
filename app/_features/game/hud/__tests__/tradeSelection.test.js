@@ -6,6 +6,7 @@ import {
   canGiveResource,
   canReceiveResource,
   getMaritimeTradeResult,
+  getGiveSlotIndexes,
   getTradeDeltas,
   getTradePayload,
   getTradeReceiveCapacity,
@@ -107,5 +108,15 @@ describe("trade selection", () => {
     ];
     expect(getMaritimeTradeResult(log, "0", 7)).toEqual({ id: 11, give: { Sheep: 2 }, receive: { Brick: 1 } });
     expect(getMaritimeTradeResult(log, "0", 11)).toBeNull();
+  });
+
+  it("numbers new give cards by rendered (resource-order) slot, not tap order", () => {
+    const sheepFirst = give({ give: [], receive: [] }, "Sheep");
+    const next = give(sheepFirst, "Wood");
+    // Wood renders before Sheep, so the new Wood cards take slots 0-3.
+    expect(getGiveSlotIndexes(next.give, "Wood", 0)).toEqual([0, 1, 2, 3]);
+    // Later kinds sit behind the Wood already shown, and repeats continue the run.
+    expect(getGiveSlotIndexes(next.give, "Sheep", 0)).toEqual([4, 5]);
+    expect(getGiveSlotIndexes(give(next, "Wood").give, "Wood", 4)).toEqual([4, 5, 6, 7]);
   });
 });

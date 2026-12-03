@@ -40,6 +40,15 @@ export function giveResource(selection) {
   };
 }
 
+// Give cards render grouped by kind in STANDARD_RESOURCES order; this numbers
+// the cards just added for `resource` by where they sit in that rendered order.
+export function getGiveSlotIndexes(nextGive, resource, alreadyGiven) {
+  const kind = STANDARD_RESOURCES.indexOf(resource);
+  const before = nextGive.filter((card) => STANDARD_RESOURCES.indexOf(card) < kind).length;
+  const added = nextGive.filter((card) => card === resource).length - alreadyGiven;
+  return Array.from({ length: Math.max(added, 0) }, (_, i) => before + alreadyGiven + i);
+}
+
 export function takeBackResource({ trade, rates, resource }) {
   if (!trade.give.includes(resource)) return trade;
   const give = trade.give.filter((card) => card !== resource);

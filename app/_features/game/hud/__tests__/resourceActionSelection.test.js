@@ -6,6 +6,7 @@ import {
   getResourceActionState,
   getResourceActionPayload,
   getResourceActionShortcut,
+  getTradeShortcut,
   reconcileResourceSelection,
   selectResource,
 } from "../resourceActionSelection";
@@ -77,5 +78,14 @@ describe("resource action selection", () => {
     expect(getResourceActionShortcut({ key: "Enter", target: { closest: () => true } })).toBeNull();
     expect(getResourceActionShortcut({ key: "1", ctrlKey: true })).toBeNull();
     expect(getResourceActionShortcut({ key: "1", repeat: true })).toBeNull();
+  });
+
+  it("maps trade shortcuts: numbers give, Backspace returns, Enter confirms, Escape closes", () => {
+    expect(getTradeShortcut({ key: "1" })).toBe("Wood");
+    expect(getTradeShortcut({ key: "Backspace" })).toBe("return");
+    expect(getTradeShortcut({ key: "Enter" })).toBe("confirm");
+    expect(getTradeShortcut({ key: "Escape" })).toBe("close");
+    expect(getTradeShortcut({ key: "Escape", repeat: true })).toBeNull();
+    expect(getTradeShortcut({ key: "Escape", target: { closest: () => true } })).toBeNull();
   });
 });

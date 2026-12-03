@@ -1,0 +1,105 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { getTradeShortcut } from "./resourceActionSelection";
+import {
+  EMPTY_TRADE,
+  canGiveResource,
+  canReceiveResource,
+  getBankStock,
+  getGiveSlotIndexes,
+  getMaritimeTradeResult,
+  getTradeDeltas,
+  getTradePayload,
+  getTradeRates,
+  getTradeReceiveCapacity,
+  giveResource,
+  receiveResource,
+  reconcileTrade,
+  takeBackResource,
+  unreceiveResource,
+} from "./tradeSelection";
+
+export function useTradeDrawer({ action, core, coreTopology, log, hand, playerId, playFlight, captureTradeSlots }) {
+  const { key, preset, openedAfterLogId, revision, blocked, onConfirm, onClose } = action ?? {};
+  const rates = useMemo(() => getTradeRates({ core, coreTopology, playerId }), [core, coreTopology, playerId]);
+  const bank = useMemo(() => getBankStock(core), [core]);
+  const [draft, setDraft] = useState(null);
+  const [submission, setSubmission] = useState(null);
+  const lastAction = useRef(null);
+  const renderedAction = useRef(null);
+  const queuedFlights = useRef([]);
+
+  // New give cards only exist after the render, so fly them in afterwards.
+  useLayoutEffect(() => {
+    const queued = queuedFlights.current;
+    queuedFlights.current = [];
+    queued.forEach(([resource, index]) => playFlight?.(resource, index));
+  });
+
+  // A new key (opening the drawer) starts from the preset hand card, if any.
+  const base = draft?.key === key ? draft.trade
+    : preset ? giveResource({ trade: EMPTY_TRADE, hand, rates, resource: preset }) : EMPTY_TRADE;
+  const trade = reconcileTrade({ trade: base, hand, rates, bank });
+  const completed = action ? getMaritimeTradeResult(log ?? [], playerId, openedAfterLogId) : null;
+  const active = Boolean(action && !completed);
+  const pending = Boolean(active && submission?.key === key && submission.revision === revision);
+  const editable = active && !blocked && !pending;
+  const payload = getTradePayload({ trade, hand, rates, bank });
+  const update = (next) => { if (next !== trade) setDraft({ key, trade: next }); };
+
+  useEffect(() => {
+    // A rejected or lost packet leaves the trade available for another attempt.
+    if (!submission) return undefined;
+    const id = setTimeout(() => setSubmission(null), 1000);
+    return () => clearTimeout(id);
+  }, [submission]);
+
+  const view = action ? {
+    kind: "trade", key, selecting: active, editable, pending, trade, rates, bank,
+    capacity: getTradeReceiveCapacity(trade.give, rates),
+    deltas: getTradeDeltas(trade),
+    completed,
+    canGive: (resource) => editable && canGiveResource({ trade, hand, rates, resource }),
+    give: (resource) => {
+      if (!editable) return;
+      const next = giveResource({ trade, hand, rates, resource });
+      if (next === trade) return;
+      const already = trade.give.filter((card) => card === resource).length;
+      getGiveSlotIndexes(next.give, resource, already)
+        .forEach((index) => queuedFlights.current.push([resource, index]));
+      update(next);
+    },
+    takeBack: (resource) => editable && update(takeBackResource({ trade, rates, resource })),
+    canReceive: (resource) => editable && canReceiveResource({ trade, rates, bank, resource }),
+    receive: (resource) => editable && update(receiveResource({ trade, rates, bank, resource })),
+    unreceive: (resource) => editable && update(unreceiveResource({ trade, resource })),
+    canConfirm: editable && payload !== undefined,
+    confirm: () => {
+      if (!editable || payload === undefined) return;
+      setSubmission({ key, revision });
+      onConfirm(payload, captureTradeSlots?.());
+    },
+    close: () => onClose?.(),
+  } : null;
+  const current = active ? view : null;
+  renderedAction.current = current;
+  // Keep the closing drawer mounted ("Traded") while commands are disabled.
+  if (current || (view && lastAction.current?.key === key)) lastAction.current = view;
+
+  useEffect(() => {
+    if (!editable) return undefined;
+    const handleKey = (event) => {
+      const shortcut = getTradeShortcut(event);
+      const live = renderedAction.current;
+      if (!shortcut || !live?.editable) return;
+      event.preventDefault();
+      if (shortcut === "close") live.close();
+      else if (shortcut === "confirm") live.confirm();
+      else if (shortcut === "return") live.takeBack(live.trade.give.at(-1));
+      else live.give(shortcut);
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [editable]);
+
+  return { current, lastAction: lastAction.current };
+}
