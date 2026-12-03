@@ -139,7 +139,8 @@ export const replayRatings = (
 
   for (const game of ordered) {
     const classification = classifyRatedGame(game);
-    if (!classification.rated) {
+    // Compare with false: the repo builds with strict off, where `!rated` does not narrow the union.
+    if (classification.rated === false) {
       unrated.push({ gameId: game.id, reason: classification.reason });
       continue;
     }
