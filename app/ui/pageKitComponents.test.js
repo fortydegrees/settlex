@@ -93,6 +93,12 @@ describe("DataList", () => {
     expect(html).toMatch(/<i data-avatar="a"><\/i><span class="[^"]*flex-col[^"]*">Ada<span class="settlehex-ui-data-meta/);
   });
 
+  it("tags only the current row with currentTag", () => {
+    const html = render(h(DataList, { label: "Players", columns, rows, currentKey: "b", currentTag: "You" }));
+    expect(count(html, /settlehex-ui-data-current-tag/g)).toBe(1);
+    expect(html).toMatch(/Bo<span class="settlehex-ui-data-meta[\s\S]*?settlehex-ui-data-current-tag[^>]*>You</);
+  });
+
   it("groups runs of rows under heading rows without repeating the column header", () => {
     const grouped = [
       { id: "a", name: "Ada", rating: 1500, mode: "Rated", month: "December 2026" },
@@ -123,6 +129,14 @@ describe("DataList", () => {
 });
 
 describe("LoadMore", () => {
+  it("adds a hidden auto-load marker only when more can load and autoLoad is on", () => {
+    const onLoadMore = () => {};
+    const withAuto = render(h(LoadMore, { shown: 20, total: 50, onLoadMore, autoLoad: true }));
+    expect(count(withAuto, /aria-hidden="true" class="block h-px w-full"/g)).toBe(1);
+    expect(render(h(LoadMore, { shown: 20, total: 50, onLoadMore }))).not.toContain("h-px");
+    expect(render(h(LoadMore, { shown: 50, total: 50, onLoadMore, autoLoad: true }))).not.toContain("h-px");
+  });
+
   it("offers more while rows remain and keeps its label while pending", () => {
     const html = render(h(LoadMore, { shown: 20, total: 50, pending: true, onLoadMore: () => {} }));
     expect(html).toContain("Showing 20 of 50");

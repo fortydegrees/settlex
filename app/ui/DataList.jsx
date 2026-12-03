@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { cn } from "./cn";
 import { Button } from "./Button";
+import { AutoLoadTrigger } from "./AutoLoadTrigger";
 import { describeListProgress, groupRows, resolveColumns, skeletonWidth } from "./pageKit";
 
 const cellValue = (column, row) => (column.render ? column.render(row) : row[column.key]);
@@ -57,7 +58,8 @@ function RowTarget({ href, onActivate, label, children }) {
 // `rowLabel` names the row link and moves it beside the primary content, so
 // that content may contain its own links. A primary column's `lead(row)`
 // (an avatar) sits before its content, so the phone caption line starts
-// under the name rather than under the avatar. `groupBy` (rows already sorted)
+// under the name rather than under the avatar. `currentTag` ("You") is a
+// solid tag beside the current row's primary content, on top of its wash. `groupBy` (rows already sorted)
 // adds a heading row per run of rows, labelled by `groupLabel(key, rows)`.
 export function DataList({
   label,
@@ -70,6 +72,7 @@ export function DataList({
   groupBy,
   groupLabel = (key) => key,
   currentKey,
+  currentTag = null,
   loading = false,
   skeletonRows = 5,
   empty = null,
@@ -166,7 +169,7 @@ export function DataList({
                           ) : null}
                           <span className="flex min-w-0 items-center gap-ui-3">
                             {column.lead ? column.lead(row) : null}
-                            <span className="flex min-w-0 flex-1 flex-col">
+                            <span className="flex min-w-0 flex-col">
                               {targetLabel !== undefined ? (
                                 cellValue(column, row)
                               ) : (
@@ -176,6 +179,11 @@ export function DataList({
                               )}
                               {metaColumns.length > 0 ? <MetaLine columns={metaColumns} row={row} /> : null}
                             </span>
+                            {current && currentTag ? (
+                              <span className="settlehex-ui-data-current-tag shrink-0 rounded-pill px-ui-2 py-ui-0.5 type-caption">
+                                {currentTag}
+                              </span>
+                            ) : null}
                           </span>
                         </>
                       ) : (
@@ -196,34 +204,40 @@ export function DataList({
 
 // Footer for a paged list: progress copy plus a solid "Load more" that waits
 // in place. Appended rows stay still (bulk loads do not Arrive). With `error`
-// the button retries and the message sits beside it.
-export function LoadMore({ shown, total, hasMore, pending = false, error = "", onLoadMore }) {
+// the button retries and the message sits beside it. `autoLoad` also loads
+// the next page as the footer scrolls near; it pauses on error until Try again.
+export function LoadMore({ shown, total, hasMore, pending = false, error = "", onLoadMore, autoLoad = false }) {
   const { text, canLoadMore } = describeListProgress({ shown, total, hasMore });
   if (!text && !canLoadMore) return null;
   return (
-    <div className="flex flex-col items-center gap-ui-2 px-ui-2 pb-ui-2 pt-ui-3 sm:flex-row sm:justify-between sm:px-ui-3">
-      <p className="type-caption text-ink-secondary" aria-live="polite">
-        {text}
-      </p>
-      {canLoadMore ? (
-        <div className="flex w-full flex-col items-center gap-ui-2 sm:w-auto sm:flex-row">
-          {error ? (
-            <p role="alert" className="type-caption text-ink-danger">
-              {error}
-            </p>
-          ) : null}
-          <Button
-            variant="secondary"
-            size="sm"
-            className="w-full sm:w-auto"
-            pending={pending}
-            pendingLabel="Loading…"
-            onClick={onLoadMore}
-          >
-            {error ? "Try again" : "Load more"}
-          </Button>
-        </div>
+    <>
+      {autoLoad && canLoadMore ? (
+        <AutoLoadTrigger armed={!pending && !error} shown={shown} onLoadMore={onLoadMore} />
       ) : null}
-    </div>
+      <div className="flex flex-col items-center gap-ui-2 px-ui-2 pb-ui-2 pt-ui-3 sm:flex-row sm:justify-between sm:px-ui-3">
+        <p className="type-caption text-ink-secondary" aria-live="polite">
+          {text}
+        </p>
+        {canLoadMore ? (
+          <div className="flex w-full flex-col items-center gap-ui-2 sm:w-auto sm:flex-row">
+            {error ? (
+              <p role="alert" className="type-caption text-ink-danger">
+                {error}
+              </p>
+            ) : null}
+            <Button
+              variant="secondary"
+              size="sm"
+              className="w-full sm:w-auto"
+              pending={pending}
+              pendingLabel="Loading…"
+              onClick={onLoadMore}
+            >
+              {error ? "Try again" : "Load more"}
+            </Button>
+          </div>
+        ) : null}
+      </div>
+    </>
   );
 }
