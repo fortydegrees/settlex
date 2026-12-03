@@ -404,7 +404,8 @@ export function GameScreen(bgioProps) {
     playerID,
     ctx: bgioProps.ctx,
     corePhase: core?.phase,
-    isGameOver
+    isGameOver,
+    playerAction
   });
   const tradeDrawerVisible = Boolean(tradeDrawer) && !shouldCloseTradeDrawerNow;
   const devPlayModalVisible =
@@ -1132,6 +1133,9 @@ export function GameScreen(bgioProps) {
     }
     // Tapping a hand card with the drawer open is handled inside the drawer.
     if (tradeDrawer) return;
+    // Building and trading are mutually exclusive: cancel any build first.
+    setPlayerAction(null);
+    clearBuildPickup();
     tradeLogId.current += 1;
     setTradeDrawer({
       key: `${matchID}:${playerID}:${turnNumber}:trade:${tradeLogId.current}`,
