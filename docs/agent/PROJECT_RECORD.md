@@ -404,3 +404,19 @@ History rows are list items holding a `settlehex-ui-row-link` that covers the
 row and opens the replay, so the opponent's name can be its own link above it.
 The `settlehex-ui-selectable-row` recipe gives a row with that link the same
 hover and press feedback as an action row.
+
+## 2026-12-03: one page kit for site pages
+
+Lobbies, profiles, game history and leaderboards share `PageFrame`,
+`PageHeader`, `PageSection`, `DataList`, `LoadMore`, `PageState` and
+`Skeleton` (`app/ui/`). The site header keeps the account control where the
+homepage puts it, and page titles sit on the table in the homepage's sky ink.
+Lists are ARIA tables on a CSS grid rather than `<table>`, so a whole row can
+be a real link with rounded row washes and a whole-row keyboard ring; phones
+fold secondary columns into a caption line. The current row uses the inset
+wash, because the white `surface-current` wash disappears on the light pane.
+Paging is "load more" only. The kit does no fetching; pages own data and
+routes.
+The site nav lists public sections only (Play, Lobbies, Leaderboard) so it
+reads the same signed in or out; your own profile and games live in the
+account menu.
