@@ -2,6 +2,8 @@
 
 Status: proposal plus a dev-only prototype (December 2026). Nothing here ships to players yet.
 
+David's read (3 December): keep the *Dice luck* card and the production graph, and design the bigger idea next, an **analysis board**: step through a replay with SettleGraph's opinion beside each move, as with Stockfish in chess. That design and its technical plan are in [Analysis board](#analysis-board) below.
+
 The aim is a way to study a finished match: not only what happened (Match stats already covers that) but whether it went well, where it turned, and what better play would have looked like.
 
 ## What we can build on
@@ -12,7 +14,7 @@ The aim is a way to study a finished match: not only what happened (Match stats 
 | Engine rules | `game-core` (`applyResourceDistribution` and the rest) | Any "what would this roll have paid" question can be answered by the rules themselves, not by a reimplementation. |
 | Match stats | `lib/replays/deriveMatchStats.js`, `MatchStatsSheet.jsx` | Points by turn, dice against the expected histogram, cards from dice, robber counts and blocked cards, dev-card tracks, key moments with "Watch" links into the replay. |
 | Replay panel | `ReplayPanel.jsx`, `ReplayScoreChart.jsx` | Seekable timeline, the "Score over time" chart and the seek-by-chart interaction. |
-| SettleGraph bot | `native/settlegraph`, `server/bots/SettleGraphV2Client.js` | A Rust worker. `decide` takes a full boardgame.io snapshot and returns `plannedMoves` **and a `value` in [-1, 1]** for the side to move. It is deterministic: one network pass, then argmax, with no search. The JS client currently discards `value` (`settleGraphV2BotManager.js:60`). The 299 action logits stay inside the worker. The value is **not calibrated** as a win probability. |
+| SettleGraph bot | `native/settlegraph`, `server/bots/SettleGraphV2Client.js` | A Rust worker. `decide` takes a full boardgame.io snapshot and returns `plannedMoves` **and a `value` in [-1, 1]** for the side to move. It is deterministic: one network pass, then argmax, with no search. The JS client currently discards `value` (`settleGraphV2BotManager.js:60`). The 299 action logits stay inside the worker. The value is **not calibrated** as a win probability. The worker is given the full snapshot, but its observation (`obs_v2.rs`) encodes only what the acting seat could know: the opponent's hidden development cards are not visible, and their resources are counted from the bank, as any player could. |
 | Board lab | `scripts/duel-board-lab/analysis/` | Deterministic JS board scoring and an opening-draft solver (`openingDraftSolverV3`). It could answer "how fair was this board" and "what was the best opening", but it is script-only today. |
 | Replay annotations | `annotation.decision` / `annotation.notes` | Only `{playerId, label, action}`, and only from external local capture files. Players never see it (`replayPanelLayout.js`). No candidates and no scores. |
 | Notation annotations | `record.annotations` | A free-form slot. Only `tableTalk` is written today. It could carry a stored analysis series later. |
@@ -27,7 +29,7 @@ Nothing in the repository evaluates a position in JS. There is no heuristic bot,
 | **B** | **Engine-priced dice luck and production** | Cards received against cards expected, per seat, over time. Expected cards per roll as a production graph. What the robber cost each seat. New key moments: "the swing roll" and "the costliest robber". | In the viewer, about 0.5 ms per roll (measured on a 952-roll bot game in Node). A typical duel has 60–100 rolls, so about 50 ms, computed once. No storage and no server work. | Low. Every number is priced by the engine's own rule. |
 | C | Opening review | "Your opening against the solver's best opening for this board", plus a board-fairness read | Package the board-lab solver into `lib/`. Run it once per game, at archive time or on demand. Cost not yet measured. | Medium. The solver profile is versioned for board generation, not for player coaching. |
 | D | Bot evaluation graph | A chess-style line of SettleGraph's read of the position across the match. "Turning points" are its largest drops. | The server rebuilds native frames (HAN states are too reduced for the worker) and calls `decide` at each decision point. That is a few hundred calls per duel at milliseconds each. Run it in a low-priority queue after archiving, beside the notation export. Store a sparse series of about 1–3 KB per game. | The value must be calibrated before it can read as a probability (fit it against archived outcomes). Players will treat it as truth. |
-| E | "The bot would have played X" | At a chosen decision, the bot's move beside the move played, and how much the read changed | As D, plus one `decide` on each alternative's resulting state. Ranked alternatives need a new worker mode that returns the top-k logits (a small Rust change and protocol version). | The bot sees the full snapshot, including hidden cards. Suggestions must be computed from the seat's own view or labelled as hindsight. |
+| E | "The bot would have played X" | At a chosen decision, the bot's move beside the move played, and how much the read changed | As D, plus one `decide` on each alternative's resulting state. Ranked alternatives need a new worker mode that returns the top-k logits (a small Rust change and protocol version). | The bot's observation is already the seat's own view (hidden development cards are not encoded), so suggestions are fair, not hindsight. |
 | F | What-if sandbox | Branch from any position and play on against the bot | Live bot sessions per user | Ambitious. Moves into training-tool territory. |
 
 ## Recommendation
@@ -70,12 +72,13 @@ Match stats is **not** changed in the prototype. Its Dice luck card exists only 
 4. **The swing roll** is the roll with the largest gap between the seat it favoured most and the seat it favoured least, each measured as cards received minus that seat's rate. Ties keep the earlier roll. This one is open for David (see `selectAnalysisMoments`).
 5. **Robber cost** is expected cards lost while the robber stands on a tile, summed over the rolls until it moves. It is credited to the seat that placed it. The initial desert robber has no placer and counts toward nobody's "costliest robber".
 6. **The prototype computes in the viewer** and is gated to dev surfaces. Nothing is stored.
+7. **Duels are priced with balanced dice.** Duels draw from a 36-card deck with recent-roll and seven balancing (`DUEL_RULESET.diceMode = "balanced"`), so fair 2d6 odds would misstate luck. The replay masks the deck, but the deck is a function of the public rolls. The analysis rebuilds it roll by roll with two engine helpers, `getBalancedDiceOdds` and `recordBalancedDiceRoll` (`game-core/src/rules/balancedDice.ts`), and prices each roll with the odds it was actually drawn at. A test draws 120 rolls and checks that the rebuilt deck and its odds match the real draws exactly. A record whose rolls no single deck could produce falls back to fair odds and reports `diceOdds: "mixed"`. Notation (HAN) records do not say which dice were used, so they are priced fair. The Match stats *Dice* histogram still draws fair-dice expectations for duels; that is a separate fix.
 
 ## Open questions
 
 1. Name: "Dice luck" (chosen, because it says what is measured) or plain "Luck"?
 2. Should the luck card show cards only, or also a plain-language verdict ("about 4 cards luckier than expected")?
-3. For D and E: is hindsight analysis acceptable (the bot sees hidden hands), or must suggestions use the seat's own view? This decides whether the worker needs a masked-snapshot mode.
+3. ~~For D and E: is hindsight analysis acceptable?~~ Settled: the worker's observation is already the seat's own view, so no masked-snapshot mode is needed.
 4. Should B's numbers also appear live during a game? The current recommendation is post-game only, to avoid nudging play.
 5. For D: run analysis at archive time for every game, or on demand when someone opens it? On demand saves compute but adds a wait.
 
@@ -85,4 +88,52 @@ Match stats is **not** changed in the prototype. Its Dice luck card exists only 
 2. Add an analysis job after archiving. Rebuild native frames with `buildReplayFrames`. For each frame where a seat must act, call `decide`, record `{eventIndex, seat, value, plannedMove}`, and flip the sign to one fixed seat's perspective.
 3. Calibrate with a logistic fit of value against final result over archived and self-play games. Store the fit's version with each series.
 4. Store the series in `annotations.analysis` of the notation record, or in a new column. Version it with the model hash from `BOT_MODELS.md`.
-5. For E, add a `decide` mode that returns the top-k legal actions with logits. Bump the protocol version, because unknown modes fail closed.
+5. For E, add the `analyse` worker mode described under [Analysis board](#analysis-board).
+
+## Analysis board
+
+The chess model: pick any moment in the replay and see what the engine thinks of the position, what it would play, and how the move actually played compares. For SettleHex that means SettleGraph beside the replay.
+
+The [design canvas](https://claude.ai/artifact/Rq1dfrKJWX9hUy8stY4C9q) has a desktop and a phone artboard (bottom row). Both are interactive: they step through an opening (four placements), a robber move and a build decision. The board heatmap on the canvas is a pip-count stand-in; everything else is laid out as the real feature would be.
+
+### What players see
+
+It is a switch in the replay panel, *SettleGraph analysis*, not a new screen. The replay stays its own panel; on a phone the controls sit in the replay tray.
+
+- **Read bar.** A chess-style bar beside the board (under it on a phone): who SettleGraph thinks is ahead, in words ("Even", "Wren slightly ahead") with the raw number beside. Until the value is calibrated it is a lean, not a win chance, and it must never be labelled as a percentage.
+- **Its top choices.** The three moves it rates highest for the side to move, with its probability for each. Selecting one previews it on the board.
+- **Board heatmap.** For placement decisions, a circle on every legal spot, sized by how much SettleGraph likes it, numbered 1–3 for the top three. "Where would it settle on an open board" is the first frame of every game. The robber gets the same treatment on tiles.
+- **Played.** The move actually made: where it ranked, its probability, and a verdict: *SettleGraph's choice*, *Close to its choice*, *Inaccuracy* or *Mistake*.
+- **Bot's read** joins *Match charts* as a fourth chart: the read over the whole match, with turning points marked (the old option D).
+
+### How it works
+
+| Need | Source |
+|---|---|
+| Position | Native boardgame.io frames from `buildReplayFrames`. HAN states are too reduced for the worker. |
+| Read | The value head, which `decide` already returns. It is from the side to move's point of view; flip the sign when the other seat is to move to keep one fixed perspective. Each side's read uses only what that side could see, so consecutive reads come from two different information sets. That is honest, but it means the bar can move when the turn passes even though nothing happened. |
+| Top choices and heatmap | A new worker request, `analyse`, beside `decide`. `DecisionEngine::choose_game` already fills all 299 logits and keeps only the argmax. `analyse` would softmax the logits over the legal mask and return every legal action's probability, plus website plans (`plan_for_action`) for the top k. The 299-action codec maps straight onto the board: settlements are actions 0–53 (one per spot), cities 54–107, roads 108–179 and robber tiles 180–198, so a heatmap is a lookup, not a search. A discard is a sequence of single-card choices, so `analyse` would rank only its first card. |
+| Verdict | The drop in the mover's read between SettleGraph's choice and the move played. That needs the value of each resulting position: one extra `decide` per compared move. Moves with a hidden outcome (buying a development card, a steal) and moves before a roll have no single resulting position; compare them by policy probability only, or skip the verdict. |
+
+Thresholds for the verdicts are placeholders until there is a calibration. Proposed starting point: under 0.03 is *close*, under 0.10 an *inaccuracy*, above that a *mistake*.
+
+### Serving it
+
+- **On demand, finished games only.** An endpoint takes a finished or archived game, an event index and a perspective, and runs `analyse` on that frame. Live games are refused, server-side, so it can never be a cheat tool.
+- **Cache** results by game, event and model hash (from `BOT_MODELS.md`). A position never changes, so each answer is computed once.
+- **A separate worker** at low priority, so analysis can never slow live bots.
+- **Cost.** One forward pass per position; no search. Stepping through a game is a few hundred calls at most, and a full-game read series for *Bot's read* is the same sweep run once after archiving. Worker latency was not measured for this proposal.
+
+### Order of work
+
+1. `analyse` mode in the worker, with a protocol version bump (unknown modes fail closed). Unit-test it against `decide`: its top action must equal `decide`'s choice.
+2. Keep `value` in the JS client, and add the analysis endpoint with the finished-game gate and cache.
+3. Wire the panel switch, read bar, top choices and heatmap into the replay. Developers first, as with option D.
+4. Calibrate the read against archived and self-play outcomes before players see numbers.
+
+### Open questions
+
+1. Verdict names: *Inaccuracy* and *Mistake* are chess words and may read as harsh for a dice game. Alternatives: *Slip* and *Costly*, or no verdicts until the read is calibrated.
+2. Should the board show only the top three, or the full heatmap (as drawn)? The full map teaches more; the top three are quieter.
+3. Should the read bar be visible by default, or only with the switch on? It is the most eye-catching part and the least trustworthy until calibrated.
+
