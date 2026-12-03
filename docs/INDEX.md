@@ -31,6 +31,7 @@ notation/IMPLEMENTERS.md - Implementing a game recorder or replay viewer
 notation/LOG-PROOF.md - Saved-record post-game log proof
 notation/README.md - SettleHex game records
 notation/REPLAY-CONSUMER.md - Open a saved record in the replay viewer
+proposals/rating-system.md - Rating system decision memo
 README.md - Documentation
 third-party-notices.md - Third-party notices
 VERIFICATION.md - Verification record and limits
