@@ -21,7 +21,7 @@ const columns = [
   { key: "mode", header: "Mode", phone: "meta" },
 ];
 const rows = [
-  { id: "a", name: "Ada", rating: 1500, mode: "Ranked" },
+  { id: "a", name: "Ada", rating: 1500, mode: "Rated" },
   { id: "b", name: "Bo", rating: 1400, mode: "Casual" },
 ];
 const count = (html, pattern) => (html.match(pattern) ?? []).length;
@@ -55,7 +55,7 @@ describe("DataList", () => {
 
   it("repeats phone-meta values under the primary cell", () => {
     const html = render(h(DataList, { label: "Players", columns, rows }));
-    expect(count(html, />Ranked</g)).toBe(2);
+    expect(count(html, />Rated</g)).toBe(2);
   });
 
   it("shows busy skeleton rows instead of records while loading", () => {
@@ -132,6 +132,15 @@ describe("PageFrame", () => {
     const html = render(h(PageFrame, { nav, account: h("button", null, "Account") }, h(PageHeader, { title: "Leaderboard" })));
     expect(html).toContain(">Account<");
     expect(html).toMatch(/<h1[^>]*>Leaderboard<\/h1>/);
+  });
+
+  it("offers a status slot between the header and the page content", () => {
+    const html = render(h(PageFrame, { nav }, h("p", null, "Body")));
+    const header = html.indexOf("</header>");
+    const slot = html.indexOf("data-settlehex-status-slot");
+    expect(header).toBeGreaterThan(-1);
+    expect(slot).toBeGreaterThan(header);
+    expect(slot).toBeLessThan(html.indexOf('id="page-content"'));
   });
 
   it("labels sections by their heading", () => {

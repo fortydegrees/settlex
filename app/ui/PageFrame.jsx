@@ -80,6 +80,10 @@ export function PageFrame({
           />
         ) : null}
       </header>
+      {/* Overlay status banners (StatusBanner overlay, e.g. the global rejoin
+          banner) portal here on kit pages: in the page flow under the header,
+          never over the wordmark, nav or account control. */}
+      <div data-settlehex-status-slot="" className={cn("mx-auto w-full min-w-0 px-ui-3 sm:px-ui-6", maxWidth)} />
       <main
         id="page-content"
         tabIndex={-1}

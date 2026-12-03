@@ -187,15 +187,29 @@ const LEADERBOARD_COLUMNS = [
   { key: "rank", header: "#", width: "2.5rem", phoneWidth: "2rem", numeric: true },
   { key: "player", header: "Player", primary: true, render: (row) => <PlayerCell player={row.player} /> },
   { key: "rating", header: "Rating", width: "5rem", numeric: true },
-  { key: "record", header: "W–L", width: "5.5rem", numeric: true, phone: "meta", render: (row) => `${row.wins}–${row.losses}`, metaRender: (row) => `${row.wins} wins · ${row.losses} losses` },
-  { key: "winRate", header: "Win rate", width: "5.5rem", numeric: true, phone: "hide", render: (row) => `${Math.round((row.wins / (row.wins + row.losses)) * 100)}%` },
+  { key: "ratedGames", header: "Rated games", width: "6rem", numeric: true, phone: "meta", metaRender: (row) => `${row.ratedGames} games` },
+  { key: "change30", header: "Last 30 days", width: "9rem", numeric: true, phone: "meta", render: (row) => <RatingChange value={row.change30} />, metaRender: (row) => <RatingChange value={row.change30} suffix=" in 30 days" /> },
 ];
+
+// Rating change with an arrow for sighted readers and words for screen readers.
+function RatingChange({ value, suffix = "" }) {
+  if (value === 0) return <span>No change</span>;
+  const up = value > 0;
+  return (
+    <span>
+      <span aria-hidden="true">{up ? "▲" : "▼"} </span>
+      <span className="sr-only">{up ? "Up " : "Down "}</span>
+      {Math.abs(value)}
+      {suffix}
+    </span>
+  );
+}
 
 export function LeaderboardSample({ state = "content" }) {
   const { loading, retrying, retry } = useSampleState(state);
   return (
     <>
-      <PageHeader eyebrow="Season 3" title="Leaderboard" description="Ranked 1v1 ratings. Updated after every ranked game." />
+      <PageHeader title="Leaderboard" description="Rated 1v1 games against people. Updated after every rated game." />
       <PageSection flush title="Top players">
         {state === "error" ? (
           <PageState variant="error" title="The leaderboard didn't load" onRetry={retry} retrying={retrying} />
@@ -207,7 +221,7 @@ export function LeaderboardSample({ state = "content" }) {
             rowHref={(row) => `/u/${encodeURIComponent(row.player.name)}`}
             currentKey={LEADERBOARD_YOU}
             loading={loading}
-            empty={<PageState title="No ranked games yet this season" body="Play a ranked game to be the first on the board." />}
+            empty={<PageState title="No rated games yet" body="Play a rated game to be the first on the board." />}
           />
         )}
       </PageSection>

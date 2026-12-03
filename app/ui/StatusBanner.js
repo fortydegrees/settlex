@@ -41,6 +41,31 @@ export function StatusBanner({
     return null;
   }
 
+  // Site pages built on PageFrame offer a status slot under their header; an
+  // overlay banner joins the page flow there instead of covering the header.
+  const pageSlot = document.querySelector("[data-settlehex-status-slot]");
+  if (pageSlot) {
+    const slotBanner = (
+      <div className="flex justify-center pt-ui-4">
+        <Banner
+          variant={variant}
+          title={title}
+          body={body}
+          actions={actions}
+          className={cn("w-full max-w-2xl", className)}
+        />
+      </div>
+    );
+    return createPortal(
+      show === undefined ? slotBanner : (
+        <Presence show={show} collapse>
+          {show ? slotBanner : null}
+        </Presence>
+      ),
+      pageSlot
+    );
+  }
+
   const overlayBanner = (
     <Banner
       variant={variant}

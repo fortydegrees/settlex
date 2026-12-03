@@ -126,7 +126,9 @@ kit owns frame, material, row feel and page states.
   row below 768px.
   Content is one centred column: `width` `narrow` (672px, forms), `default`
   (1024px, lists) or `wide` (1280px); gutters 12px phone, 24px from 640px;
-  sections 24px apart. Includes a skip link.
+  sections 24px apart. Includes a skip link. Overlay `StatusBanner`s (such as
+  the global rejoin banner) portal into a status slot under the header on kit
+  pages, so they push the page down instead of covering the header.
 - **Title** (`PageHeader`): on the table in the homepage's sky ink
   (`settlehex-ui-sky-ink`), `type-page` title, optional eyebrow, description,
   `back` link and actions. Page-level actions are solid; at most one heavy zone
