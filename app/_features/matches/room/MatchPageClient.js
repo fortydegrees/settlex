@@ -392,7 +392,9 @@ export function MatchPageClient({
   if (isEndedInvite) {
     return (
       <PageFrame width="narrow">
+        <h1 className="sr-only">Friend invite</h1>
         <PageState
+          headingLevel={2}
           title="This invite has ended"
           body="Ask your friend for a new link. Play a Friend now opens a lobby you can share."
           actions={<Button variant="secondary" size="sm" onClick={goBackToLobby}>Back to home</Button>}
