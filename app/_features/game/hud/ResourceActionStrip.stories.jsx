@@ -320,6 +320,9 @@ export const TradeReady = {
     await userEvent.click(getBank(canvas, "ore"));
     await waitFor(() => expect(confirmButton(canvas)).toBeEnabled());
     await waitFor(() => expect(canvas.getByRole("button", { name: "Unpick ore" })).toHaveAttribute("aria-pressed", "true"));
+    // The other bank cards dim but stay live, since a tap replaces the pick.
+    await waitFor(() => expect(getBank(canvas, "brick")).toHaveAttribute("data-spare"));
+    await waitFor(() => expect(getBank(canvas, "brick")).toBeEnabled());
   },
 };
 

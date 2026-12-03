@@ -537,6 +537,7 @@
 }
 
 .resource-action-trade-pick[data-waiting],
+.resource-action-trade-pick[data-spare],
 .resource-action-trade-pick:disabled:not([data-picked]) {
   opacity: .45;
 }

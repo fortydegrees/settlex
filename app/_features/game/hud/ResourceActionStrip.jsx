@@ -266,6 +266,8 @@ function TradeCard({ resource, themeId, side, slot }) {
 function TradeLanes({ action, active, themeId }) {
   const given = STANDARD_RESOURCES.filter((resource) => action.trade.give.includes(resource));
   const bankKinds = STANDARD_RESOURCES.filter((resource) => !given.includes(resource));
+  // Once every pick is used the other bank cards dim, but stay live: a tap replaces the last pick.
+  const picksFull = action.capacity > 0 && action.trade.receive.length === action.capacity;
   // Give cards are numbered in the order they are drawn: grouped by kind.
   let slot = 0;
   return (
@@ -282,6 +284,7 @@ function TradeLanes({ action, active, themeId }) {
               className="resource-action-trade-pick settlehex-ui-focus rounded-small"
               data-picked={picked > 0 || undefined} data-empty={empty || undefined}
               data-waiting={action.trade.give.length === 0 || undefined}
+              data-spare={(picksFull && !picked) || undefined}
               aria-pressed={picked > 0}
               aria-label={empty ? `${resource}, none left in the bank` : picked ? `Unpick ${resource.toLowerCase()}` : `Get ${resource.toLowerCase()}`}
               disabled={!active || !action.editable || (!picked && !canPick)}
