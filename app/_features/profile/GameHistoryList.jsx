@@ -5,7 +5,8 @@ import { LoadMore } from "../../ui/DataList.jsx";
 import { ProfileGameList } from "./ProfileGameList";
 import { appendNewGames, historyApiHref, nextHistoryPage } from "./profileFormat";
 
-// The full history, under month headings, with older games loaded in place. The
+// The full history, under month headings, with older games loaded in place
+// as the list scrolls (Load more stays for keyboards and errors). The
 // server renders the first page; later pages come from the public games API.
 export function GameHistoryList({ username, opponents, initialGames, total, pageSize, now }) {
   const [games, setGames] = useState(initialGames);
@@ -31,7 +32,7 @@ export function GameHistoryList({ username, opponents, initialGames, total, page
   return (
     <div className="flex flex-col">
       <ProfileGameList games={games} now={nowDate} label="Finished games" groupByMonth />
-      <LoadMore shown={games.length} total={total} pending={pending} error={error} onLoadMore={loadMore} />
+      <LoadMore shown={games.length} total={total} pending={pending} error={error} onLoadMore={loadMore} autoLoad />
     </div>
   );
 }

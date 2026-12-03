@@ -406,7 +406,8 @@ name can be its own profile link, and history uses `groupBy` for month
 headings.
 
 On the page kit: both pages use `PageFrame`, `PageHeader`, `PageSection` and
-`PageState`, and history pages with `LoadMore` through the public games API
+`PageState`, and history pages with `LoadMore autoLoad` (next page on scroll, button as the
+keyboard and error path) through the public games API
 (the `?page` URL parameter is gone; the filter stays in the URL).
 "Your profile" and "Your games" are in the account menu for claimed accounts.
 
