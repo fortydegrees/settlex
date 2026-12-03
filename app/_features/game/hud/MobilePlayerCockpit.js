@@ -333,10 +333,11 @@ export function MobilePlayerCockpit({
   }, [canOpenDevTray]);
 
   const handleDevTrayToggle = useCallback(() => {
-    if (!hasVisibleDevCards) return;
+    // Discard and trade keep the tray shut, so the button does nothing meanwhile.
+    if (!canOpenDevTray) return;
     emitHaptic({ name: "ui:tray:toggle" });
     setIsDevTrayOpen((current) => !current);
-  }, [emitHaptic, hasVisibleDevCards]);
+  }, [canOpenDevTray, emitHaptic]);
 
   const handleDevTrayClose = useCallback(() => {
     devCardButtonRef.current?.focus();
