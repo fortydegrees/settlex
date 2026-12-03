@@ -36,7 +36,7 @@ export const CardIcon = ({
       type={isInteractive ? "button" : undefined}
       aria-label={tradeControl ? `Give ${tradeControl.rate} ${resource.toLowerCase()}` : discardControl ? `Discard ${resource.toLowerCase()}, ${resourceCount} available` : onResourceClick ? `Trade ${resource}` : undefined}
       onClick={onResourceClick ? handleClick : undefined}
-      disabled={discardControl ? !discardControl.enabled : tradeControl ? !tradeControl.enabled && !tradeControl.delta : undefined}
+      disabled={discardControl ? !discardControl.enabled : tradeControl ? !tradeControl.enabled : undefined}
       data-resource-action-hand={resource}
       data-trade-lit={tradeControl?.enabled || undefined}
       data-empty={discardControl && resourceCount === 0 ? "true" : undefined}

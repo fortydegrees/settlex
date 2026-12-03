@@ -331,6 +331,8 @@ export const TradeForTwoOfAKind = {
     await give(canvas, "wood", 4);
     await give(canvas, "wood", 4);
     await userEvent.click(getBank(canvas, "ore"));
+    expect(canvas.getByRole("button", { name: "Give 4 wood" })).toBeDisabled();
+    expect(canvas.getByRole("button", { name: "Give 4 ore" })).toBeDisabled();
     await userEvent.click(await canvas.findByRole("button", { name: "Get another ore" }));
     await userEvent.click(confirmButton(canvas));
     await waitFor(() => expect(args.onConfirm).toHaveBeenCalledOnce());
