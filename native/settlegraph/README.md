@@ -35,6 +35,8 @@ and shape. Worker health and every decision return the selected model identity;
 the JavaScript client pins that identity through later decisions and worker
 restarts.
 
+Besides `decide`, the worker answers `analyse` for the post-game analysis board: the same snapshot and network pass, returning the value and every legal action with its policy probability and website plan, most likely first. Health lists the supported `modes`. See [post-game analysis](../../docs/architecture/postgame-analysis.md#the-workers-analyse-mode-built).
+
 The worker remains direct inference only. Command-line search flags, unknown
 request fields, and unsupported request modes fail closed. No Colonist or
 research search code is included. The V3 encoder comes from

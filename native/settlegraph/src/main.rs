@@ -94,8 +94,44 @@ fn run() -> Result<(), String> {
                 "id": request.id,
                 "ok": true,
                 "modelSha256": engine.model_sha256,
-                "contract": engine.contract
+                "contract": engine.contract,
+                "modes": ["health", "decide", "analyse"]
             }),
+            "analyse" => {
+                let result = (|| {
+                    let player_id = request
+                        .player_id
+                        .as_deref()
+                        .ok_or_else(|| "analyse request requires playerId".to_owned())?;
+                    let state = request
+                        .state
+                        .as_ref()
+                        .ok_or_else(|| "analyse request requires state".to_owned())?;
+                    let state_id = state.state_id;
+                    let imported = import_snapshot(state, player_id)?;
+                    let analysis = engine.analyse(imported)?;
+                    Ok::<_, String>((state_id, analysis))
+                })();
+                match result {
+                    Ok((state_id, analysis)) => json!({
+                        "id": request.id,
+                        "ok": true,
+                        "stateId": state_id,
+                        "value": analysis.value,
+                        "legalActionCount": analysis.legal_action_count,
+                        "actions": analysis.actions,
+                        "modelSha256": engine.model_sha256,
+                        "contract": engine.contract
+                    }),
+                    Err(error) => json!({
+                        "id": request.id,
+                        "ok": false,
+                        "error": error,
+                        "modelSha256": engine.model_sha256,
+                        "contract": engine.contract
+                    }),
+                }
+            }
             "decide" => {
                 let result = (|| {
                     let player_id = request

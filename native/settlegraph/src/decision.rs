@@ -33,6 +33,25 @@ pub struct DecisionOutput {
     pub legal_action_count: usize,
 }
 
+/// One legal action as the analysis board shows it. `planned_moves` is the
+/// website move it maps to; it is absent for a single discard card, which the
+/// website only accepts as part of a whole discard.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RankedAction {
+    pub action_id: usize,
+    pub probability: f64,
+    pub planned_moves: Option<Vec<PlannedMove>>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AnalysisOutput {
+    pub value: f32,
+    pub legal_action_count: usize,
+    pub actions: Vec<RankedAction>,
+}
+
 fn resource_name(resource: u8) -> Result<&'static str, String> {
     match resource {
         0 => Ok("Wheat"),
@@ -65,6 +84,40 @@ pub fn select_highest_legal(
         }
     }
     best
+}
+
+/// Every legal action with the model's probability for it: a softmax of the
+/// logits over the legal mask, most likely first. Ties keep the lower action
+/// id first, the same tie-break as `select_highest_legal`, so the first entry
+/// is always the action `decide` would play.
+pub fn rank_legal_actions(
+    logits: &[f32; NUM_ACTIONS],
+    mask: &[bool; NUM_ACTIONS],
+) -> Vec<(usize, f64)> {
+    let legal: Vec<usize> = (0..NUM_ACTIONS).filter(|&action| mask[action]).collect();
+    let Some(max) = legal
+        .iter()
+        .map(|&action| f64::from(logits[action]))
+        .reduce(f64::max)
+    else {
+        return Vec::new();
+    };
+    let weights: Vec<f64> = legal
+        .iter()
+        .map(|&action| (f64::from(logits[action]) - max).exp())
+        .collect();
+    let total: f64 = weights.iter().sum();
+    let mut ranked: Vec<(usize, f64)> = legal
+        .into_iter()
+        .zip(weights)
+        .map(|(action, weight)| (action, weight / total))
+        .collect();
+    ranked.sort_by(|(a_id, a_p), (b_id, b_p)| {
+        b_p.partial_cmp(a_p)
+            .unwrap_or(std::cmp::Ordering::Equal)
+            .then(a_id.cmp(b_id))
+    });
+    ranked
 }
 
 pub fn plan_for_action(
@@ -248,6 +301,45 @@ impl DecisionEngine {
         let action = select_highest_legal(&self.logits, mask)
             .ok_or_else(|| "SettleGraph V2 produced no legal action".to_owned())?;
         Ok((action, value))
+    }
+
+    /// The analysis board's view of a position: the side to move's value and
+    /// every legal action ranked by the policy. Same observation and network
+    /// pass as `decide`, so nothing here can disagree with what the bot plays.
+    pub fn analyse(&mut self, imported: ImportedSnapshot) -> Result<AnalysisOutput, String> {
+        let legal_action_count = imported.action_mask.iter().filter(|legal| **legal).count();
+        if legal_action_count == 0 {
+            return Err("SettleGraph V2 snapshot has no legal native action".to_owned());
+        }
+        let mut observation = self.net.new_observation();
+        observation.encode(&imported.game, imported.actor);
+        let value =
+            self.net
+                .forward_raw(observation.as_ref(), &mut self.scratch, &mut self.logits)?;
+        let actions = rank_legal_actions(&self.logits, &imported.action_mask)
+            .into_iter()
+            .map(|(action_id, probability)| {
+                let action = decode_action(&imported.game, action_id);
+                let planned_moves = match action {
+                    Action::DiscardResource { .. } => None,
+                    _ => Some(plan_for_action(
+                        &imported.game,
+                        &imported.topology,
+                        &action,
+                    )?),
+                };
+                Ok(RankedAction {
+                    action_id,
+                    probability,
+                    planned_moves,
+                })
+            })
+            .collect::<Result<Vec<_>, String>>()?;
+        Ok(AnalysisOutput {
+            value,
+            legal_action_count,
+            actions,
+        })
     }
 
     pub fn decide(&mut self, mut imported: ImportedSnapshot) -> Result<DecisionOutput, String> {

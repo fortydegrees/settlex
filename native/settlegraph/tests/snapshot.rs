@@ -5,7 +5,8 @@ use catan_env_contract::obs_v2::{OPPONENT_RESOURCES, RECENT_ROLLS};
 use catan_env_contract::{encode_obs_v2, OBS_V2_DIM};
 use serde_json::{json, Value};
 use settlegraph_v2::decision::{
-    collect_discard_plan_with, plan_for_action, select_highest_legal, DecisionEngine,
+    collect_discard_plan_with, plan_for_action, rank_legal_actions, select_highest_legal,
+    DecisionEngine,
 };
 use settlegraph_v2::protocol::WebsiteSnapshot;
 use settlegraph_v2::snapshot::import_snapshot;
@@ -317,7 +318,9 @@ fn accepts_the_freeform_duel_source_and_rejects_arbitrary_board_sources() {
     import_snapshot(&snapshot, "1").expect("import freeform duel snapshot");
 
     snapshot.game.board_source_id = "generated-random-v1".to_owned();
-    let error = import_snapshot(&snapshot, "1").err().expect("unsupported source");
+    let error = import_snapshot(&snapshot, "1")
+        .err()
+        .expect("unsupported source");
     assert!(error.contains("board source"), "{error}");
 }
 
@@ -348,8 +351,8 @@ fn imports_the_serial_native_discard_actor_and_exact_remaining_count() {
     assert!(!imported.action_mask[298]);
 }
 
-#[test]
-fn imports_setup_and_exposes_only_initial_settlement_actions() {
+/// An empty board: seat "1" to place the first settlement.
+fn open_board_snapshot_value() -> Value {
     let mut value = base_snapshot_value();
     value["G"]["core"]["phase"] = json!("placement");
     value["G"]["core"]["buildingsByNodeId"] = json!({});
@@ -396,6 +399,12 @@ fn imports_setup_and_exposes_only_initial_settlement_actions() {
     value["ctx"]["playOrder"] = json!(["0", "1", "1", "0"]);
     value["ctx"]["activePlayers"] = json!({ "1": "placementSettlement" });
 
+    value
+}
+
+#[test]
+fn imports_setup_and_exposes_only_initial_settlement_actions() {
+    let value = open_board_snapshot_value();
     let snapshot: WebsiteSnapshot = serde_json::from_value(value).expect("setup snapshot");
     let imported = import_snapshot(&snapshot, "1").expect("import setup snapshot");
 
@@ -472,6 +481,95 @@ fn selects_only_the_highest_scoring_legal_action_with_a_stable_tie_break() {
     assert_eq!(select_highest_legal(&logits, &mask), Some(298));
     mask.fill(false);
     assert_eq!(select_highest_legal(&logits, &mask), None);
+}
+
+#[test]
+fn ranks_every_legal_action_by_probability_and_agrees_with_the_decision() {
+    let mut logits = [0.0; NUM_ACTIONS];
+    let mut mask = [false; NUM_ACTIONS];
+    for (action, logit) in [(3, 1.0), (7, 2.5), (40, 2.5), (120, -1.0), (250, 9.0)] {
+        logits[action] = logit;
+        mask[action] = action != 250;
+    }
+
+    let ranked = rank_legal_actions(&logits, &mask);
+
+    let ids: Vec<usize> = ranked.iter().map(|(action, _)| *action).collect();
+    assert_eq!(
+        ids,
+        vec![7, 40, 3, 120],
+        "illegal 250 left out, tie keeps lower id"
+    );
+    assert_eq!(Some(ids[0]), select_highest_legal(&logits, &mask));
+    let total: f64 = ranked.iter().map(|(_, p)| p).sum();
+    assert!((total - 1.0).abs() < 1e-12);
+    let expected_top = 2.5f64.exp() / (2.0 * 2.5f64.exp() + 1.0f64.exp() + (-1.0f64).exp());
+    assert!((ranked[0].1 - expected_top).abs() < 1e-12);
+    assert_eq!(ranked[0].1, ranked[1].1);
+
+    mask.fill(false);
+    assert!(rank_legal_actions(&logits, &mask).is_empty());
+}
+
+#[test]
+#[ignore = "requires the external 009 artifact"]
+fn analysis_ranks_the_same_first_choice_as_decide_with_website_plans() {
+    let path = std::env::var("SETTLEHEX_INCUMBENT_009_MODEL").expect("set exact 009 path");
+    let mut engine =
+        DecisionEngine::new(load_verified_model(Path::new(&path)).expect("load checkpoint 009"));
+
+    for (label, value) in [
+        ("open board", open_board_snapshot_value()),
+        ("main phase", base_snapshot_value()),
+    ] {
+        let snapshot: WebsiteSnapshot = serde_json::from_value(value).expect("snapshot");
+        let imported = import_snapshot(&snapshot, "1").expect("import");
+        let mask = imported.action_mask;
+        let analysis = engine.analyse(imported).expect("analyse");
+        let decision = engine
+            .decide(import_snapshot(&snapshot, "1").expect("import again"))
+            .expect("decide");
+
+        assert_eq!(analysis.value, decision.value, "{label}: same value head");
+        assert_eq!(analysis.legal_action_count, decision.legal_action_count);
+        assert_eq!(analysis.actions.len(), analysis.legal_action_count);
+        assert_eq!(
+            analysis.actions[0].action_id, decision.action_ids[0],
+            "{label}"
+        );
+        assert_eq!(
+            analysis.actions[0].planned_moves.as_ref(),
+            Some(&decision.planned_moves),
+            "{label}"
+        );
+        let total: f64 = analysis.actions.iter().map(|a| a.probability).sum();
+        assert!(
+            (total - 1.0).abs() < 1e-9,
+            "{label}: probabilities sum to 1"
+        );
+        for ranked in &analysis.actions {
+            assert!(
+                mask[ranked.action_id],
+                "{label}: illegal {}",
+                ranked.action_id
+            );
+            assert!(
+                ranked.planned_moves.is_some(),
+                "{label}: {} has a plan",
+                ranked.action_id
+            );
+        }
+        eprintln!(
+            "{label}: value {:.3}, top {:?}",
+            analysis.value,
+            analysis
+                .actions
+                .iter()
+                .take(3)
+                .map(|a| (a.action_id, (a.probability * 1000.0).round() / 1000.0))
+                .collect::<Vec<_>>()
+        );
+    }
 }
 
 #[test]

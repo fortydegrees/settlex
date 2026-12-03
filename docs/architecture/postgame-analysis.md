@@ -94,7 +94,7 @@ Match stats is **not** changed in the prototype. Its Dice luck card exists only 
 
 The chess model: pick any moment in the replay and see what the engine thinks of the position, what it would play, and how the move actually played compares. For SettleHex that means SettleGraph beside the replay.
 
-The [design canvas](https://claude.ai/artifact/Rq1dfrKJWX9hUy8stY4C9q) has a desktop and a phone artboard (bottom row). Both are interactive: they step through an opening (four placements), a robber move and a build decision. The board heatmap on the canvas is a pip-count stand-in; everything else is laid out as the real feature would be.
+The [design canvas](https://claude.ai/artifact/Rq1dfrKJWX9hUy8stY4C9q) has a desktop and a phone artboard (bottom row). Both are interactive: they step through an opening (four placements), a robber move and a build decision. The heatmap on those two artboards is a pip-count stand-in. A third artboard, *Real · SettleGraph 009 on an opening*, shows the real thing: the worker's `analyse` output for the four opening placements of a seeded bot-vs-bot duel.
 
 ### What players see
 
@@ -122,12 +122,21 @@ Thresholds for the verdicts are placeholders until there is a calibration. Propo
 - **On demand, finished games only.** An endpoint takes a finished or archived game, an event index and a perspective, and runs `analyse` on that frame. Live games are refused, server-side, so it can never be a cheat tool.
 - **Cache** results by game, event and model hash (from `BOT_MODELS.md`). A position never changes, so each answer is computed once.
 - **A separate worker** at low priority, so analysis can never slow live bots.
-- **Cost.** One forward pass per position; no search. Stepping through a game is a few hundred calls at most, and a full-game read series for *Bot's read* is the same sweep run once after archiving. Worker latency was not measured for this proposal.
+- **Cost.** One forward pass per position; no search. Measured on a laptop with checkpoint 009, over every position of a 244-position bot-vs-bot duel: median about 11 ms per `analyse` call through the JS client, 95th percentile 13–30 ms across two runs. A full-game sweep for *Bot's read* is about 3 seconds.
+
+### The worker's `analyse` mode (built)
+
+`{"id", "mode": "analyse", "playerId", "state"}` takes the same full snapshot as `decide`. It answers with `value` (side to move), `legalActionCount`, and `actions`: every legal action as `{actionId, probability, plannedMoves}`, most likely first. `probability` is the policy's softmax over the legal actions only. `plannedMoves` is the website move the action maps to, so the board never needs the native codec: a settlement spot is the `placeSettlement` argument. It is `null` only for a single discard card, which the website accepts only as a whole discard.
+
+- `DecisionEngine::analyse` and `rank_legal_actions` in `native/settlegraph/src/decision.rs`. The ranking breaks ties by lower action id, like `select_highest_legal`, so the first action is always what `decide` plays.
+- Health now lists `modes`. `SettleGraphV2Client.analyse()` refuses a worker that does not list `analyse` (an older build), and checks model identity, state id and the shape of the answer.
+- Tests: a model-free ranking test; an ignored test against checkpoint 009 (`SETTLEHEX_INCUMBENT_009_MODEL`) that checks `analyse` and `decide` agree on value, first action and plan, on an open board and mid-game; client tests with a stub worker. A probe over a whole bot-vs-bot duel also found `analyse`'s first action equal to `decide`'s at all 244 positions.
+- Nothing calls it yet outside tests. Bot play is unchanged: `decide` is untouched, and the existing end-to-end bot test passes against the new build.
 
 ### Order of work
 
-1. `analyse` mode in the worker, with a protocol version bump (unknown modes fail closed). Unit-test it against `decide`: its top action must equal `decide`'s choice.
-2. Keep `value` in the JS client, and add the analysis endpoint with the finished-game gate and cache.
+1. ~~`analyse` mode in the worker~~ Done on this branch (see below).
+2. Add the analysis endpoint with the finished-game gate and cache, using `SettleGraphV2Client.analyse`.
 3. Wire the panel switch, read bar, top choices and heatmap into the replay. Developers first, as with option D.
 4. Calibrate the read against archived and self-play outcomes before players see numbers.
 

@@ -130,6 +130,50 @@ export class SettleGraphV2Client {
       }
     }
     this.modelSha256 = health.modelSha256;
+    // Workers built before the analysis board report no modes; they decide only.
+    this.modes = Array.isArray(health.modes) ? health.modes.map(String) : ["health", "decide"];
+  }
+
+  /**
+   * SettleGraph's view of a position, for the analysis board: the side to
+   * move's value and every legal action with the policy's probability, most
+   * likely first. The first action is always the one `decide` would play.
+   * Not for live games: callers must gate it to finished matches.
+   */
+  async analyse({ playerId, state }) {
+    await this.start();
+    if (!this.modes?.includes("analyse")) {
+      throw new Error("This SettleGraph V2 worker cannot analyse positions; rebuild it.");
+    }
+    const response = await this.sendRequest({
+      mode: "analyse",
+      playerId: String(playerId),
+      state
+    });
+    if (response?.modelSha256 !== this.modelSha256) {
+      throw new Error("SettleGraph V2 analysis returned an unexpected model identity.");
+    }
+    if (response?.stateId !== state?._stateID) {
+      throw new Error(
+        `SettleGraph V2 analysed stale state ${response?.stateId}; expected ${state?._stateID}.`
+      );
+    }
+    const actions = response?.actions;
+    const valid = Array.isArray(actions) && actions.length > 0 && actions.every((action) =>
+      Number.isInteger(action?.actionId)
+      && Number.isFinite(action?.probability)
+      && action.probability >= 0
+      && action.probability <= 1
+      && (action.plannedMoves === null || Array.isArray(action.plannedMoves)));
+    if (!valid || !Number.isFinite(response?.value)) {
+      throw new Error("SettleGraph V2 returned a malformed analysis.");
+    }
+    return {
+      value: response.value,
+      legalActionCount: response.legalActionCount,
+      actions,
+      modelSha256: response.modelSha256
+    };
   }
 
   async decide({ playerId, state }) {
