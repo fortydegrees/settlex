@@ -20,16 +20,15 @@ function Avatar({ player }) {
   );
 }
 
-function PlayersCell({ players, label }) {
+function Avatars({ players }) {
   return (
-    <span className="flex min-w-0 items-center gap-ui-3">
-      <span className="flex shrink-0 -space-x-ui-2">
-        {players.map((player, index) => <Avatar key={`${player.name}-${index}`} player={player} />)}
-      </span>
-      <span className="min-w-0 truncate type-action-small text-ink-primary">{label}</span>
+    <span className="flex shrink-0 -space-x-ui-2">
+      {players.map((player, index) => <Avatar key={`${player.name}-${index}`} player={player} />)}
     </span>
   );
 }
+
+const nameCell = (label) => <span className="min-w-0 truncate type-action-small text-ink-primary">{label}</span>;
 
 const timerLabel = (timer) => LOBBY_TIMER_CHOICES.find((choice) => choice.value === timer)?.label ?? "Standard";
 
@@ -81,12 +80,12 @@ export function LobbyBrowser({
 }) {
   const failed = Boolean(listError) && !listsLoaded;
   const openColumns = [
-    { key: "host", header: "Host", primary: true, render: (lobby) => <PlayersCell players={(lobby.players ?? []).slice(0, 1)} label={hostLabel(lobby)} /> },
+    { key: "host", header: "Host", primary: true, lead: (lobby) => <Avatars players={(lobby.players ?? []).slice(0, 1)} />, render: (lobby) => nameCell(hostLabel(lobby)) },
     ...ruleColumns,
     actionColumn("Join", (lobby) => `${hostLabel(lobby)}'s game`, onOpenLobby, "open"),
   ];
   const liveColumns = [
-    { key: "players", header: "Players", primary: true, render: (lobby) => <PlayersCell players={lobby.players ?? []} label={matchLabel(lobby)} /> },
+    { key: "players", header: "Players", primary: true, lead: (lobby) => <Avatars players={lobby.players ?? []} />, render: (lobby) => nameCell(matchLabel(lobby)) },
     ...ruleColumns,
     actionColumn("Watch", matchLabel, onOpenLobby, "live"),
   ];
