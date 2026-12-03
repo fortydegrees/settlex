@@ -374,3 +374,39 @@ hover wash that fades in 120ms and out 240ms, and a switch thumb that
 overshoots and stretches. Focus rings stay keyboard-only and unchanged. Shared
 owners adopt the targets in a follow-up site-wide sweep; feature code must not
 set its own timing.
+
+## 2026-12-03: custom game lobbies on boardgame.io seats
+
+Custom games and Play a Friend use lobbies. A lobby is an ordinary live
+match whose `setupData` has `matchKind: "lobby"` and a `lobby` block with the
+visibility, host account and host seat. Players take real seats, with
+credentials, when they join. No client connects to the game until the host
+presses Start, so the engine's preGame phase and timers begin only then.
+
+- **Options are fixed at creation.** The engine builds the board when the
+  match is created, so the host picks the mode, board and visibility first.
+  Hosts can offer only the two balanced duel catalogues for now. Timers are
+  fixed by the server stage policy.
+- **Start and presence live in the host seat's data.** boardgame.io's
+  `update` route checks credentials and replaces `data`, so the web server
+  merges `data.lobby.startedAt` and `seenAt` into the host's participant
+  record. The game server is unchanged. A seated player who connects a
+  socket directly can start the engine early. That is no worse than an open
+  match, because both seats have already agreed to play.
+- **One state resolver.** `lib/shared/matchLobby.js` decides whether a lobby
+  is open, full, started or closed. The API routes, the public list and the
+  lobby screen all use it.
+- **Host leaving closes the lobby.** There is no host migration. Without its
+  host seat a lobby is closed. A guest's own leave then empties the match,
+  and boardgame.io removes it. A lobby also closes when its host has not been
+  seen for 10 minutes. Public lists show an open lobby only while its host's
+  page has sent a heartbeat in the last minute.
+- **Privacy uses `unlisted`.** Private lobbies are created unlisted. Only
+  their link reaches them. Lobbies never enter public matchmaking, and the
+  generic `/api/matches/join` refuses them.
+- **Spectating reuses the existing spectator client.** A started public
+  lobby is listed under Live games. Opening it without a seat renders the
+  spectator board that `/g/:id` already supports.
+
+Play a Friend now creates a private lobby. The friend-challenge routes and
+screen stay for invites already in flight and can be removed later.

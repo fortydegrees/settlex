@@ -122,7 +122,9 @@ export function useLobbyRoom({
     await refreshMatch();
   }), [matchID, refreshMatch, run]);
 
-  const leave = useCallback(() => run("leave", async () => {
+  // `destination` lets the closed room's "Find a lobby" release a stale seat
+  // on its way out, the same as Leave does.
+  const leave = useCallback((destination = "/") => run("leave", async () => {
     const seat = seatRef.current;
     if (seat) {
       try {
@@ -132,7 +134,7 @@ export function useLobbyRoom({
         if (err?.status !== 410 && err?.status !== 404) throw err;
       }
     }
-    onLeft(seat);
+    onLeft(seat, typeof destination === "string" ? destination : "/");
   }), [matchID, onLeft, run]);
 
   return { isLobby, lobbyState, view, showRoom, seatedPlayerID, pending, error, setError, join, start, leave };

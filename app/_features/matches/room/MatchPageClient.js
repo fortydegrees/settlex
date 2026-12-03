@@ -413,7 +413,7 @@ export function MatchPageClient({
     if (nextPlayerName) setPlayerName(nextPlayerName);
   }, [matchID, playerName]);
 
-  const handleLobbyLeft = useCallback((seat) => {
+  const handleLobbyLeft = useCallback((seat, destination = "/") => {
     if (seat?.playerID != null) {
       try {
         removeBrowserStorage(window.localStorage, getCredentialsStorageKey({ matchID, playerID: seat.playerID }));
@@ -424,7 +424,7 @@ export function MatchPageClient({
       }
     }
     setCredentials(null);
-    router.replace("/");
+    router.replace(destination);
   }, [matchID, router]);
 
   const lobby = useLobbyRoom({
@@ -712,9 +712,9 @@ export function MatchPageClient({
         }}
         onJoin={lobby.join}
         onStart={lobby.start}
-        onLeave={lobby.leave}
-        onBack={lobby.seatedPlayerID ? lobby.leave : goBackToLobby}
-        onBrowse={() => router.push("/lobbies")}
+        onLeave={() => lobby.leave()}
+        onBack={lobby.seatedPlayerID ? () => lobby.leave() : goBackToLobby}
+        onBrowse={lobby.seatedPlayerID ? () => lobby.leave("/lobbies") : () => router.push("/lobbies")}
       />
     );
   }

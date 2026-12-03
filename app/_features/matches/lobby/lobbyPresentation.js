@@ -27,13 +27,18 @@ export function resolveLobbyView({ lobbyState, seatedPlayerID }) {
 export function describeLobbyStatus({ view, lobbyState }) {
   const hostName = lobbyState?.seats?.find((seat) => seat.isHost)?.name ?? "the host";
   const full = lobbyState?.status === LOBBY_STATUS.FULL;
+  const isPublic = lobbyState?.visibility === LOBBY_VISIBILITY.PUBLIC;
   switch (view) {
     case "host":
-      return full ? "Everyone's here. Start when you're ready." : "Share the link. Your friend's seat is waiting.";
+      if (full) return "Everyone's here. Start when you're ready.";
+      return isPublic
+        ? "Your lobby is listed for anyone to join. You can share the link too."
+        : "Share the link. Your friend's seat is waiting.";
     case "guest":
       return `You're in. Waiting for ${hostName} to start.`;
     case "visitor":
-      return full ? "This lobby is full." : `${hostName} invited you to a 1v1 game.`;
+      if (full) return "This lobby is full.";
+      return isPublic ? `Join ${hostName}'s 1v1 game.` : `${hostName} invited you to a 1v1 game.`;
     default:
       return "The host left or the lobby timed out.";
   }

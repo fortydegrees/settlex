@@ -28,7 +28,7 @@ function LobbyRow({ lobby, kind, onOpen }) {
   const title = kind === "live" ? seated.map((seat) => seat.name).join(" vs ") : `${host?.name ?? "Someone"}'s game`;
   const detail = kind === "live"
     ? `1v1 Duel · ${describeLobbyBoard(lobby.boardSourceId)} board`
-    : `1v1 Duel · ${describeLobbyBoard(lobby.boardSourceId)} board · ${seated.length}/${lobby.seats.length} players`;
+    : `${seated.length}/${lobby.seats.length} players · ${describeLobbyBoard(lobby.boardSourceId)} board`;
   return (
     <li className="settlehex-ui-inset flex min-w-0 items-center gap-ui-3 px-ui-3 py-ui-3">
       <div className="flex shrink-0 -space-x-ui-2">
@@ -94,7 +94,7 @@ export function LobbyBrowser({
         <Banner show={Boolean(error)} variant="danger" title="Lobby error" body={error} />
 
         <div className="grid items-start gap-ui-6 md:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
-          <Panel title="Create a lobby" bodyClassName="p-ui-5">
+          <Panel title="Create a lobby" className="order-last md:order-first" bodyClassName="p-ui-5">
             <form className="grid gap-ui-5" onSubmit={onCreate}>
               {account ? null : (
                 <label className="grid gap-ui-2 type-label text-ink-secondary">
