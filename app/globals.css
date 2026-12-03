@@ -732,6 +732,13 @@
   .settlehex-ui-data-group { padding: var(--settlehex-ui-space-5) var(--settlehex-ui-space-2) var(--settlehex-ui-space-1); }
   .settlehex-ui-data-list > [role="rowgroup"]:nth-child(2) > .settlehex-ui-data-group { padding-top: var(--settlehex-ui-space-2); }
   .settlehex-ui-data-cell { min-width: 0; overflow-wrap: anywhere; }
+  /* Phone caption line: every item gets a leading "·" in a gap that the line's
+     own negative start margin pushes outside the clipped box, so the first
+     item on each wrapped line shows none. */
+  .settlehex-ui-data-meta { overflow: hidden; }
+  .settlehex-ui-data-meta-items { display: flex; flex-wrap: wrap; margin-inline-start: -0.875rem; }
+  .settlehex-ui-data-meta-item { position: relative; min-width: 0; padding-inline-start: 0.875rem; }
+  .settlehex-ui-data-meta-item::before { content: "·"; content: "·" / ""; position: absolute; inset-inline-start: 0; width: 0.875rem; text-align: center; }
   .settlehex-ui-data-cell[data-align="end"] { text-align: end; }
   .settlehex-ui-data-cell[data-numeric] { font-variant-numeric: tabular-nums; }
   .settlehex-ui-data-cell[data-align="end"] .settlehex-ui-skeleton { margin-inline-start: auto; }
