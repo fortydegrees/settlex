@@ -33,7 +33,9 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 export const GLICKO2_DEFAULTS: Readonly<Glicko2Config> = Object.freeze({
   initialRating: 1500,
-  initialDeviation: 350,
+  // Narrower than chess's usual 350: dice keep Catan skill gaps small, so a
+  // wide prior would let one lucky first game swing a newcomer by 160 points.
+  initialDeviation: 250,
   initialVolatility: 0.06,
   tau: 0.5,
   ratingPeriodMs: DAY_MS,

@@ -1,15 +1,15 @@
 # Rating system decision memo
 
-Status: **proposal, awaiting David's decision** (3 December 2026). Nothing here
-is wired into the game, the server or the database. A pure reference
+Status: **decided by David on 3 December 2026** (see [Decisions](#decisions)),
+not yet built. Nothing here is wired into the game, the server or the database. A pure reference
 implementation of the recommendation lives in `lib/shared/rating/` with tests,
 so the numbers below can be checked and tuned before anything ships:
 
 - `glicko2.ts`: the rating maths, per-game duel updates, result-card previews,
   provisional status and display formatting.
-- `ratedGames.ts`: which games are rated (`classifyRatedGame`), the archive
-  replay for backfill (`replayRatings`) and leaderboard eligibility and ranking
-  (`buildLeaderboard`).
+- `ratedGames.ts`: which games are rated (`classifyRatedGame`), a replay that
+  rebuilds ratings from archived games (`replayRatings`, for re-tuning) and
+  leaderboard eligibility and ranking (`buildLeaderboard`).
 
 Designs for the leaderboard, profile and result card are in the review canvas
 (private artifact `8e26230b-ef04-4fa1-a177-86c82cc3427a`,
@@ -24,21 +24,21 @@ Use **Glicko-2, updated after every game** (the Lichess approach), on
 | Parameter | Start value | Why |
 |---|---|---|
 | Initial rating | 1500 | Conventional midpoint; only differences matter |
-| Initial deviation (RD) | 350 | "We know nothing yet" |
+| Initial deviation (RD) | 250 | Catan's skill spread is narrow; see [Starting deviation](#starting-deviation) |
 | Initial volatility (σ) | 0.06 | Glickman's default |
 | τ (volatility constraint) | 0.5 | Middle of Glickman's 0.3–1.2 range; Catan's dice make streaks common, so keep volatility from overreacting |
 | Rating period | 1 day | Only drives how fast RD grows while a player is away |
-| RD bounds | 45 to 350 | Floor stops ratings freezing for daily players |
+| RD bounds | 45 to 250 | Floor stops ratings freezing for daily players |
 | Volatility cap | 0.1 | Guards against lucky streaks inflating volatility |
-| Provisional while | RD > 110 | About 10 games against settled players |
+| Provisional while | RD > 110 | About 9 games against settled players |
 | Leaderboard requires | claimed account, not provisional, a rated game in the last 30 days | Keeps the board honest while the player base is small |
 
 Show ratings as whole numbers, with a `?` while provisional (`1500?`), and show
 the change on the result card (`+14`, `−11`).
 
-The two decisions only David can make are at the end: **whether bot and friend
-games count**, and **whether to persist two missing archive fields before
-launch**.
+Rated games are public matchmaking duels, plus lobby games whose creator turns
+**Rated** on and keeps the standard duel rules. Bot games never count. Ratings
+start fresh at launch.
 
 ## What exists today
 
@@ -118,7 +118,7 @@ player's RD is high and less when both are well known.
 - *Small player base*: the best of the four. RD tells us honestly how little a
   handful of games proves, and new or returning players move quickly without
   shaking established ratings.
-- *New players*: start at RD 350 and settle by themselves. "Provisional" is a
+- *New players*: start at a high RD (250 here) and settle by themselves. "Provisional" is a
   principled threshold (RD > 110) rather than an arbitrary game count. Beating a
   provisional player moves an established rating very little.
 - *Inactivity*: RD grows with time away (by `σ² × days`), so a returning player
@@ -160,8 +160,9 @@ A game is rated when **all** of these hold (implemented as
 4. It was not **aborted**: a resignation, disconnect or AFK forfeit while the
    game was still in `preGame` or `placement` is unrated. Once the main phase
    starts, every ending counts.
-5. The match kind is rated (see the bot and friend questions).
-6. It is not a development scenario.
+5. It came from public matchmaking, or from a lobby whose creator turned
+   Rated on and kept the standard duel rules. Bot games and development
+   scenarios never count.
 
 ### Resignations, disconnects and AFK
 
@@ -181,25 +182,29 @@ Rate guests the same as claimed accounts so that a claimed player's games
 against guests still count, but **list only claimed accounts on the
 leaderboard**. Claiming a guest account keeps its rating. The smurfing risk
 (farming throwaway guests) is small with Glicko-2, because beating a new player
-at RD 350 is worth little to an established rating.
+at RD 250 is worth little to an established rating.
 
-### Bots (David decides)
+### Bots (decided: unrated)
 
-- **Option A (recommended for launch)**: bot games are unrated. The leaderboard
-  is about people. Profiles keep a separate "vs bot" record.
-- **Option B**: rate bot games with each bot as a fixed anchor (for example
-  `settlegraph-v2` pinned at a rating measured from human results, its own RD
-  held low). This fills the leaderboard faster when few humans play, but it
-  invites farming the bot and needs the bot's strength re-measured whenever it
-  changes.
+Bot games never change a rating. Profiles keep a separate "vs bots" record.
+(The alternative, a bot pinned at a fixed anchor rating, would fill the board
+faster but invites farming and needs re-measuring whenever the bot changes.)
 
-### Friend challenges (David decides)
+### Lobby games and Play a Friend (decided: unrated unless the creator opts in)
 
-- **Option A (recommended)**: public matchmaking is rated; friend challenges
-  are unrated, as on most sites. Two friends trading wins cannot inflate each
-  other, and practice games stay low-stakes.
-- **Option B**: rate friend challenges too, perhaps with a "rated" switch on
-  the challenge. Useful while the community is small and mostly plays friends.
+Public matchmaking is always rated. A lobby game (the lobbies thread's custom
+games, which now include Play a Friend) is unrated by default; its creator can
+turn **Rated** on. Proposed rules for that switch, for the lobbies thread:
+
+- Rated is offered only with the **Duel preset**. Changing points to win, dice,
+  discard limit, board or first player turns it off, because those games are
+  not comparable. Turn timer fast, standard or long is fine; "off" is not,
+  since the idle forfeit is what stops a rated game stalling forever.
+- Everyone sees the setting in the lobby before readying up, so nobody plays
+  a rated game by surprise.
+- Two accounts that keep trading wins in rated lobbies could inflate each
+  other. That is cheap to watch for later (repeated pairings); not worth
+  blocking at launch.
 
 ### Seasons and resets
 
@@ -217,41 +222,39 @@ a first-move advantage as a rating handicap, but we should **measure it from
 the archives first** (seat-0 win rate across human duels) and add it only if
 it is clearly above noise.
 
-## What can be backfilled
+## Launch data (decided: fresh start, two new archive columns)
 
-From existing archives, without schema changes:
+Ratings **start fresh at launch**; old archives are not replayed. Before
+ratings ship, the archive gains two columns filled when a game is archived
+(approved by David):
 
-- Every archived human-versus-human `duel` game, in `finished_at` order, can be
-  replayed through the module (`replayRatings`) to produce starting ratings,
-  RDs and per-game changes for profiles and trend lines.
-- Bot games are identifiable (`participant_type = 'bot'`) and excluded.
-- The aborted rule can be applied by reading `final_state_json` for the end
-  reason and final phase. Older archives without a reason are treated as a
-  normal finish (`victoryPoints`), which is how they were played.
+- `match_kind`: `public`, `lobby`, `bot_game` or `scenario`, from the live
+  match's setup data, plus whether the lobby creator turned Rated on and
+  whether the rules were customised.
+- `end_reason`: `victoryPoints`, `Resignation`, `Disconnect Forfeit` or
+  `AFK Forfeit`, from the final state.
 
-Not backfillable today:
+A `rating_changes` table (archived match, account, rating, RD and volatility
+before and after) is still proposed and **not yet approved**. Without it, the
+result card and profile trend would have to recompute ratings instead of
+reading them.
 
-- **Public versus friend matches** and **development scenarios**: not archived.
-  If David picks friend option A, either backfill everything as rated once
-  (and say so) or start ratings fresh from launch.
-
-Before launch, the archive should gain two columns, filled at archive time:
-`match_kind` (public, friend_challenge, bot_game, scenario) and `end_reason`.
-A `rating_changes` table (archived match, account, rating/RD/volatility before
-and after) would make profile trends and result-card deltas a read, not a
-recomputation. These are schema changes, so they are listed here and not made.
+Sequencing: the lobbies branch adds migration `0010_lobbies.sql` and the
+profiles branch changes `archiveFinishedMatch` (it now stores when play
+started). The archive columns should be added after both merge, as the next
+migration, so they do not collide.
 
 ## How the numbers behave
 
 Measured with the module at the default parameters (the tests pin these):
 
-- Two new players (1500, RD 350): **+162 / −162**, to 1662 and 1338. Ratings
-  move a lot until RD comes down.
+- Two new players (1500, RD 250): **+107 / −107**. Ratings move a lot until RD
+  comes down. (At RD 350 this was ±162.)
 - Two settled players at 1500, RD 60: **+10 / −10**.
-- A settled 1500 player meets a newcomer: the settled player moves **7 points**
-  either way; the newcomer moves **175**.
-- A newcomer stops being provisional (RD ≤ 110) after **10 games** against
-  settled players, or about **21** if everyone they meet is new too.
+- A settled 1500 player meets a newcomer: the settled player moves **8 points**
+  either way; the newcomer moves **118**.
+- A newcomer stops being provisional (RD ≤ 110) after **9 games** against
+  settled players.
 - Steady play: someone playing ten games a day sits at the RD floor (45);
   someone playing once a week settles around RD 97.
 - Time away, from RD 60: 7 days → 66, 30 days → 83, 90 days → 116
@@ -269,16 +272,64 @@ correct behaviour, not a tuning problem. Once enough human games exist,
 replaying the archives with a few τ values and comparing prediction accuracy
 (log loss) is the honest way to tune.
 
-## Decisions for David
+## Starting deviation
 
-1. **Rating system**: Glicko-2 with per-game updates, as above? (Alternative:
-   plain Elo with K 32 for the first 10 games, then 16.)
-2. **Bot games**: unrated (A) or anchored (B)?
-3. **Friend challenges**: unrated (A) or rated, possibly opt-in (B)?
-4. **Backfill**: replay all existing human duels, or start fresh at launch?
-5. **Archive fields**: approve adding `match_kind`, `end_reason` and a
-   `rating_changes` table before ratings ship?
-6. **Leaderboard eligibility**: claimed, not provisional and active in the last
-   30 days. Is 30 days right for the current player count?
-7. **Show ratings to provisional players?** Proposed: yes, with `?`; they do
-   not appear on the leaderboard until settled.
+The first draft started players at RD 350, the chess default. David asked
+whether the chess-style provisional `?` suits Catan. The display does (see
+below), but the starting RD should be lower:
+
+| Starting RD | First game, two new players | New player beats a settled one | Games to settle |
+|---|---|---|---|
+| 350 | ±162 | +175 / −7 | 10 |
+| **250 (adopted)** | **±107** | **+118 / −8** | **9** |
+| 200 | ±79 | +86 / −9 | 8 |
+
+Starting RD is the prior: how far from 1500 we expect a newcomer could be.
+Chess skill spans well over 1000 points; in a dice game the gap between a
+strong and an average player is much smaller, so 350 overstates it, and one
+lucky first win would throw a newcomer 160 points. 250 halves the noise from
+luck and still lets a genuinely strong newcomer climb quickly. Replaying the
+first months of real rated games with 200, 250 and 300 will show which
+predicts results best.
+
+## How other games show provisional ratings
+
+- **Lichess** (Glicko-2, the closest model to this proposal) shows `1500?`
+  while RD is above 110, and keeps provisional players off its leaderboards.
+  The leaderboard also needs 30 rated games, a game in the last week and a
+  lower RD.
+- **Chess.com** uses Glicko too, but by most accounts shows no provisional
+  marker; uncertainty only shows in how far ratings move. New players choose a
+  starting level instead of everyone starting at the same number.
+- **Backgammon** (FIBS and the sites built on its formula) is the closest
+  dice-game analogue. It shows an **experience** count next to the rating
+  (total match length played) and magnifies rating changes until a player
+  reaches 400 experience. Longer matches also count for more, because they
+  contain less luck.
+
+What that suggests for SettleHex: keep the `?` and pair it with a plain
+progress line ("6 of about 9 games"), which is the backgammon experience idea
+made readable, as the designs already do. Do not hide the number entirely:
+players want to see it move. Backgammon's other lesson, that longer games
+carry less luck, does not apply while every rated game is a standard duel.
+
+## Decisions
+
+Answered by David on 3 December 2026:
+
+1. **Rating system**: Glicko-2 with per-game updates. ✔
+2. **Bot games**: never rated. ✔
+3. **Friend games**: unrated by default; a lobby's creator can make a game
+   rated. ✔ (Rules for the switch above, to agree with the lobbies thread.)
+4. **Backfill**: none; ratings start fresh at launch. ✔
+5. **Archive fields**: `match_kind` and `end_reason` approved. ✔
+   `rating_changes` table: not yet answered.
+6. **Leaderboard window**: 30 days. ✔
+7. **Provisional display**: `?` until settled, with a progress line. ✔
+
+Changed after the answers: starting RD lowered from 350 to 250 (see above).
+
+Still open:
+
+- Approve the `rating_changes` table?
+- Agree the Rated switch rules for lobbies (Duel preset only, timer not off)?

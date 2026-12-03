@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { type PlayerRating, newPlayerRating } from "./glicko2";
 import {
   type FinishedGame,
-  type MatchKind,
   buildLeaderboard,
   classifyRatedGame,
   replayRatings,
@@ -22,16 +21,14 @@ const duel = (overrides: Partial<FinishedGame> = {}, winner = "ana", loser = "be
   endReason: "victoryPoints",
   finalPhase: "main",
   matchKind: "public",
+  ratedOptIn: false,
+  customRules: false,
   ...overrides,
 });
 
 describe("which games are rated", () => {
   it("rates a finished public human duel", () => {
     expect(classifyRatedGame(duel())).toEqual({ rated: true, winnerAccountId: "ana", loserAccountId: "ben" });
-  });
-
-  it("rates archives from before match kinds were stored", () => {
-    expect(classifyRatedGame(duel({ matchKind: "unknown", endReason: null, finalPhase: null })).rated).toBe(true);
   });
 
   it.each([
@@ -78,17 +75,32 @@ describe("which games are rated", () => {
     expect(classifyRatedGame(duel({ rulesetId: "standard" }))).toEqual({ rated: false, reason: "not-duel" });
   });
 
-  it.each(["friend_challenge", "bot_game", "scenario"] as MatchKind[])("leaves %s unrated by default", (matchKind) => {
-    expect(classifyRatedGame(duel({ matchKind }))).toEqual({ rated: false, reason: "unrated-kind" });
+  it("does not rate a bot game even if both seats look human", () => {
+    expect(classifyRatedGame(duel({ matchKind: "bot_game" }))).toEqual({ rated: false, reason: "bot-opponent" });
   });
 
-  it("rates friend challenges when the policy includes them", () => {
-    const policy = { ratedMatchKinds: new Set<MatchKind>(["public", "friend_challenge"]) };
-    expect(classifyRatedGame(duel({ matchKind: "friend_challenge" }), policy).rated).toBe(true);
+  it("does not rate development scenarios", () => {
+    expect(classifyRatedGame(duel({ matchKind: "scenario" }))).toEqual({ rated: false, reason: "unrated-kind" });
+  });
+
+  it("leaves lobby games, including Play a Friend, unrated unless the creator opts in", () => {
+    expect(classifyRatedGame(duel({ matchKind: "lobby" }))).toEqual({ rated: false, reason: "not-opted-in" });
+    expect(classifyRatedGame(duel({ matchKind: "lobby", ratedOptIn: true })).rated).toBe(true);
+  });
+
+  it("does not rate an opted-in lobby game with custom rules", () => {
+    expect(classifyRatedGame(duel({ matchKind: "lobby", ratedOptIn: true, customRules: true }))).toEqual({
+      rated: false,
+      reason: "custom-rules",
+    });
+  });
+
+  it("ignores the opt-in outside lobbies", () => {
+    expect(classifyRatedGame(duel({ matchKind: "scenario", ratedOptIn: true })).rated).toBe(false);
   });
 });
 
-describe("replaying archives", () => {
+describe("replaying games", () => {
   const games = [
     duel({ finishedAt: START + 2 * DAY }, "ben", "cat"),
     duel({ finishedAt: START }, "ana", "ben"),

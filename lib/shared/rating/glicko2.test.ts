@@ -58,8 +58,8 @@ describe("Glicko-2 maths", () => {
 describe("rating a duel", () => {
   it("moves two new players a long way, symmetrically", () => {
     const outcome = rateDuel({ winner: newPlayerRating(), loser: newPlayerRating(), at: START });
-    expect(outcome.winnerChange).toBe(162);
-    expect(outcome.loserChange).toBe(-162);
+    expect(outcome.winnerChange).toBe(107);
+    expect(outcome.loserChange).toBe(-107);
     expect(outcome.winner.deviation).toBeLessThan(GLICKO2_DEFAULTS.initialDeviation);
     expect(outcome.winner.ratedGames).toBe(1);
     expect(outcome.winner.lastRatedAt).toBe(START);
@@ -76,7 +76,7 @@ describe("rating a duel", () => {
     const newcomerWins = rateDuel({ winner: newPlayerRating(), loser: established(), at: START + DAY });
     expect(settledWins.winnerChange).toBeLessThan(10);
     expect(newcomerWins.loserChange).toBeGreaterThan(-10);
-    expect(newcomerWins.winnerChange).toBeGreaterThan(150);
+    expect(newcomerWins.winnerChange).toBeGreaterThan(100);
   });
 
   it("rewards an upset more than an expected win", () => {
@@ -122,7 +122,7 @@ describe("time away and provisional players", () => {
     expect(deviationAt(established(), START - DAY)).toBeCloseTo(60, 5);
   });
 
-  it("settles a newcomer after about ten games against settled players", () => {
+  it("settles a newcomer after about nine games against settled players", () => {
     let player = newPlayerRating();
     let at = START;
     let games = 0;

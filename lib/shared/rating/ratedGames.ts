@@ -1,5 +1,5 @@
 /**
- * Which finished games count for rating, replaying them in order (backfill),
+ * Which finished games count for rating, replaying them in order (recompute),
  * and who belongs on the leaderboard. A proposal, not wired into anything:
  * see docs/proposals/rating-system.md.
  */
@@ -21,10 +21,11 @@ export type EndReason = "victoryPoints" | "Resignation" | "Disconnect Forfeit" |
 export type FinalPhase = "preGame" | "placement" | "main";
 
 /**
- * How the match was created. Not archived today, so a backfill passes
- * "unknown"; a future `match_kind` archive column would supply the rest.
+ * How the match was created: the proposed `match_kind` archive column.
+ * "lobby" is a custom game, including Play a Friend, which now opens a
+ * private lobby.
  */
-export type MatchKind = "public" | "friend_challenge" | "bot_game" | "scenario" | "unknown";
+export type MatchKind = "public" | "lobby" | "bot_game" | "scenario";
 
 export interface FinishedGameSeat {
   participantType: "human" | "bot";
@@ -39,26 +40,16 @@ export interface FinishedGame {
   finishedAt: number;
   rulesetId: string | null;
   seats: readonly FinishedGameSeat[];
-  /** Null for older archives; treated as a normal finish. */
+  /** Null when not recorded; treated as a normal finish. */
   endReason: EndReason | null;
   /** Null when unknown; treated as the main phase. */
   finalPhase: FinalPhase | null;
   matchKind: MatchKind;
+  /** The lobby creator turned Rated on. Ignored for other kinds. */
+  ratedOptIn: boolean;
+  /** Any lobby rule differs from the standard duel (points, dice, discard limit...). */
+  customRules: boolean;
 }
-
-export interface RatingPolicy {
-  /** Match kinds that count. "unknown" covers archives from before match kinds were stored. */
-  ratedMatchKinds: ReadonlySet<MatchKind>;
-}
-
-/**
- * The memo's recommendation: public matchmaking only, with archives of unknown
- * kind included so existing human duels can be backfilled. Bot games never
- * reach this check: a bot seat makes the game unrated on its own.
- */
-export const DEFAULT_RATING_POLICY: Readonly<RatingPolicy> = Object.freeze({
-  ratedMatchKinds: new Set<MatchKind>(["public", "unknown"]),
-});
 
 export type UnratedReason =
   | "not-duel"
@@ -67,7 +58,9 @@ export type UnratedReason =
   | "same-account"
   | "no-winner"
   | "aborted"
-  | "unrated-kind";
+  | "unrated-kind"
+  | "not-opted-in"
+  | "custom-rules";
 
 export type RatedGameClassification =
   | { rated: true; winnerAccountId: string; loserAccountId: string }
@@ -75,15 +68,26 @@ export type RatedGameClassification =
 
 const ABORTABLE_PHASES: ReadonlySet<FinalPhase> = new Set(["preGame", "placement"]);
 
-export const classifyRatedGame = (
-  game: FinishedGame,
-  policy: RatingPolicy = DEFAULT_RATING_POLICY
-): RatedGameClassification => {
+/**
+ * David's decisions (3 December 2026): public matchmaking is rated; a lobby
+ * game is rated only when its creator opts in and keeps the standard duel
+ * rules; bot games and development scenarios never are.
+ */
+export const classifyRatedGame = (game: FinishedGame): RatedGameClassification => {
   if (game.rulesetId !== "duel" || game.seats.length !== 2) {
     return { rated: false, reason: "not-duel" };
   }
-  if (game.seats.some((seat) => seat.participantType !== "human")) {
+  if (game.matchKind === "bot_game" || game.seats.some((seat) => seat.participantType !== "human")) {
     return { rated: false, reason: "bot-opponent" };
+  }
+  if (game.matchKind === "scenario") {
+    return { rated: false, reason: "unrated-kind" };
+  }
+  if (game.matchKind === "lobby" && !game.ratedOptIn) {
+    return { rated: false, reason: "not-opted-in" };
+  }
+  if (game.customRules) {
+    return { rated: false, reason: "custom-rules" };
   }
   if (game.seats.some((seat) => !seat.accountId)) {
     return { rated: false, reason: "missing-account" };
@@ -101,9 +105,6 @@ export const classifyRatedGame = (
   const endedByForfeit = game.endReason != null && game.endReason !== "victoryPoints";
   if (endedEarly && endedByForfeit) {
     return { rated: false, reason: "aborted" };
-  }
-  if (!policy.ratedMatchKinds.has(game.matchKind)) {
-    return { rated: false, reason: "unrated-kind" };
   }
   return {
     rated: true,
@@ -130,15 +131,14 @@ export interface ReplayResult {
 }
 
 /**
- * Replay finished games in order to build ratings from scratch: the backfill.
+ * Replay finished games in order to rebuild ratings from scratch. Ratings
+ * start fresh at launch, so this is for recomputing after a parameter change
+ * and for tuning against real results, not for backfilling old archives.
  * Games are sorted by finish time, then id, so input order never matters.
  */
 export const replayRatings = (
   games: readonly FinishedGame[],
-  {
-    policy = DEFAULT_RATING_POLICY,
-    config,
-  }: { policy?: RatingPolicy; config?: Partial<Glicko2Config> } = {}
+  { config }: { config?: Partial<Glicko2Config> } = {}
 ): ReplayResult => {
   const ordered = [...games].sort((a, b) => a.finishedAt - b.finishedAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   const ratings = new Map<string, PlayerRating>();
@@ -147,7 +147,7 @@ export const replayRatings = (
   const current = (accountId: string) => ratings.get(accountId) ?? newPlayerRating(config);
 
   for (const game of ordered) {
-    const classification = classifyRatedGame(game, policy);
+    const classification = classifyRatedGame(game);
     if (!classification.rated) {
       unrated.push({ gameId: game.id, reason: classification.reason });
       continue;
