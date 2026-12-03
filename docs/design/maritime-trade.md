@@ -68,7 +68,8 @@ the drawer at step 2.
    2:1 port for 2 cards). You pick one bank card per rate you give, and you
    can't pick a kind you are giving.
 6. **Undo by tapping what you placed.** Tap a give stack to send that kind
-   back to your hand; tap a picked bank card to put it back.
+   back to your hand; tap a picked bank card to put one back. If you have
+   another pick available, the + on the selected card requests another of that kind.
 7. **One confirm.** The square fills green only when the trade is valid.
    Close with the × on the drawer's corner, Esc, or Trade again; nothing
    moves until the green square.
