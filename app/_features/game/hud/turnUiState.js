@@ -28,14 +28,14 @@ function getViewerStage({ playerID, ctx }) {
   return ctx.activePlayers?.[String(playerID)] ?? null;
 }
 
-export function shouldResetTradeModal({
-  showTradeModal,
+export function shouldCloseTradeDrawer({
+  tradeOpen,
   playerID,
   ctx,
   corePhase,
   isGameOver
 }) {
-  if (!showTradeModal) {
+  if (!tradeOpen) {
     return false;
   }
 

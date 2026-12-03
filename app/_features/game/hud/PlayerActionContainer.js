@@ -16,6 +16,8 @@ import { useLocalPlayerCommands } from "./useLocalPlayerCommands";
 import { useLocalPlayerDockModel } from "./useLocalPlayerDockModel";
 import { ResourceActionStrip, useResourceActionFlight } from "./ResourceActionStrip";
 import { useResourceAction } from "./useResourceAction";
+import { useTradeDrawer } from "./useTradeDrawer";
+import { chooseStripKind, nextLastLiveKind } from "./actionStripChoice";
 import "../../theme/hudGlass.css";
 import {
   RESOURCE_ICON_FILES_BY_RESOURCE,
@@ -51,6 +53,7 @@ export const PlayerActionContainer = ({
   readOnly = false,
   replayStatusText = null,
   resourceAction = null,
+  tradeAction = null,
   discardTimer = null,
 }) => {
   const { G, ctx, moves } = bgioProps;
@@ -105,7 +108,7 @@ export const PlayerActionContainer = ({
   });
   const isSeatWarning =
     presence?.status === "disconnected" || presence?.status === "idle";
-  const { flightLayer, playFlight, captureDiscardSlots } = useResourceActionFlight(themeId);
+  const { flightLayer, playFlight, captureDiscardSlots, captureTradeSlots } = useResourceActionFlight(themeId);
   const { current: liveResourceAction, lastAction } = useResourceAction({
     action: readOnly ? null : resourceAction,
     core: G.core,
@@ -113,6 +116,21 @@ export const PlayerActionContainer = ({
     playFlight,
     captureDiscardSlots,
   });
+  const { current: liveTrade, lastAction: lastTrade } = useTradeDrawer({
+    action: readOnly || liveResourceAction ? null : tradeAction,
+    core: G.core,
+    coreTopology: G.coreTopology,
+    log: G.gameLog,
+    hand: player.resources,
+    playerId: player.id,
+    playFlight,
+    captureTradeSlots,
+  });
+  const tradeOpen = Boolean(liveTrade);
+  const lastLiveKind = React.useRef(null);
+  lastLiveKind.current = nextLastLiveKind(lastLiveKind.current, { trade: tradeOpen, resource: Boolean(liveResourceAction) });
+  const stripKind = chooseStripKind({ trade: tradeOpen, resource: Boolean(liveResourceAction), lastKind: lastLiveKind.current });
+  const tradeGiven = (resource) => liveTrade.trade.give.filter((card) => card === resource).length;
   const discardSelecting = liveResourceAction?.kind === "discard" && liveResourceAction.selecting;
   const discardComplete = liveResourceAction?.kind === "discard" && !liveResourceAction.selecting;
 
@@ -247,6 +265,7 @@ export const PlayerActionContainer = ({
         <div
           ref={playerHudRef}
           data-discard-selecting={discardSelecting || undefined}
+          data-trade-selecting={tradeOpen || undefined}
           className="player-action-hand absolute left-1/2 bottom-0 flex items-end pointer-events-auto -translate-x-1/2"
           style={{
             left: layoutOffsetX
@@ -283,17 +302,26 @@ export const PlayerActionContainer = ({
                 >
                   <div className="mb-ui-4 flex self-end">
                     {Object.keys(RESOURCE_ICON_FILES_BY_RESOURCE).map((resource) => {
-                      const canQuickTrade = !liveResourceAction && canQuickTradeResource(resource);
+                      const canQuickTrade = !liveResourceAction && !tradeOpen && canQuickTradeResource(resource);
                       return (
                         <CardIcon
-                          resourceCount={discardSelecting ? liveResourceAction.remaining(resource) : resourceCounts[resource] ?? 0}
+                          resourceCount={discardSelecting
+                            ? liveResourceAction.remaining(resource)
+                            : (resourceCounts[resource] ?? 0) - (tradeOpen ? tradeGiven(resource) : 0)}
                           key={resource}
                           resource={resource}
                           isLast={resource === Object.keys(RESOURCE_ICON_FILES_BY_RESOURCE).at(-1)}
                           player={player.id}
                           discardControl={discardSelecting ? { enabled: liveResourceAction.canPick(resource) } : undefined}
+                          tradeControl={tradeOpen ? {
+                            enabled: liveTrade.canGive(resource),
+                            rate: liveTrade.rates[resource],
+                            delta: liveTrade.deltas[resource] ?? 0,
+                          } : undefined}
                           onResourceClick={
-                            discardSelecting ? liveResourceAction.pick : canQuickTrade ? handleResourceClick : null
+                            discardSelecting
+                              ? liveResourceAction.pick
+                              : tradeOpen ? liveTrade.give : canQuickTrade ? handleResourceClick : null
                           }
                           themeId={themeId}
                         />
@@ -358,7 +386,9 @@ export const PlayerActionContainer = ({
                 )}
               </Dock>
             </div>
-            {!readOnly && <ResourceActionStrip current={liveResourceAction} lastAction={lastAction} themeId={themeId} playFlight={playFlight} />}
+            {!readOnly && (stripKind === "trade"
+              ? <ResourceActionStrip current={liveTrade} lastAction={lastTrade} themeId={themeId} playFlight={playFlight} />
+              : <ResourceActionStrip current={liveResourceAction} lastAction={lastAction} themeId={themeId} playFlight={playFlight} />)}
           </div>
           <div ref={flightLayer} className="resource-action-flight-layer" aria-hidden="true" />
         </div>

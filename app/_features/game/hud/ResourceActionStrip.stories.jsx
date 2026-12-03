@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { EffectsBoardWrapper } from "bgio-effects/react";
 import { buildTopology, createEmptyState } from "@settlehex/game-core";
 import { expect, fn, userEvent, waitFor, within } from "@storybook/test";
@@ -6,8 +6,10 @@ import { SETTLEHEX_TABLE_BACKGROUND } from "../../theme/backgrounds";
 import { Button } from "../../../ui/Button";
 import { OpponentPlayerBox } from "./OpponentPlayerBox";
 import { PlayerActionContainer } from "./PlayerActionContainer";
+import { MobilePlayerCockpit } from "./MobilePlayerCockpit";
 
 const PlayerBar = EffectsBoardWrapper(({ barProps }) => <PlayerActionContainer {...barProps} />);
+const PhoneBar = EffectsBoardWrapper(({ barProps }) => <MobilePlayerCockpit {...barProps} />);
 const hand = ["Wood", "Wood", "Wood", "Brick", "Sheep", "Sheep", "Wheat", "Ore", "Ore"];
 const largeHand = [...hand, ...hand];
 const confirmed = ["Wood", "Wood", "Ore", "Sheep"];
@@ -200,4 +202,188 @@ export const ReconnectDraft = {
     await expect(canvas.getByRole("button", { name: "Discard brick, 0 available" })).toBeDisabled();
     sessionStorage.removeItem(args.storageKey);
   },
+};
+
+const tradeHand = ["Wood", "Wood", "Wood", "Wood", "Sheep", "Sheep"];
+const countCards = (cards) => cards.reduce((counts, card) => ({ ...counts, [card]: (counts[card] ?? 0) + 1 }), {});
+
+function TradeFixture({
+  localHand = tradeHand,
+  preset = null,
+  bankWithout = null,
+  phone = false,
+  onConfirm = fn(),
+}) {
+  const [tradeAction, setTradeAction] = useState(() => ({
+    key: "trade-test", preset, openedAfterLogId: 0, revision: 1, blocked: false,
+  }));
+  const [gameLog, setGameLog] = useState([]);
+  const { core, coreTopology, player } = useMemo(() => {
+    const core = createEmptyState(["0", "1"]);
+    const coreTopology = buildTopology([]);
+    core.phase = "normal";
+    core.turn.phase = "postRoll";
+    core.turn.hasRolled = true;
+    // A sheep port the local player has settled, so sheep trades at 2:1.
+    coreTopology.portsByNodeId = { 5: "Sheep" };
+    core.buildingsByNodeId[5] = { ownerId: "0", type: "settlement" };
+    if (bankWithout) core.bank.resources = core.bank.resources.filter((resource) => resource !== bankWithout);
+    const player = {
+      ...core.playerStateById["0"], id: "0", name: "MerryWheatXC", emoji: "🤑", color: "white",
+      resources: localHand,
+    };
+    core.playerStateById["0"] = player;
+    return { core, coreTopology, player };
+  }, [localHand, bankWithout]);
+  const bgioProps = {
+    plugins: {},
+    G: { core, coreTopology, diceRoll: [3, 5], devCardPlay: null, gameLog, gameLogSeq: gameLog.length },
+    ctx: { phase: "main", turn: 15, currentPlayer: "0", activePlayers: { "0": "postRoll" } },
+    playerID: "0",
+    moves: { buyDevCard: fn(), playDevCardStart: fn(), rollDice: fn(), endTurn: fn() },
+  };
+  const [timerSnapshot] = useState(() => ({ remainingMs: 24800, receivedAtMs: Date.now() }));
+  const action = tradeAction && {
+    ...tradeAction,
+    onConfirm: (payload, slots) => {
+      onConfirm(payload, slots);
+      setGameLog((rows) => [...rows, {
+        id: rows.length + 1, type: "trade:maritime", actorId: "0",
+        data: { give: countCards(payload.give), receive: countCards(payload.receive) },
+      }]);
+      setTimeout(() => setTradeAction(null), 1200);
+    },
+    onClose: () => setTradeAction(null),
+  };
+  const Bar = phone ? PhoneBar : PlayerBar;
+  return (
+    <main className="min-h-screen" tabIndex={-1} style={{ background: SETTLEHEX_TABLE_BACKGROUND }}>
+      <Bar
+        {...bgioProps}
+        barProps={{
+          bgioProps, player, tradeAction: action, themeId: "classic", isActive: true,
+          setPlayerAction: fn(), setBuildPickup: fn(),
+          statusType: "thinking", gameStatus: { title: "Your turn", kind: "build" },
+          canRoll: false, canEnd: true, timerSnapshot,
+        }}
+      />
+    </main>
+  );
+}
+
+const renderTrade = (args) => <TradeFixture {...args} />;
+const getTradeCanvas = (canvasElement) => within(canvasElement);
+const give = (canvas, resource, rate) => userEvent.click(canvas.getByRole("button", { name: `Give ${rate} ${resource}` }));
+const getBank = (canvas, resource) => canvas.getByRole("button", { name: `Get ${resource}` });
+const confirmButton = (canvas) => canvas.getByRole("button", { name: "Confirm trade" });
+
+export const TradeOpen = {
+  render: renderTrade,
+  play: async ({ canvasElement }) => {
+    const canvas = getTradeCanvas(canvasElement);
+    await waitFor(() => expect(canvas.getByRole("button", { name: "Give 4 wood" })).toBeEnabled());
+    await waitFor(() => expect(canvas.getByRole("button", { name: "Give 2 sheep" })).toBeEnabled());
+    await waitFor(() => expect(canvas.getByRole("button", { name: "Give 4 ore" })).toBeDisabled());
+  },
+};
+
+export const TradeFromHandCard = {
+  args: { preset: "Wood" },
+  render: renderTrade,
+  play: async ({ canvasElement }) => {
+    const canvas = getTradeCanvas(canvasElement);
+    const stack = canvas.getByRole("button", { name: "Take back 4 wood" });
+    await waitFor(() => expect(stack.querySelectorAll("img")).toHaveLength(4));
+    await waitFor(() => expect(canvas.queryByRole("button", { name: /get wood/i })).not.toBeInTheDocument());
+  },
+};
+
+export const TradeReady = {
+  render: renderTrade,
+  play: async ({ canvasElement }) => {
+    const canvas = getTradeCanvas(canvasElement);
+    await give(canvas, "wood", 4);
+    await userEvent.click(getBank(canvas, "ore"));
+    await waitFor(() => expect(confirmButton(canvas)).toBeEnabled());
+    await waitFor(() => expect(canvas.getByRole("button", { name: "Unpick ore" })).toHaveAttribute("aria-pressed", "true"));
+  },
+};
+
+export const TradeTwice = {
+  args: { localHand: Array(8).fill("Wood") },
+  render: renderTrade,
+  play: async ({ canvasElement }) => {
+    const canvas = getTradeCanvas(canvasElement);
+    await give(canvas, "wood", 4);
+    await give(canvas, "wood", 4);
+    await userEvent.click(getBank(canvas, "brick"));
+    await userEvent.click(getBank(canvas, "ore"));
+    await waitFor(() => expect(confirmButton(canvas)).toBeEnabled());
+  },
+};
+
+export const TradeTwoKinds = {
+  render: renderTrade,
+  play: async ({ canvasElement }) => {
+    const canvas = getTradeCanvas(canvasElement);
+    await give(canvas, "wood", 4);
+    await give(canvas, "sheep", 2);
+    await userEvent.click(getBank(canvas, "brick"));
+    await userEvent.click(getBank(canvas, "ore"));
+    await waitFor(() => expect(confirmButton(canvas)).toBeEnabled());
+    await waitFor(() => expect(canvas.getByRole("button", { name: "Take back 4 wood" })).toBeVisible());
+    await waitFor(() => expect(canvas.getByRole("button", { name: "Take back 2 sheep" })).toBeVisible());
+  },
+};
+
+export const TradeTakeBack = {
+  render: renderTrade,
+  play: async ({ canvasElement }) => {
+    const canvas = getTradeCanvas(canvasElement);
+    await give(canvas, "sheep", 2);
+    await waitFor(() => expect(getBank(canvas, "ore")).toBeEnabled());
+    await userEvent.click(canvas.getByRole("button", { name: "Take back 2 sheep" }));
+    await waitFor(() => expect(canvas.queryByRole("button", { name: /take back/i })).not.toBeInTheDocument());
+    await waitFor(() => expect(getBank(canvas, "ore")).toBeDisabled());
+  },
+};
+
+export const TradeEmptyBank = {
+  args: { bankWithout: "Ore" },
+  render: renderTrade,
+  play: async ({ canvasElement }) => {
+    const canvas = getTradeCanvas(canvasElement);
+    await give(canvas, "wood", 4);
+    await waitFor(() => expect(canvas.getByRole("button", { name: "Ore, none left in the bank" })).toBeDisabled());
+    await waitFor(() => expect(getBank(canvas, "brick")).toBeEnabled());
+  },
+};
+
+export const TradeDone = {
+  args: { onConfirm: fn() },
+  render: renderTrade,
+  play: async ({ args, canvasElement }) => {
+    const canvas = getTradeCanvas(canvasElement);
+    args.onConfirm.mockClear();
+    await give(canvas, "wood", 4);
+    await userEvent.click(getBank(canvas, "ore"));
+    await userEvent.click(confirmButton(canvas));
+    await waitFor(() => expect(args.onConfirm).toHaveBeenCalledOnce());
+    await expect(args.onConfirm.mock.calls[0][0]).toEqual({
+      give: ["Wood", "Wood", "Wood", "Wood"], receive: ["Ore"],
+    });
+    await waitFor(() => expect(canvas.getByRole("status")).toHaveTextContent("Traded"));
+    // The closed drawer is hidden, not unmounted.
+    await waitFor(
+      () => expect(canvas.queryByRole("group", { name: "Trade with the bank" })).not.toBeInTheDocument(),
+      { timeout: 4000 },
+    );
+  },
+};
+
+export const TradePhone = {
+  args: { phone: true },
+  parameters: { viewport: { defaultViewport: "settlehexMobile" } },
+  render: renderTrade,
+  play: TradeReady.play,
 };

@@ -77,3 +77,12 @@ export function getResourceActionShortcut(event) {
   }
   return /^[1-5]$/.test(event.key ?? "") ? STANDARD_RESOURCES[Number(event.key) - 1] : null;
 }
+
+export function getTradeShortcut(event) {
+  if (event.key === "Escape") {
+    if (event.defaultPrevented || event.repeat || event.isComposing) return null;
+    if (event.target?.closest?.('input, textarea, select, [contenteditable], [role="dialog"], [role="alertdialog"]')) return null;
+    return "close";
+  }
+  return getResourceActionShortcut(event);
+}

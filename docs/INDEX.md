@@ -23,6 +23,9 @@ architecture/overview.md - Architecture and source reading path
 architecture/postgame-analysis.md - Post-game analysis: options and first version
 customization/themes-and-sounds.md - Customize board art and game sounds
 deploy/oci-mvp.md - OCI MVP Deployment
+design/maritime-trade-build-plan.md - Bank trade drawer: implementation plan
+design/maritime-trade.md - Bank and port trades (design proposal)
+design/multiplayer-trading.md - Trading in 3–4 player games (design proposal)
 getting-started.md - Getting started
 notation/CGN-DIRECTION.md - CGN direction
 notation/examples/cgn-log-proof/comparison-semantic.md - Saved-record log comparison
