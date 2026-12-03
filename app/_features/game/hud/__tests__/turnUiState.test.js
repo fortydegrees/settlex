@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   canRenderDevPlayModal,
-  shouldResetTradeModal
+  shouldCloseTradeDrawer
 } from "../turnUiState";
 
 const baseCtx = {
@@ -11,11 +11,11 @@ const baseCtx = {
 };
 
 describe("turnUiState", () => {
-  describe("shouldResetTradeModal", () => {
+  describe("shouldCloseTradeDrawer", () => {
     it("keeps the trade modal open while the viewer still owns postRoll", () => {
       expect(
-        shouldResetTradeModal({
-          showTradeModal: true,
+        shouldCloseTradeDrawer({
+          tradeOpen: true,
           playerID: "0",
           ctx: baseCtx,
           corePhase: "normal",
@@ -26,8 +26,8 @@ describe("turnUiState", () => {
 
     it("closes the trade modal when the turn passes to another player", () => {
       expect(
-        shouldResetTradeModal({
-          showTradeModal: true,
+        shouldCloseTradeDrawer({
+          tradeOpen: true,
           playerID: "0",
           ctx: {
             phase: "main",
@@ -42,8 +42,8 @@ describe("turnUiState", () => {
 
     it("closes the trade modal when the viewer leaves postRoll", () => {
       expect(
-        shouldResetTradeModal({
-          showTradeModal: true,
+        shouldCloseTradeDrawer({
+          tradeOpen: true,
           playerID: "0",
           ctx: {
             phase: "main",

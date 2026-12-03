@@ -40,7 +40,7 @@ describe("SettleHex UI images", () => {
     expect(markup).toContain('title="Wood"');
   });
 
-  it("disables dragging on trade/discard modal icons", () => {
+  it("disables dragging on discard and card-pick dialog icons", () => {
     const contents = readFile("app/_features/game/dialogs/TradeDiscardModal.js");
     expect(contents).toMatch(/<img[\s\S]*draggable=\{false\}/);
   });

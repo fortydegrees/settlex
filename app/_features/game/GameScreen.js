@@ -46,7 +46,7 @@ import {
 } from "./model/gameScreenCommandState";
 import {
   canRenderDevPlayModal,
-  shouldResetTradeModal
+  shouldCloseTradeDrawer
 } from "./hud/turnUiState";
 
 import { EffectsBoardWrapper, useLatestPropsOnEffect } from "bgio-effects/react";
@@ -227,8 +227,9 @@ export function GameScreen(bgioProps) {
   const [buildPickup, setBuildPickup] = useState(null);
   const [pendingDevCardReveal, setPendingDevCardReveal] = useState(null);
   const [activeDevCardReveal, setActiveDevCardReveal] = useState(null);
-  const [showTradeModal, setShowTradeModal] = useState(false);
-  const [tradePresetResource, setTradePresetResource] = useState(null);
+  const [tradeDrawer, setTradeDrawer] = useState(null); // { key, preset, openedAfterLogId }
+  const tradeLogId = useRef(0);
+  const closeTradeDrawer = useCallback(() => setTradeDrawer(null), []);
   const [readySent, setReadySent] = useState(false);
   const [isMuted, setIsMuted] = useState(readStoredMute);
   const [themeId] = useState(readStoredThemeId);
@@ -355,14 +356,14 @@ export function GameScreen(bgioProps) {
       : devPlay?.type === "monopoly"
       ? "dev-monopoly"
       : null;
-  const shouldCloseTradeModal = shouldResetTradeModal({
-    showTradeModal,
+  const shouldCloseTradeDrawerNow = shouldCloseTradeDrawer({
+    tradeOpen: Boolean(tradeDrawer),
     playerID,
     ctx: bgioProps.ctx,
     corePhase: core?.phase,
     isGameOver
   });
-  const tradeModalVisible = showTradeModal && !shouldCloseTradeModal;
+  const tradeDrawerVisible = Boolean(tradeDrawer) && !shouldCloseTradeDrawerNow;
   const devPlayModalVisible =
     Boolean(devPlayMode) &&
     canRenderDevPlayModal({
@@ -773,8 +774,7 @@ export function GameScreen(bgioProps) {
       setPendingDevCardReveal(null);
       setActiveDevCardReveal(null);
       clearDevCardPlayActors();
-      setShowTradeModal(false);
-      setTradePresetResource(null);
+      closeTradeDrawer();
       const reveal = () => {
         gameOverSeenRef.current = true;
         setShowGameOverModal(true);
@@ -958,13 +958,19 @@ export function GameScreen(bgioProps) {
   }, [buildPickup, clearBuildPickup, playerAction]);
 
   useEffect(() => {
-    if (!shouldCloseTradeModal) {
+    if (!shouldCloseTradeDrawerNow) {
       return;
     }
 
-    setShowTradeModal(false);
-    setTradePresetResource(null);
-  }, [shouldCloseTradeModal]);
+    closeTradeDrawer();
+  }, [closeTradeDrawer, shouldCloseTradeDrawerNow]);
+
+  useEffect(() => {
+    if (tradeDrawer && getMaritimeTradeResult(bgioProps.G.gameLog ?? [], playerID, tradeDrawer.openedAfterLogId)) {
+      // The drawer's own lastAction keeps "Traded" on screen while it drops.
+      closeTradeDrawer();
+    }
+  }, [closeTradeDrawer, bgioProps.G.gameLog, playerID, tradeDrawer]);
 
   useEffect(() => {
     if (!pendingDevCardReveal) return undefined;
@@ -1062,13 +1068,10 @@ export function GameScreen(bgioProps) {
     discardCueActiveRef.current = active;
   }, [effectsBus, isGameOver, isReplay, needsToDiscard, player]);
 
-  const handleTradeConfirm = (tradeData) => {
-    // console.log("Trade:", tradeData);
-    // Connect to actual move:
-    bgioProps.moves.maritimeTrade(tradeData);
-    // For now just close
-    setShowTradeModal(false);
-    setTradePresetResource(null);
+  const submittedTrade = useRef(null);
+  const handleTradeConfirm = (payload, slots) => {
+    submittedTrade.current = slots?.length ? { turn: turnNumber, slots } : null;
+    bgioProps.moves.maritimeTrade(payload);
   };
 
   const handleDevPlayConfirm = (payload) => {
@@ -1076,8 +1079,20 @@ export function GameScreen(bgioProps) {
   };
 
   const handleTradeOpen = (resource) => {
-    setTradePresetResource(resource ?? null);
-    setShowTradeModal(true);
+    if (isReplay) return;
+    // Trade on the dock toggles the drawer; a hand card always opens it.
+    if (tradeDrawer && resource == null) {
+      closeTradeDrawer();
+      return;
+    }
+    // Tapping a hand card with the drawer open is handled inside the drawer.
+    if (tradeDrawer) return;
+    tradeLogId.current += 1;
+    setTradeDrawer({
+      key: `${matchID}:${playerID}:${turnNumber}:trade:${tradeLogId.current}`,
+      preset: resource ?? null,
+      openedAfterLogId: bgioProps.G.gameLogSeq ?? 0
+    });
   };
 
   const handleDevCardRevealComplete = useCallback(() => {
@@ -1104,7 +1119,7 @@ export function GameScreen(bgioProps) {
   });
 
   const hasModalOpen = getHasBlockingModal({
-    tradeModalVisible,
+    tradeModalVisible: tradeDrawerVisible,
     needsToDiscard: !isReplay && needsToDiscard,
     devPlayModalVisible: !isReplay && devPlayModalVisible,
     showGameOverModal,
@@ -1183,6 +1198,14 @@ export function GameScreen(bgioProps) {
     onConfirm: handleDevPlayConfirm,
     blocked: resourceActionBlocked,
     showBankCounts: bgioProps.G.gameSettings?.showYearOfPlentyBankCounts === true,
+  } : null;
+
+  const tradeAction = tradeDrawer && tradeDrawerVisible && !isReplay ? {
+    ...tradeDrawer,
+    revision: bgioProps._stateID,
+    blocked: resourceActionBlocked,
+    onConfirm: handleTradeConfirm,
+    onClose: closeTradeDrawer,
   } : null;
 
   //const otherPlayerCards = bgioProps.G.players[opponentID].resourceCards; //TODO: horrible, clean up. might need to check if playerID exists (e.g. what about spectator)
@@ -1350,9 +1373,17 @@ export function GameScreen(bgioProps) {
           if (!payload) return;
 
           if (event.type === "resource:maritime-trade") {
+            const selection = submittedTrade.current;
+            // The server builds the effect id, so match this seat's latest submission this turn.
+            const ours = Boolean(selection) && selection.turn === turnNumber &&
+              String(payload.playerId) === String(playerID);
+            if (ours) submittedTrade.current = null;
             runner({
               ...payload,
-              transfers: buildMaritimeTradeTransfers(payload)
+              transfers: buildMaritimeTradeTransfers(
+                payload,
+                ours ? { effectId: payload.effectId, slots: selection.slots } : null
+              )
             });
             return;
           }
@@ -1473,6 +1504,7 @@ export function GameScreen(bgioProps) {
     leftMetaRailLayoutInset,
     playerID,
     startDevCardRevealFromEffect,
+    turnNumber,
     themeId
   ]);
 
@@ -1839,6 +1871,7 @@ TODO: accurately colour it
             timerSnapshot={visibleTimerSnapshot}
             themeId={themeId}
             resourceAction={resourceAction}
+            tradeAction={tradeAction}
             activeMobileMetaPanel={mobileMetaPanel}
             onMobileMetaPanelOpen={handleMobileMetaPanelChange}
             showTurnControls={isReplay || !isGameOver}
@@ -1876,6 +1909,7 @@ TODO: accurately colour it
             themeId={themeId}
             layoutOffsetX={playfieldCenterOffsetX}
             resourceAction={resourceAction}
+            tradeAction={tradeAction}
             discardTimer={discardTurnTimer}
             showTurnControls={isReplay || !isGameOver}
             readOnly={isReplay}
@@ -1931,25 +1965,6 @@ TODO: accurately colour it
       </div>
 
       {/* MODALS */}
-      {/* Manual trade */}
-      {!!player && (
-        <LazyDialog
-          component={LazyTradeDiscardModal}
-          open={tradeModalVisible && !needsToDiscard && !isGameOver}
-          mode="trade"
-          player={player}
-          onConfirm={handleTradeConfirm}
-          onCancel={() => {
-            setShowTradeModal(false);
-            setTradePresetResource(null);
-            clearBuildPickup();
-          }}
-          G={bgioProps.G}
-          tradePresetResource={tradePresetResource}
-          themeId={themeId}
-        />
-      )}
-
       {!!player && (
         <LazyDialog
           component={LazyTradeDiscardModal}
