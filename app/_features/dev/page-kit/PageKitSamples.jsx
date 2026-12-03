@@ -283,7 +283,6 @@ export function samplePageNav(base = "/dev/page-kit") {
     { label: "Play", href: "/" },
     { label: "Lobbies", href: `${base}/lobbies` },
     { label: "Leaderboard", href: `${base}/leaderboard` },
-    { label: "History", href: `${base}/history` },
   ];
 }
 

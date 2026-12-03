@@ -387,3 +387,6 @@ fold secondary columns into a caption line. The current row uses the inset
 wash, because the white `surface-current` wash disappears on the light pane.
 Paging is "load more" only. The kit does no fetching; pages own data and
 routes.
+The site nav lists public sections only (Play, Lobbies, Leaderboard) so it
+reads the same signed in or out; your own profile and games live in the
+account menu.

@@ -42,7 +42,8 @@ export const HistoryPage = {
     const table = screen.getByRole("table", { name: "Finished games" });
     const links = within(table).getAllByRole("link");
     expect(links[0]).toHaveAttribute("href", "/g/m-1000");
-    expect(screen.getAllByRole("link", { name: "History" })[0]).toHaveAttribute("aria-current", "page");
+    // Your games is a personal page: reached from the account menu, not the site nav.
+    expect(screen.queryAllByRole("link", { name: "History" })).toHaveLength(0);
   },
 };
 

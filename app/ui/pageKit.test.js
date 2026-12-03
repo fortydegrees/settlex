@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeListProgress, isNavLinkCurrent, resolveColumns, skeletonWidth } from "./pageKit";
+import { SITE_NAV_LINKS, describeListProgress, isNavLinkCurrent, resolveColumns, skeletonWidth } from "./pageKit";
 
 describe("resolveColumns", () => {
   it("makes the first column primary unless one is marked, and always shows it on phones", () => {
@@ -57,6 +57,12 @@ describe("describeListProgress", () => {
 
   it("shows nothing before the first page", () => {
     expect(describeListProgress({ shown: 0, total: 0 })).toEqual({ text: "", canLoadMore: false });
+  });
+});
+
+describe("SITE_NAV_LINKS", () => {
+  it("lists only public sections, the same for signed-in and signed-out players", () => {
+    expect(SITE_NAV_LINKS.map((link) => link.label)).toEqual(["Play", "Lobbies", "Leaderboard"]);
   });
 });
 
