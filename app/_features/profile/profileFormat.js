@@ -84,6 +84,23 @@ export const historyHref = (username, { page = 1, opponents = "all" } = {}) => {
   return `${profileHref(username)}/games${query ? `?${query}` : ""}`;
 };
 
+// The public games API, for loading older history pages in place.
+export const historyApiHref = (username, { page = 1, opponents = "all" } = {}) => {
+  const params = new URLSearchParams({ page: String(page) });
+  if (opponents !== "all") params.set("opponents", opponents);
+  return `/api/profiles/${encodeURIComponent(username)}/games?${params}`;
+};
+
+// The next page to ask for when `shown` games are on screen.
+export const nextHistoryPage = (shown, pageSize) => Math.floor(shown / pageSize) + 1;
+
+// Appends a loaded page, skipping games already shown: a game finished while
+// the page was open shifts later pages by one.
+export const appendNewGames = (shown, loaded) => {
+  const seen = new Set(shown.map((game) => game.archivedMatchId));
+  return [...shown, ...loaded.filter((game) => !seen.has(game.archivedMatchId))];
+};
+
 export const replayLabel = (game, now = new Date()) =>
   `Replay of the game against ${game.opponent?.name ?? "an unknown opponent"}, ${formatGameDate(game.finishedAt, now)}`;
 

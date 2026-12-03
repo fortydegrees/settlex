@@ -11,6 +11,6 @@ describe("getSystemAccountMenuItems", () => {
   it("returns only production claimed-account actions", () => {
     expect(
       getSystemAccountMenuItems("claimed").map((item) => item.action)
-    ).toEqual(["profile", "account", "identity", "signOut"]);
+    ).toEqual(["profile", "games", "account", "identity", "signOut"]);
   });
 });

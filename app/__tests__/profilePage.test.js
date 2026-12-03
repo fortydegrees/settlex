@@ -1,3 +1,4 @@
+import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
@@ -9,6 +10,12 @@ vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 // The filter is a client control over SegmentedControl (JSX in a .js file the
 // node test runner cannot load); this suite covers the server-rendered page.
 vi.mock("../_features/profile/GameHistoryFilter.jsx", () => ({ GameHistoryFilter: () => null }));
+// The page kit's Button and wordmark are .js files with JSX too.
+vi.mock("../ui/Button", () => ({
+  Button: ({ children, pending, pendingLabel, variant, size, ...props }) =>
+    React.createElement("button", props, pending ? pendingLabel : children),
+}));
+vi.mock("../ui/DisplayText", () => ({ BrandWordmark: () => React.createElement("span", null, "SettleHex") }));
 
 const { createProfilePage } = await import("../u/[username]/page-content.js");
 const { createGameHistoryPage } = await import("../u/[username]/games/page-content.js");
@@ -84,9 +91,9 @@ describe("public profile page", () => {
     const other = await render(createProfilePage({ getPublicProfile, getViewerAccountId: async () => "acct_bea" }), { params: params("Ada") });
 
     expect(own).toContain('href="/account"');
-    expect(own).toContain('href="/"');
+    expect(own).toContain("Play a game");
     expect(other).not.toContain('href="/account"');
-    expect(other).not.toContain('href="/"');
+    expect(other).not.toContain("Play a game");
   });
 
   it("is not found for an unknown username", async () => {
@@ -114,32 +121,40 @@ describe("game history page", () => {
     ...overrides,
   });
 
-  it("passes the page and filter from the URL and links neighbouring pages in that filter", async () => {
-    const getPlayerGameHistory = vi.fn().mockResolvedValue(history());
+  it("renders the first page in the URL's filter, on the page kit, with older games loading in place", async () => {
+    const getPlayerGameHistory = vi.fn().mockResolvedValue(history({ page: 1 }));
     const Page = createGameHistoryPage({ getPlayerGameHistory, getViewerAccountId: async () => null });
     const html = await render(Page, {
       params: params("Ada Lovelace"),
       searchParams: Promise.resolve({ page: "2", opponents: ["bots", "people"] }),
     });
 
-    expect(getPlayerGameHistory).toHaveBeenCalledWith("Ada Lovelace", { page: "2", opponents: "bots" });
+    // Paging is "load more": the URL's page is ignored.
+    expect(getPlayerGameHistory).toHaveBeenCalledWith("Ada Lovelace", { opponents: "bots" });
+    expect(html).toContain('href="#page-content"');
+    expect(html).toContain("Ada Lovelace’s games");
     expect(html).toContain('href="/g/match_3"');
-    expect(html).toContain('href="/u/Ada%20Lovelace/games?opponents=bots"');
-    expect(html).toContain('href="/u/Ada%20Lovelace/games?opponents=bots&amp;page=3"');
     expect(html).toContain('href="/u/Ada%20Lovelace"');
+    expect(html).toContain("Showing 2 of 5");
+    expect(html).toContain("Load more");
     // Games from different months are grouped under their month.
     expect(html).toContain('aria-label="November 2026"');
     expect(html).toContain('aria-label="October 2026"');
   });
 
-  it("offers the newest page when a page is past the end", async () => {
-    const Page = createGameHistoryPage({
-      getPlayerGameHistory: async () => history({ page: 9, games: [] }),
-      getViewerAccountId: async () => null,
-    });
-    const html = await render(Page, { params: params("Ada Lovelace"), searchParams: Promise.resolve({ page: "9" }) });
-    expect(html).toContain('href="/u/Ada%20Lovelace/games?opponents=bots"');
-    expect(html).not.toContain('href="/g/');
+  it("says when a filter has no games and offers a first game only to the owner", async () => {
+    const empty = { summary: { ...summary, totalGames: 0, wins: 0 }, total: 0, games: [] };
+    const renderFor = (viewer, overrides) =>
+      render(createGameHistoryPage({ getPlayerGameHistory: async () => history(overrides), getViewerAccountId: async () => viewer }), {
+        params: params("Ada Lovelace"),
+        searchParams: Promise.resolve({}),
+      });
+
+    expect(await renderFor(null, { total: 0, games: [] })).toContain("No finished games against bots yet");
+    const own = await renderFor("acct_ada", empty);
+    expect(own).toContain("Your games");
+    expect(own).toContain("Play a game");
+    expect(await renderFor("acct_bea", empty)).not.toContain("Play a game");
   });
 
   it("is not found for an unknown username", async () => {

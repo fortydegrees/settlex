@@ -14,10 +14,8 @@ export const createGameHistoryPage = ({
   async function GameHistoryPage({ params, searchParams }) {
     const query = (await searchParams) ?? {};
     const [history, viewerAccountId] = await Promise.all([
-      loadHistory((await params)?.username, {
-        page: first(query.page),
-        opponents: first(query.opponents),
-      }),
+      // The first page only: older games load in place from the games API.
+      loadHistory((await params)?.username, { opponents: first(query.opponents) }),
       getViewerAccountIdImpl(),
     ]);
 

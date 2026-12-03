@@ -1,18 +1,13 @@
 import React from "react";
 import { CpuChipIcon } from "@heroicons/react/24/outline";
 import { cn } from "../../ui/cn";
-import { SETTLEHEX_TABLE_BACKGROUND } from "../theme/backgrounds";
+import { SITE_NAV_LINKS } from "../../ui/pageKit";
 import { getPlayerColorOption, getPlayerNameHex } from "../theme/playerColors.js";
 
-// Thin page chrome: the table background and a centred column. Kept in one
-// place so the shared page kit can replace it without touching the views.
-export function ProfilePageFrame({ children }) {
-  return (
-    <main className="min-h-screen px-ui-3 py-ui-6 text-ink-primary sm:px-ui-4 sm:py-ui-10" style={{ background: SETTLEHEX_TABLE_BACKGROUND }}>
-      <div className="mx-auto flex max-w-5xl flex-col gap-ui-3 sm:gap-ui-6">{children}</div>
-    </main>
-  );
-}
+// The site nav for profile pages: the kit's public sections, limited to the
+// routes that exist on this branch. Drop the filter once /lobbies and
+// /leaderboard ship.
+export const PROFILE_SITE_NAV = SITE_NAV_LINKS.filter((link) => link.href === "/");
 
 const AVATAR_SIZES = {
   profile: "h-16 w-16 sm:h-[4.5rem] sm:w-[4.5rem]",

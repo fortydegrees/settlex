@@ -11,13 +11,14 @@ const OPTIONS = [
   { value: "bots", label: "Bots" },
 ];
 
-// Changing the filter goes back to the first page of that filter. The URL is
+// Changing the filter starts that filter's list from its newest games. The URL is
 // the state, so the page stays shareable and works with Back.
 export function GameHistoryFilter({ username, value }) {
   const router = useRouter();
   return (
     <SegmentedControl
       label="Opponents"
+      density="compact"
       options={OPTIONS}
       value={value}
       onValueChange={(next) => {

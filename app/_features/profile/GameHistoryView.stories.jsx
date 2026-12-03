@@ -11,17 +11,17 @@ const meta = {
 
 export default meta;
 
+// The first 20 of 37 games, with Load more (it calls the games API, which
+// Storybook does not serve, so it shows the retry state).
 export const FirstPage = {};
 
-export const LastPageFilteredToBots = {
+export const FilteredToBotsAllShown = {
   args: {
     history: {
       ...fixtureHistory,
       opponents: "bots",
-      total: 13,
-      pageSize: 5,
-      pageCount: 3,
-      page: 3,
+      total: 2,
+      pageCount: 1,
       games: fixtureHistory.games.filter((game) => game.opponent.kind === "bot"),
     },
   },
@@ -30,8 +30,6 @@ export const LastPageFilteredToBots = {
 export const NoGamesAgainstBots = {
   args: { history: { ...fixtureHistory, opponents: "bots", total: 0, pageCount: 1, games: [], summary: { ...fixtureSummary, bots: { games: 0, wins: 0 } } } },
 };
-
-export const PastTheLastPage = { args: { history: { ...fixtureHistory, page: 9, games: [] } } };
 
 export const NewPlayerOwn = {
   args: {
