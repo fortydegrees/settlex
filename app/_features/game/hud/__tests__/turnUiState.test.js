@@ -57,6 +57,31 @@ describe("turnUiState", () => {
     });
   });
 
+  describe("shouldCloseTradeDrawer with a build action", () => {
+    const args = (playerAction) => ({
+      tradeOpen: true,
+      playerID: "0",
+      ctx: baseCtx,
+      corePhase: "normal",
+      isGameOver: false,
+      playerAction
+    });
+
+    it.each(["placeRoad", "placeSettlement", "placeCity"])(
+      "closes the trade drawer when %s starts",
+      (action) => {
+        expect(shouldCloseTradeDrawer(args(action))).toBe(true);
+      }
+    );
+
+    it.each([null, "roadBuilding"])(
+      "keeps the trade drawer open for %s",
+      (action) => {
+        expect(shouldCloseTradeDrawer(args(action))).toBe(false);
+      }
+    );
+  });
+
   describe("canRenderDevPlayModal", () => {
     it("renders a player-owned Year of Plenty dialog during forced dev-card choice", () => {
       expect(

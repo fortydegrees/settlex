@@ -1,3 +1,5 @@
+import { getBuildPickupPieceType } from "./playerAction";
+
 const DEV_PLAY_MODAL_STAGES = new Set(["devCardChoice"]);
 
 function hasActiveTurnContext({ playerID, ctx, corePhase, isGameOver }) {
@@ -33,10 +35,16 @@ export function shouldCloseTradeDrawer({
   playerID,
   ctx,
   corePhase,
-  isGameOver
+  isGameOver,
+  playerAction = null
 }) {
   if (!tradeOpen) {
     return false;
+  }
+
+  // Building and trading are mutually exclusive: starting a build closes the drawer.
+  if (getBuildPickupPieceType(playerAction) != null) {
+    return true;
   }
 
   if (!hasActiveTurnContext({ playerID, ctx, corePhase, isGameOver })) {
