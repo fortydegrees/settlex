@@ -88,6 +88,24 @@ export function detectLobbyArrival(previous, next) {
   return (next.seats?.length ?? 0) > (previous.seats?.length ?? 0);
 }
 
+const listInWords = (items) =>
+  items.length <= 1 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+
+// What the host is asked before a preset replaces a custom lobby's settings:
+// null when nothing custom would be lost.
+export function describePresetSwitch(lobby, presetId) {
+  if (lobby?.preset !== "custom" || !LOBBY_PRESETS[presetId]) return null;
+  const label = labelOf(LOBBY_PRESET_CHOICES, presetId);
+  const changing = describeLobbySettings(lobby.settings, presetId)
+    .filter((row) => row.changed)
+    .map((row) => row.label.toLowerCase());
+  return {
+    title: `Switch to ${label}?`,
+    description: `Your ${listInWords(changing)} go back to ${label}'s settings.`,
+    confirmLabel: `Use ${label}`,
+  };
+}
+
 // Which screen a viewer sees.
 export function resolveLobbyView(lobby) {
   if (!lobby || lobby.status === LOBBY_STATUS.CLOSED) return "closed";

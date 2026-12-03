@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+import { AlertDialog } from "../../../ui/AlertDialog";
 import { Button } from "../../../ui/Button";
 import { SegmentedControl } from "../../../ui/SegmentedControl";
 import { Select } from "../../../ui/Select";
@@ -14,6 +16,7 @@ import {
   LOBBY_VICTORY_POINTS_RANGE,
   describeLobbyPreset,
   describeLobbyPresetDetail,
+  describePresetSwitch,
   describeLobbySettings,
 } from "./lobbyPresentation";
 
@@ -49,16 +52,38 @@ function Stepper({ label, value, range, unit, disabled, onChange }) {
 
 const choice = (choices, value) => choices.find((option) => option.value === value);
 
+// Picking a preset over custom settings asks first, naming what would change.
 function PresetField({ lobby, canEdit, disabled, onConfigure }) {
+  const [confirming, setConfirming] = useState(null);
   const isCustom = lobby.preset === "custom";
+  const applyPreset = (preset) => onConfigure({ settings: { preset } });
+  const choosePreset = (preset) => {
+    const question = describePresetSwitch(lobby, preset);
+    if (question) setConfirming({ preset, ...question });
+    else applyPreset(preset);
+  };
   return (
     <SettingField label="Preset" description={describeLobbyPresetDetail(lobby)}>
       {canEdit ? (
-        <Select aria-label="Preset" value={lobby.preset} disabled={disabled}
-          onChange={(event) => onConfigure({ settings: { preset: event.target.value } })}>
-          {LOBBY_PRESET_CHOICES.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-          {isCustom ? <option value="custom" disabled>Custom</option> : null}
-        </Select>
+        <>
+          <Select aria-label="Preset" value={lobby.preset} disabled={disabled}
+            onChange={(event) => choosePreset(event.target.value)}>
+            {LOBBY_PRESET_CHOICES.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+            {isCustom ? <option value="custom" disabled>Custom</option> : null}
+          </Select>
+          <AlertDialog
+            open={Boolean(confirming)}
+            onOpenChange={(open) => {
+              if (!open) setConfirming(null);
+            }}
+            title={confirming?.title ?? ""}
+            description={confirming?.description}
+            confirmLabel={confirming?.confirmLabel}
+            cancelLabel="Keep my settings"
+            confirmVariant="primary"
+            onConfirm={() => applyPreset(confirming.preset)}
+          />
+        </>
       ) : (
         <div className="type-action text-ink-primary">{describeLobbyPreset(lobby.preset, lobby.basePreset)}</div>
       )}

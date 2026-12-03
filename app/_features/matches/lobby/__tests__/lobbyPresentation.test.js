@@ -4,6 +4,7 @@ import { presentLobby } from "../../../../../lib/shared/lobbyState.js";
 import {
   describeLobbyPreset,
   describeLobbyPresetDetail,
+  describePresetSwitch,
   describeLobbySettings,
   describeLobbyStatus,
   resolveLobbyView,
@@ -61,5 +62,21 @@ describe("join cue", () => {
     expect(detectLobbyArrival(joined, alone)).toBe(false); // someone left
     expect(detectLobbyArrival(view({ viewer: "g", seats: [guest] }), view({ viewer: "g" }))).toBe(false); // not the host
     expect(detectLobbyArrival(view({ viewer: "g" }), view({ viewer: "g", hostAccountId: "g", seats: [guest] }))).toBe(false); // hand-over
+  });
+});
+
+describe("switching presets", () => {
+  it("asks before a preset replaces custom settings, naming what changes", () => {
+    const settings = applyLobbySettingsPatch(resolveLobbyPreset("duel"), { victoryPoints: 12, timer: "fast" });
+    expect(describePresetSwitch(view({ settings }), "duel")).toEqual({
+      title: "Switch to Duel?",
+      description: "Your turn timer and points to win go back to Duel's settings.",
+      confirmLabel: "Use Duel",
+    });
+    expect(describePresetSwitch(view({ settings }), "standard").description).toBe("Your board, dice, turn timer, points to win and discard limit go back to Standard's settings.");
+  });
+
+  it("doesn't ask when nothing custom would be lost", () => {
+    expect(describePresetSwitch(view(), "standard")).toBeNull();
   });
 });
