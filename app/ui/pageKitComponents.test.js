@@ -134,6 +134,15 @@ describe("PageFrame", () => {
     expect(html).toMatch(/<h1[^>]*>Leaderboard<\/h1>/);
   });
 
+  it("offers a status slot between the header and the page content", () => {
+    const html = render(h(PageFrame, { nav }, h("p", null, "Body")));
+    const header = html.indexOf("</header>");
+    const slot = html.indexOf("data-settlehex-status-slot");
+    expect(header).toBeGreaterThan(-1);
+    expect(slot).toBeGreaterThan(header);
+    expect(slot).toBeLessThan(html.indexOf('id="page-content"'));
+  });
+
   it("labels sections by their heading", () => {
     const html = render(h(PageSection, { title: "Top players" }, "rows"));
     const id = html.match(/aria-labelledby="([^"]+)"/)?.[1];
