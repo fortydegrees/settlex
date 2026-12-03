@@ -401,6 +401,25 @@ export const TradeDone = {
   },
 };
 
+export const TradeEnterAfterMouse = {
+  args: { onConfirm: fn() },
+  render: renderTrade,
+  play: async ({ args, canvasElement }) => {
+    const canvas = getTradeCanvas(canvasElement);
+    args.onConfirm.mockClear();
+    await give(canvas, "wood", 4);
+    await userEvent.click(getBank(canvas, "ore"));
+    await waitFor(() => expect(confirmButton(canvas)).toBeEnabled());
+    // Focus is still on the ore just clicked: Enter confirms rather than unpicking it.
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(args.onConfirm).toHaveBeenCalledOnce());
+    await waitFor(() => expect(args.onConfirm.mock.calls[0][0]).toEqual({
+      give: ["Wood", "Wood", "Wood", "Wood"], receive: ["Ore"],
+    }));
+    await waitFor(() => expect(canvas.getByRole("status")).toHaveTextContent("Traded"));
+  },
+};
+
 const pause = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
 export const TradePending = {

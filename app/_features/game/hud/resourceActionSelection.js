@@ -78,11 +78,19 @@ export function getResourceActionShortcut(event) {
   return /^[1-5]$/.test(event.key ?? "") ? STANDARD_RESOURCES[Number(event.key) - 1] : null;
 }
 
-export function getTradeShortcut(event) {
+export function getTradeShortcut(event, { canConfirm = false } = {}) {
   if (event.key === "Escape") {
     if (event.defaultPrevented || event.repeat || event.isComposing) return null;
     if (event.target?.closest?.('input, textarea, select, [contenteditable], [role="dialog"], [role="alertdialog"]')) return null;
     return "close";
+  }
+  if (event.key === "Enter" && canConfirm) {
+    // Every trade starts from a button, so focus usually sits on a card or the
+    // Trade dock card. A ready trade confirms from there instead of re-activating
+    // it; only the close button and text fields keep their own Enter.
+    if (event.defaultPrevented || event.repeat || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return null;
+    if (event.target?.closest?.('input, textarea, select, [contenteditable], [role="dialog"], [role="alertdialog"], [data-trade-close]')) return null;
+    return "confirm";
   }
   return getResourceActionShortcut(event);
 }

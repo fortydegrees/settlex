@@ -99,8 +99,8 @@ export function useTradeDrawer({ action, core, coreTopology, log, hand, playerId
   useEffect(() => {
     if (!editable) return undefined;
     const handleKey = (event) => {
-      const shortcut = getTradeShortcut(event);
       const live = renderedAction.current;
+      const shortcut = getTradeShortcut(event, { canConfirm: live?.canConfirm });
       if (!shortcut || !live?.editable) return;
       event.preventDefault();
       if (shortcut === "close") live.close();

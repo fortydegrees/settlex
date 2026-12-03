@@ -375,7 +375,7 @@ export function ResourceActionStrip({ current, lastAction, themeId, playFlight }
           : <PickerResources action={action} active={active} themeId={themeId} />}
         {trade && (
           <button
-            type="button" aria-label="Close trade"
+            type="button" aria-label="Close trade" data-trade-close
             className="resource-action-trade-close settlehex-hud-dock-card settlehex-ui-focus rounded-pill"
             disabled={!active || !action.editable}
             onClick={action.close}
