@@ -3,6 +3,7 @@ import { applyLobbySettingsPatch, resolveLobbyPreset } from "../../../../../lib/
 import { presentLobby } from "../../../../../lib/shared/lobbyState.js";
 import {
   describeLobbyPreset,
+  describeLobbyPresetDetail,
   describeLobbySettings,
   describeLobbyStatus,
   resolveLobbyView,
@@ -41,5 +42,11 @@ describe("lobby room presentation", () => {
     expect(describeLobbyPreset(lobby.preset, lobby.basePreset)).toBe("Custom · from Duel");
     const rows = describeLobbySettings(lobby.settings, lobby.basePreset);
     expect(rows.filter((row) => row.changed).map((row) => row.key)).toEqual(["victoryPoints"]);
+  });
+
+  it("says what a custom lobby changed, and describes a preset otherwise", () => {
+    const settings = applyLobbySettingsPatch(resolveLobbyPreset("duel"), { victoryPoints: 12, timer: "fast" });
+    expect(describeLobbyPresetDetail(view({ settings }))).toBe("Changed from Duel: turn timer, points to win.");
+    expect(describeLobbyPresetDetail(view())).toMatch(/15 points/);
   });
 });

@@ -70,6 +70,15 @@ export function describeLobbySettings(settings, basePreset = "duel") {
   ];
 }
 
+// The line under the preset: what the preset is, or for a custom lobby,
+// what was changed from the preset it came from.
+export function describeLobbyPresetDetail(lobby) {
+  if (lobby?.preset !== "custom") return choiceOf(LOBBY_PRESET_CHOICES, lobby?.preset)?.description ?? null;
+  const changed = describeLobbySettings(lobby.settings, lobby.basePreset).filter((row) => row.changed);
+  const base = labelOf(LOBBY_PRESET_CHOICES, lobby.basePreset ?? "duel");
+  return `Changed from ${base}: ${changed.map((row) => row.label.toLowerCase()).join(", ")}.`;
+}
+
 // Which screen a viewer sees.
 export function resolveLobbyView(lobby) {
   if (!lobby || lobby.status === LOBBY_STATUS.CLOSED) return "closed";

@@ -1,9 +1,6 @@
 "use client";
 
-import { useState } from "react";
-import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import { Button } from "../../../ui/Button";
-import { Disclosure } from "../../../ui/Disclosure";
 import { SegmentedControl } from "../../../ui/SegmentedControl";
 import { Select } from "../../../ui/Select";
 import { Switch } from "../../../ui/Switch";
@@ -16,13 +13,18 @@ import {
   LOBBY_TIMER_CHOICES,
   LOBBY_VICTORY_POINTS_RANGE,
   describeLobbyPreset,
+  describeLobbyPresetDetail,
   describeLobbySettings,
 } from "./lobbyPresentation";
 
-function SettingField({ label, description, children }) {
+function SettingField({ label, description, changed = false, children }) {
   return (
     <div className="grid content-start gap-ui-2">
-      <div className="type-label text-ink-secondary">{label}</div>
+      <div className="type-label text-ink-secondary">
+        {label}
+        {changed ? <span className="sr-only"> (changed)</span> : null}
+        {changed ? <span aria-hidden="true" className="ml-ui-1 text-ink-brand">•</span> : null}
+      </div>
       {children}
       {description ? <p className="type-caption text-ink-secondary">{description}</p> : null}
     </div>
@@ -47,33 +49,55 @@ function Stepper({ label, value, range, unit, disabled, onChange }) {
 
 const choice = (choices, value) => choices.find((option) => option.value === value);
 
+function PresetField({ lobby, canEdit, disabled, onConfigure }) {
+  const isCustom = lobby.preset === "custom";
+  return (
+    <SettingField label="Preset" description={describeLobbyPresetDetail(lobby)}>
+      {canEdit ? (
+        <Select aria-label="Preset" value={lobby.preset} disabled={disabled}
+          onChange={(event) => onConfigure({ settings: { preset: event.target.value } })}>
+          {LOBBY_PRESET_CHOICES.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+          {isCustom ? <option value="custom" disabled>Custom</option> : null}
+        </Select>
+      ) : (
+        <div className="type-action text-ink-primary">{describeLobbyPreset(lobby.preset, lobby.basePreset)}</div>
+      )}
+    </SettingField>
+  );
+}
+
 function SettingsEditor({ lobby, disabled, onConfigure }) {
   const { settings } = lobby;
   const set = (key) => (value) => onConfigure({ settings: { [key]: value } });
+  const changed = new Set(
+    lobby.preset === "custom"
+      ? describeLobbySettings(settings, lobby.basePreset).filter((row) => row.changed).map((row) => row.key)
+      : []
+  );
   return (
-    <div className="grid gap-ui-5 pt-ui-4">
-      <SettingField label="Board" description={choice(LOBBY_BOARD_CHOICES, settings.board)?.description}>
+    <div className="grid gap-ui-5">
+      <SettingField label="Board" changed={changed.has("board")} description={choice(LOBBY_BOARD_CHOICES, settings.board)?.description}>
         <Select aria-label="Board" value={settings.board} disabled={disabled} onChange={(event) => set("board")(event.target.value)}>
           {LOBBY_BOARD_CHOICES.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
         </Select>
       </SettingField>
-      <SettingField label="Dice" description={choice(LOBBY_DICE_CHOICES, settings.dice)?.description}>
+      <SettingField label="Dice" changed={changed.has("dice")} description={choice(LOBBY_DICE_CHOICES, settings.dice)?.description}>
         <SegmentedControl label="Dice" options={LOBBY_DICE_CHOICES} value={settings.dice} disabled={disabled} onValueChange={set("dice")} />
       </SettingField>
-      <SettingField label="Turn timer" description={choice(LOBBY_TIMER_CHOICES, settings.timer)?.description}>
+      <SettingField label="Turn timer" changed={changed.has("timer")} description={choice(LOBBY_TIMER_CHOICES, settings.timer)?.description}>
         <SegmentedControl label="Turn timer" density="compact" options={LOBBY_TIMER_CHOICES} value={settings.timer} disabled={disabled} onValueChange={set("timer")} />
       </SettingField>
       <div className="grid gap-ui-5 sm:grid-cols-2">
-        <SettingField label="Points to win">
+        <SettingField label="Points to win" changed={changed.has("victoryPoints")}>
           <Stepper label="Points to win" unit="points" value={settings.victoryPoints} range={LOBBY_VICTORY_POINTS_RANGE}
             disabled={disabled} onChange={set("victoryPoints")} />
         </SettingField>
-        <SettingField label="Discard limit" description="Hold more than this when a 7 is rolled and you discard half.">
+        <SettingField label="Discard limit" changed={changed.has("discardLimit")} description="Hold more than this when a 7 is rolled and you discard half.">
           <Stepper label="Discard limit" unit="cards" value={settings.discardLimit} range={LOBBY_DISCARD_LIMIT_RANGE}
             disabled={disabled} onChange={set("discardLimit")} />
         </SettingField>
       </div>
-      <SettingField label="First player" description={choice(LOBBY_FIRST_PLAYER_CHOICES, settings.firstPlayer)?.description}>
+      <SettingField label="First player" changed={changed.has("firstPlayer")} description={choice(LOBBY_FIRST_PLAYER_CHOICES, settings.firstPlayer)?.description}>
         <SegmentedControl label="First player" options={LOBBY_FIRST_PLAYER_CHOICES} value={settings.firstPlayer} disabled={disabled} onValueChange={set("firstPlayer")} />
       </SettingField>
     </div>
@@ -99,51 +123,34 @@ function SettingsSummary({ lobby }) {
   );
 }
 
-// Everyone sees the preset and a summary of every setting. The host picks a
-// preset in one tap and can open "Customise" to change any single setting.
+// The host edits every setting in place: a preset fills them all in, and
+// changing any one makes the lobby Custom. Everyone else sees the same
+// settings as a compact read-only summary.
 export function LobbySettingsPanel({ lobby, canEdit = false, pending = false, onConfigure }) {
-  const [open, setOpen] = useState(false);
-  const presetValue = lobby.preset === "custom" ? null : lobby.preset;
   return (
-    <section aria-labelledby="lobby-settings-heading" className="grid content-start gap-ui-3">
-      <div className="flex items-baseline justify-between gap-ui-3">
-        <h2 id="lobby-settings-heading" className="settlehex-ui-heading">Game settings</h2>
-        <span className="truncate type-label text-ink-secondary">{describeLobbyPreset(lobby.preset, lobby.basePreset)}</span>
-      </div>
+    <section aria-labelledby="lobby-settings-heading" className="grid content-start gap-ui-4">
+      <h2 id="lobby-settings-heading" className="settlehex-ui-heading">Game settings</h2>
 
-      {canEdit ? (
-        <SegmentedControl label="Preset" options={LOBBY_PRESET_CHOICES} value={presetValue} disabled={pending}
-          onValueChange={(preset) => onConfigure({ settings: { preset } })} />
-      ) : null}
-
-      <SettingsSummary lobby={lobby} />
+      <PresetField lobby={lobby} canEdit={canEdit} disabled={pending} onConfigure={onConfigure} />
 
       {canEdit ? (
         <>
-          <Switch checked={lobby.visibility === "private"} disabled={pending}
-            onCheckedChange={(isPrivate) => onConfigure({ visibility: isPrivate ? "private" : "public" })}>
-            Private
-          </Switch>
-          <p className="-mt-ui-2 type-caption text-ink-secondary">
-            {lobby.visibility === "private"
-              ? "Only people with the link can join or watch."
-              : "Listed on the Lobbies page for anyone to join or watch."}
-          </p>
-          <Disclosure
-            open={open}
-            onOpenChange={setOpen}
-            className="border-t border-edge-subtle pt-ui-3"
-            trigger={
-              <button type="button" className="settlehex-ui-focus flex min-h-[2.75rem] w-full items-center justify-between gap-ui-2 rounded-control px-ui-1 type-action-small text-ink-primary hover:bg-surface-hover">
-                Customise
-                <ChevronDownIcon aria-hidden="true" className={`settlehex-ui-disclosure-indicator h-4 w-4 ${open ? "rotate-180" : ""}`} />
-              </button>
-            }
-          >
-            <SettingsEditor lobby={lobby} disabled={pending} onConfigure={onConfigure} />
-          </Disclosure>
+          <SettingsEditor lobby={lobby} disabled={pending} onConfigure={onConfigure} />
+          <div className="grid gap-ui-1 border-t border-edge-subtle pt-ui-4">
+            <Switch checked={lobby.visibility === "private"} disabled={pending}
+              onCheckedChange={(isPrivate) => onConfigure({ visibility: isPrivate ? "private" : "public" })}>
+              Private
+            </Switch>
+            <p className="type-caption text-ink-secondary">
+              {lobby.visibility === "private"
+                ? "Only people with the link can join or watch."
+                : "Listed on the Lobbies page for anyone to join or watch."}
+            </p>
+          </div>
         </>
-      ) : null}
+      ) : (
+        <SettingsSummary lobby={lobby} />
+      )}
     </section>
   );
 }
