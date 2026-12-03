@@ -1,4 +1,6 @@
-export async function provisionFriendChallengeGuestIdentity({
+// Joining a seat needs an account: keep the signed-in one, otherwise start an
+// anonymous session first and only then write the guest profile.
+export async function provisionGuestIdentity({
   loadCurrentAccount,
   ensureAnonymousSession,
   upsertGuestIdentity,

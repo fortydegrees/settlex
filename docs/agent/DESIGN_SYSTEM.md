@@ -341,7 +341,8 @@ play-button metrics/material are preserved. `Foundations/Visual language` and
 its `TypographyRoles` story display the production contract.
 
 The next slice migrates `SystemAccountMenu`, `IdentityModal`, `MatchAlertControl`,
-`SearchingModal`, `PendingFriendChallengeScreen` and `OpenMatchRoom`. These six
+`SearchingModal`, `PendingFriendChallengeScreen` (since removed: friend invites
+are private lobbies now) and `OpenMatchRoom`. These six
 consumers now use complete roles, token spacing, semantic tones and role-based
 corners, with no remaining tracked findings. Callbacks, pending gates, search
 phases and lifecycle ownership are unchanged. Stories cover long identities,

@@ -76,13 +76,6 @@ describe("match room state", () => {
     ).toBe("1");
     expect(
       resolveOpenSeatSelection({
-        pendingChallengeState: { status: "pending" },
-        openSeats,
-        playerID: "1",
-      })
-    ).toBe("1");
-    expect(
-      resolveOpenSeatSelection({
         spectatorMode: true,
         openSeats,
         playerID: "1",

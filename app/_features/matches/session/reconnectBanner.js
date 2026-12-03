@@ -16,7 +16,8 @@ const readPlayers = (match) => {
 
 const readSetupData = (match) => match?.metadata?.setupData ?? match?.setupData ?? null;
 
-const isPendingFriendChallengeMatch = (match, players) => {
+// Friend invites are gone; one that was never accepted can never start.
+const isUnacceptedFriendInvite = (match, players) => {
   if (readSetupData(match)?.matchKind !== "friend_challenge") {
     return false;
   }
@@ -105,7 +106,8 @@ export async function resolveReconnectBannerCandidate({
     return null;
   }
 
-  if (isPendingFriendChallengeMatch(match, players)) {
+  if (isUnacceptedFriendInvite(match, players)) {
+    clearLastActiveMatch(storage);
     return null;
   }
 

@@ -160,7 +160,7 @@ describe("resolveReconnectBannerCandidate", () => {
     expect(storage.getItem(ACTIVE_MATCH_STORAGE_KEY)).toBeNull();
   });
 
-  it("suppresses pending friend challenges until both seats are occupied", async () => {
+  it("retires a saved seat in a friend invite that was never accepted", async () => {
     const storage = seededStorageForMatch("m1", "0", "Alice");
     const fetchImpl = vi.fn().mockResolvedValue(
       okJson({
@@ -185,7 +185,7 @@ describe("resolveReconnectBannerCandidate", () => {
     });
 
     expect(result).toBeNull();
-    expect(storage.getItem(ACTIVE_MATCH_STORAGE_KEY)).not.toBeNull();
+    expect(storage.getItem(ACTIVE_MATCH_STORAGE_KEY)).toBeNull();
   });
 
   it("retires the saved seat when its name was cleared on departure", async () => {

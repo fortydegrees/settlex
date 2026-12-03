@@ -189,7 +189,6 @@ describe("Home demo board source", () => {
 
     expect(source).toContain('route: "/api/account/logout"');
     expect(source).toContain("writeStoredPlayerIdentity(window.localStorage, {})");
-    expect(source).toContain("clearPendingFriendChallenge(window.localStorage)");
     expect(source).toContain("clearLastActiveMatch(window.localStorage)");
   });
 });

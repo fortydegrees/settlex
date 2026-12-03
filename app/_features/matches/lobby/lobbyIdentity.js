@@ -3,7 +3,7 @@
 import { authClient } from "../../../../lib/client/authClient";
 import { readBrowserStorage } from "../../../../lib/client/browserStorage.js";
 import { buildSuggestedGuestIdentity } from "../../account/playerIdentityStorage";
-import { provisionFriendChallengeGuestIdentity } from "../room/friendChallengeClient";
+import { provisionGuestIdentity } from "../session/provisionGuestIdentity";
 
 const readStored = (key, fallback) => {
   try {
@@ -27,7 +27,7 @@ export const loadLobbyAccount = () => requestJson("/api/account/me");
 // `generateName`, a visitor who typed nothing gets a generated guest name,
 // as Play a Friend gives them on the homepage.
 export function ensureLobbyIdentity({ username, generateName = false }) {
-  return provisionFriendChallengeGuestIdentity({
+  return provisionGuestIdentity({
     loadCurrentAccount: loadLobbyAccount,
     ensureAnonymousSession: async () => {
       const current = await authClient.getSession();

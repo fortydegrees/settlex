@@ -6,7 +6,7 @@ import {
   reserveAlertsBeforeHumanJoin,
   restoreAlertsAfterFailedHumanJoin,
 } from "../../../../lib/server/matchAlerts/humanMatchAlertPause.js";
-import { isFriendChallengeMatch } from "../../../../lib/server/matches/friendChallenge.js";
+import { isFriendChallengeMatch } from "../../../../lib/server/matches/matchSetupData.js";
 import { isBotMatch } from "../../../../lib/server/matches/botMatch.js";
 import { findHumanSeatForAccount } from "../../../../lib/server/matches/humanSeatOwnership.js";
 import { getLiveMatch } from "../../../../lib/server/matches/getLiveMatch.js";
@@ -77,7 +77,7 @@ export const createMatchJoinRoute =
           if (isFriendChallengeMatch(liveMatch)) {
             return {
               response: NextResponse.json(
-                { error: "Private friend challenges must be joined through their challenge link." },
+                { error: "This invite has ended. Ask your friend for a new link." },
                 { status: 403 }
               ),
             };

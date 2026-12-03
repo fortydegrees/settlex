@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
-import * as friendChallengeClient from "./friendChallengeClient";
+import { provisionGuestIdentity } from "../provisionGuestIdentity";
 
-describe("friend challenge guest identity provisioning", () => {
-  it("keeps an existing account's name and avatar when joining an invite", async () => {
+describe("guest identity provisioning", () => {
+  it("keeps an existing account's name and avatar when joining a seat", async () => {
     const account = { currentUsername: "Alice", avatarEmoji: "🦊", avatarColor: "sky" };
     const ensureAnonymousSession = vi.fn();
     const upsertGuestIdentity = vi.fn();
-    await expect(friendChallengeClient.provisionFriendChallengeGuestIdentity({
+    await expect(provisionGuestIdentity({
       loadCurrentAccount: async () => ({ account }),
       ensureAnonymousSession, upsertGuestIdentity,
     })).resolves.toEqual({ account });
@@ -14,10 +14,6 @@ describe("friend challenge guest identity provisioning", () => {
     expect(ensureAnonymousSession).not.toHaveBeenCalled();
   });
   it("awaits anonymous session establishment before writing the guest profile", async () => {
-    expect(
-      friendChallengeClient.provisionFriendChallengeGuestIdentity
-    ).toBeTypeOf("function");
-
     const order = [];
     let finishSession;
     const ensureAnonymousSession = vi.fn(
@@ -35,7 +31,7 @@ describe("friend challenge guest identity provisioning", () => {
     });
 
     const provision =
-      friendChallengeClient.provisionFriendChallengeGuestIdentity({
+      provisionGuestIdentity({
         loadCurrentAccount: async () => ({ account: null }),
         ensureAnonymousSession,
         upsertGuestIdentity,
@@ -53,7 +49,7 @@ describe("friend challenge guest identity provisioning", () => {
     const upsertGuestIdentity = vi.fn();
 
     await expect(
-      friendChallengeClient.provisionFriendChallengeGuestIdentity({
+      provisionGuestIdentity({
         loadCurrentAccount: async () => ({ account: null }),
         ensureAnonymousSession: vi
           .fn()

@@ -13,10 +13,6 @@ import {
   writeLastActiveMatch
 } from "../session/activeMatchStorage";
 import {
-  clearPendingFriendChallenge,
-  restorePendingFriendChallenge
-} from "../session/pendingFriendChallenge";
-import {
   buildSuggestedGuestIdentity,
   readStoredPlayerIdentity,
   writeStoredPlayerIdentity
@@ -476,37 +472,6 @@ export function useLobbyHomeActions({
     restoreOrCreateAccount,
   ]);
 
-  useEffect(() => {
-    let cancelled = false;
-
-    const restorePendingChallengeState = async () => {
-      const restored = await restorePendingFriendChallenge({
-        storage: window.localStorage,
-        fetchImpl: fetch,
-        cancelPending: true,
-      });
-
-      if (cancelled || !restored) {
-        return;
-      }
-
-      if (restored.status === "cancel-failed") {
-        setError("Couldn't cancel the friend invite. Reload to retry; it may still be active.");
-        return;
-      }
-
-      if (restored.status === "accepted") {
-        router.push(restored.href);
-      }
-    };
-
-    void restorePendingChallengeState();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [router]);
-
   const persistJoinedSeat = useCallback(
     ({ matchID, playerID, credentials, playerName: nextPlayerName }) => {
       if (!credentials) return;
@@ -567,7 +532,7 @@ export function useLobbyHomeActions({
     setActiveActionId
   });
 
-  const createFriendChallenge = useCallback(async () => {
+  const openFriendLobby = useCallback(async () => {
     setError("");
     setActiveActionId("friend");
 
@@ -593,8 +558,9 @@ export function useLobbyHomeActions({
       }
 
       // The lobby is a waiting room, not the game, so no game-start transition.
+      // The button stays pending until the lobby page replaces this one, so a
+      // second click can't open a second lobby.
       router.push(created.lobbyUrl);
-      setActiveActionId(null);
     } catch (err) {
       setError(err?.message || "Failed to create a lobby.");
       setActiveActionId(null);
@@ -660,7 +626,6 @@ export function useLobbyHomeActions({
     }
 
     writeStoredPlayerIdentity(window.localStorage, {});
-    clearPendingFriendChallenge(window.localStorage);
     clearLastActiveMatch(window.localStorage);
     resetSearchAfterSignOut();
     setCurrentAccount(null);
@@ -733,7 +698,7 @@ export function useLobbyHomeActions({
     authOptions,
     actions: {
       playOnline: () => requirePlayIdentity({ intent: "online", action: play }),
-      playFriend: () => requirePlayIdentity({ intent: "friend", action: createFriendChallenge }),
+      playFriend: () => requirePlayIdentity({ intent: "friend", action: openFriendLobby }),
       playBot: playAgainstBot,
       openIdentity,
       openSignIn,

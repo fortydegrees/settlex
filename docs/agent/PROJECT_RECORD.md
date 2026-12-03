@@ -431,13 +431,25 @@ presses Start.
   visitors to the spectator board. The public Live list comes from the lobby
   table and checks that the game is still running.
 - **Known gaps.**
-  - Games with non-duel rules get no notation export: the HAN encoder accepts
-    only the standard rule values, and archiving records it as unavailable.
   - A match whose Start failed part-way is left on the game server.
   - Lobbies and seats are never deleted; closed rows stay as history.
 
-Play a Friend now creates a private lobby. The friend-challenge routes and
-screen stay for invites already in flight and can be removed later.
+Play a Friend now creates a private lobby. The friend-challenge routes, invite
+screen and pending-invite storage are removed (3 Dec 2026). Matches made as
+invites stay in storage, so `isFriendChallengeMatch` still keeps them out of
+public lists, matchmaking, alerts and the join route, and an unaccepted one
+shows "This invite has ended". Accepted invite games play and replay as usual.
+
+Custom rules reach notation (3 Dec 2026). A record whose victory target or
+discard limit differs from its profile is HAN `version: 2` with `overrides`
+(`victory`, `discardAbove`); records on profile numbers stay version 1, so a
+version-1-only reader rejects an overridden record instead of misreading it.
+Before this, every lobby off Duel's numbers, including 1v1 Standard (10 points,
+discard 7), fell back to the legacy replay.
+
+The homepage's top link row leads with the site pages from `SITE_NAV_LINKS`
+(Lobbies, Leaderboard) ahead of the outside links. The full shared site header
+on the homepage still waits for the homepage rethink.
 
 ## 2026-12-03: one page kit for site pages
 

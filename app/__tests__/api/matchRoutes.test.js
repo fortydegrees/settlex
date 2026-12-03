@@ -498,7 +498,7 @@ describe("match API routes", () => {
     );
     expect(privateJoinResponse.status).toBe(403);
     expect(await privateJoinResponse.json()).toEqual({
-      error: "Private friend challenges must be joined through their challenge link.",
+      error: "This invite has ended. Ask your friend for a new link.",
     });
     expect(joinMatchForAccount).not.toHaveBeenCalled();
 
