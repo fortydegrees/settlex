@@ -59,6 +59,26 @@ the drawer at step 2.
 - **Phone:** the phone discard drawer, centred above the cockpit's player row:
   title and hint on top, then the same row with smaller cards (34×46).
 
+## Layout option: a tall drawer
+
+David suggested a taller drawer with the bank's cards on top, since they come
+from the board, and what you give underneath, next to your hand. The canvas
+compares three versions at the same step:
+
+- **A · Wide** (above): reads left to right like a sentence; covers the least
+  of the board, but the bank's cards sit sideways.
+- **B · Tall, with curved arrows:** the bank's cards are on top and yours are
+  below. A pair of curved arrows beside the rows shows the swap: a fainter one
+  going up to the bank, a white one coming down to you. Taller, so it covers
+  more of the board.
+- **C · Tall, no arrows:** the card flights do the arrows' job (wood flies up,
+  ore flies down), but nothing shows direction before the first tap.
+
+Proposed: B, with the arrows quiet and beside the cards rather than between
+them, so a new player sees the swap before anything moves. C is the fallback
+if the arrows feel busy in play. The flow, taps and rules are the same in all
+three.
+
 ## Engine
 
 No change. `maritimeTrade` already takes `{ give, receive }` batches, and
@@ -77,6 +97,7 @@ accepts: one resource given per trade.
 
 ## Open questions
 
+0. Wide drawer (A) or tall drawer (B with arrows, C without)? Proposed: B.
 1. Rate tags on your hand: only while the drawer is open, or all turn?
    Proposed: only while it is open, plus on hover on desktop.
 2. Trading twice by tapping the same card again: keep it? Proposed: yes; the
