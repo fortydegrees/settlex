@@ -13,7 +13,7 @@ vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("../_features/profile/GameHistoryFilter.jsx", () => ({ GameHistoryFilter: () => null }));
 // The page kit's Button and wordmark are .js files with JSX too.
 vi.mock("../ui/Button", () => ({
-  Button: ({ children, pending, pendingLabel, variant, size, ...props }) =>
+  Button: ({ children, pending, pendingLabel, pendingFocusable, variant, size, ...props }) =>
     React.createElement("button", props, pending ? pendingLabel : children),
 }));
 vi.mock("../ui/DisplayText", () => ({ BrandWordmark: () => React.createElement("span", null, "SettleHex") }));
