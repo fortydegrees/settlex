@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import { analyseArchivedGame } from "../archive/analysis/analyseArchivedGame.js";
+import { exportSettleHexNotationArchive } from "@settlehex/game-core";
 import { buildDuelOpeningArchive } from "./helpers/duelOpeningArchive.js";
+import { buildReplayFrames } from "../../lib/server/replays/buildReplayFrames.js";
+import { buildNotationReplayFile } from "../../lib/replays/notationReplay.js";
+import { selectReplayAnalysis } from "../../lib/replays/replayAnalysis.js";
 
 // Stands in for the worker: ranks the legal settlement spots by node id
 // (highest first) and offers rollDice ahead of endTurn otherwise.
@@ -69,6 +73,26 @@ describe("analyseArchivedGame", () => {
 
     // Readiness is not a logical action, so the first settlement is notation frame 0.
     expect(analysis.positions.map(({ logical }) => logical)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
+
+    // The compact replay numbers nodes its own way; the analysis follows it.
+    const { record } = exportSettleHexNotationArchive(archive, () => buildReplayFrames({ ...archive, readOnly: true }));
+    const { frames } = buildNotationReplayFile(record);
+    const notation = selectReplayAnalysis(analysis, "notation");
+    let settlements = 0;
+    for (const position of notation.positions) {
+      const before = frames[position.frameIndex].state.G;
+      const after = frames[position.frameIndex + 1].state.G.core;
+      const built = Object.keys(after.buildingsByNodeId).filter((node) => !(node in before.core.buildingsByNodeId));
+      if (position.spots) {
+        expect(built).toHaveLength(1);
+        expect(position.spots[built[0]]).toBeCloseTo(position.played.p, 4);
+        settlements += 1;
+      }
+      for (const { moves } of position.top) {
+        if (moves[0].move === "placeRoad") expect(before.coreTopology.edgeIds).toContain(moves[0].args[0]);
+      }
+    }
+    expect(settlements).toBe(4);
   });
 
   it("skips a position the worker cannot read without losing the rest", async () => {

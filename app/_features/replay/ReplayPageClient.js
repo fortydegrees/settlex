@@ -12,13 +12,18 @@ export const createReplayPageClient = ({
     replay,
     frames = null,
     record = null,
+    analysis = null,
     initialFrameIndex = 0,
     initialPerspectivePlayerID = null,
     showReplayAnalysis = false,
   }) {
     const initialReplayPayload = useMemo(
-      () => hydrateArchivedReplayPayload({ replay, ...(record ? { record } : { frames: frames ?? [] }) }),
-      [replay, frames, record]
+      () => hydrateArchivedReplayPayload({
+        replay,
+        ...(record ? { record } : { frames: frames ?? [] }),
+        ...(analysis ? { analysis } : {}),
+      }),
+      [replay, frames, record, analysis]
     );
 
     return h(

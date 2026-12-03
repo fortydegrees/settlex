@@ -1,6 +1,7 @@
 import { exportSettleHexNotationArchive } from "@settlehex/game-core";
 import { buildReplayFrames } from "../../../lib/server/replays/buildReplayFrames.js";
-import { ANALYSIS_FORMAT, ANALYSIS_VERSION } from "../../../lib/replays/replayAnalysis.js";
+import { buildNotationReplayFile } from "../../../lib/replays/notationReplay.js";
+import { ANALYSIS_FORMAT, ANALYSIS_VERSION, mapBoardIds } from "../../../lib/replays/replayAnalysis.js";
 
 // Post-game SettleGraph analysis of an archived match, for the replay's
 // analysis board. For every player decision it stores the bot's read of the
@@ -8,8 +9,9 @@ import { ANALYSIS_FORMAT, ANALYSIS_VERSION } from "../../../lib/replays/replayAn
 // settlement spot and robber tile, and where the move actually played ranked.
 //
 // Runs on the full native frames rebuilt from the archive, because the worker
-// needs complete snapshots. Each position also carries its notation frame, so
-// the compact replay players actually see can find it.
+// needs complete snapshots. Each position also carries its notation frame, and
+// the analysis maps the board's node ids to the notation replay's, so the
+// compact replay players actually see can find and draw it.
 
 const TOP_CHOICES = 5;
 // Moves that are not decisions about the game.
@@ -46,10 +48,12 @@ function planLength(plannedMoves, frames, frameIndex, seat) {
   return plannedMoves.length;
 }
 
-function logicalIndexByFrame(archive, frames) {
+function notationReplay(archive, frames) {
   try {
-    const { checkpoints } = exportSettleHexNotationArchive(archive, () => frames);
-    return checkpoints.map(({ logicalCount }) => logicalCount);
+    const { record, checkpoints } = exportSettleHexNotationArchive(archive, () => frames);
+    const board = mapBoardIds(frames[0].state, buildNotationReplayFile(record).frames[0].state);
+    if (!board) return null;
+    return { logicalByFrame: checkpoints.map(({ logicalCount }) => logicalCount), board };
   } catch {
     // No compact replay for this game: legacy frames only.
     return null;
@@ -103,7 +107,8 @@ function summarise(result, frames, frameIndex, seat, logical) {
 export async function analyseArchivedGame({ archive, analyse, model }) {
   const frames = buildReplayFrames({ ...archive, readOnly: true });
   if (frames.length < 2) throw new Error("Archive has no moves to analyse");
-  const logicalByFrame = logicalIndexByFrame(archive, frames);
+  const notation = notationReplay(archive, frames);
+  const logicalByFrame = notation?.logicalByFrame ?? null;
   const positions = [];
   let skipped = 0;
 
@@ -136,6 +141,7 @@ export async function analyseArchivedGame({ archive, analyse, model }) {
     version: ANALYSIS_VERSION,
     model: { sha256: model.sha256, ...(model.checkpoint ? { checkpoint: model.checkpoint } : {}) },
     perspective: "side-to-move",
+    ...(notation ? { notationBoard: notation.board } : {}),
     positions,
     skipped,
   };

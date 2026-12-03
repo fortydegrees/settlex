@@ -19,6 +19,7 @@ import {
 } from "bgio-effects/react";
 import { TileTypes } from "../../theme/gameAssets";
 import { buildRenderMaps } from "./renderMaps";
+import { ReplayAnalysisOverlay } from "./ReplayAnalysisOverlay";
 import { buildPlayerViewMap } from "../model/playerView";
 import {
   getRobberPlacementPresentationState,
@@ -115,6 +116,8 @@ export function CatanBoard({
   boardRef,
   placementLayerRef,
   placementRoadLayerRef,
+  // Replays only: SettleGraph's read of the shown position (ReplayAnalysisOverlay).
+  replayAnalysisOverlay = null,
 }) {
 
   //surely gotta be state...
@@ -1149,6 +1152,15 @@ export function CatanBoard({
 
         {buildings}
         {actions}
+        {isReplay && replayAnalysisOverlay ? (
+          <ReplayAnalysisOverlay
+            overlay={replayAnalysisOverlay}
+            tiles={G.tiles}
+            nodeRenderById={nodeRenderById}
+            center={center}
+            size={size}
+          />
+        ) : null}
         <LazyDialog
           component={RobberVictimDialog}
           open={robberChoiceOpen}

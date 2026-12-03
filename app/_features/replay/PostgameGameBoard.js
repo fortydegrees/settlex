@@ -36,6 +36,10 @@ import {
 } from "./replayTimeline";
 import { usePostgameReplayPayload } from "./usePostgameReplayPayload";
 import { deriveProductionAnalysis } from "../../../lib/replays/deriveProductionAnalysis.js";
+import {
+  buildSettleGraphAnalysisView,
+  indexSettleGraphAnalysis,
+} from "./settleGraphAnalysisView";
 
 import { LazyDialog } from "../../ui/LazyDialog";
 
@@ -144,6 +148,15 @@ export function PostgameGameBoard(props) {
     () => (showReplayAnalysis && safeFrames.length ? deriveProductionAnalysis({ frames: safeFrames, timeline }) : null),
     [showReplayAnalysis, safeFrames, timeline]
   );
+  // Stored SettleGraph analysis (precomputed after archiving), shown as a
+  // panel section and as marks on the existing board.
+  const settleGraphAnalysisByFrame = useMemo(
+    () => indexSettleGraphAnalysis(hydratedPayload?.analysis),
+    [hydratedPayload?.analysis]
+  );
+  const hasSettleGraphAnalysis = settleGraphAnalysisByFrame.size > 0;
+  const [settleGraphEnabled, setSettleGraphEnabled] = useState(showReplayAnalysis);
+  const [settleGraphSelection, setSettleGraphSelection] = useState(null);
   const replayMatchData = useMemo(
     () => buildReplayMatchData(replay?.participants ?? []),
     [replay?.participants]
@@ -375,6 +388,24 @@ export function PostgameGameBoard(props) {
       };
   const victoryTarget =
     currentEvent?.state?.G?.core?.ruleset?.victoryPointsToWin ?? 10;
+  const analysisFrameIndex = currentEvent?.frameIndex ?? null;
+  const settleGraphView = useMemo(() => {
+    if (!hasSettleGraphAnalysis || !settleGraphEnabled || analysisFrameIndex == null) return null;
+    return buildSettleGraphAnalysisView({
+      position: settleGraphAnalysisByFrame.get(analysisFrameIndex) ?? null,
+      state: safeFrames[analysisFrameIndex]?.state ?? currentEvent?.state,
+      nextState: safeFrames[analysisFrameIndex + 1]?.state ?? null,
+      players: timeline.players,
+    });
+  }, [analysisFrameIndex, currentEvent?.state, hasSettleGraphAnalysis, safeFrames,
+    settleGraphAnalysisByFrame, settleGraphEnabled, timeline.players]);
+  // A chosen line belongs to its position; moving on clears it.
+  const selectedSettleGraphRank = settleGraphSelection?.frameIndex === analysisFrameIndex
+    ? settleGraphSelection.rank : null;
+  const replayAnalysisOverlay = useMemo(
+    () => (settleGraphView ? { ...settleGraphView.board, selectedRank: selectedSettleGraphRank } : null),
+    [selectedSettleGraphRank, settleGraphView]
+  );
 
   if (archivedMode && !replayActive) {
     return h(
@@ -401,6 +432,7 @@ export function PostgameGameBoard(props) {
     null,
     h(GameScreenWithEffects, {
       ...displayProps,
+      ...(replayActive ? { replayAnalysisOverlay } : {}),
       matchStatsOpen: statsOpen,
       onMatchStatsOpen: openMatchStats,
       onCancelQueuedReplay: cancelQueuedReplay,
@@ -436,6 +468,17 @@ export function PostgameGameBoard(props) {
           replayMetadata: replay?.metadata,
           showDiagnostics: showReplayDiagnostics,
           analysis: productionAnalysis,
+          settleGraph: hasSettleGraphAnalysis
+            ? {
+                view: settleGraphView,
+                enabled: settleGraphEnabled,
+                onEnabledChange: setSettleGraphEnabled,
+                selectedRank: selectedSettleGraphRank,
+                onSelectRank: (rank) => setSettleGraphSelection(
+                  rank == null ? null : { frameIndex: analysisFrameIndex, rank }
+                ),
+              }
+            : null,
           open: displaySession.panelOpen,
           mobileOpen: displaySession.mobilePanelOpen,
           chartOpen: displaySession.chartOpen,

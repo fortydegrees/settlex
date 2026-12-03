@@ -164,7 +164,7 @@ export function ReplayAnalysisChart({
           return (
             <li key={player.id} className="flex min-h-[1.375rem] min-w-0 items-center gap-ui-2">
               <span className="h-2.5 w-2.5 shrink-0 rounded-pill"
-                style={{ backgroundColor: getPlayerChartColor(player, playerIndex) }} aria-hidden="true" />
+                style={{ "--settlehex-analysis-seat": getPlayerChartColor(player, playerIndex), backgroundColor: "var(--settlehex-analysis-seat)" }} aria-hidden="true" />
               <span className={`min-w-0 flex-1 truncate ${isPerspective ? "type-action-small text-ink-primary" : "type-label"}`}>
                 {player.name}
               </span>

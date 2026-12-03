@@ -392,3 +392,9 @@ checkpoints), so compact and legacy replays can both show it. The replay
 payload carries it keyed to the frames it shows (`selectReplayAnalysis`).
 `SETTLEHEX_POSTGAME_ANALYSIS_ENABLED` is off by default and not yet set in any
 deployment. A failed or skipped analysis leaves the archive and replay unchanged.
+
+The replay shows it on the existing board and replay panel, not a separate
+analysis board. Compact (notation) replays number board nodes by sorted vertex
+name, unlike the game, so the stored analysis carries a node and tile id map
+(`notationBoard`, matched by board geometry) and the payload rewrites ids with
+it; a compact replay never receives analysis without that map.

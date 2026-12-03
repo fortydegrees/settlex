@@ -1,18 +1,19 @@
 import { notFound } from "next/navigation";
 import { ReplayPageClient } from "../../_features/replay/ReplayPageClient";
-import record from "../../../docs/notation/examples/settlehex-complete.han.json";
+import duel from "../../_features/dev/fixtures/analysedBotDuel.json";
 
-// Post-game analysis prototype on the bundled complete notation game. The
-// replay panel's chart section gains Dice luck and Production views. For a
-// real duel, open /dev/replay-import/<game>?analysis=1 with local replays set up.
-const participants = record.players.map((seat, index) => ({
+// Post-game analysis prototype on a SettleGraph bot duel with its precomputed
+// analysis (scripts/bots/make-analysed-duel-fixture.mjs). The replay panel
+// gains the SettleGraph analysis section and the Dice luck and Production
+// charts; the board shows the bot's choices. ?analysis=0 shows today's replay.
+const participants = ["Wren", "Ash"].map((name, index) => ({
   seatId: String(index),
-  usernameSnapshot: ["HarbourFox", "BrickAndMortar", "RoadScholar"][index] ?? `Player ${seat}`,
-  avatarColorSnapshot: ["sky", "orange", "green"][index],
-  result: index === 0 ? "win" : "loss",
+  usernameSnapshot: name,
+  avatarColorSnapshot: ["sky", "orange"][index],
+  result: String(index) === duel.winner.winnerId ? "win" : "loss",
 }));
 const replay = {
-  match: { replayId: "analysis-example", bgioMatchId: "analysis-example", playerCount: participants.length, winnerSeatId: "0" },
+  match: { replayId: "analysis-duel", bgioMatchId: "analysis-duel", playerCount: 2, winnerSeatId: duel.winner.winnerId },
   participants,
   chatMessages: [],
   isComplete: true,
@@ -21,8 +22,8 @@ const replay = {
 
 export default async function AnalysisPrototypePage({ searchParams }) {
   if (process.env.NODE_ENV !== "development") notFound();
-  // ?analysis=0 shows today's replay panel for comparison.
   const showReplayAnalysis = (await searchParams)?.analysis !== "0";
-  return <ReplayPageClient replay={replay} record={record} initialPerspectivePlayerID="0"
+  return <ReplayPageClient replay={replay} record={duel.record}
+    analysis={showReplayAnalysis ? duel.analysis : null} initialPerspectivePlayerID="0"
     showReplayAnalysis={showReplayAnalysis} />;
 }

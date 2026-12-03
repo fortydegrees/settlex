@@ -16,6 +16,7 @@ import { Switch } from "../../../ui/Switch";
 import { Select } from "../../../ui/Select";
 import { ReplayAnalysisChart } from "./ReplayAnalysisChart";
 import { ReplayScoreChart } from "./ReplayScoreChart";
+import { ReplaySettleGraphSection } from "./ReplaySettleGraphSection";
 import { ReplayStepControls } from "./ReplayStepControls";
 import {
   getReplayDiagnosticLines,
@@ -38,6 +39,9 @@ export function ReplayPanel({
   // Prototype: post-game production analysis (deriveProductionAnalysis).
   // Only dev surfaces pass it today; without it the panel is unchanged.
   analysis = null,
+  // Stored SettleGraph analysis for the shown position: { view, enabled,
+  // onEnabledChange, selectedRank, onSelectRank }. Absent without analysis.
+  settleGraph = null,
   open,
   mobileOpen,
   chartOpen = false,
@@ -140,6 +144,9 @@ export function ReplayPanel({
       ))}
     </div>
   );
+  const settleGraphSection = settleGraph ? (
+    <ReplaySettleGraphSection players={timeline.players} {...settleGraph} />
+  ) : null;
   const displayTurnStarts = timeline.turnStarts.map(({ turn, eventIndex }) => ({
     turn: timeline.events[eventIndex]?.displayTurn ?? turn,
     eventIndex,
@@ -214,6 +221,7 @@ export function ReplayPanel({
                 >
                   <ReplayStepControls {...stepProps} />
                 </div>
+                {settleGraphSection}
               </div>
               <Disclosure open={chartOpen} onOpenChange={onChartOpenChange}
                 className="relative z-10" contentClassName="border-t border-edge-subtle bg-decoration-fill px-ui-3.5 pb-ui-3.5 pt-ui-3"
@@ -335,6 +343,7 @@ export function ReplayPanel({
                 >
                   <ReplayStepControls {...stepProps} touchLabels />
                 </div>
+                {settleGraphSection}
                 <Disclosure open={chartOpen} onOpenChange={onChartOpenChange}
                   contentClassName="mt-ui-3" trigger={<button
                   type="button"
