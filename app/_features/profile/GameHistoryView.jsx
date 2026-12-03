@@ -43,7 +43,7 @@ export function GameHistoryView({ history, isOwnProfile = false, now = new Date(
             opponents={opponents}
             initialGames={history.games}
             total={history.total}
-            pageSize={history.pageSize}
+            initialCursor={history.hasMore ? history.nextCursor : null}
             now={now.toISOString()}
           />
         )}

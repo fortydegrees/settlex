@@ -75,11 +75,11 @@ export const fixtureHistory = {
   account: fixtureAccount,
   summary: fixtureSummary,
   opponents: "all",
-  page: 1,
   pageSize: 20,
   total: 37,
-  pageCount: 2,
   games: fixtureGames,
+  hasMore: true,
+  nextCursor: "fixture-cursor",
 };
 
 // Fixed "now" so story dates don't drift with the calendar.

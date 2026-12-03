@@ -39,8 +39,9 @@ function OpponentName({ opponent }) {
 }
 
 // "31 turns · 34 min · Resignation"; a part the archive lacks is left out.
+// A forfeit before the start reads "Before the start · Disconnect".
 const gameLength = (game) =>
-  [formatTurns(game.turns), formatDuration(game.durationMs), endingLabel(game.ending)].filter(Boolean).join(" · ") || null;
+  [formatTurns(game.turns, game.started !== false), formatDuration(game.durationMs), endingLabel(game.ending)].filter(Boolean).join(" · ") || null;
 
 const gameColumns = (now) => [
   {

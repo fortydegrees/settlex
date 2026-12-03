@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
   notFound: () => { throw new Error("not found"); },
+  redirect: (url) => { throw new Error(`redirect ${url}`); },
   useRouter: () => ({ push: vi.fn() }),
 }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
@@ -89,13 +90,32 @@ describe("public profile page", () => {
 
   it("adds owner-only actions only when the viewer owns the profile", async () => {
     const getPublicProfile = vi.fn().mockResolvedValue({ ...profile, summary: { ...summary, totalGames: 0 }, recentForm: [], recentGames: [] });
-    const own = await render(createProfilePage({ getPublicProfile, getViewerAccountId: async () => "acct_ada" }), { params: params("Ada") });
-    const other = await render(createProfilePage({ getPublicProfile, getViewerAccountId: async () => "acct_bea" }), { params: params("Ada") });
+    const own = await render(createProfilePage({ getPublicProfile, getViewerAccountId: async () => "acct_ada" }), { params: params("Ada Lovelace") });
+    const other = await render(createProfilePage({ getPublicProfile, getViewerAccountId: async () => "acct_bea" }), { params: params("Ada Lovelace") });
 
     expect(own).toContain('href="/account"');
     expect(own).toContain("Play a game");
     expect(other).not.toContain('href="/account"');
     expect(other).not.toContain("Play a game");
+  });
+
+  it("sends other casing and earlier names to the current name", async () => {
+    // getPublicProfile finds the account by a name it used before.
+    const Page = createProfilePage({ getPublicProfile: async () => profile, getViewerAccountId: async () => null });
+    await expect(Page({ params: params("ada lovelace") })).rejects.toThrow("redirect /u/Ada%20Lovelace");
+    await expect(Page({ params: params("OldAda") })).rejects.toThrow("redirect /u/Ada%20Lovelace");
+
+    const History = createGameHistoryPage({ getPlayerGameHistory: async () => ({ ...profile, opponents: "bots", total: 0, games: [] }), getViewerAccountId: async () => null });
+    await expect(History({ params: params("OldAda"), searchParams: Promise.resolve({ opponents: "bots" }) }))
+      .rejects.toThrow("redirect /u/Ada%20Lovelace/games?opponents=bots");
+  });
+
+  it("shows a forfeit before the start without a score or turns", async () => {
+    const forfeit = game(4, { result: "loss", started: false, score: { player: null, opponent: null }, turns: null, durationMs: null, ending: "disconnect" });
+    const Page = createProfilePage({ getPublicProfile: async () => ({ ...profile, recentGames: [forfeit] }), getViewerAccountId: async () => null });
+    const html = await render(Page, { params: params("Ada Lovelace") });
+    expect(html).toContain("Before the start · Disconnect");
+    expect(html).not.toContain("0–0");
   });
 
   it("is not found for an unknown username", async () => {
@@ -115,16 +135,16 @@ describe("game history page", () => {
     account,
     summary,
     opponents: "bots",
-    page: 2,
     pageSize: 2,
     total: 5,
-    pageCount: 3,
     games: [game(3), game(40)],
+    hasMore: true,
+    nextCursor: "cursor_after_40",
     ...overrides,
   });
 
   it("renders the first page in the URL's filter, on the page kit, with older games loading in place", async () => {
-    const getPlayerGameHistory = vi.fn().mockResolvedValue(history({ page: 1 }));
+    const getPlayerGameHistory = vi.fn().mockResolvedValue(history());
     const Page = createGameHistoryPage({ getPlayerGameHistory, getViewerAccountId: async () => null });
     const html = await render(Page, {
       params: params("Ada Lovelace"),
@@ -142,6 +162,17 @@ describe("game history page", () => {
     // Games from different months are grouped under their month.
     expect(html).toMatch(/aria-colspan="\d+"[^>]*>November 2026</);
     expect(html).toMatch(/aria-colspan="\d+"[^>]*>October 2026</);
+  });
+
+  it("stops offering older games when the server says there are none, whatever the count", async () => {
+    // A count read when the page opened can be stale; only hasMore decides.
+    const Page = createGameHistoryPage({
+      getPlayerGameHistory: async () => history({ total: 7, hasMore: false, nextCursor: null }),
+      getViewerAccountId: async () => null,
+    });
+    const html = await render(Page, { params: params("Ada Lovelace"), searchParams: Promise.resolve({}) });
+    expect(html).toContain("Showing all 2 results");
+    expect(html).not.toContain("Load more");
   });
 
   it("says when a filter has no games and offers a first game only to the owner", async () => {

@@ -381,7 +381,11 @@ set its own timing.
 derive everything from `archived_matches`, `archived_match_players` and the
 archived final state; no profile tables were added. Scores use the engine's
 `getVictoryPoints` on the archived final core, and length is main-play turns,
-matching the replay's "Turn N". Opponents show their current username,
+matching the replay's "Turn N". The archiver works these out once and stores
+them as `summary_json.gameFacts` (`lib/server/profiles/archivedGameFacts.js`),
+so a history page never reads `final_state_json`; archives from before that
+are read from the replay row for the page's games only. Migration 0011 adds
+the indexes for a player's seats and case-insensitive name lookups. Opponents show their current username,
 falling back to the archived name. Public data is identity, joined month and
 finished games; never email, provider, last seen, chat or live games. The
 rating slot (`ratingSlot` prop) is reserved for the leaderboards work and
@@ -408,7 +412,16 @@ headings.
 On the page kit: both pages use `PageFrame`, `PageHeader`, `PageSection` and
 `PageState`, and history pages with `LoadMore autoLoad` (next page on scroll, button as the
 keyboard and error path) through the public games API
-(the `?page` URL parameter is gone; the filter stays in the URL).
+(the `?page` URL parameter is gone; the filter stays in the URL). The API
+pages by keyset: `?cursor=` is the previous page's `nextCursor`, the
+(`finished_at`, `id`) of its last game, and `hasMore` comes from reading one
+game past the page. A game that finishes while the list is open doesn't
+shift later pages, and the count shown is only a label.
+
+Profile URLs are canonical: other casing, and a name the player gave up
+that nobody holds now, redirect to the current name (`username_history`).
+A forfeit before both players were ready shows "Before the start" with no
+score or turns, and the win rate leaves out games without a winner.
 "Your profile" and "Your games" are in the account menu for claimed accounts.
 
 ## 2026-12-03: one page kit for site pages

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { getPool } from "../../lib/server/db/getPool.js";
 import { convertNotation as defaultConvertNotation, normalizeNotationOutcome } from "./notation/convertNotation.js";
+import { archivedGameFacts } from "../../lib/server/profiles/archivedGameFacts.js";
 
 const toJsonbParam = (value) => {
   if (value == null) {
@@ -174,10 +175,13 @@ export const archiveFinishedMatch = async ({
     const finishedAt = liveRecord.metadata.updatedAt
       ? new Date(liveRecord.metadata.updatedAt).toISOString()
       : new Date().toISOString();
+    // gameFacts (score, turns, how it ended) lets profile history pages list
+    // games without reading final_state_json.
     const summaryJson = {
       matchID,
       finished: true,
       ...(playStart ? { playStartedAt: playStart } : {}),
+      gameFacts: archivedGameFacts(liveRecord.state),
     };
 
     await client.query(

@@ -22,7 +22,9 @@ const ENDING_LABELS = { resignation: "Resignation", disconnect: "Disconnect", ti
 // Winning on points is the normal ending and gets no label.
 export const endingLabel = (ending) => ENDING_LABELS[ending] ?? null;
 
-export const formatTurns = (turns) => {
+// `started` is false for a forfeit before both players were ready.
+export const formatTurns = (turns, started = true) => {
+  if (!started) return "Before the start";
   if (turns == null) return null;
   if (turns === 0) return "Setup";
   return `${turns} turn${turns === 1 ? "" : "s"}`;
@@ -64,26 +66,21 @@ export const formLabel = (form) =>
 
 export const profileHref = (username) => `/u/${encodeURIComponent(username)}`;
 
-export const historyHref = (username, { page = 1, opponents = "all" } = {}) => {
+export const historyHref = (username, { opponents = "all" } = {}) =>
+  `${profileHref(username)}/games${opponents !== "all" ? `?opponents=${encodeURIComponent(opponents)}` : ""}`;
+
+// The public games API, for the page after `cursor` (the last page's
+// `nextCursor`), loaded in place.
+export const historyApiHref = (username, { cursor, opponents = "all" } = {}) => {
   const params = new URLSearchParams();
+  if (cursor) params.set("cursor", cursor);
   if (opponents !== "all") params.set("opponents", opponents);
-  if (page > 1) params.set("page", String(page));
   const query = params.toString();
-  return `${profileHref(username)}/games${query ? `?${query}` : ""}`;
+  return `/api/profiles/${encodeURIComponent(username)}/games${query ? `?${query}` : ""}`;
 };
 
-// The public games API, for loading older history pages in place.
-export const historyApiHref = (username, { page = 1, opponents = "all" } = {}) => {
-  const params = new URLSearchParams({ page: String(page) });
-  if (opponents !== "all") params.set("opponents", opponents);
-  return `/api/profiles/${encodeURIComponent(username)}/games?${params}`;
-};
-
-// The next page to ask for when `shown` games are on screen.
-export const nextHistoryPage = (shown, pageSize) => Math.floor(shown / pageSize) + 1;
-
-// Appends a loaded page, skipping games already shown: a game finished while
-// the page was open shifts later pages by one.
+// Appends a loaded page, skipping any game already shown (a retried request
+// can return a page twice).
 export const appendNewGames = (shown, loaded) => {
   const seen = new Set(shown.map((game) => game.archivedMatchId));
   return [...shown, ...loaded.filter((game) => !seen.has(game.archivedMatchId))];
