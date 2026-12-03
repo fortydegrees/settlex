@@ -27,7 +27,7 @@
   z-index: 3;
 }
 
-.resource-action-strip-position[data-kind="discard"] {
+.resource-action-strip-position:is([data-kind="discard"], [data-kind="trade"]) {
   container: discard-drawer / inline-size;
   bottom: 100%;
   /* The lower part of the drawer stays behind the holder as it moves. */
@@ -413,6 +413,218 @@
   .resource-action-selected:not(:disabled):hover .resource-action-remove { opacity: 0; }
 }
 
+/* Bank trade drawer: two centred card rows, the confirm square on the right
+   edge and the close button on the top-right corner. */
+.resource-action-strip-position[data-kind="trade"] {
+  width: 32rem;
+}
+
+.resource-action-strip[data-kind="trade"] {
+  --trade-card-width: 3.5rem;
+  /* A stacked card shows one step of the card beneath: the card is four steps wide. */
+  --trade-stack-step: var(--settlehex-ui-space-3-5);
+  position: relative;
+  display: block;
+  padding: var(--settlehex-ui-space-3) var(--settlehex-ui-space-3) var(--settlehex-ui-space-4);
+  border-bottom-width: 0;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  text-align: center;
+}
+
+.resource-action-strip[data-kind="trade"] .resource-action-confirm {
+  position: absolute;
+  top: 50%;
+  right: var(--settlehex-ui-space-3);
+  translate: 0 -50%;
+}
+
+.resource-action-trade-close {
+  position: absolute;
+  top: -0.6875rem;
+  right: -0.6875rem;
+  display: grid;
+  width: 1.625rem;
+  height: 1.625rem;
+  place-items: center;
+}
+
+.resource-action-trade-close:enabled {
+  cursor: pointer;
+}
+
+.resource-action-trade {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* Equal on both sides so the rows stay centred on the hand. */
+  padding-inline: var(--settlehex-ui-space-16);
+  margin-top: var(--settlehex-ui-space-2);
+}
+
+.resource-action-trade-caption {
+  color: var(--settlehex-ui-text-hud-on-glass-muted);
+  text-shadow: 0 1px 2px rgb(15 23 42 / .5);
+}
+
+.resource-action-trade-bank,
+.resource-action-trade-give {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--settlehex-ui-space-3);
+  /* Room for a picked card to drop and for its arrow chip. */
+  min-height: calc(var(--trade-card-width) * 76 / 56 + var(--settlehex-ui-space-5));
+  margin-top: var(--settlehex-ui-space-1);
+}
+
+.resource-action-trade-give {
+  margin-top: var(--settlehex-ui-space-8);
+  gap: var(--settlehex-ui-space-5);
+}
+
+.resource-action-trade img {
+  display: block;
+  width: var(--trade-card-width);
+  aspect-ratio: 56 / 76;
+  object-fit: fill;
+}
+
+.resource-action-trade img[data-card-in-flight] {
+  visibility: hidden;
+}
+
+.resource-action-trade-slot {
+  width: var(--trade-card-width);
+  aspect-ratio: 56 / 76;
+  border: 1px dashed var(--settlehex-ui-text-hud-on-glass-muted);
+  background: rgb(211 230 255 / .12);
+}
+
+.resource-action-trade-pick,
+.resource-action-trade-stack {
+  position: relative;
+  display: inline-flex;
+  padding: 0;
+}
+
+.resource-action-trade-pick {
+  transition: transform var(--settlehex-ui-motion-selection) var(--settlehex-ui-motion-settle),
+    opacity var(--settlehex-ui-motion-selection) var(--settlehex-ui-motion-settle);
+}
+
+.resource-action-trade-pick:enabled,
+.resource-action-trade-stack:enabled {
+  cursor: pointer;
+}
+
+.resource-action-trade-pick[data-waiting],
+.resource-action-trade-pick:disabled:not([data-picked]) {
+  opacity: .45;
+}
+
+.resource-action-trade-pick[data-picked] {
+  transform: translateY(var(--settlehex-ui-space-3));
+}
+
+.resource-action-trade-pick[data-picked] img {
+  border-radius: var(--settlehex-ui-radius-small);
+  box-shadow: 0 0 0 3px var(--settlehex-ui-surface-selected), 0 10px 18px rgb(15 23 42 / .4);
+}
+
+.resource-action-trade-stack {
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: var(--trade-stack-step);
+}
+
+/* Later cards overlap the earlier ones; this spacer adds the last card's remaining width. */
+.resource-action-trade-stack::after {
+  content: "";
+  grid-column: span 3;
+}
+
+.resource-action-trade-stack:enabled:is(:hover, :focus-visible) .resource-action-remove {
+  opacity: 1;
+}
+
+.resource-action-trade-count {
+  position: absolute;
+  top: calc(-1 * var(--settlehex-ui-space-1));
+  right: calc(-1 * var(--settlehex-ui-space-1));
+  min-width: 1.125rem;
+  min-height: 1.125rem;
+}
+
+.resource-action-trade-empty {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  translate: -50% -50%;
+  padding: var(--settlehex-ui-space-0-5) var(--settlehex-ui-space-2);
+  background: var(--settlehex-ui-surface-selected);
+  color: var(--settlehex-ui-text-primary);
+  white-space: nowrap;
+}
+
+.resource-action-trade .resource-action-trade-arrow {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  display: grid;
+  place-items: center;
+  width: 1.625rem;
+  height: 1.625rem;
+  border: 2px solid var(--settlehex-ui-surface-selected);
+  border-radius: var(--settlehex-ui-radius-pill);
+  color: var(--settlehex-ui-surface-selected);
+}
+
+.resource-action-trade-arrow[data-direction="in"] {
+  bottom: -2.125rem;
+}
+
+.resource-action-trade-arrow[data-direction="out"] {
+  top: -2.125rem;
+  background: var(--settlehex-ui-feedback-danger-marker);
+}
+
+/* The tag on a hand tile while trading: rate, or the signed change. */
+.resource-action-trade-tag {
+  position: absolute;
+  top: calc(-1 * var(--settlehex-ui-space-2-5));
+  right: calc(-1 * var(--settlehex-ui-space-1));
+  padding: 0 var(--settlehex-ui-space-1-5);
+  border: 1px solid var(--settlehex-ui-surface-selected);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.resource-action-trade-tag[data-tone="out"] {
+  background: var(--settlehex-ui-feedback-danger-marker);
+  color: var(--settlehex-ui-surface-selected);
+}
+
+.resource-action-trade-tag[data-tone="bank"] {
+  background: var(--settlehex-ui-surface-selected);
+  color: var(--settlehex-ui-text-primary);
+}
+
+@container discard-drawer (max-width: 27.5rem) {
+  .resource-action-strip[data-kind="trade"] {
+    --trade-card-width: 2.5rem;
+    --trade-stack-step: var(--settlehex-ui-space-2-5);
+    padding-inline: var(--settlehex-ui-space-2);
+  }
+  .resource-action-strip[data-kind="trade"] .resource-action-confirm {
+    width: 3.25rem;
+    height: 3.125rem;
+    right: var(--settlehex-ui-space-2);
+  }
+  .resource-action-trade { padding-inline: var(--settlehex-ui-space-12); }
+  .resource-action-trade-bank { gap: var(--settlehex-ui-space-2); }
+  .resource-action-trade-give { margin-top: var(--settlehex-ui-space-7); gap: var(--settlehex-ui-space-4); }
+}
+
 .resource-action-hand {
   position: relative;
   isolation: isolate;
@@ -445,5 +657,5 @@
     transform: none;
   }
   .resource-action-strip[data-timeout="true"] { animation-duration: 0s; }
-  .resource-action-selected, .resource-action-remove, .resource-action-confirm-fill, .resource-action-check { transition: none; }
+  .resource-action-selected, .resource-action-trade-pick, .resource-action-remove, .resource-action-confirm-fill, .resource-action-check { transition: none; }
 }
