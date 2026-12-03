@@ -14,8 +14,7 @@ import {
 } from "../session/activeMatchStorage";
 import {
   clearPendingFriendChallenge,
-  restorePendingFriendChallenge,
-  writePendingFriendChallenge
+  restorePendingFriendChallenge
 } from "../session/pendingFriendChallenge";
 import {
   buildSuggestedGuestIdentity,
@@ -578,10 +577,14 @@ export function useLobbyHomeActions({
         throw new Error("Pick a username first.");
       }
 
+      // Play a Friend opens a private lobby: only people with its link can join,
+      // and the game starts when the host presses Start.
       const created = await appRequest({
-        route: "/api/challenges/create",
+        route: "/api/lobbies",
         init: {
-          method: "POST"
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ visibility: "private" })
         }
       });
 
@@ -599,17 +602,13 @@ export function useLobbyHomeActions({
         credentials: created.playerCredentials,
         playerName: account.currentUsername
       });
-      writePendingFriendChallenge(window.localStorage, {
-        matchID: created.matchID,
-        playerID: created.playerID
-      });
 
       startGameNavigation(() => {
         router.push(`/g/${created.matchID}`);
         setActiveActionId(null);
       });
     } catch (err) {
-      setError(err?.message || "Failed to create challenge.");
+      setError(err?.message || "Failed to create a lobby.");
       setActiveActionId(null);
     }
   }, [ensureAccountSession, persistJoinedSeat, router, startGameNavigation]);

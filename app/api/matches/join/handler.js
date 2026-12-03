@@ -8,6 +8,7 @@ import {
 } from "../../../../lib/server/matchAlerts/humanMatchAlertPause.js";
 import { isFriendChallengeMatch } from "../../../../lib/server/matches/friendChallenge.js";
 import { isBotMatch } from "../../../../lib/server/matches/botMatch.js";
+import { isLobbyMatch } from "../../../../lib/shared/matchLobby.js";
 import { findHumanSeatForAccount } from "../../../../lib/server/matches/humanSeatOwnership.js";
 import { getLiveMatch } from "../../../../lib/server/matches/getLiveMatch.js";
 import { joinMatchForAccount } from "../../../../lib/server/matches/joinMatchForAccount.js";
@@ -78,6 +79,15 @@ export const createMatchJoinRoute =
             return {
               response: NextResponse.json(
                 { error: "Private friend challenges must be joined through their challenge link." },
+                { status: 403 }
+              ),
+            };
+          }
+
+          if (isLobbyMatch(liveMatch)) {
+            return {
+              response: NextResponse.json(
+                { error: "Lobby seats are joined from the lobby." },
                 { status: 403 }
               ),
             };
