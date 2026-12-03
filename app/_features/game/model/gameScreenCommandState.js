@@ -26,26 +26,28 @@ export function getTurnCommandState({
   isGameOver,
   playerID,
   ctx,
+  liveCtx = ctx,
   core,
   coreTurn
 } = {}) {
-  const isCurrentPlayer =
-    playerID != null && String(ctx?.currentPlayer) === String(playerID);
+  // The board keeps its previous state while dice and card effects play.
+  // Accept input only while that turn and stage are still current.
+  const stage = ctx?.activePlayers?.[playerID];
+  const canAct = !isGameOver && !liveCtx?.gameover && playerID != null &&
+    String(ctx?.currentPlayer) === String(playerID) &&
+    String(liveCtx?.currentPlayer) === String(playerID) &&
+    liveCtx?.turn === ctx?.turn && liveCtx?.activePlayers?.[playerID] === stage;
 
   return {
     canRoll: Boolean(
-      !isGameOver &&
-        playerID &&
-        isCurrentPlayer &&
-        ctx?.activePlayers?.[playerID] === "preRoll" &&
+      canAct &&
+        stage === "preRoll" &&
         core?.phase === "normal" &&
         coreTurn?.phase === "preRoll"
     ),
     canEnd: Boolean(
-      !isGameOver &&
-        playerID &&
-        isCurrentPlayer &&
-        ctx?.activePlayers?.[playerID] === "postRoll" &&
+      canAct &&
+        stage === "postRoll" &&
         core?.phase === "normal" &&
         coreTurn?.hasRolled &&
         coreTurn?.phase === "postRoll" &&

@@ -1163,6 +1163,7 @@ export function GameScreen(bgioProps) {
     isGameOver,
     playerID,
     ctx: bgioProps.ctx,
+    liveCtx: isReplay ? bgioProps.ctx : latestLogProps.ctx,
     core,
     coreTurn
   });
