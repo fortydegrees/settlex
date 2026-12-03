@@ -18,14 +18,14 @@ import { ProfileAvatar, ResultChip } from "./ProfileParts";
 const NAME_CLASS = "min-w-0 truncate type-action-small text-ink-primary";
 
 // A person with a public profile is a link; the kit lifts it above the row's
-// replay link. Bots, guests and removed accounts are plain names.
-function OpponentCell({ opponent }) {
+// replay link. Bots, guests and removed accounts are plain names. The avatar
+// is the column's `lead`, so the phone caption lines up under the name.
+function OpponentName({ opponent }) {
   const name = opponent?.name ?? "Unknown opponent";
   return (
-    <span className="flex min-w-0 items-center gap-ui-3">
-      <ProfileAvatar size="row" emoji={opponent?.avatarEmoji} color={opponent?.avatarColor} />
+    <span className="flex min-w-0 items-center gap-ui-2">
       {opponent?.username ? (
-        <Link href={profileHref(opponent.username)} className={`settlehex-ui-link settlehex-ui-focus rounded-small ${NAME_CLASS}`}>
+        <Link href={profileHref(opponent.username)} className={`settlehex-ui-link settlehex-ui-focus max-w-full rounded-small ${NAME_CLASS}`}>
           {name}
         </Link>
       ) : (
@@ -43,7 +43,13 @@ const gameLength = (game) =>
   [formatTurns(game.turns), formatDuration(game.durationMs), endingLabel(game.ending)].filter(Boolean).join(" · ") || null;
 
 const gameColumns = (now) => [
-  { key: "opponent", header: "Opponent", primary: true, render: (game) => <OpponentCell opponent={game.opponent} /> },
+  {
+    key: "opponent",
+    header: "Opponent",
+    primary: true,
+    lead: (game) => <ProfileAvatar size="row" emoji={game.opponent?.avatarEmoji} color={game.opponent?.avatarColor} />,
+    render: (game) => <OpponentName opponent={game.opponent} />,
+  },
   {
     key: "result",
     header: "Result",
