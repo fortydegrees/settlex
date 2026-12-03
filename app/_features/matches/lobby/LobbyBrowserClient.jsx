@@ -2,9 +2,6 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { writeBrowserStorage } from "../../../../lib/client/browserStorage.js";
-import { BOARD_SOURCE_IDS } from "../../../../lib/shared/gameModes.js";
-import { getCredentialsStorageKey, writeLastActiveMatch } from "../session/activeMatchStorage";
 import { LobbyBrowser } from "./LobbyBrowser";
 import { ensureLobbyIdentity, loadLobbyAccount } from "./lobbyIdentity";
 
@@ -16,7 +13,7 @@ export function LobbyBrowserClient() {
   const [account, setAccount] = useState(null);
   const [username, setUsername] = useState("");
   const [isPrivate, setIsPrivate] = useState(false);
-  const [boardSourceId, setBoardSourceId] = useState(BOARD_SOURCE_IDS.DUEL_FAIR_OFFICIAL_V1);
+  const [presetId, setPresetId] = useState("duel");
   const [createPending, setCreatePending] = useState(false);
   const [lists, setLists] = useState(EMPTY_LISTS);
   const [listsLoaded, setListsLoaded] = useState(false);
@@ -50,27 +47,15 @@ export function LobbyBrowserClient() {
     setCreatePending(true);
     setError("");
     try {
-      const identity = await ensureLobbyIdentity({ username });
+      await ensureLobbyIdentity({ username });
       const response = await fetch("/api/lobbies", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ visibility: isPrivate ? "private" : "public", boardSourceId }),
+        body: JSON.stringify({ visibility: isPrivate ? "private" : "public", preset: presetId }),
       });
       const created = await response.json().catch(() => null);
       if (!response.ok) throw new Error(created?.error || "Failed to create a lobby.");
-      try {
-        writeBrowserStorage(window.localStorage,
-          getCredentialsStorageKey({ matchID: created.matchID, playerID: created.playerID }),
-          created.playerCredentials);
-        writeLastActiveMatch(window.localStorage, {
-          matchID: created.matchID,
-          playerID: String(created.playerID),
-          playerName: identity?.account?.currentUsername,
-        });
-      } catch {
-        // The credential cookie also restores the seat.
-      }
-      router.push(created.lobbyUrl ?? `/g/${created.matchID}`);
+      router.push(created.lobbyUrl);
     } catch (err) {
       setError(err?.message || "Failed to create a lobby.");
       setCreatePending(false);
@@ -84,14 +69,14 @@ export function LobbyBrowserClient() {
       onUsernameChange={setUsername}
       isPrivate={isPrivate}
       onPrivateChange={setIsPrivate}
-      boardSourceId={boardSourceId}
-      onBoardChange={setBoardSourceId}
+      presetId={presetId}
+      onPresetChange={setPresetId}
       createPending={createPending}
       onCreate={createLobby}
       lists={lists}
       listsLoaded={listsLoaded}
       error={error}
-      onOpenLobby={(matchID) => router.push(`/g/${matchID}`)}
+      onOpenLobby={(lobby, kind) => router.push(kind === "live" && lobby.gameMatchID ? `/g/${lobby.gameMatchID}` : lobby.lobbyUrl)}
     />
   );
 }

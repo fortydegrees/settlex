@@ -1,28 +1,19 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  LOBBY_HEARTBEAT_INTERVAL_MS,
-  isLobbyMatch,
-  resolveLobbyState,
-} from "../../../../lib/shared/matchLobby.js";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { writeBrowserStorage } from "../../../../lib/client/browserStorage.js";
+import { getCredentialsStorageKey, writeLastActiveMatch } from "../session/activeMatchStorage";
 import { resolveLobbyView } from "./lobbyPresentation";
 
 const LOBBY_POLL_MS = 1500;
-const ROOM_VIEWS = new Set(["host", "guest", "visitor", "closed"]);
 
-const postJson = async (route, body) => {
+export const requestLobbyJson = async (route, { method = "GET", body } = {}) => {
   const response = await fetch(route, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body ?? {}),
+    method,
+    cache: "no-store",
+    ...(method === "GET" ? {} : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body ?? {}) }),
   });
-  let details = null;
-  try {
-    details = await response.json();
-  } catch {
-    details = null;
-  }
+  const details = await response.json().catch(() => null);
   if (!response.ok) {
     throw Object.assign(new Error(details?.error || `HTTP ${response.status}`), {
       status: response.status,
@@ -32,40 +23,59 @@ const postJson = async (route, body) => {
   return details;
 };
 
-// Owns a lobby's room behaviour for the match page. The page keeps seat
-// ownership (playerID + credentials) and hands seat changes back through
-// onSeated / onLeft, so a started lobby falls straight through to the game.
-export function useLobbyRoom({
-  matchID,
-  match,
-  playerID,
-  credentials,
-  refreshMatch,
-  ensureIdentity,
-  onSeated,
-  onLeft,
-}) {
-  const isLobby = Boolean(match && isLobbyMatch(match));
-  const lobbyState = useMemo(
-    () => (isLobby ? resolveLobbyState({ ...match, matchID }, { now: new Date() }) : null),
-    [isLobby, match, matchID]
-  );
-  const seatedPlayerID = credentials && playerID !== "" && playerID != null ? String(playerID) : null;
-  const view = isLobby ? resolveLobbyView({ lobbyState, seatedPlayerID }) : null;
-  const showRoom = ROOM_VIEWS.has(view);
-  const [pending, setPending] = useState({ join: false, start: false, leave: false });
-  const [error, setError] = useState("");
-  const seatRef = useRef(null);
-  seatRef.current = seatedPlayerID ? { playerID: seatedPlayerID, credentials } : null;
+// Keeps the seat on this device too, so the game page and the "back to your
+// game" banner find it even if the cookie is cleared.
+export const rememberGameSeat = (game, playerName) => {
+  try {
+    writeBrowserStorage(
+      window.localStorage,
+      getCredentialsStorageKey({ matchID: game.matchID, playerID: game.playerID }),
+      game.credentials
+    );
+    writeLastActiveMatch(window.localStorage, {
+      matchID: game.matchID,
+      playerID: String(game.playerID),
+      playerName,
+    });
+  } catch {
+    // The credential cookie set by the server also restores the seat.
+  }
+};
 
-  // Everyone in the room watches seats fill and the host's Start.
+// Owns one lobby room: polls it, runs the room's actions, and moves seated
+// players into the game (and visitors to watching it) once it starts.
+export function useLobbyRoom({ lobbyId, initialLobby = null, ensureIdentity, navigate }) {
+  const [lobby, setLobby] = useState(initialLobby);
+  const [loadError, setLoadError] = useState(null);
+  const [pending, setPending] = useState({});
+  const [error, setError] = useState("");
+  const enteringRef = useRef(false);
+  const base = `/api/lobbies/${encodeURIComponent(lobbyId)}`;
+  const view = lobby ? resolveLobbyView(lobby) : null;
+
+  const refresh = useCallback(async () => {
+    try {
+      const next = await requestLobbyJson(base);
+      setLobby(next);
+      setLoadError(null);
+      return next;
+    } catch (err) {
+      setLoadError(err);
+      return null;
+    }
+  }, [base]);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
   const polling = view === "host" || view === "guest" || view === "visitor";
   useEffect(() => {
     if (!polling) return undefined;
     let active = true;
     let timeout;
     const poll = async () => {
-      await refreshMatch();
+      await refresh();
       if (active) timeout = setTimeout(poll, LOBBY_POLL_MS);
     };
     timeout = setTimeout(poll, LOBBY_POLL_MS);
@@ -73,20 +83,27 @@ export function useLobbyRoom({
       active = false;
       clearTimeout(timeout);
     };
-  }, [polling, refreshMatch]);
+  }, [polling, refresh]);
 
-  // The host's page keeps the lobby open and listed while it is on screen.
+  // Started: players collect their seat, everyone else watches.
   useEffect(() => {
-    if (view !== "host") return undefined;
-    const beat = () => {
-      const seat = seatRef.current;
-      if (!seat) return;
-      void postJson(`/api/lobbies/${matchID}/presence`, seat).catch(() => {});
-    };
-    beat();
-    const interval = setInterval(beat, LOBBY_HEARTBEAT_INTERVAL_MS);
-    return () => clearInterval(interval);
-  }, [matchID, view]);
+    if (!lobby?.gameMatchID) return;
+    if (view === "spectating") {
+      navigate(`/g/${lobby.gameMatchID}`);
+      return;
+    }
+    if (view !== "playing" || enteringRef.current) return;
+    enteringRef.current = true;
+    requestLobbyJson(`${base}/enter`, { method: "POST" })
+      .then(({ game }) => {
+        rememberGameSeat(game, lobby.seats.find((seat) => seat.isYou)?.name);
+        navigate(`/g/${game.matchID}`);
+      })
+      .catch((err) => {
+        enteringRef.current = false;
+        setError(err?.message || "Couldn't open the game.");
+      });
+  }, [base, lobby, navigate, view]);
 
   const run = useCallback(async (key, task) => {
     setPending((current) => ({ ...current, [key]: true }));
@@ -95,47 +112,54 @@ export function useLobbyRoom({
       return await task();
     } catch (err) {
       setError(err?.message || "Something went wrong.");
-      await refreshMatch();
+      await refresh();
       return null;
     } finally {
       setPending((current) => ({ ...current, [key]: false }));
     }
-  }, [refreshMatch]);
+  }, [refresh]);
+
+  const act = useCallback((key, action, body) => run(key, async () => {
+    const next = await requestLobbyJson(`${base}/${action}`, { method: "POST", body });
+    // start returns { lobby, game }; every other action returns the lobby.
+    setLobby(next?.lobby ?? next);
+    return next;
+  }), [base, run]);
 
   const join = useCallback((event) => {
     event?.preventDefault?.();
     return run("join", async () => {
-      const identity = await ensureIdentity();
-      const joined = await postJson(`/api/lobbies/${matchID}/join`);
-      if (!joined?.playerCredentials) throw new Error("Join succeeded but returned no credentials.");
-      onSeated({
-        playerID: String(joined.playerID),
-        credentials: joined.playerCredentials,
-        playerName: identity?.account?.currentUsername,
-      });
-      await refreshMatch();
+      await ensureIdentity();
+      setLobby(await requestLobbyJson(`${base}/join`, { method: "POST" }));
     });
-  }, [ensureIdentity, matchID, onSeated, refreshMatch, run]);
+  }, [base, ensureIdentity, run]);
 
-  const start = useCallback(() => run("start", async () => {
-    await postJson(`/api/lobbies/${matchID}/start`, seatRef.current);
-    await refreshMatch();
-  }), [matchID, refreshMatch, run]);
-
-  // `destination` lets the closed room's "Find a lobby" release a stale seat
-  // on its way out, the same as Leave does.
+  const start = useCallback(() => act("start", "start"), [act]);
+  const configure = useCallback((patch) => act("settings", "settings", patch), [act]);
+  const updateSeat = useCallback((patch) => act("seat", "seat", patch), [act]);
+  const close = useCallback(() => act("close", "close"), [act]);
   const leave = useCallback((destination = "/") => run("leave", async () => {
-    const seat = seatRef.current;
-    if (seat) {
-      try {
-        await postJson(`/api/lobbies/${matchID}/leave`, seat);
-      } catch (err) {
-        // A closed lobby may already be gone; the seat is released either way.
-        if (err?.status !== 410 && err?.status !== 404) throw err;
-      }
+    try {
+      await requestLobbyJson(`${base}/leave`, { method: "POST" });
+    } catch (err) {
+      // A lobby that is gone or closed has already let the seat go.
+      if (err?.status !== 404 && err?.status !== 410) throw err;
     }
-    onLeft(seat, typeof destination === "string" ? destination : "/");
-  }), [matchID, onLeft, run]);
+    navigate(typeof destination === "string" ? destination : "/");
+  }), [base, navigate, run]);
 
-  return { isLobby, lobbyState, view, showRoom, seatedPlayerID, pending, error, setError, join, start, leave };
+  return {
+    lobby,
+    view,
+    loadError,
+    pending,
+    error,
+    setError,
+    join,
+    start,
+    configure,
+    updateSeat,
+    close,
+    leave,
+  };
 }

@@ -375,38 +375,56 @@ overshoots and stretches. Focus rings stay keyboard-only and unchanged. Shared
 owners adopt the targets in a follow-up site-wide sweep; feature code must not
 set its own timing.
 
-## 2026-12-03: custom game lobbies on boardgame.io seats
+## 2026-12-03: custom game lobbies, owned by the website
 
-Custom games and Play a Friend use lobbies. A lobby is an ordinary live
-match whose `setupData` has `matchKind: "lobby"` and a `lobby` block with the
-visibility, host account and host seat. Players take real seats, with
-credentials, when they join. No client connects to the game until the host
-presses Start, so the engine's preGame phase and timers begin only then.
+Custom games and Play a Friend use lobbies at `/lobby/:id`. A lobby is a
+waiting room the website owns, in Postgres (`lobbies` and `lobby_seats`,
+migration 0010). The boardgame.io match is only created when the host
+presses Start.
 
-- **Options are fixed at creation.** The engine builds the board when the
-  match is created, so the host picks the mode, board and visibility first.
-  Hosts can offer only the two balanced duel catalogues for now. Timers are
-  fixed by the server stage policy.
-- **Start and presence live in the host seat's data.** boardgame.io's
-  `update` route checks credentials and replaces `data`, so the web server
-  merges `data.lobby.startedAt` and `seenAt` into the host's participant
-  record. The game server is unchanged. A seated player who connects a
-  socket directly can start the engine early. That is no worse than an open
-  match, because both seats have already agreed to play.
-- **One state resolver.** `lib/shared/matchLobby.js` decides whether a lobby
-  is open, full, started or closed. The API routes, the public list and the
-  lobby screen all use it.
-- **Host leaving closes the lobby.** There is no host migration. Without its
-  host seat a lobby is closed. A guest's own leave then empties the match,
-  and boardgame.io removes it. A lobby also closes when its host has not been
-  seen for 10 minutes. Public lists show an open lobby only while its host's
-  page has sent a heartbeat in the last minute.
-- **Privacy uses `unlisted`.** Private lobbies are created unlisted. Only
-  their link reaches them. Lobbies never enter public matchmaking, and the
-  generic `/api/matches/join` refuses them.
-- **Spectating reuses the existing spectator client.** A started public
-  lobby is listed under Live games. Opening it without a seat renders the
-  spectator board that `/g/:id` already supports.
+- **Why not a boardgame.io match.** A first version kept the lobby in a
+  match's seats. Two limits ruled that out once hosts could change rules
+  while people wait. A match fixes its `setupData`, and builds its board, at
+  creation. A seat's data can only be written with that seat's own
+  credentials, so the host role could never move to a guest.
+- **Settings.** `lib/shared/lobbySettings.js` defines board, dice, turn
+  timer, points to win, discard limit and first player. It also defines the
+  Duel and Standard presets. A preset is just a set of values: matching
+  values are that preset, and anything else is "custom". Every setting maps
+  onto something the game already reads per match:
+  - `boardSourceId`;
+  - `setupData.rules` (VP target, discard limit, dice mode), applied over
+    the duel ruleset in `resolveModeSetup` and validated there;
+  - `setupData.gameSettings.turnTimer`, which the TimerManager reads through
+    `TURN_TIMER_PRESETS` in `server/stagePolicy.js`. "Off" keeps only the
+    pre-game auto start.
+  
+  First player decides which lobby seat becomes game seat 0. Player trading
+  is not offered: nothing in the game plays domestic trades yet.
+- **Who may do what.** Every action is authorised by the signed-in account,
+  guests included. The host changes settings, visibility, closes and starts.
+  Each player picks their own colour, which the server refuses if it
+  conflicts with another seat's (`colorsConflict`). Guests toggle ready. A
+  settings change un-readies every guest, so nobody starts a game they didn't
+  agree to.
+- **Host hand-over.** When the host leaves, or their page stops checking in
+  for 5 minutes, the longest-waiting guest becomes host. The last one out
+  closes the lobby. A host closing the lobby while a guest is seated is asked
+  to confirm, and is offered Leave instead.
+- **Starting.** Start creates the match (always unlisted) and joins every
+  seat server-side, in first-player order, with each seat's chosen colour.
+  Each player's credentials stay in their lobby seat until that player's own
+  session collects them through `enter`, which also sets the credential
+  cookie. A failure part-way rolls the lobby back to open.
+- **Visibility and watching.** Private lobbies are reached only by link.
+  Anyone with the link can watch once the game starts: the lobby page sends
+  visitors to the spectator board. The public Live list comes from the lobby
+  table and checks that the game is still running.
+- **Known gaps.**
+  - Games with non-duel rules get no notation export: the HAN encoder accepts
+    only the standard rule values, and archiving records it as unavailable.
+  - A match whose Start failed part-way is left on the game server.
+  - Lobbies and seats are never deleted; closed rows stay as history.
 
 Play a Friend now creates a private lobby. The friend-challenge routes and
 screen stay for invites already in flight and can be removed later.

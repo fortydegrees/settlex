@@ -1,28 +1,45 @@
 import { describe, expect, it } from "vitest";
-import { resolveLobbyView } from "../lobbyPresentation.js";
+import { applyLobbySettingsPatch, resolveLobbyPreset } from "../../../../../lib/shared/lobbySettings.js";
+import { presentLobby } from "../../../../../lib/shared/lobbyState.js";
+import {
+  describeLobbyPreset,
+  describeLobbySettings,
+  describeLobbyStatus,
+  resolveLobbyView,
+} from "../lobbyPresentation.js";
 
-const seats = [
-  { id: "0", occupied: true, isHost: true, name: "Ada" },
-  { id: "1", occupied: false, isHost: false, name: null },
-];
+const now = new Date("2026-12-03T12:00:00Z");
+const host = { accountId: "h", name: "Ada", joinedAt: now, seenAt: now, color: "red", ready: false };
+const guest = { accountId: "g", name: "Grace", joinedAt: now, seenAt: now, color: "royal", ready: false };
+const view = ({ viewer, seats = [host, guest], ...record } = {}) =>
+  presentLobby({
+    id: "lobby-1", visibility: "private", status: "open", hostAccountId: "h", seatCount: 2,
+    settings: resolveLobbyPreset("duel"), seats, ...record,
+  }, { viewerAccountId: viewer, now });
 
-describe("resolveLobbyView", () => {
-  it("shows the host, a seated guest, and a visitor their own room", () => {
-    const open = { status: "open", seats };
-    expect(resolveLobbyView({ lobbyState: open, seatedPlayerID: "0" })).toBe("host");
-    expect(resolveLobbyView({ lobbyState: open, seatedPlayerID: null })).toBe("visitor");
-    const full = { status: "full", seats: [seats[0], { ...seats[1], occupied: true, name: "Grace" }] };
-    expect(resolveLobbyView({ lobbyState: full, seatedPlayerID: "1" })).toBe("guest");
+describe("lobby room presentation", () => {
+  it("gives the host, a seated guest and a visitor their own room", () => {
+    expect(resolveLobbyView(view({ viewer: "h" }))).toBe("host");
+    expect(resolveLobbyView(view({ viewer: "g" }))).toBe("guest");
+    expect(resolveLobbyView(view({ viewer: null, seats: [host] }))).toBe("visitor");
   });
 
-  it("does not trust a remembered seat that someone else now holds", () => {
-    expect(resolveLobbyView({ lobbyState: { status: "open", seats }, seatedPlayerID: "1" })).toBe("visitor");
+  it("sends players into a started game and everyone else to watch it", () => {
+    expect(resolveLobbyView(view({ viewer: "g", status: "started", gameMatchID: "m1" }))).toBe("playing");
+    expect(resolveLobbyView(view({ viewer: null, status: "started", gameMatchID: "m1" }))).toBe("spectating");
   });
 
-  it("hands started lobbies to the game: players play, everyone else watches", () => {
-    const started = { status: "started", seats: [seats[0], { ...seats[1], occupied: true }] };
-    expect(resolveLobbyView({ lobbyState: started, seatedPlayerID: "0" })).toBe("playing");
-    expect(resolveLobbyView({ lobbyState: started, seatedPlayerID: null })).toBe("spectating");
-    expect(resolveLobbyView({ lobbyState: { status: "closed", seats }, seatedPlayerID: "0" })).toBe("closed");
+  it("tells the host who they're waiting on, and the guest what to do next", () => {
+    expect(describeLobbyStatus(view({ viewer: "h" }))).toBe("Waiting for Grace to get ready.");
+    expect(describeLobbyStatus(view({ viewer: "h", seats: [host, { ...guest, ready: true }] }))).toBe("Everyone's ready. Start when you are.");
+    expect(describeLobbyStatus(view({ viewer: "g" }))).toMatch(/tell the host you're ready/);
+  });
+
+  it("names a custom lobby after the preset it came from and marks what changed", () => {
+    const settings = applyLobbySettingsPatch(resolveLobbyPreset("duel"), { victoryPoints: 12 });
+    const lobby = view({ viewer: "h", settings });
+    expect(describeLobbyPreset(lobby.preset, lobby.basePreset)).toBe("Custom · from Duel");
+    const rows = describeLobbySettings(lobby.settings, lobby.basePreset);
+    expect(rows.filter((row) => row.changed).map((row) => row.key)).toEqual(["victoryPoints"]);
   });
 });

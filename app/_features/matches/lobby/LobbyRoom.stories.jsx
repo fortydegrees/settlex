@@ -1,23 +1,40 @@
 import { fn } from "@storybook/test";
+import { applyLobbySettingsPatch, resolveLobbyPreset } from "../../../../lib/shared/lobbySettings.js";
+import { presentLobby } from "../../../../lib/shared/lobbyState.js";
 import { LobbyBrowser } from "./LobbyBrowser";
 import { LobbyRoom } from "./LobbyRoom";
 
-const host = { id: "0", occupied: true, isHost: true, name: "HarbourFox", accountId: "a1", avatar: { emoji: "🦊", color: "orange" } };
-const guest = { id: "1", occupied: true, isHost: false, name: "Grace_H", accountId: "a2", avatar: { emoji: "😀", color: "royal" } };
-const openSeat = { id: "1", occupied: false, isHost: false, name: null, accountId: null, avatar: null };
-const lobby = (overrides) => ({
-  matchID: "CvxJYGyayu-",
-  visibility: "private",
-  boardSourceId: "duel-fair-official-v1",
-  hostSeatId: "0",
-  status: "open",
-  seats: [host, openSeat],
-  openSeatIds: ["1"],
-  ...overrides,
-});
+// Stories build lobbies with the same presenter the API uses, so their data
+// can't drift from what the room really receives.
+const now = new Date("2026-12-03T12:00:00Z");
+const hostSeat = { accountId: "a1", name: "HarbourFox", emoji: "🦊", color: "orange", joinedAt: now, seenAt: now, ready: false };
+const guestSeat = { accountId: "a2", name: "Grace_H", emoji: "😀", color: "royal", joinedAt: now, seenAt: now, ready: false };
+
+const lobby = ({ viewer = "a1", seats = [hostSeat], settings = resolveLobbyPreset("duel"), ...record } = {}) =>
+  presentLobby(
+    {
+      id: "kyPtEZ76CJR_",
+      visibility: "private",
+      status: "open",
+      closedReason: null,
+      hostAccountId: "a1",
+      seatCount: 2,
+      settings,
+      gameMatchID: null,
+      seats,
+      ...record,
+    },
+    { viewerAccountId: viewer, now }
+  );
+
+const custom = applyLobbySettingsPatch(resolveLobbyPreset("duel"), { victoryPoints: 12, timer: "fast", firstPlayer: "host" });
+
 const callbacks = {
   onJoin: fn((event) => event?.preventDefault?.()),
   onStart: fn(),
+  onConfigure: fn(),
+  onUpdateSeat: fn(),
+  onClose: fn(),
   onLeave: fn(),
   onBack: fn(),
   onBrowse: fn(),
@@ -28,28 +45,35 @@ const meta = {
   title: "Composed Surfaces/Lobby & Matchmaking/Lobby Room",
   component: LobbyRoom,
   parameters: { layout: "fullscreen" },
-  args: { matchID: "CvxJYGyayu-", pending: {}, playerName: "", ...callbacks },
+  args: { pending: {}, playerName: "", ...callbacks },
 };
 export default meta;
 
-export const HostWaiting = { args: { view: "host", seatedPlayerID: "0", lobbyState: lobby() } };
-export const HostReadyToStart = {
-  args: { view: "host", seatedPlayerID: "0", lobbyState: lobby({ status: "full", seats: [host, guest], openSeatIds: [] }) },
+export const HostWaiting = { args: { lobby: lobby() } };
+export const HostCustomRules = { args: { lobby: lobby({ settings: custom, seats: [hostSeat, guestSeat] }) } };
+export const HostWaitingForReady = { args: { lobby: lobby({ seats: [hostSeat, guestSeat] }) } };
+export const HostReadyToStart = { args: { lobby: lobby({ seats: [hostSeat, { ...guestSeat, ready: true }] }) } };
+export const GuestNotReady = { args: { lobby: lobby({ viewer: "a2", seats: [hostSeat, guestSeat] }) } };
+export const GuestReady = { args: { lobby: lobby({ viewer: "a2", seats: [hostSeat, { ...guestSeat, ready: true }] }) } };
+export const GuestBecameHost = {
+  args: {
+    notice: "The host left. You're the host now.",
+    lobby: lobby({ viewer: "a2", hostAccountId: "a2", seats: [guestSeat], visibility: "public" }),
+  },
 };
-export const GuestWaitingForHost = {
-  args: { view: "guest", seatedPlayerID: "1", lobbyState: lobby({ status: "full", seats: [host, guest], openSeatIds: [] }) },
-};
-export const InvitedVisitor = { args: { view: "visitor", lobbyState: lobby() } };
+export const InvitedVisitor = { args: { lobby: lobby({ viewer: null }) } };
 export const SignedInVisitorPublic = {
-  args: { view: "visitor", playerName: "Linus_T", playerNameReadOnly: true, lobbyState: lobby({ visibility: "public", boardSourceId: "duel-fair-freeform-v1" }) },
+  args: {
+    playerName: "Linus_T",
+    playerNameReadOnly: true,
+    lobby: lobby({ viewer: null, visibility: "public", settings: resolveLobbyPreset("standard") }),
+  },
 };
-export const Closed = { args: { view: "closed", lobbyState: lobby({ status: "closed" }) } };
+export const Closed = { args: { lobby: lobby({ viewer: "a2", status: "closed", closedReason: "host-closed", seats: [hostSeat, guestSeat] }) } };
 export const StartFailed = {
   args: {
-    view: "host",
-    seatedPlayerID: "0",
-    error: "Every seat must be filled before the game starts.",
-    lobbyState: lobby({ status: "full", seats: [host, guest], openSeatIds: [] }),
+    error: "Everyone must be ready to start.",
+    lobby: lobby({ seats: [hostSeat, guestSeat] }),
   },
 };
 
@@ -57,24 +81,44 @@ const browserArgs = {
   account: { id: "a1", currentUsername: "HarbourFox" },
   username: "",
   isPrivate: false,
-  boardSourceId: "duel-fair-official-v1",
+  presetId: "duel",
   createPending: false,
   listsLoaded: true,
   error: "",
   onUsernameChange: fn(),
   onPrivateChange: fn(),
-  onBoardChange: fn(),
+  onPresetChange: fn(),
   onCreate: fn((event) => event?.preventDefault?.()),
   onOpenLobby: fn(),
 };
+
+const listed = (overrides) => ({
+  id: "o1",
+  lobbyUrl: "/lobby/o1",
+  hostName: "HarbourFox",
+  players: [{ name: "HarbourFox", emoji: "🦊", color: "orange" }],
+  seatCount: 2,
+  settings: resolveLobbyPreset("duel"),
+  preset: "duel",
+  basePreset: "duel",
+  gameMatchID: null,
+  ...overrides,
+});
 
 export const Browser = {
   render: () => (
     <LobbyBrowser
       {...browserArgs}
       lists={{
-        open: [{ matchID: "o1", boardSourceId: "duel-fair-freeform-v1", seats: [host, openSeat], openSeatCount: 1 }],
-        live: [{ matchID: "l1", boardSourceId: "duel-fair-official-v1", seats: [{ ...host, id: "0" }, guest], openSeatCount: 0 }],
+        open: [listed(), listed({ id: "o2", hostName: "Linus_T", players: [{ name: "Linus_T", emoji: "🐢", color: "green" }], settings: custom, preset: "custom" })],
+        live: [listed({
+          id: "l1",
+          players: [{ name: "HarbourFox", emoji: "🦊", color: "orange" }, { name: "Grace_H", emoji: "😀", color: "royal" }],
+          settings: resolveLobbyPreset("standard"),
+          preset: "standard",
+          basePreset: "standard",
+          gameMatchID: "hSWPLf2nrH4",
+        })],
       }}
     />
   ),

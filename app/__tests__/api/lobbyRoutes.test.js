@@ -8,86 +8,72 @@ const load = async (...segments) => {
   return import(`${href}?t=${Date.now()}`);
 };
 
-const signedIn = vi.fn(async () => ({ account: { id: "acct_host", currentUsername: "Ada" } }));
+const account = { id: "acct_host", currentUsername: "Ada" };
+const signedIn = vi.fn(async () => ({ account }));
 const signedOut = vi.fn(async () => null);
-const lobbySetupData = {
-  modeId: "duel", rulesetId: "duel", boardSourceId: "duel-fair-official-v1", matchKind: "lobby",
-  lobby: { visibility: "public", hostAccountId: "acct_host", hostSeatId: "0", createdAt: "2026-12-03T10:00:00.000Z" },
-};
+const post = (url, body) => new Request(url, { method: "POST", body: body === undefined ? undefined : JSON.stringify(body) });
 
 afterEach(() => vi.resetModules());
 
 describe("lobby API routes", () => {
-  it("creates a lobby for a signed-in account and stores the host's seat credential", async () => {
+  it("creates a lobby only for a signed-in account", async () => {
     const { createLobbyCreateRoute } = await load("app", "api", "lobbies", "handler.js");
-    const createLobbyForAccount = vi.fn(async () => ({
-      matchID: "lobby_1", playerID: "0", playerCredentials: "secret", lobbyUrl: "/g/lobby_1",
-    }));
+    const service = { create: vi.fn(async () => ({ lobbyId: "abcdef123", lobbyUrl: "/lobby/abcdef123" })) };
 
-    const refused = await createLobbyCreateRoute({ getSessionAccount: signedOut, createLobbyForAccount })(
-      new Request("http://localhost/api/lobbies", { method: "POST", body: "{}" })
-    );
+    const refused = await createLobbyCreateRoute({ getSessionAccount: signedOut, getService: () => service })(post("http://localhost/api/lobbies", {}));
     expect(refused.status).toBe(401);
-    expect(createLobbyForAccount).not.toHaveBeenCalled();
 
-    const response = await createLobbyCreateRoute({ getSessionAccount: signedIn, createLobbyForAccount })(
-      new Request("http://localhost/api/lobbies", { method: "POST", body: JSON.stringify({ visibility: "public" }) })
+    const created = await createLobbyCreateRoute({ getSessionAccount: signedIn, getService: () => service })(
+      post("http://localhost/api/lobbies", { visibility: "public", preset: "standard" })
+    );
+    expect(created.status).toBe(200);
+    expect(service.create).toHaveBeenCalledWith(expect.objectContaining({ account, options: { visibility: "public", preset: "standard" } }));
+  });
+
+  it("lets anyone with the link look at a lobby, signed in or not", async () => {
+    const { createLobbyViewRoute } = await load("app", "api", "lobbies", "[lobbyID]", "handler.js");
+    const service = { get: vi.fn(async ({ account: viewer }) => ({ id: "abcdef123", viewer: { seated: Boolean(viewer) } })) };
+    const response = await createLobbyViewRoute({ getSessionAccount: signedOut, getService: () => service })(
+      new Request("http://localhost/api/lobbies/abcdef123"), { params: Promise.resolve({ lobbyID: "abcdef123" }) }
     );
     expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({ matchID: "lobby_1", lobbyUrl: "/g/lobby_1" });
-    expect(createLobbyForAccount).toHaveBeenCalledWith(expect.objectContaining({ options: { visibility: "public" } }));
-    expect(response.headers.get("set-cookie")).toContain("Path=/g/lobby_1");
-  });
+    expect(await response.json()).toEqual({ id: "abcdef123", viewer: { seated: false } });
 
-  it("passes the seat's credentials to start and surfaces lobby errors with their code", async () => {
-    const { createLobbyStartRoute } = await load("app", "api", "lobbies", "[matchID]", "start", "handler.js");
-    const startLobbyForAccount = vi.fn(async () => {
-      throw Object.assign(new Error("Only the host can start the game."), { status: 403, code: "NOT_HOST" });
-    });
-    const POST = createLobbyStartRoute({
-      getSessionAccount: signedIn,
-      startLobbyForAccount,
-      withMatchMutationLock: ({ run }) => run(),
-    });
-    const params = Promise.resolve({ matchID: "lobby_1" });
-
-    const missing = await POST(new Request("http://localhost", { method: "POST", body: JSON.stringify({ playerID: "1" }) }), { params });
-    expect(missing.status).toBe(400);
-
-    const response = await POST(
-      new Request("http://localhost", { method: "POST", body: JSON.stringify({ playerID: "1", credentials: "c1" }) }),
-      { params }
+    const bad = await createLobbyViewRoute({ getSessionAccount: signedOut, getService: () => service })(
+      new Request("http://localhost/api/lobbies/x"), { params: Promise.resolve({ lobbyID: "../x" }) }
     );
-    expect(response.status).toBe(403);
-    expect(await response.json()).toMatchObject({ code: "NOT_HOST" });
-    expect(startLobbyForAccount).toHaveBeenCalledWith(expect.objectContaining({ matchID: "lobby_1", playerID: "1", credentials: "c1" }));
+    expect(bad.status).toBe(404);
   });
 
-  it("refuses to seat players in a lobby through the generic match join", async () => {
-    const { createMatchJoinRoute } = await load("app", "api", "matches", "join", "handler.js");
-    const joinMatchForAccount = vi.fn();
-    const POST = createMatchJoinRoute({
-      getSessionAccount: signedIn,
-      getLiveMatch: async () => ({ matchID: "lobby_1", setupData: lobbySetupData, players: [{ id: 0, name: "Ada" }, { id: 1 }] }),
-      joinMatchForAccount,
-      withMatchMutationLock: ({ run }) => run(),
-    });
-    const response = await POST(new Request("http://localhost/api/matches/join", {
-      method: "POST", body: JSON.stringify({ matchID: "lobby_1", playerID: "1" }),
-    }));
-    expect(response.status).toBe(403);
-    expect(joinMatchForAccount).not.toHaveBeenCalled();
+  it("refuses unknown actions and signed-out players, and passes errors through with their status", async () => {
+    const { createLobbyActionRoute } = await load("app", "api", "lobbies", "[lobbyID]", "[action]", "handler.js");
+    const service = { start: vi.fn(async () => { throw Object.assign(new Error("Only the host can do that."), { status: 403, code: "NOT_HOST" }); }) };
+    const route = (getSessionAccount) => createLobbyActionRoute({ getSessionAccount, getService: () => service });
+    const params = (action) => ({ params: Promise.resolve({ lobbyID: "abcdef123", action }) });
+
+    expect((await route(signedIn)(post("http://localhost/x"), params("explode"))).status).toBe(404);
+    expect((await route(signedOut)(post("http://localhost/x"), params("start"))).status).toBe(401);
+    const refused = await route(signedIn)(post("http://localhost/x"), params("start"));
+    expect(refused.status).toBe(403);
+    expect(await refused.json()).toEqual({ error: "Only the host can do that.", code: "NOT_HOST" });
   });
 
-  it("keeps lobbies out of the public matchmaking pool", async () => {
-    const { listPublicOpenMatches } = await load("lib", "server", "matches", "listPublicOpenMatches.js");
-    const fetchImpl = async () => new Response(JSON.stringify({
-      matches: [
-        { matchID: "lobby_1", setupData: lobbySetupData, players: [{ id: 0, name: "Ada" }, { id: 1 }] },
-        { matchID: "queue_1", setupData: { modeId: "duel" }, players: [{ id: 0, name: "Bo" }, { id: 1 }] },
-      ],
-    }));
-    const open = await listPublicOpenMatches({ fetchImpl, baseUrl: "http://game" });
-    expect(open.map((match) => match.matchID)).toEqual(["queue_1"]);
+  it("hands a player their game seat as a cookie scoped to that game", async () => {
+    const { createLobbyActionRoute } = await load("app", "api", "lobbies", "[lobbyID]", "[action]", "handler.js");
+    const service = { enter: vi.fn(async () => ({ lobby: {}, game: { matchID: "game_1", playerID: "1", credentials: "secret" } })) };
+    const response = await createLobbyActionRoute({ getSessionAccount: signedIn, getService: () => service })(
+      post("http://localhost/x"), { params: Promise.resolve({ lobbyID: "abcdef123", action: "enter" }) }
+    );
+    expect(response.status).toBe(200);
+    expect(response.headers.get("set-cookie")).toMatch(/Path=\/g\/game_1/);
+  });
+
+  it("passes the host's changes to the lobby", async () => {
+    const { createLobbyActionRoute } = await load("app", "api", "lobbies", "[lobbyID]", "[action]", "handler.js");
+    const service = { configure: vi.fn(async () => ({ id: "abcdef123" })) };
+    await createLobbyActionRoute({ getSessionAccount: signedIn, getService: () => service })(
+      post("http://localhost/x", { settings: { victoryPoints: 12 } }), { params: Promise.resolve({ lobbyID: "abcdef123", action: "settings" }) }
+    );
+    expect(service.configure).toHaveBeenCalledWith(expect.objectContaining({ lobbyId: "abcdef123", account, patch: { settings: { victoryPoints: 12 } } }));
   });
 });

@@ -588,30 +588,18 @@ export function useLobbyHomeActions({
         }
       });
 
-      if (!created?.matchID) {
-        throw new Error("Create succeeded but returned no matchID.");
+      if (!created?.lobbyUrl) {
+        throw new Error("Create succeeded but returned no lobby.");
       }
 
-      if (!created?.playerCredentials) {
-        throw new Error("Create succeeded but returned no credentials.");
-      }
-
-      persistJoinedSeat({
-        matchID: created.matchID,
-        playerID: created.playerID,
-        credentials: created.playerCredentials,
-        playerName: account.currentUsername
-      });
-
-      startGameNavigation(() => {
-        router.push(`/g/${created.matchID}`);
-        setActiveActionId(null);
-      });
+      // The lobby is a waiting room, not the game, so no game-start transition.
+      router.push(created.lobbyUrl);
+      setActiveActionId(null);
     } catch (err) {
       setError(err?.message || "Failed to create a lobby.");
       setActiveActionId(null);
     }
-  }, [ensureAccountSession, persistJoinedSeat, router, startGameNavigation]);
+  }, [ensureAccountSession, router]);
 
   const playAgainstBot = useCallback(async (botKey = SETTLEGRAPH_BOT_KEY) => {
     setError("");

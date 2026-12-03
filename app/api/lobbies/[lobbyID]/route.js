@@ -1,2 +1,2 @@
 export const dynamic = "force-dynamic";
-export { POST } from "./handler.js";
+export { GET } from "./handler.js";

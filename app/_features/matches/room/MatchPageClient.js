@@ -13,8 +13,6 @@ import {
 import { Catan } from "../../../../lib/game-runtime/Game";
 import { PostgameGameBoard } from "../../replay/PostgameGameBoard";
 import { InterruptedDuelRecovery } from "./InterruptedDuelRecovery";
-import { LobbyRoom } from "../lobby/LobbyRoom";
-import { useLobbyRoom } from "../lobby/useLobbyRoom";
 import { LiveMatchLoadingShell } from "./LiveMatchLoadingShell";
 import { OpenMatchRoom } from "./OpenMatchRoom";
 import { PendingFriendChallengeScreen } from "./PendingFriendChallengeScreen";
@@ -398,46 +396,6 @@ export function MatchPageClient({
     if (nextPlayerID !== playerID) setPlayerID(nextPlayerID);
   }, [credentials, pendingChallengeState, playerID, openSeats, spectatorMode]);
 
-  const handleLobbySeated = useCallback(({ playerID: seatID, credentials: seatCredentials, playerName: seatName }) => {
-    const nextPlayerName = sanitizeDisplayName(seatName) || sanitizeDisplayName(playerName) || undefined;
-    try {
-      if (nextPlayerName) writeBrowserStorage(window.localStorage, PLAYER_NAME_STORAGE_KEY, nextPlayerName);
-      writeBrowserStorage(window.localStorage, getCredentialsStorageKey({ matchID, playerID: seatID }), seatCredentials);
-      writeLastActiveMatch(window.localStorage, { matchID, playerID: seatID, playerName: nextPlayerName });
-    } catch (err) {
-      // Storage is best-effort; the credential cookie also restores the seat.
-    }
-    setSpectatorMode(false);
-    setPlayerID(seatID);
-    setCredentials(seatCredentials);
-    if (nextPlayerName) setPlayerName(nextPlayerName);
-  }, [matchID, playerName]);
-
-  const handleLobbyLeft = useCallback((seat, destination = "/") => {
-    if (seat?.playerID != null) {
-      try {
-        removeBrowserStorage(window.localStorage, getCredentialsStorageKey({ matchID, playerID: seat.playerID }));
-        const activeMatch = readLastActiveMatch(window.localStorage);
-        if (activeMatch?.matchID === matchID) clearLastActiveMatch(window.localStorage);
-      } catch (err) {
-        // Local cleanup is best-effort after the server releases the seat.
-      }
-    }
-    setCredentials(null);
-    router.replace(destination);
-  }, [matchID, router]);
-
-  const lobby = useLobbyRoom({
-    matchID,
-    match,
-    playerID,
-    credentials,
-    refreshMatch,
-    ensureIdentity: upsertGuestIdentity,
-    onSeated: handleLobbySeated,
-    onLeft: handleLobbyLeft,
-  });
-
   const acceptFriendChallenge = async (event) => {
     event.preventDefault();
     if (!pendingChallengeState?.inviteeSeatId) {
@@ -694,30 +652,6 @@ export function MatchPageClient({
       setRecoveryPending(false);
     }
   };
-
-  if (lobby.showRoom) {
-    return (
-      <LobbyRoom
-        view={lobby.view}
-        lobbyState={lobby.lobbyState}
-        matchID={matchID}
-        seatedPlayerID={lobby.seatedPlayerID}
-        playerName={playerName}
-        playerNameReadOnly={playerNameReadOnly}
-        pending={lobby.pending}
-        error={lobby.error || (lobby.view === "closed" ? "" : matchError)}
-        onPlayerNameChange={(nextName) => {
-          setPlayerName(nextName);
-          lobby.setError("");
-        }}
-        onJoin={lobby.join}
-        onStart={lobby.start}
-        onLeave={() => lobby.leave()}
-        onBack={lobby.seatedPlayerID ? () => lobby.leave() : goBackToLobby}
-        onBrowse={lobby.seatedPlayerID ? () => lobby.leave("/lobbies") : () => router.push("/lobbies")}
-      />
-    );
-  }
 
   if (pendingChallengeState || expiredChallengeState) {
     return (

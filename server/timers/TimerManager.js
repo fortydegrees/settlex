@@ -2,12 +2,13 @@ import {
   getStagePlayers,
   getStageTimeoutMove,
   getStageTimeoutMs,
+  getTurnTimerMs,
   isBotActionStage,
+  resolveTurnTimerPreset,
   resolveStageKey
 } from "../stagePolicy.js";
 
 const LLM_MIN_STAGE_TIMER_MS = 30000;
-const DEFAULT_TURN_TIMER_MS = 45000;
 const TURN_TIMER_KEYS = new Set(["main:postRoll"]);
 const TURN_BONUS_MS = 10000;
 const TURN_BONUS_CAP_MS = 30000;
@@ -105,7 +106,9 @@ export class TimerManager {
     prev.stageStartedAtMs = undefined;
     prev.stageDurationMs = undefined;
 
-    const normalTimeout = getStageTimeoutMs(stageKey);
+    const timerPreset = resolveTurnTimerPreset(state);
+    prev.turnTimerMs = getTurnTimerMs(timerPreset);
+    const normalTimeout = getStageTimeoutMs(stageKey, timerPreset);
     const stageTimeoutMs = isLlmDecision && normalTimeout
       ? Math.max(normalTimeout, LLM_MIN_STAGE_TIMER_MS)
       : normalTimeout;
@@ -137,9 +140,9 @@ export class TimerManager {
       prev.stageDurationMs = undefined;
     }
 
-    if (isTurnStage) {
+    if (isTurnStage && prev.turnTimerMs != null) {
       if (prev.turnRemainingMs == null) {
-        prev.turnRemainingMs = DEFAULT_TURN_TIMER_MS;
+        prev.turnRemainingMs = prev.turnTimerMs;
       }
       this.startTurnTimer(matchID, state, prev);
     }
@@ -185,7 +188,7 @@ export class TimerManager {
       clearTimeout(record.turnTimeoutId);
       record.turnTimeoutId = undefined;
     }
-    record.turnRemainingMs = DEFAULT_TURN_TIMER_MS;
+    record.turnRemainingMs = record.turnTimerMs ?? null;
     record.turnStartedAtMs = undefined;
     record.turnBonusMs = 0;
   }

@@ -9,36 +9,44 @@ import { SegmentedControl } from "../../../ui/SegmentedControl";
 import { Switch } from "../../../ui/Switch";
 import { SETTLEHEX_TABLE_BACKGROUND } from "../../theme/backgrounds";
 import { getPlayerColorOption } from "../../theme/playerColors";
-import { LOBBY_BOARD_CHOICES, describeLobbyBoard } from "./lobbyPresentation";
+import {
+  LOBBY_PRESET_CHOICES,
+  LOBBY_TIMER_CHOICES,
+  describeLobbyPreset,
+} from "./lobbyPresentation";
 
-function MiniAvatar({ seat }) {
+function MiniAvatar({ player }) {
   return (
     <span
       aria-hidden="true"
-      className={`flex h-ui-8 w-ui-8 shrink-0 items-center justify-center rounded-pill type-label bg-gradient-to-t ${getPlayerColorOption(seat?.avatar?.color).gradient}`}
+      className={`flex h-ui-8 w-ui-8 shrink-0 items-center justify-center rounded-pill type-label bg-gradient-to-t ${getPlayerColorOption(player?.color).gradient}`}
     >
-      {seat?.avatar?.emoji || seat?.name?.slice(0, 1) || "?"}
+      {player?.emoji || player?.name?.slice(0, 1) || "?"}
     </span>
   );
 }
 
+const timerLabel = (timer) => LOBBY_TIMER_CHOICES.find((choice) => choice.value === timer)?.label ?? "Standard";
+
+export const describeListedLobby = (lobby) =>
+  `${describeLobbyPreset(lobby.preset, lobby.basePreset)} · ${lobby.settings?.victoryPoints} points · ${timerLabel(lobby.settings?.timer)} timer`;
+
 function LobbyRow({ lobby, kind, onOpen }) {
-  const seated = lobby.seats.filter((seat) => seat.occupied);
-  const host = lobby.seats.find((seat) => seat.isHost) ?? seated[0];
-  const title = kind === "live" ? seated.map((seat) => seat.name).join(" vs ") : `${host?.name ?? "Someone"}'s game`;
+  const players = lobby.players ?? [];
+  const title = kind === "live" ? players.map((player) => player.name).join(" vs ") : `${lobby.hostName ?? "Someone"}'s game`;
   const detail = kind === "live"
-    ? `1v1 Duel · ${describeLobbyBoard(lobby.boardSourceId)} board`
-    : `${seated.length}/${lobby.seats.length} players · ${describeLobbyBoard(lobby.boardSourceId)} board`;
+    ? describeListedLobby(lobby)
+    : `${players.length}/${lobby.seatCount} players · ${describeListedLobby(lobby)}`;
   return (
     <li className="settlehex-ui-inset flex min-w-0 items-center gap-ui-3 px-ui-3 py-ui-3">
       <div className="flex shrink-0 -space-x-ui-2">
-        {(kind === "live" ? seated : [host]).map((seat) => <MiniAvatar key={seat?.id} seat={seat} />)}
+        {(kind === "live" ? players : players.slice(0, 1)).map((player, index) => <MiniAvatar key={`${player.name}-${index}`} player={player} />)}
       </div>
       <div className="min-w-0 flex-1">
         <div className="truncate type-action text-ink-primary">{title}</div>
         <div className="truncate type-caption text-ink-secondary">{detail}</div>
       </div>
-      <Button type="button" size="sm" variant={kind === "live" ? "secondary" : "primary"} onClick={() => onOpen(lobby.matchID)}
+      <Button type="button" size="sm" variant={kind === "live" ? "secondary" : "primary"} onClick={() => onOpen(lobby, kind)}
         aria-label={`${kind === "live" ? "Watch" : "Join"} ${title}`}>
         {kind === "live" ? "Watch" : "Join"}
       </Button>
@@ -57,7 +65,7 @@ function LobbyList({ title, kind, lobbies, loaded, empty, onOpen }) {
         <p className="settlehex-ui-inset px-ui-4 py-ui-4 type-body-small text-ink-secondary">{empty}</p>
       ) : (
         <ul className="grid gap-ui-2">
-          {lobbies.map((lobby) => <LobbyRow key={lobby.matchID} lobby={lobby} kind={kind} onOpen={onOpen} />)}
+          {lobbies.map((lobby) => <LobbyRow key={lobby.id} lobby={lobby} kind={kind} onOpen={onOpen} />)}
         </ul>
       )}
     </section>
@@ -70,8 +78,8 @@ export function LobbyBrowser({
   onUsernameChange,
   isPrivate,
   onPrivateChange,
-  boardSourceId,
-  onBoardChange,
+  presetId,
+  onPresetChange,
   createPending,
   onCreate,
   lists,
@@ -112,19 +120,16 @@ export function LobbyBrowser({
                 </label>
               )}
               <div className="grid gap-ui-2">
-                <span className="type-label text-ink-secondary">Game</span>
-                <p className="settlehex-ui-inset px-ui-3 py-ui-2 type-body-small text-ink-primary">1v1 Duel · standard turn timer</p>
-              </div>
-              <div className="grid gap-ui-2">
-                <span className="type-label text-ink-secondary">Board</span>
+                <span className="type-label text-ink-secondary">Rules</span>
                 <SegmentedControl
-                  label="Board"
-                  options={LOBBY_BOARD_CHOICES}
-                  value={boardSourceId}
-                  onValueChange={onBoardChange}
+                  label="Rules"
+                  options={LOBBY_PRESET_CHOICES}
+                  value={presetId}
+                  onValueChange={onPresetChange}
                 />
                 <p className="type-caption text-ink-secondary">
-                  {LOBBY_BOARD_CHOICES.find((choice) => choice.value === boardSourceId)?.description}
+                  {LOBBY_PRESET_CHOICES.find((choice) => choice.value === presetId)?.description}{" "}
+                  You can change every rule in the lobby.
                 </p>
               </div>
               <div className="grid gap-ui-2">
