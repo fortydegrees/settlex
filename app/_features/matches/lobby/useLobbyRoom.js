@@ -5,7 +5,9 @@ import { writeBrowserStorage } from "../../../../lib/client/browserStorage.js";
 import { getCredentialsStorageKey, writeLastActiveMatch } from "../session/activeMatchStorage";
 import { resolveLobbyView } from "./lobbyPresentation";
 
-const LOBBY_POLL_MS = 1500;
+// Lobby changes arrive over a server-sent event stream. The poll only runs while
+// that stream is down (or unsupported), so the room still keeps up.
+const LOBBY_FALLBACK_POLL_MS = 1500;
 
 export const requestLobbyJson = async (route, { method = "GET", body } = {}) => {
   const response = await fetch(route, {
@@ -42,13 +44,17 @@ export const rememberGameSeat = (game, playerName) => {
   }
 };
 
-// Owns one lobby room: polls it, runs the room's actions, and moves seated
-// players into the game (and visitors to watching it) once it starts.
+// Owns one lobby room: follows it live, runs the room's actions, and moves
+// seated players into the game (and visitors to watching it) once it starts.
 export function useLobbyRoom({ lobbyId, initialLobby = null, ensureIdentity, navigate }) {
   const [lobby, setLobby] = useState(initialLobby);
   const [loadError, setLoadError] = useState(null);
   const [pending, setPending] = useState({});
   const [error, setError] = useState("");
+  const [live, setLive] = useState(false);
+  // Bumped when the viewer's identity changes (joining as a new guest), so the
+  // stream reconnects and is read as the new viewer.
+  const [streamEpoch, setStreamEpoch] = useState(0);
   const enteringRef = useRef(false);
   const base = `/api/lobbies/${encodeURIComponent(lobbyId)}`;
   const view = lobby ? resolveLobbyView(lobby) : null;
@@ -69,21 +75,41 @@ export function useLobbyRoom({ lobbyId, initialLobby = null, ensureIdentity, nav
     void refresh();
   }, [refresh]);
 
-  const polling = view === "host" || view === "guest" || view === "visitor";
+  const watching = view === "host" || view === "guest" || view === "visitor";
+
   useEffect(() => {
-    if (!polling) return undefined;
+    if (!watching || typeof EventSource === "undefined") return undefined;
+    const source = new EventSource(`${base}/events`);
+    source.addEventListener("lobby", (event) => {
+      try {
+        setLobby(JSON.parse(event.data));
+        setLoadError(null);
+      } catch {
+        // A malformed frame is skipped; the next one replaces it.
+      }
+    });
+    source.onopen = () => setLive(true);
+    source.onerror = () => setLive(false);
+    return () => {
+      source.close();
+      setLive(false);
+    };
+  }, [base, watching, streamEpoch]);
+
+  useEffect(() => {
+    if (!watching || live) return undefined;
     let active = true;
     let timeout;
     const poll = async () => {
       await refresh();
-      if (active) timeout = setTimeout(poll, LOBBY_POLL_MS);
+      if (active) timeout = setTimeout(poll, LOBBY_FALLBACK_POLL_MS);
     };
-    timeout = setTimeout(poll, LOBBY_POLL_MS);
+    timeout = setTimeout(poll, LOBBY_FALLBACK_POLL_MS);
     return () => {
       active = false;
       clearTimeout(timeout);
     };
-  }, [polling, refresh]);
+  }, [watching, live, refresh]);
 
   // Started: players collect their seat, everyone else watches.
   useEffect(() => {
@@ -131,6 +157,7 @@ export function useLobbyRoom({ lobbyId, initialLobby = null, ensureIdentity, nav
     return run("join", async () => {
       await ensureIdentity();
       setLobby(await requestLobbyJson(`${base}/join`, { method: "POST" }));
+      setStreamEpoch((epoch) => epoch + 1);
     });
   }, [base, ensureIdentity, run]);
 

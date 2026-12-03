@@ -416,6 +416,16 @@ presses Start.
   Each player's credentials stay in their lobby seat until that player's own
   session collects them through `enter`, which also sets the credential
   cookie. A failure part-way rolls the lobby back to open.
+- **Live updates.** An open lobby page follows a server-sent event stream
+  (`/api/lobbies/:id/events`). Every lobby write sends a Postgres `NOTIFY`
+  inside its transaction, so it goes out only when the write commits and
+  reaches every web process. One `LISTEN` connection per process fans out to
+  the open streams (`lib/server/lobbies/lobbyEvents.js`), and each stream
+  re-reads the lobby as its own viewer, so nobody's view is shared. A stream
+  also re-reads every 15 s: that is the seat's check-in, and it catches "Away",
+  which comes from time passing rather than from a write. The page polls every
+  1.5 s only while its stream is down. Changes reach other players in well
+  under 0.1 s locally.
 - **Visibility and watching.** Private lobbies are reached only by link.
   Anyone with the link can watch once the game starts: the lobby page sends
   visitors to the spectator board. The public Live list comes from the lobby

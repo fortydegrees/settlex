@@ -77,3 +77,73 @@ describe("lobby API routes", () => {
     expect(service.configure).toHaveBeenCalledWith(expect.objectContaining({ lobbyId: "abcdef123", account, patch: { settings: { victoryPoints: 12 } } }));
   });
 });
+
+describe("lobby event stream", () => {
+  const params = { params: Promise.resolve({ lobbyID: "abcdef123" }) };
+  const readFrames = async (reader, count) => {
+    const decoder = new TextDecoder();
+    let text = "";
+    while ((text.match(/^event: lobby$/gm) ?? []).length < count) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      text += decoder.decode(value);
+    }
+    return [...text.matchAll(/^data: (.*)$/gm)].map((match) => JSON.parse(match[1]));
+  };
+  const fakeHub = () => {
+    const listeners = new Set();
+    return {
+      subscribe: vi.fn((_lobbyId, listener) => {
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+      }),
+      change: () => listeners.forEach((listener) => listener()),
+      get size() {
+        return listeners.size;
+      },
+    };
+  };
+
+  it("sends the lobby, then each change, and skips reads that changed nothing", async () => {
+    const { createLobbyEventsRoute } = await load("app", "api", "lobbies", "[lobbyID]", "events", "handler.js");
+    const states = [{ status: "open", n: 1 }, { status: "open", n: 1 }, { status: "open", n: 2 }];
+    const service = { get: vi.fn(async () => states.shift() ?? { status: "open", n: 2 }) };
+    const hub = fakeHub();
+    const response = await createLobbyEventsRoute({
+      getSessionAccount: signedIn, getService: () => service, getHub: () => hub, setTicker: () => 1, clearTicker: () => {},
+    })(new Request("http://localhost/api/lobbies/abcdef123/events"), params);
+
+    expect(response.headers.get("content-type")).toMatch(/^text\/event-stream/);
+    const reader = response.body.getReader();
+    expect(await readFrames(reader, 1)).toEqual([{ status: "open", n: 1 }]);
+
+    hub.change(); // same lobby: nothing sent
+    await vi.waitFor(() => expect(service.get).toHaveBeenCalledTimes(2));
+    hub.change(); // n changed: sent
+    expect(await readFrames(reader, 1)).toEqual([{ status: "open", n: 2 }]);
+    await reader.cancel();
+    expect(hub.size).toBe(0);
+  });
+
+  it("ends the stream after sending a started lobby", async () => {
+    const { createLobbyEventsRoute } = await load("app", "api", "lobbies", "[lobbyID]", "events", "handler.js");
+    const service = { get: vi.fn(async () => ({ status: "started", gameMatchID: "m1" })) };
+    const hub = fakeHub();
+    const response = await createLobbyEventsRoute({
+      getSessionAccount: signedOut, getService: () => service, getHub: () => hub, setTicker: () => 1, clearTicker: () => {},
+    })(new Request("http://localhost/api/lobbies/abcdef123/events"), params);
+    const reader = response.body.getReader();
+    expect(await readFrames(reader, 1)).toEqual([{ status: "started", gameMatchID: "m1" }]);
+    expect((await reader.read()).done).toBe(true);
+    expect(hub.subscribe).not.toHaveBeenCalled();
+  });
+
+  it("answers an unknown lobby with a plain 404, not a stream", async () => {
+    const { createLobbyEventsRoute } = await load("app", "api", "lobbies", "[lobbyID]", "events", "handler.js");
+    const service = { get: vi.fn(async () => { throw Object.assign(new Error("Lobby not found."), { status: 404 }); }) };
+    const response = await createLobbyEventsRoute({ getSessionAccount: signedOut, getService: () => service, getHub: fakeHub })(
+      new Request("http://localhost/api/lobbies/abcdef123/events"), params
+    );
+    expect(response.status).toBe(404);
+  });
+});
