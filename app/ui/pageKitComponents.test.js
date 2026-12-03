@@ -21,7 +21,7 @@ const columns = [
   { key: "mode", header: "Mode", phone: "meta" },
 ];
 const rows = [
-  { id: "a", name: "Ada", rating: 1500, mode: "Ranked" },
+  { id: "a", name: "Ada", rating: 1500, mode: "Rated" },
   { id: "b", name: "Bo", rating: 1400, mode: "Casual" },
 ];
 const count = (html, pattern) => (html.match(pattern) ?? []).length;
@@ -55,7 +55,7 @@ describe("DataList", () => {
 
   it("repeats phone-meta values under the primary cell", () => {
     const html = render(h(DataList, { label: "Players", columns, rows }));
-    expect(count(html, />Ranked</g)).toBe(2);
+    expect(count(html, />Rated</g)).toBe(2);
   });
 
   it("shows busy skeleton rows instead of records while loading", () => {
