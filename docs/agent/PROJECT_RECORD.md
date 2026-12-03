@@ -531,3 +531,26 @@ routes.
 The site nav lists public sections only (Play, Lobbies, Leaderboard) so it
 reads the same signed in or out; your own profile and games live in the
 account menu.
+## 2026-12-03: post-game SettleGraph analysis is precomputed after archiving
+
+The replay's analysis board reads SettleGraph's view of every decision from
+data stored with the archive, not from a per-move server request. David chose
+this over on-demand analysis: a whole duel takes about 2.5 seconds, the result
+compresses to about 7 KB, and the board stays a front-end feature of the replay.
+
+After a match is archived, the game server queues it
+(`server/archive/analysis/createGameAnalysisRunner.js`, one game at a time). A
+worker thread rebuilds the native frames, runs the worker's `analyse` mode at
+each player decision in its own SettleGraph process, and stores the result in
+`archived_match_replays.analysis_json` (migration 0012). Each position records
+both its native frame and its notation frame (from the notation exporter's
+checkpoints), so compact and legacy replays can both show it. The replay
+payload carries it keyed to the frames it shows (`selectReplayAnalysis`).
+`SETTLEHEX_POSTGAME_ANALYSIS_ENABLED` is off by default and not yet set in any
+deployment. A failed or skipped analysis leaves the archive and replay unchanged.
+
+The replay shows it on the existing board and replay panel, not a separate
+analysis board. Compact (notation) replays number board nodes by sorted vertex
+name, unlike the game, so the stored analysis carries a node and tile id map
+(`notationBoard`, matched by board geometry) and the payload rewrites ids with
+it; a compact replay never receives analysis without that map.

@@ -20,6 +20,7 @@ agent/UI_CATALOG.md - SettleHex Standard UI Catalog
 agent/UI_CONTEXT.md - SettleHex UI Context
 agent/UI_STYLE_EXCEPTIONS.md - Owned artwork and geometry contracts
 architecture/overview.md - Architecture and source reading path
+architecture/postgame-analysis.md - Post-game analysis: options and first version
 customization/themes-and-sounds.md - Customize board art and game sounds
 deploy/oci-mvp.md - OCI MVP Deployment
 getting-started.md - Getting started

@@ -222,10 +222,14 @@ function normalizeBalancedDiceState(
   }
 }
 
-export function drawBalancedDice(
+// Everything a draw does before it picks: normalise, reshuffle a thin deck,
+// then weigh each total for this roller. Shared by the draw, the odds and the
+// replayed roll, so the three can never disagree.
+function prepareDraw(
   state: BalancedDiceState,
-  { playerId, playerIds, rng }: BalancedDiceDrawOptions
-): DicePair {
+  playerId: string,
+  playerIds: string[] | undefined
+) {
   const trackedPlayerIds = Array.from(
     new Set(
       [
@@ -248,6 +252,69 @@ export function drawBalancedDice(
   if (totalWeight <= 0) {
     throw new Error("Balanced dice deck has no drawable cards.");
   }
+  return { weightedEntries, totalWeight };
+}
+
+function removeDrawnCard(
+  state: BalancedDiceState,
+  entry: BalancedDiceDeckEntry,
+  pairIndex: number,
+  playerId: string
+): DicePair {
+  const [pair] = entry.dicePairs.splice(pairIndex, 1);
+  state.cardsLeft -= 1;
+  updateRecentTotals(state, entry.totalDice);
+  if (entry.totalDice === 7) {
+    updateSevenRolls(state, playerId);
+  }
+  return [pair[0], pair[1]];
+}
+
+export type BalancedDiceOddsOptions = {
+  playerId: string;
+  playerIds?: string[];
+};
+
+/**
+ * The chance of each total (2–12) on this player's next roll, without drawing.
+ * The state is not changed.
+ */
+export function getBalancedDiceOdds(
+  state: BalancedDiceState,
+  { playerId, playerIds }: BalancedDiceOddsOptions
+): Record<number, number> {
+  const copy = JSON.parse(JSON.stringify(state)) as BalancedDiceState;
+  const { weightedEntries, totalWeight } = prepareDraw(copy, String(playerId), playerIds);
+  const odds: Record<number, number> = {};
+  for (const { entry, weight } of weightedEntries) {
+    odds[entry.totalDice] = weight / totalWeight;
+  }
+  return odds;
+}
+
+/**
+ * Advance the state past a roll that is already known, as if it had been
+ * drawn. Which pair of the total is removed does not matter: the odds depend
+ * only on how many cards of each total remain. Lets a viewer rebuild the deck
+ * from the public roll history.
+ */
+export function recordBalancedDiceRoll(
+  state: BalancedDiceState,
+  { playerId, playerIds, totalDice }: BalancedDiceOddsOptions & { totalDice: number }
+): void {
+  const { weightedEntries } = prepareDraw(state, String(playerId), playerIds);
+  const drawn = weightedEntries.find(({ entry }) => entry.totalDice === totalDice);
+  if (!drawn || drawn.weight <= 0 || drawn.entry.dicePairs.length === 0) {
+    throw new Error(`Balanced dice could not have rolled ${totalDice} here.`);
+  }
+  removeDrawnCard(state, drawn.entry, drawn.entry.dicePairs.length - 1, String(playerId));
+}
+
+export function drawBalancedDice(
+  state: BalancedDiceState,
+  { playerId, playerIds, rng }: BalancedDiceDrawOptions
+): DicePair {
+  const { weightedEntries, totalWeight } = prepareDraw(state, playerId, playerIds);
 
   let target = clampRandom(rng()) * totalWeight;
   let selectedEntry: BalancedDiceDeckEntry | null = null;
@@ -268,12 +335,5 @@ export function drawBalancedDice(
     Math.floor(clampRandom(rng()) * selectedEntry.dicePairs.length),
     selectedEntry.dicePairs.length - 1
   );
-  const [pair] = selectedEntry.dicePairs.splice(pairIndex, 1);
-  state.cardsLeft -= 1;
-  updateRecentTotals(state, selectedEntry.totalDice);
-  if (selectedEntry.totalDice === 7) {
-    updateSevenRolls(state, playerId);
-  }
-
-  return [pair[0], pair[1]];
+  return removeDrawnCard(state, selectedEntry, pairIndex, playerId);
 }
