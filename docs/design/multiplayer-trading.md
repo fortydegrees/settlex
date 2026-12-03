@@ -1,6 +1,6 @@
 # Trading in 3–4 player games (design proposal)
 
-Status: proposal, 3 December 2026. Nothing here is built. SettleHex is 1v1
+Status: proposal, 3 December 2026 (v2, the trade drawer). Nothing here is built. SettleHex is 1v1
 today and Duel turns player trades off; this designs the trade UI ahead of
 3–4 player games.
 
@@ -9,92 +9,99 @@ https://claude.ai/artifact/NcX4XSpYq9a1fLmeM83Tr3
 
 ## Summary
 
-Every trade happens in one **trade tray** above your own hand. The same
-composer handles bank, port and player trades. The active player has one
-open offer at a time, sent to all opponents or a chosen subset. Each opponent
-answers with Accept, Counter or Decline; the answer shows as a pill on their
-seat and as a row in the offerer's tray. The offerer then confirms one
-accepter or counter, and only then do cards move.
+Trade is a **resource action**, like discard and Year of Plenty. The same blue
+drawer rises from behind your hand: your hand tiles become pickers, cards fly
+into slots, and a square check confirms. Bank, port and player trades all use
+it, and the old trade modal goes.
+
+The active player has one open offer at a time, sent to all opponents or a
+chosen subset. Each opponent answers with Accept, Counter or Decline. The
+answer shows as a pill under their opponent box and as a chip in the
+offerer's drawer. The offerer then confirms one accepter or counter, and only
+then do cards move.
+
+This replaces an earlier version (v1, a "trade tray" that grew out of
+`TradeDiscardModal`). David asked for trade to feel like the discard drawer
+instead, so v1 is superseded. It stays on the canvas's "v1 · Tray" page for
+comparison.
 
 ## Decisions
 
-1. **A tray, not a dialog.** The tray docks above the local player bar
-   (desktop) or rises as a bottom sheet over the dock (phone, like the discard
-   drawer). It never covers the opponent seats, so answers can be read on the
-   seats while the terms stay in view. Rejected: the centred
-   `TradeDiscardModal`, which hides who is answering and blocks the board.
-2. **One composer, two ways out.** Bank, port and player trades share the
-   "You give" and "You want" rows. The bank button lights, and becomes the
-   primary button, only when the rate fits exactly; its label follows the best
-   rate (Bank 4:1, Port 3:1, a resource port 2:1). Tapping a tradable count in
-   the HUD opens the tray with the give side preset at the rate, as today, so
-   a bank trade stays three steps: tap count, tap wanted resource, Enter.
-   Rejected: Bank and Players tabs, which add a step to the most frequent path.
-3. **Only the active player offers.** Others accept, counter or decline. A
-   counter is the same composer, prefilled from the offer, locked to the
-   offerer, with changed cells marked. One negotiation per turn, not a market.
-4. **Accept, then confirm.** An accept is a promise; the offerer picks which
-   accepter to trade with. Every answer carries the offer's revision, so a
-   stale accept after an edit is refused. An accepter may take back their
-   accept until the offerer confirms. Rejected: first accept wins, which turns
-   trading into a click race and punishes slow connections.
-5. **One open offer.** Editing re-sends the offer as a new revision and resets
-   the answers to Thinking. Trading with one seat closes the offer for the
-   others. The offer closes when the offerer's hand or phase changes (a build,
-   a bank trade, a development card, the robber) or the turn ends.
-6. **Answers live on the seats.** Each opponent bar grows a status pill:
-   Thinking (spinner), Accepted, Counter, Declined; the offerer's bar shows
-   Offering. Pills use `Presence` to arrive and swap in place. Everyone sees
-   every answer, as at a real table.
-7. **Quiet log, personal sound.** Only completed trades are logged. The
-   offer cue plays only for addressed seats; the offerer hears one pluck per
-   accept or counter; declines are silent.
+1. **One family, no modal.** Trade is a mode of `ResourceActionStrip`. It
+   uses the same glass, slots, card flights (`useResourceActionFlight`),
+   square confirm and Presence timing as discard and Year of Plenty. The
+   trade mode of `TradeDiscardModal` retires.
+2. **Two lanes.** The Give lane works like discard's slots: hand tiles become
+   pickers, a tap flies a card into a slot, and a tap on the card (X badge)
+   puts it back. The Want lane works like Year of Plenty's picker: a row of
+   resource buttons with count badges.
+3. **Bank stays three taps.** Tradable hand counts keep their rate tag (4:1,
+   3:1, 2:1). Tapping one while the drawer is closed opens it with the whole
+   rate already flying in. Pick what you want, and the Bank square fills green.
+   Once the drawer is open, a tile tap adds one card.
+4. **Two square confirms.** Offer (players) and Bank or Port (its label shows
+   the best rate). Each fills green only when its path is valid. With player
+   trades off (1v1 Duel), only Bank shows. Rejected: one square that switches
+   meaning, which hides which trade you are about to make.
+5. **Receiving is the same drawer.** An incoming offer opens the drawer
+   already filled in. Your give cards are lifted from your hand (the tile shows
+   "−1") and their cards sit in Get. Accept is the green square; Decline is the
+   quiet square. Change any card and the offer becomes a counter: changed cards
+   are tinted amber with "was N", and the squares become Back and Send.
+6. **Answers in the drawer and on the seats.** After Offer, the offerer's
+   drawer reshapes to "Offer out", with Edit and Withdraw squares and one chip
+   per seat. Trade with Bo (accepted) is the green chip; a counter shows its
+   terms with Take; declined is muted; thinking has a spinner. The same answer
+   shows as a pill under each opponent box, like "Discarding 4" today.
+7. **Rules unchanged from v1.** Only the active player offers. One open offer;
+   editing re-sends it as a new revision and resets the answers. Accept, then
+   the offerer confirms; an accepter may take back until then. The offer
+   closes when the offerer's hand or phase changes or the turn ends. Everyone
+   sees every answer. Only completed trades are logged.
 
 ## Layout with three opponents
 
-- **Desktop (1440×900):** the three opponent bars sit in one row at the top
-  (today's `topOpponents` row) in a compact variant: avatar with VP badge, name,
-  resource and development card counts. The answer pill hangs under each bar.
-  The board stays central, the log stays right, and the tray (about 680px
-  wide) sits between the board and the local player bar.
-- **Phone (390×844):** today's phone layout shows a single opponent. It becomes
-  a three-seat strip of compact chips (avatar, name, VP, card count) with
-  answer pills beneath. The cockpit is unchanged. The compose and answer
-  sheets cover the dock; an incoming offer peeks above the cockpit and only
-  expands to a full sheet for Counter.
-- **Phone composer:** five 44px-plus cells per row do not leave room for
-  steppers, so cells are tap-to-add with a count badge that takes one back.
+- **Desktop (1440×900):** the three opponent boxes sit in one row at the top,
+  in the real style: name tab, avatar with VP badge, player-tinted panel and a
+  card-back stack with a count. The answer pill hangs under each box. The
+  drawer rises from behind the local hand, as discard's does. Its title column
+  holds "Trade" and a "To" row of avatar toggles (`ToggleButton`, all on by
+  default).
+- **Phone (390×844):** three compact opponent boxes replace today's single
+  opponent box, with pills beneath. The cockpit is unchanged. The drawer is
+  the phone discard drawer: centred, title on top, rising above the cockpit's
+  player row. The "To" row uses 44px avatar toggles.
 
 ## Flows
 
-| Who | State | Surface |
+| Who | State | Drawer |
 | --- | --- | --- |
-| Offerer | Compose | Tray: give and want rows, "Offer to" seat toggles (`ToggleButton`, all on by default), Bank button, Offer button |
-| Offerer | Waiting and answers | Tray reshapes to "Your offer" with the terms, Edit and Withdraw, and one row per seat: Trade with (accepted), Take counter or Decline (counter), muted (declined), spinner (thinking) |
-| Addressed seat | Incoming | Card in the tray slot: who offers, "You give" with "You have N", "You get", who else accepted, Decline, Counter, Accept. Accept is disabled with a reason when the hand cannot cover it |
-| Addressed seat | Accepted | Card shows "Waiting for Mara to choose" with a pending `Button`, and Take back |
-| Addressed seat | Counter | The composer, prefilled and locked to the offerer, changed cells tinted amber with "was N" |
-| Everyone | Done | Tray shows "Traded with Bo" for a moment while cards fly, then closes |
-| 1v1 Duel | Bank only | No "Offer to" row or Offer button. This state can ship first |
+| Offerer | Compose | "Trade", To row, Give slots, Want picker, Offer and Bank squares |
+| Offerer | Offer out | Terms, Edit and Withdraw squares, one answer chip per seat |
+| Addressed seat | Incoming | "Mara offers", Give and Get cards, Accept (green) and Decline squares |
+| Addressed seat | Accepted | Square shows a spinner, "Waiting for Mara"; Take back |
+| Addressed seat | Counter | Changed cards tinted amber with "was N"; Back and Send squares |
+| Everyone | Done | "Traded" while cards fly, as "Discarded" today; then the drawer drops |
+| 1v1 Duel | Bank only | No To row or Offer square. This state can ship first |
 
 ## Interaction grammar mapping
 
 | Element | Verb |
 | --- | --- |
-| Tray opens from the Trade dock card or a tapped count | Open, 220ms |
-| Compose ↔ answer list, Edit | Reshape, 240ms, `ResizeRegion` |
-| Seat pill appears / changes | Arrive, 180ms, `Presence`; swap with `settlehex-ui-motion-arrive` |
-| Counts, badges, steppers | Update, `AnimatedCount` |
-| Revised incoming offer | Update tint on changed cells |
-| Recipient seats | Select, `ToggleButton` |
-| Waiting for the offerer | Wait, `Button` `pending` |
-| Offer closes elsewhere | Close, 160ms, collapse |
+| Drawer rises from behind the hand | Open, discard's presence reveal |
+| Cards fly from hand to Give and back | `useResourceActionFlight`, as discard |
+| Compose ↔ answer chips, Edit | Reshape, 240ms, `ResizeRegion` |
+| Seat answer pill appears | Arrive, 180ms, `Presence` |
+| Pill changes state | `settlehex-ui-motion-arrive`, in place |
+| Counts, badges | Update, `AnimatedCount` |
+| Revised offer in the drawer | Update tint on changed cards |
+| Recipient seats on and off | Select, `ToggleButton` |
+| Waiting for the offerer | Wait, spinner in the square |
+| Offer closes elsewhere | Close, the drawer drops behind the hand |
 | Cards travel between seats | Game choreography, `cardTransfer` |
 
-Buttons: Offer, Trade with, Accept and Send counter are solid primary; Bank is
-solid secondary until the rate fits, then primary; Counter is solid secondary;
-Decline, Edit, Withdraw, Take back and Back are ghost. No heavy button: End
-turn stays the one heavy zone.
+The confirms are the drawer's square buttons, as in discard: they fill green
+only when ready. No heavy button: End turn stays the one heavy zone.
 
 ## Log and sound
 
@@ -148,17 +155,19 @@ turn stays the one heavy zone.
 
 ## Suggested build order
 
-1. Unified tray for bank and ports, replacing the trade mode of
-   `TradeDiscardModal` in 1v1. No engine change; can ship now.
+1. Trade drawer for bank and ports: a trade mode of `ResourceActionStrip` in
+   1v1, retiring the trade mode of `TradeDiscardModal`. No engine change; can
+   ship now.
 2. Offer state and moves in game-core and the runtime, test first, behind
    `allowPlayerTrades`.
 3. Server move policy, timers, offer limit, bot answers.
 4. Log, notation, replay and card flight for `trade:domestic`.
 5. 3–4 seat HUD layout (desktop seat row, phone seat strip). Needed for 3–4
    players with or without trading.
-6. Desktop offers and answers: compose, seat pills, answer rows, incoming
-   card, counter.
-7. Phone sheets.
+6. Desktop offers and answers: Offer square, To row, answer chips, seat
+   pills, incoming offer, counter.
+7. Phone drawer: the same states in the phone discard drawer, with three
+   compact opponent boxes.
 8. Sounds: audition the offer and answer cues, then wire them.
 
 ## Open questions
@@ -169,6 +178,7 @@ turn stays the one heavy zone.
 3. Should answers time out? Proposed: no timer; the offer closes when the turn
    moves on.
 4. Does everyone see every answer, or only the offerer? Proposed: everyone.
-5. Phone: tap-to-add cells instead of the desktop steppers? Proposed: yes.
-6. Bank as the primary button whenever the rate fits, even with player trades
-   on? Proposed: yes, so the frequent path stays fastest.
+5. Should tapping a 4:1 tile drop the whole rate in? Proposed: yes from a
+   closed drawer; one card per tap once it is open.
+6. Two squares (Offer, Bank) or one that switches? Proposed: two; each fills
+   green only when valid.
