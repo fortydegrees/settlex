@@ -98,7 +98,6 @@ export function MatchResultCard({
           return (
             <li
               key={row.id}
-              data-rating={row.ratingChange != null || row.ratingPending ? "" : undefined}
               className={`result-standing ${row.isWinner ? "settlehex-ui-winner" : "settlehex-ui-inset"}`}
             >
               <ResultAvatar row={row} />
@@ -110,11 +109,21 @@ export function MatchResultCard({
                       color.id === "white" ? "var(--settlehex-ui-text-secondary)" : color.nameHex,
                   }}
                 >
-                  <span className="result-player-name">{row.name}</span>
-                  <ResultRatingChange change={row.ratingChange} pending={row.ratingPending} />
+                  {row.name}
                 </div>
-                {row.seatLabel && (
-                  <div className="result-seat-label type-caption text-ink-secondary">{row.seatLabel}</div>
+                {row.rating != null || row.ratingPending ? (
+                  <div className="result-rating type-caption text-ink-secondary">
+                    {row.rating != null && (
+                      <span>
+                        <span className="sr-only">{row.seatLabel === "You" ? "Your duel rating " : "Duel rating "}</span>
+                        {row.rating}
+                        {row.ratingProvisional && <span className="sr-only"> (provisional)</span>}
+                      </span>
+                    )}
+                    <ResultRatingChange change={row.ratingChange} pending={row.ratingPending} />
+                  </div>
+                ) : row.seatLabel && (
+                  <div className="type-caption text-ink-secondary">{row.seatLabel}</div>
                 )}
               </div>
               {points && (

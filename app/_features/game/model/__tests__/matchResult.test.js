@@ -33,7 +33,7 @@ describe("match result", () => {
     expect(result.rows.every((row) => row.seatLabel !== "You")).toBe(true);
   });
 
-  it("shows match-time rating movement by archived seat, including provisional progress", () => {
+  it("pairs each archived seat's new rating with its signed change", () => {
     const result = getMatchResult({
       scoreboard,
       viewerId: "0",
@@ -45,9 +45,9 @@ describe("match result", () => {
         ],
       },
     });
-    expect(result.rows.map(({ ratingChange, seatLabel }) => [ratingChange, seatLabel])).toEqual([
-      [107, "You · rating 1607? · 1 of about 9 games"],
-      [-107, "Rating 1393?"],
+    expect(result.rows.map(({ rating, ratingChange, seatLabel }) => [rating, ratingChange, seatLabel])).toEqual([
+      ["1607?", 107, "You"],
+      ["1393?", -107, ""],
     ]);
   });
 
@@ -57,7 +57,7 @@ describe("match result", () => {
       ratingResult: { status: "rated", changes: [{ seatId: "0", change: 0, rating: "1740" }] },
     });
     expect(result.rows[0].ratingChange).toBe(0);
-    expect(result.rows[0].seatLabel).toBe("Rating 1740");
+    expect(result.rows[0].rating).toBe("1740");
     expect(getMatchResult({ scoreboard, ratingResult: { status: "pending" } }).rows[0].ratingPending).toBe(true);
     expect(getMatchResult({ scoreboard, ratingResult: { status: "unrated" } }).rows[0].ratingChange).toBeUndefined();
   });

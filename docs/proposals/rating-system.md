@@ -43,8 +43,9 @@ Use **Glicko-2, updated after every game** (the Lichess approach), on
 | Leaderboard requires | claimed account, not provisional, a rated game in the last 30 days | Keeps the board honest while the player base is small |
 
 Show ratings as whole numbers, with a `?` while provisional (`1500?`). On the
-result card, show each player's change beside their name (`+14`, `−11`) and
-their new rating in the line under it (`You · rating 1612`).
+result card, show the new rating and signed change together beneath each
+player's name (`1607? +107`). Show provisional progress on the profile and
+in the player's place on the leaderboard.
 
 Rated games are public matchmaking duels only. Lobby games (custom games and
 Play a Friend) and bot games never count, for now. Ratings
@@ -349,9 +350,8 @@ Answered by David on 3 December 2026:
 7. **Provisional display**: `?` until settled, with a progress line. ✔
 
 Changed after the answers: starting RD lowered from 350 to 250 (see above).
-The result card shows each player's change inline beside their name rather
-than in a separate rating strip (David's note on the canvas). Shipping that
-needs an optional `ratingChange` on MatchResultCard rows.
+During local review on 4 December, David asked for less text on the result
+card. Each player's row now pairs the new rating with its change on one line.
 
 Also decided the same day: leaving counts as a loss once any settlement is on
 the board; only a forfeit before the first settlement is an abort.
