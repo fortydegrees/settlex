@@ -56,7 +56,7 @@ import { PlayerActionContainer } from "./hud/PlayerActionContainer";
 import { getResourceActionState } from "./hud/resourceActionSelection";
 import { getMaritimeTradeResult } from "./hud/tradeSelection";
 import { useTradeDrawerDraft } from "./hud/useTradeDrawer";
-import { useResourceActionDraft } from "./hud/useResourceAction";
+import { useDevCardSelection, useResourceActionDraft } from "./hud/useResourceAction";
 import { MobileMetaFeedTrigger, MobilePlayerCockpit } from "./hud/MobilePlayerCockpit";
 import { MobileMatchMenu } from "./hud/MobileMatchMenu";
 import { OpponentPlayerBox } from "./hud/OpponentPlayerBox";
@@ -1116,7 +1116,7 @@ export function GameScreen(bgioProps) {
   };
 
   const handleDevPlayConfirm = (payload) => {
-    bgioProps.moves.confirmDevCardPlay(payload);
+    bgioProps.moves.confirmDevCardSelection(turnNumber, payload);
   };
 
   const handleTradeOpen = (resource) => {
@@ -1246,7 +1246,11 @@ export function GameScreen(bgioProps) {
     !needsToDiscard,
   );
   const devPickerKey = activeDevPicker ? `${matchID}:${playerID}:${turnNumber}:${activeDevPicker}` : null;
-  const devPickerDraft = useResourceActionDraft(devPickerKey);
+  const devPickerDraft = useDevCardSelection(
+    bgioProps.isConnected === false ? null : devPickerKey,
+    devPlay?.selection,
+    (cards) => bgioProps.moves.setDevCardSelection(turnNumber, cards),
+  );
   const { kind: actionKind, completed: completedDiscard } = resourceActionState ?? {};
   const resourceAction = actionKind === "discard" ? {
     key: discardActionKey,

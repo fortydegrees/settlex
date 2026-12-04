@@ -344,6 +344,9 @@ function translate(before: SourceFrame, after: SourceFrame, m: BoardMapping): { 
         }];
         break;
       }
+    case 'setDevCardSelection':
+      insist(added.length === 0, 'resource selection changed the game log');
+      break;
     case 'playDevCardStart':
       {
         const e = entries('dev:play');
@@ -359,6 +362,7 @@ function translate(before: SourceFrame, after: SourceFrame, m: BoardMapping): { 
         }
         break;
       }
+    case 'confirmDevCardSelection':
     case 'confirmDevCardPlay':
     case 'autoResolveDevCard':
       {

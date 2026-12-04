@@ -1,5 +1,11 @@
 # Project record and provenance
 
+## 4 December 2026 — development-card choice timing
+
+Road Building, Year of Plenty and Monopoly each add ten seconds to the turn clock when played. Choosing resources or placing roads spends that same time. A match with its clock off leaves these decisions untimed.
+
+The resource picker sends each edit privately to the server. At expiry Monopoly uses the latest selected type, or draws a random type from all five. Year of Plenty keeps selected cards and draws any missing cards from the available supply. A player who reconnects sees their latest accepted picks. Only the final choice appears in the game feed and public replay.
+
 ## 4 December 2026 — public duel ratings
 
 Public matchmaking registers each new room. Archiving consumes that registration

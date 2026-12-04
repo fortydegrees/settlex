@@ -15,7 +15,7 @@ import { ANALYSIS_FORMAT, ANALYSIS_VERSION, mapBoardIds } from "../../../lib/rep
 
 const TOP_CHOICES = 5;
 // Moves that are not decisions about the game.
-const NOT_DECISIONS = new Set(["readyUp", "autoBot", "autoResolveDevCard"]);
+const NOT_DECISIONS = new Set(["readyUp", "autoBot", "autoResolveDevCard", "setDevCardSelection"]);
 
 const round = (value, places) => {
   const factor = 10 ** places;
@@ -35,17 +35,27 @@ const sameMove = (planned, payload) =>
   planned?.move === payload?.type &&
   JSON.stringify(canonical(planned.args ?? [])) === JSON.stringify(canonical(payload.args ?? []));
 
-const playedPayload = (frames, index) => frames[index]?.logEntry?.action?.payload ?? null;
+const playedPayload = (frames, index) => {
+  const payload = frames[index]?.logEntry?.action?.payload;
+  // The interactive picker also supplies the turn that its confirmation belongs to.
+  if (payload?.type === "confirmDevCardSelection") {
+    return { ...payload, type: "confirmDevCardPlay", args: payload.args.slice(1) };
+  }
+  return payload;
+};
 
 // A plan can take several website moves (a development card is started, then
 // confirmed). It was played if the next moves match it step for step.
 function planLength(plannedMoves, frames, frameIndex, seat) {
   if (!Array.isArray(plannedMoves) || plannedMoves.length === 0) return 0;
-  for (const [step, planned] of plannedMoves.entries()) {
-    const payload = playedPayload(frames, frameIndex + 1 + step);
+  let cursor = frameIndex;
+  for (const planned of plannedMoves) {
+    cursor += 1;
+    while (playedPayload(frames, cursor)?.type === "setDevCardSelection") cursor += 1;
+    const payload = playedPayload(frames, cursor);
     if (String(payload?.playerID) !== seat || !sameMove(planned, payload)) return 0;
   }
-  return plannedMoves.length;
+  return cursor - frameIndex;
 }
 
 function notationReplay(archive, frames) {

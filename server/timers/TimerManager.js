@@ -12,6 +12,7 @@ const LLM_MIN_STAGE_TIMER_MS = 30000;
 const TURN_TIMEOUT_MOVES = {
   "main:postRoll": "autoEndTurn",
   "main:roadBuilding": getStageTimeoutMove("main:roadBuilding"),
+  "main:devCardChoice": getStageTimeoutMove("main:devCardChoice"),
 };
 const TURN_BONUS_MS = 10000;
 const TURN_BONUS_CAP_MS = 30000;
@@ -21,8 +22,7 @@ const TURN_BONUS_MOVES = new Set([
   "placeRoad",
   "placeSettlement",
   "placeCity",
-  "buyDevCard",
-  "playDevCardStart"
+  "buyDevCard"
 ]);
 
 const isResolvedState = (state) =>
@@ -82,7 +82,7 @@ export class TimerManager {
       prev.turnStartedAtMs = undefined;
       prev.turnRemainingMs = null;
       prev.turnBonusMs = 0;
-      prev.roadBuildingBonusApplied = false;
+      prev.devCardBonusApplied = false;
       prev.stageKey = stageKey;
       prev.stageProgressKey = stageProgressKey;
       prev.turnNumber = turnNumber;
@@ -150,12 +150,13 @@ export class TimerManager {
       if (prev.turnRemainingMs == null) {
         prev.turnRemainingMs = prev.turnTimerMs;
       }
-      if (stageKey === "main:roadBuilding" && !prev.roadBuildingBonusApplied) {
+      const playingDevCard = stageKey === "main:roadBuilding" || stageKey === "main:devCardChoice";
+      if (playingDevCard && !prev.devCardBonusApplied) {
         // The committed card gets its full ten seconds even if earlier actions
         // exhausted the bonus cap. Subsequent ordinary bonuses still use the cap.
         prev.turnRemainingMs += TURN_BONUS_MS;
         prev.turnBonusMs = (prev.turnBonusMs ?? 0) + TURN_BONUS_MS;
-        prev.roadBuildingBonusApplied = true;
+        prev.devCardBonusApplied = true;
       }
     }
 
@@ -180,7 +181,7 @@ export class TimerManager {
     record.turnStartedAtMs = Date.now();
     const playerID = state.ctx.currentPlayer;
     const timeoutId = setTimeout(async () => {
-      // An expired Road Building clock can schedule another move as soon as
+      // Resolving an expired card can schedule the next move as soon as
       // state is published. Wait for dispatch to finish persisting that state.
       if (record.turnTimeoutDispatch) await record.turnTimeoutDispatch;
       if (record.turnTimeoutId !== timeoutId || this.matches.get(matchID) !== record) return;
@@ -212,7 +213,7 @@ export class TimerManager {
     record.turnRemainingMs = record.turnTimerMs ?? null;
     record.turnStartedAtMs = undefined;
     record.turnBonusMs = 0;
-    record.roadBuildingBonusApplied = false;
+    record.devCardBonusApplied = false;
   }
 
   applyTurnBonus(record, bonusMs) {
@@ -232,7 +233,7 @@ export class TimerManager {
     const count = deltalog.filter((entry) => {
       if (entry?.action?.type !== "MAKE_MOVE") return false;
       const { type, args } = entry.action.payload ?? {};
-      if (type === "playDevCardStart" && args?.[0] === "roadBuilding") return false;
+      if (type === "playDevCardStart") return args?.[0] === "knight";
       return TURN_BONUS_MOVES.has(type);
     }).length;
     return count * TURN_BONUS_MS;

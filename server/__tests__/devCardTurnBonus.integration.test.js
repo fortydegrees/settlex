@@ -1,9 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getFilterPlayerView } from "boardgame.io/src/master/filter-player-view";
 import { Master } from "boardgame.io/dist/cjs/master.js";
 import { InitializeGame } from "boardgame.io/dist/cjs/internal.js";
 import { InMemory } from "boardgame.io/src/server/db/inmemory";
 import { buildableEdges } from "@settlehex/game-core";
+import { buildArchivedReplayPayload } from "../../lib/server/replays/buildArchivedReplayPayload.js";
 import { createCatanGame } from "../../lib/game-runtime/Game.js";
+import { analyseArchivedGame } from "../archive/analysis/analyseArchivedGame.js";
 import { buildAutoMoveAction } from "../timers/dispatchUtils.js";
 import { TimerManager } from "../timers/TimerManager.js";
 import { createTimerPubSub } from "../timers/timerPubSub.js";
@@ -41,9 +44,9 @@ function seedServer(cardType, configure = () => {}) {
   };
   const db = new InMemory();
   db.createMatch(MATCH_ID, { initialState: state, metadata });
-  const move = (type, args, playerID = "0") => master.onUpdate(
+  const move = (type, args, playerID = "0", stateID = db.fetch(MATCH_ID, { state: true }).state._stateID) => master.onUpdate(
     buildAutoMoveAction({ move: type, args, playerID, metadata }),
-    db.fetch(MATCH_ID, { state: true }).state._stateID,
+    stateID,
     MATCH_ID,
     playerID
   );
@@ -150,6 +153,126 @@ describe("development-card turn bonus through the server", () => {
     expect(server.timer.getTurnRemaining(MATCH_ID)).toBe(55000);
   });
 
+  it.each(["monopoly", "yearOfPlenty"])("spends the same clock on %s and the remaining turn", async (card) => {
+    const server = seedServer(card);
+    vi.advanceTimersByTime(42_000);
+    await server.move("playDevCardStart", [card]);
+    expect(server.snapshot()).toMatchObject({ kind: "turn", remainingMs: 13_000 });
+    vi.advanceTimersByTime(4_000);
+    await server.move("confirmDevCardPlay", [card === "monopoly" ? "Ore" : ["Ore", "Wood"]]);
+    expect(server.snapshot()).toMatchObject({ kind: "turn", remainingMs: 9_000 });
+  });
+
+  it("accepts rapid edits and confirmation for the same play before the next server update arrives", async () => {
+    const server = seedServer("yearOfPlenty");
+    await server.move("playDevCardStart", ["yearOfPlenty"]);
+    const { _stateID, ctx: { turn } } = server.state();
+    await server.move("setDevCardSelection", [turn, ["Ore"]], "0", _stateID);
+    await server.move("setDevCardSelection", [turn, ["Ore", "Wood"]], "0", _stateID);
+    expect(server.state().G.devCardPlay.selection).toEqual(["Ore", "Wood"]);
+    await server.move("setDevCardSelection", [turn - 1, ["Brick"]], "0", _stateID);
+    await server.move("confirmDevCardSelection", [turn - 1, ["Brick", "Brick"]], "0", _stateID);
+    expect(server.state().G.devCardPlay.selection).toEqual(["Ore", "Wood"]);
+    await server.move("confirmDevCardSelection", [turn, ["Ore", "Wood"]], "0", _stateID);
+    expect(server.state().G.devCardPlay).toBeNull();
+    expect(server.state().G.core.playerStateById["0"].resources).toEqual(["Ore", "Wood"]);
+    await server.move("setDevCardSelection", [turn, ["Brick"]], "0", _stateID);
+    expect(server.state().G.devCardPlay).toBeNull();
+  });
+
+  it("scores the card play and confirmation as one replay decision across tentative edits", async () => {
+    const server = seedServer("monopoly");
+    const initialState = server.state();
+    const turn = initialState.ctx.turn;
+    await server.move("playDevCardStart", ["monopoly"]);
+    await server.move("setDevCardSelection", [turn, ["Ore"]]);
+    await server.move("setDevCardSelection", [turn, ["Wood"]]);
+    await server.move("confirmDevCardSelection", [turn, "Wood"]);
+    const plan = [
+      { move: "playDevCardStart", args: ["monopoly"] },
+      { move: "confirmDevCardPlay", args: ["Wood"] },
+    ];
+    const analysis = await analyseArchivedGame({
+      archive: { initialState, log: server.log(), finalState: server.state() },
+      analyse: async () => ({ value: 0, actions: [{ probability: 1, plannedMoves: plan }] }),
+      model: { sha256: "a".repeat(64) },
+    });
+    expect(analysis.positions).toHaveLength(1);
+    expect(analysis.positions[0].played).toMatchObject({ rank: 1 });
+  });
+
+  it("replays a forced choice without publishing edits that were put back", async () => {
+    const server = seedServer("yearOfPlenty");
+    const initialState = server.state();
+    const turn = initialState.ctx.turn;
+    await server.move("playDevCardStart", ["yearOfPlenty"]);
+    await server.move("setDevCardSelection", [turn, ["Ore", "Brick"]]);
+    await server.move("setDevCardSelection", [turn, ["Wheat", "Wheat"]]);
+    await vi.advanceTimersByTimeAsync(55_010);
+    const { frames } = buildArchivedReplayPayload({ initialState, log: server.log(), finalState: server.state() });
+    expect(frames.at(-1).state.G.core).toEqual(server.state().G.core);
+    const edits = frames.filter((frame) => frame.logEntry?.action.payload.type === "setDevCardSelection");
+    expect(edits).toHaveLength(2);
+    for (const frame of edits) {
+      expect(frame.state.G.devCardPlay).not.toHaveProperty("selection");
+      expect(frame.logEntry.action.payload.args).toBeNull();
+      expect(frame.state.deltalog[0].action.payload.args).toBeNull();
+    }
+  });
+
+  it("keeps an unconfirmed Monopoly choice private and uses the latest pick on expiry", async () => {
+    const server = seedServer("monopoly", (G) => {
+      G.core.playerStateById["1"].resources = ["Ore", "Ore", "Brick"];
+    });
+    vi.advanceTimersByTime(42_000);
+    await server.move("playDevCardStart", ["monopoly"]);
+    await server.move("setDevCardSelection", [server.state().ctx.turn, ["Brick"]]);
+    vi.advanceTimersByTime(12_000);
+    await server.move("setDevCardSelection", [server.state().ctx.turn, ["Ore"]]);
+    const state = server.state();
+    expect(server.snapshot()).toMatchObject({ kind: "turn", remainingMs: 1000 });
+    const sync = (seat) => getFilterPlayerView(GAME)(seat, {
+      type: "sync", args: [MATCH_ID, { state, log: server.log() }],
+    }).args[1];
+    expect(sync("0").state.G.devCardPlay.selection).toEqual(["Ore"]);
+    for (const viewer of ["1", null]) {
+      const { state: visible, log } = sync(viewer);
+      expect(visible.G.devCardPlay.type).toBe("monopoly");
+      expect(visible.G.devCardPlay.selection).toBeUndefined();
+      const drafts = log.filter((entry) => entry.action.payload.type === "setDevCardSelection");
+      expect(drafts).toHaveLength(2);
+      expect(drafts.map((entry) => entry.action.payload.args)).toEqual([null, null]);
+    }
+    await vi.advanceTimersByTimeAsync(1010);
+    expect(server.state().G.core.playerStateById["0"].resources).toEqual(["Ore", "Ore"]);
+    expect(server.state().ctx.currentPlayer).toBe("1");
+  });
+
+  it.each([
+    { picks: [["Brick"], ["Brick", "Brick"]], expected: ["Brick", "Brick"] },
+    { picks: [["Ore"], ["Ore", "Brick"], ["Ore"]], expected: ["Ore", "Brick"] },
+    { picks: [["Ore"], []], expected: null },
+  ])("uses the latest legal YoP selection on expiry ($picks)", async ({ picks, expected }) => {
+    const server = seedServer("yearOfPlenty", (G) => {
+      G.core.bank.resources = ["Ore", "Brick", "Brick"];
+    });
+    vi.advanceTimersByTime(42_000);
+    await server.move("playDevCardStart", ["yearOfPlenty"]);
+    for (const cards of picks) await server.move("setDevCardSelection", [server.state().ctx.turn, cards]);
+    const latest = server.state();
+    expect(latest.G.devCardPlay.selection).toEqual(picks.at(-1));
+    await server.move("setDevCardSelection", [server.state().ctx.turn, ["Ore", "Ore"]]);
+    await server.move("setDevCardSelection", [server.state().ctx.turn, ["Sheep"]], "1");
+    expect(server.state()._stateID).toBe(latest._stateID);
+    await vi.advanceTimersByTimeAsync(13_010);
+    const { G, ctx } = server.state();
+    const received = G.core.playerStateById["0"].resources;
+    if (expected) expect(received).toEqual(expected);
+    expect(received).toHaveLength(2);
+    expect([...received, ...G.core.bank.resources].sort()).toEqual(["Brick", "Brick", "Ore"]);
+    expect(ctx.currentPlayer).toBe("1");
+  });
+
   it("spends one turn budget across both free roads and the rest of the turn", async () => {
     const server = seedServer("roadBuilding");
     vi.advanceTimersByTime(20_000);
@@ -189,31 +312,32 @@ describe("development-card turn bonus through the server", () => {
     expect(server.snapshot()).toMatchObject({ kind: "stage", stageKey: "main:preRoll" });
   });
 
-  it("draws on the same turn budget when played before rolling", async () => {
-    const server = seedServer("roadBuilding", (G, _player, ctx) => {
+  it.each(["roadBuilding", "monopoly", "yearOfPlenty"])("draws on the same turn budget for %s before rolling", async (card) => {
+    const server = seedServer(card, (G, _player, ctx) => {
       ctx.activePlayers["0"] = "preRoll";
       G.core.turn.phase = "preRoll";
       G.core.turn.hasRolled = false;
     });
-    await server.move("playDevCardStart", ["roadBuilding"]);
+    await server.move("playDevCardStart", [card]);
     expect(server.snapshot()).toMatchObject({ kind: "turn", remainingMs: 55_000 });
     vi.advanceTimersByTime(8_000);
-    await server.placeFreeRoad();
+    if (card === "roadBuilding") await server.placeFreeRoad();
     vi.advanceTimersByTime(2_000);
-    await server.placeFreeRoad();
+    if (card === "roadBuilding") await server.placeFreeRoad();
+    else await server.move("confirmDevCardSelection", [server.state().ctx.turn, card === "monopoly" ? "Ore" : ["Wood", "Brick"]]);
     expect(server.snapshot()).toMatchObject({ kind: "stage", stageKey: "main:preRoll", remainingMs: 5_000 });
     expect(server.timer.getTurnRemaining(MATCH_ID)).toBe(45_000);
     await server.move("rollDice", []);
     expect(server.snapshot()).toMatchObject({ kind: "turn", stageKey: "main:postRoll", remainingMs: 45_000 });
   });
 
-  it("leaves Road Building untimed when the match clock is off", async () => {
-    const server = seedServer("roadBuilding", (G) => {
+  it.each(["roadBuilding", "yearOfPlenty", "monopoly"])("leaves %s untimed when the match clock is off", async (card) => {
+    const server = seedServer(card, (G) => {
       G.gameSettings = { ...G.gameSettings, turnTimer: "off" };
     });
-    await server.move("playDevCardStart", ["roadBuilding"]);
+    await server.move("playDevCardStart", [card]);
     await vi.advanceTimersByTimeAsync(120_000);
-    expect(server.state().G.devCardPlay.pendingRoads).toBe(2);
+    expect(server.state().G.devCardPlay.type).toBe(card);
     expect(server.snapshot()).toBeNull();
   });
 });

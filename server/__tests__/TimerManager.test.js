@@ -272,7 +272,9 @@ describe("TimerManager", () => {
       }
     });
 
-    vi.advanceTimersByTime(20000);
+    vi.advanceTimersByTime(54_999);
+    expect(dispatch).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
 
     expect(dispatch).toHaveBeenCalledWith({
       matchID: "match-1",
@@ -529,7 +531,7 @@ describe("TimerManager", () => {
     });
   });
 
-  it("adds the full Road Building allowance even after ordinary bonuses reach the cap", () => {
+  it.each(["roadBuilding", "monopoly", "yearOfPlenty"])("adds the full %s allowance after ordinary bonuses reach the cap", (card) => {
     const dispatch = vi.fn();
     const manager = new TimerManager({ dispatch });
 
@@ -549,7 +551,7 @@ describe("TimerManager", () => {
     vi.advanceTimersByTime(20000);
 
     manager.onState("match-1", {
-      G: { devCardPlay: { type: "roadBuilding", playerId: "0", pendingRoads: 1 } },
+      G: { devCardPlay: { type: card, playerId: "0", pendingRoads: 1 } },
       ctx: {
         phase: "main",
         currentPlayer: "0",

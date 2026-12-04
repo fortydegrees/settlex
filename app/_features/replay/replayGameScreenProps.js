@@ -30,6 +30,8 @@ export const READ_ONLY_REPLAY_MOVES = Object.freeze({
   buyDevCard: ignoreReplayMove,
   playDevCardStart: ignoreReplayMove,
   cancelDevCardPlay: ignoreReplayMove,
+  setDevCardSelection: ignoreReplayMove,
+  confirmDevCardSelection: ignoreReplayMove,
   confirmDevCardPlay: ignoreReplayMove,
   placeRoadFromDevCard: ignoreReplayMove,
   maritimeTrade: ignoreReplayMove,
