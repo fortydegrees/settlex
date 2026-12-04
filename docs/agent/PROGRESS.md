@@ -1,5 +1,17 @@
 # Current integration progress
 
+## 2026-12-04 player-coloured ports
+
+Travel is the default when a settlement claims a port. The player's colour
+travels along the occupied landing strip over 360 ms. When it reaches the
+port, the face and rim take on the player's colour and the marker and rate
+badge grow 6% and settle back over 280 ms. A city keeps its settlement's tint.
+
+A manual settlement placement at the brick port confirmed the timing. Opening
+the port ownership preset showed six ports already tinted, and reduced motion
+showed the final colours immediately on placement. Use **Replay port claim**
+at `/dev/sandbox?preset=port-claim&viewportWall=1` to repeat the placement.
+
 ## 2026-10-31: background gameplay and resume
 
 Added behavioral coverage with the installed bgio-effects emitter and real GSAP:

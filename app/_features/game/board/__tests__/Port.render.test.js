@@ -1,7 +1,24 @@
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { Port } from "../Port";
+import { getPortOwnerColor, Port } from "../Port";
+
+describe("Port ownership colour", () => {
+  const tile = { nodes: [0, 9] };
+  const players = { "0": { color: "sky" }, "1": { color: "red" } };
+
+  it.each([
+    [0, "settlement", "0", "sky"],
+    [9, "settlement", "1", "red"],
+    [9, "city", "1", "red"]
+  ])("uses the player at landing %s for a %s", (nodeId, type, ownerId, color) => {
+    expect(getPortOwnerColor(tile, { [nodeId]: { type, ownerId } }, players)).toBe(color);
+  });
+
+  it("leaves a port neutral when only a neighbouring node is built on", () => {
+    expect(getPortOwnerColor(tile, { 8: { type: "city", ownerId: "0" } }, players)).toBeUndefined();
+  });
+});
 
 describe("Port rendering", () => {
   it("renders a specific-resource port marker with a 2:1 badge", () => {

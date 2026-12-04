@@ -1,12 +1,12 @@
 .portLayer {
   position: absolute;
-  inset: 0;
   pointer-events: none;
   z-index: 0;
 }
 
 .portMarker {
   position: absolute;
+  inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -30,6 +30,71 @@
   border-radius: inherit;
   background: linear-gradient(180deg, #fff4bf 0%, #f2d56b 100%);
   box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.52);
+}
+
+.portMarkerWater::after,
+.portMarkerInner::after,
+.portConnector::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inherit;
+  opacity: 0;
+}
+
+.portMarkerWater::after {
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--port-owner) 78%, white),
+    color-mix(in srgb, var(--port-owner) 82%, #243044));
+}
+
+.portMarkerInner::after {
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--port-owner) 28%, white),
+    color-mix(in srgb, var(--port-owner) 57%, white));
+}
+
+.portConnector::after {
+  background: color-mix(in srgb, var(--port-owner) 75%, white);
+  transform-origin: left center;
+}
+
+.portMarkerOwned .portMarkerWater::after,
+.portMarkerOwned .portMarkerInner::after,
+.portConnectorOwned::after {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-live-port-tint] {
+    --port-travel-time: 360ms;
+    --port-arrival-time: 280ms;
+  }
+
+  [data-live-port-tint] .portConnector::after {
+    transform: scaleX(0);
+  }
+
+  [data-live-port-tint] .portConnectorOwned::after {
+    transform: scaleX(1);
+    transition: transform var(--port-travel-time) ease-in-out;
+  }
+
+  [data-live-port-tint] .portMarkerOwned .portMarkerWater::after,
+  [data-live-port-tint] .portMarkerOwned .portMarkerInner::after {
+    transition: opacity var(--port-arrival-time) ease-out var(--port-travel-time);
+  }
+
+  [data-live-port-tint] [data-port-arriving] {
+    animation: portTravelArrival var(--port-arrival-time) var(--port-travel-time);
+  }
+}
+
+@keyframes portTravelArrival {
+  0% { transform: scale(1); animation-timing-function: ease-out; }
+  52% { transform: scale(1.06); animation-timing-function: cubic-bezier(.34, 1.56, .64, 1); }
+  100% { transform: scale(1); }
 }
 
 .portMarkerIcon,

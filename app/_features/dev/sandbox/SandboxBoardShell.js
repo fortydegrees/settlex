@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { GameScreenWithEffects } from "../../game/GameScreen";
 import { TileTypes } from "../../theme/gameAssets";
 import { buildSandboxMatchMetadata } from "./presets";
@@ -81,8 +81,25 @@ export function SandboxBoardShell({
   ...bgioProps
 }) {
   const playerIds = bgioProps.G?.core?.players?.map(String) ?? [];
-  const matchMetadata = buildSandboxMatchMetadata({ playerIds });
+  const matchMetadata = buildSandboxMatchMetadata({ playerIds, colors: preset?.colors });
   const moves = bgioProps.moves;
+  const portClaimPlayed = useRef(false);
+  const brickPort = preset?.id === "port-claim" && preset.devScenarioState.tiles.find(({ tile }) =>
+    tile.direction && tile.resource === "Brick"
+  );
+  const claimNode = brickPort?.tile?.nodes[0];
+  const canPlayClaim = claimNode != null && viewerSeat === preset.defaultViewerSeat &&
+    bgioProps.ctx?.activePlayers?.[viewerSeat] === "settlement" &&
+    bgioProps.G?.valids?.nodes?.includes(claimNode);
+  useEffect(() => {
+    if (!canPlayClaim || portClaimPlayed.current) return;
+    const timer = setTimeout(() => {
+      if (document.hidden) return;
+      portClaimPlayed.current = true;
+      moves.placeSettlement(claimNode);
+    }, 450);
+    return () => clearTimeout(timer);
+  }, [canPlayClaim, claimNode, moves]);
   const desiredActivePlayers = buildSandboxActivePlayers(bgioProps.G);
   const currentActivePlayersKey = serializeActivePlayers(
     bgioProps.ctx?.activePlayers

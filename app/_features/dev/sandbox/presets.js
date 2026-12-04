@@ -1,3 +1,4 @@
+import { TileTypes } from "@settlehex/game-core";
 import { createCatanGame } from "../../../../lib/game-runtime/Game";
 import { placeRoad, placeSettlement, updateValids } from "../../../../lib/game-runtime/Moves";
 
@@ -73,29 +74,33 @@ const createPlacementMoveContext = (G, ctx, playerID) => ({
   }
 });
 
-const simulatePlacementSettlement = (G, ctx, playerID) => {
+const simulatePlacementSettlement = (G, ctx, playerID, preferredNodes = []) => {
   ctx.currentPlayer = playerID;
   G.core.turn.currentPlayerId = playerID;
   ctx.activePlayers = { [playerID]: "settlement" };
 
   updateValids({ G, ctx, playerID }, "settlement");
-  const nodeId = G.valids.nodes[0];
+  const nodeId = preferredNodes.find((id) => G.valids.nodes.includes(id)) ?? G.valids.nodes[0];
   const moveContext = createPlacementMoveContext(G, ctx, playerID);
   placeSettlement.move(moveContext, nodeId);
 };
 
-const simulatePlacementTurn = (G, ctx, playerID) => {
-  simulatePlacementSettlement(G, ctx, playerID);
+const simulatePlacementTurn = (G, ctx, playerID, preferredNodes) => {
+  simulatePlacementSettlement(G, ctx, playerID, preferredNodes);
   const moveContext = createPlacementMoveContext(G, ctx, playerID);
   const edgeId = G.valids.edges[0];
   placeRoad.move(moveContext, edgeId);
 };
 
-const createStartedGame = (numPlayers) => {
+const createStartedGame = (numPlayers, openingPortResources = []) => {
   const { G, ctx } = createPlacementGame(numPlayers);
 
-  G.placementOrder.forEach((playerID) => {
-    simulatePlacementTurn(G, ctx, String(playerID));
+  G.placementOrder.forEach((playerID, index) => {
+    const resource = openingPortResources[index];
+    const port = resource && G.tiles.find(
+      ({ type, tile }) => type === TileTypes.PORT && tile.resource === resource
+    );
+    simulatePlacementTurn(G, ctx, String(playerID), Object.values(port?.tile.nodes ?? {}));
   });
 
   setNormalTurnState(G, { playerId: "0", turnPhase: "preRoll", hasRolled: false });
@@ -227,6 +232,19 @@ const PRESET_DEFINITIONS = [
     createScenarioState: createPreRollScenario
   },
   {
+    id: "port-ownership",
+    label: "Player-coloured ports",
+    numPlayers: 4,
+    createScenarioState: () => createStartedGame(4, ["Brick", "Any", "Wood", "Wheat"])
+  },
+  {
+    id: "port-claim",
+    label: "Port claim animation",
+    numPlayers: 2,
+    colors: ["red", "sky"],
+    createScenarioState: () => createPlacementGame(2).G
+  },
+  {
     id: "post-roll",
     label: "Post-roll",
     numPlayers: 4,
@@ -307,7 +325,7 @@ export function buildSandboxMatchMetadata(preset) {
     name: `Visitor ${index + 1}`,
     data: {
       emoji: SANDBOX_EMOJIS[index % SANDBOX_EMOJIS.length],
-      color: SANDBOX_COLORS[index % SANDBOX_COLORS.length]
+      color: preset?.colors?.[index] ?? SANDBOX_COLORS[index % SANDBOX_COLORS.length]
     }
   }));
 }

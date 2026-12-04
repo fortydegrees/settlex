@@ -1,4 +1,4 @@
-import { canPlaceRobber, getRobberVictims } from "@settlehex/game-core";
+import { canPlaceRobber, getRobberVictims, TileTypes } from "@settlehex/game-core";
 import { describe, expect, it } from "vitest";
 import {
   SANDBOX_PRESETS,
@@ -12,6 +12,8 @@ describe("Dev sandbox presets", () => {
     expect(SANDBOX_PRESETS.map((preset) => preset.id)).toEqual([
       "default",
       "pre-roll",
+      "port-ownership",
+      "port-claim",
       "post-roll",
       "settlement-placement",
       "road-placement",
@@ -21,6 +23,28 @@ describe("Dev sandbox presets", () => {
       "dev-card-ready",
       "game-over"
     ]);
+  });
+
+  it("starts with a port for each player and unoccupied ports for comparison", () => {
+    const { devScenarioState: G, playerIds } = getSandboxPreset("port-ownership");
+    const owners = G.tiles.filter(({ type }) => type === TileTypes.PORT).map(({ tile }) =>
+      Object.values(tile.nodes).map((id) => G.core.buildingsByNodeId[id]?.ownerId).find(Boolean)
+    );
+    expect(new Set(owners)).toEqual(new Set([...playerIds, undefined]));
+  });
+
+  it("replays the brick port claim from a legal empty landing", async () => {
+    const { Client } = await import("boardgame.io/client");
+    const { createSandboxGame } = await import("../createSandboxGame");
+    const preset = getSandboxPreset("port-claim");
+    const client = Client({ game: createSandboxGame(preset), numPlayers: 2, playerID: "0" });
+    const { G } = client.getState();
+    const brick = G.tiles.find(({ type, tile }) => type === TileTypes.PORT && tile.resource === "Brick");
+    const [nodeId] = brick.tile.nodes;
+    expect(G.valids.nodes).toContain(nodeId);
+    expect(G.core.buildingsByNodeId[nodeId]).toBeUndefined();
+    client.moves.placeSettlement(nodeId);
+    expect(client.getState().G.core.buildingsByNodeId[nodeId]).toMatchObject({ ownerId: "0", type: "settlement" });
   });
 
   it("coerces an invalid viewer seat to the first legal seat", () => {
