@@ -30,6 +30,13 @@ function settleDiscardEntrance(hud) {
   }
 }
 
+function isTradeDrawerRising(hud) {
+  const drawer = hud?.querySelector('.resource-action-strip[data-kind="trade"][data-open="true"]');
+  return Boolean(drawer?.getAnimations?.().some((animation) => (
+    animation.animationName === "discard-intro-reveal" && animation.playState !== "finished"
+  )));
+}
+
 export function useResourceActionFlight(themeId) {
   const flightLayer = useRef(null);
   const flights = useRef(new Map());
@@ -64,6 +71,9 @@ export function useResourceActionFlight(themeId) {
     if (!hand || !slot) return;
 
     settleDiscardEntrance(hud);
+    // Cards given as the trade drawer opens ride up inside it from behind the
+    // hand, so they need no flight of their own.
+    if (!reverse && isTradeDrawerRising(hud)) return;
     // Long hands can wrap inside a scrollable phone drawer. Reveal a new pick
     // before measuring its landing point, including with reduced motion.
     const lane = slot.closest(".resource-action-slots");

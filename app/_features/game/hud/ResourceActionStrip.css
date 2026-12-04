@@ -93,6 +93,16 @@
     animation: discard-intro-reveal 300ms var(--discard-warning-duration) backwards;
   }
 
+  /* Trade rises from behind the hand the same way, without the discard warning.
+     Its drawer is about four times taller, so a smaller stretch gives the same
+     few pixels of overshoot. */
+  [data-trade-selecting] .resource-action-strip[data-kind="trade"][data-open="true"] {
+    --drawer-reveal-stretch: 1.015;
+    transform-origin: bottom center;
+    transition: none;
+    animation: discard-intro-reveal 300ms backwards;
+  }
+
   .resource-action-hand::before {
     transition: opacity var(--settlehex-ui-motion-feedback) ease-out;
   }
@@ -111,7 +121,7 @@
 
 @keyframes discard-intro-reveal {
   0% { transform: translateY(100%); animation-timing-function: cubic-bezier(.19, .7, .31, 1); }
-  58% { transform: scaleY(1.055); animation-timing-function: ease-in-out; }
+  58% { transform: scaleY(var(--drawer-reveal-stretch, 1.055)); animation-timing-function: ease-in-out; }
   100% { transform: none; }
 }
 
