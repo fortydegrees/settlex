@@ -163,9 +163,9 @@ function ClaimRating() {
   return (
     <>
       <p className="type-body-small text-ink-secondary">
-        Your games count as a guest. Claim your account to keep your rating and appear on the board once it settles.
+        Your guest games count. Sign up to keep your rating and appear on the board once it settles.
       </p>
-      <ActionLink href="/account" secondary>Claim your account</ActionLink>
+      <ActionLink href="/account" secondary>Sign up</ActionLink>
     </>
   );
 }
@@ -255,7 +255,7 @@ export function LeaderboardView({ leaderboard, links, account }) {
         <PageSection title="How ratings work">
           <p className="type-body-small text-ink-secondary">
             Everyone starts at 1500. Ratings move most in your first games and settle after about nine. The “?”
-            marks a provisional rating. Claimed accounts with a settled rating and a rated game in the last 30
+            marks a provisional rating. Players who have signed up, have a settled rating and have played a rated game in the last 30
             days appear on the leaderboard. Public matchmaking duels count once someone places a settlement.
             Custom games, Play a Friend and bot games are unrated.
           </p>

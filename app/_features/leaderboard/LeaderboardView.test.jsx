@@ -41,13 +41,13 @@ describe("leaderboard", () => {
     expect(html.match(/aria-current="true"/g)).toHaveLength(1);
   });
 
-  it("explains fresh rankings and gives guests a way to claim their account", () => {
+  it("explains fresh rankings and links guests to sign-up", () => {
     const html = renderLeaderboard("guest");
     expect(html).toContain("No settled ratings yet");
     expect(html).toContain('href="/?playOnline=1"');
     expect(html).toContain("2 of about 9 rated games");
     expect(html).toContain("1500, provisional");
-    expect(html).toContain("Claim your account");
+    expect(html).toMatch(/<a[^>]*href="\/account"[^>]*>Sign up<\/a>/);
     expect(html).not.toContain('aria-current="true"');
   });
 
