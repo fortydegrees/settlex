@@ -1,99 +1,50 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { authClient } from "../../../lib/client/authClient";
 import { AccountPageView } from "./AccountPageView";
+import { SiteAccountMenu } from "./SiteAccountMenu";
+import { useSiteAccount } from "./useSiteAccount";
 
-const DEFAULT_AUTH_OPTIONS = Object.freeze({
-  emailPassword: true,
-  socialProviders: []
-});
-
-const safeJson = async (response) => {
-  try {
-    return await response.json();
-  } catch (error) {
-    return null;
-  }
-};
-
+// The account page and its header share one account state, as the homepage
+// does: signing in, editing the profile or signing out on the page updates the
+// header's control at once, and the reverse.
 export function AccountPageClient() {
-  const [account, setAccount] = useState(null);
-  const [authOptions, setAuthOptions] = useState(DEFAULT_AUTH_OPTIONS);
+  const account = useSiteAccount({ refreshOnChange: true });
+  const accountId = account.account?.id ?? null;
+  const accountStatus = account.account?.status ?? null;
+  const [email, setEmail] = useState(null);
 
-  const refreshAccount = async () => {
-    return fetch("/api/account/me", { cache: "no-store" })
-      .then(safeJson)
-      .then((data) => setAccount(data?.account ?? null))
-      .catch(() => setAccount(null));
-  };
-
+  // The sign-in email is only on /me; read it again whenever who is signed in
+  // changes (sign-in, saving a guest profile, sign-out).
   useEffect(() => {
-    refreshAccount();
-    fetch("/api/auth/options", { cache: "no-store" })
-      .then(safeJson)
-      .then((data) =>
-        setAuthOptions({
-          emailPassword: data?.emailPassword !== false,
-          socialProviders: Array.isArray(data?.socialProviders)
-            ? data.socialProviders
-            : []
-        })
-      )
-      .catch(() => setAuthOptions(DEFAULT_AUTH_OPTIONS));
-  }, []);
-
-  const handleEmailSignIn = async ({ email, password }) => {
-    const result = await authClient.signIn.email({ email, password });
-
-    if (result?.error) {
-      throw new Error(result.error.message || "Unable to authenticate.");
+    if (!accountId || accountStatus !== "claimed") {
+      setEmail(null);
+      return undefined;
     }
-
-    await refreshAccount();
-  };
-
-  const handleEmailSignUp = async ({ email, password }) => {
-    const result = await authClient.signUp.email({
-      email,
-      password,
-      name:
-        account?.currentUsername ||
-        email.split("@")[0] ||
-        "Settlehex player",
-    });
-
-    if (result?.error) {
-      throw new Error(result.error.message || "Unable to authenticate.");
-    }
-
-    await refreshAccount();
-  };
-
-  const signInWithProvider = async (provider) => {
-    const result = await authClient.signIn.social({
-      provider,
-      callbackURL: window.location.origin,
-      errorCallbackURL: window.location.href,
-      disableRedirect: true,
-    });
-
-    if (result?.error) {
-      throw new Error(result.error.message || "Unable to start sign in.");
-    }
-
-    if (result?.data?.url) {
-      window.location.assign(result.data.url);
-    }
-  };
+    let cancelled = false;
+    fetch("/api/account/me", { cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        if (!cancelled) setEmail(data?.email ?? null);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [accountId, accountStatus]);
 
   return (
     <AccountPageView
-      account={account}
-      authOptions={authOptions}
-      onEmailSignIn={handleEmailSignIn}
-      onEmailSignUp={handleEmailSignUp}
-      onSignInProvider={signInWithProvider}
+      ready={account.accountReady}
+      account={account.account}
+      email={email}
+      authOptions={account.authOptions}
+      accountControl={<SiteAccountMenu account={account} />}
+      onEditProfile={account.actions.openIdentity}
+      onSignOut={account.actions.signOut}
+      onEmailSignIn={account.overlays.handleAuthEmailSignIn}
+      onEmailSignUp={account.overlays.handleAuthEmailSignUp}
+      onSignInProvider={account.actions.signInWithProvider}
     />
   );
 }

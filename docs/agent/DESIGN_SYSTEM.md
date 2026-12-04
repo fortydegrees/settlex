@@ -163,7 +163,9 @@ kit owns frame, material, row feel and page states.
   draws skeleton rows in the real column grid (`aria-busy`); `Skeleton` covers
   custom layouts. Skeletons pulse slowly and stay still with reduced motion.
   Its title is an h3 for a titled section; pass `headingLevel={2}` when it sits
-  straight under the page's h1.
+  straight under the page's h1, and `headingLevel={1}` when the state is the
+  whole page. `notFound` is the site 404 (`SiteStatusPage`, used by
+  `app/not-found.jsx`; `app/error.jsx` uses `error`).
 - **More** (`LoadMore`): progress copy and a solid Load more that waits in
   place; appended rows stay still (bulk loads do not Arrive). With `error` it
   becomes Try again with the message beside it. No numbered pagination.
@@ -574,7 +576,9 @@ exclusive selection by ignoring the requested false value and selecting an ID.
 Cockpit Log/Chat do exactly that, preserving existing GameScreen behavior; Vaul
 owns closing. Use Switch for a labelled boolean setting. SwatchPicker composes
 ToggleButton with the swatch material, preserving player colours and selection
-rings, and supports both group and option disabled states.
+rings, and supports both group and option disabled states. `compact` sets the
+twelve colours in two rows of six across the field's width with smaller
+swatches, for the profile editor where they line up with the emoji grid.
 
 Shared `settlehex-ui-choice` CSS owns feedback/selection durations, disabled state
 and reduced motion. The canonical press-scale token is .97; no local animation

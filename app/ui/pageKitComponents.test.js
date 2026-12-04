@@ -201,6 +201,7 @@ describe("PageState", () => {
   it("titles itself as a section heading by default, at the caller's level when asked", () => {
     expect(render(h(PageState, {}))).toMatch(/<h3[^>]*>Nothing here yet<\/h3>/);
     expect(render(h(PageState, { headingLevel: 2 }))).toMatch(/<h2[^>]*>Nothing here yet<\/h2>/);
+    expect(render(h(PageState, { variant: "notFound", headingLevel: 1 }))).toMatch(/<h1[^>]*>We couldn&#x27;t find that page<\/h1>/);
   });
 
   it("uses the caller's copy over the preset", () => {

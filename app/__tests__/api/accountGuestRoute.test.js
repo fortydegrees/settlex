@@ -38,10 +38,11 @@ const createAuth = (sessions) => ({
   },
 });
 
-const createSession = ({ userId = "user_1", isAnonymous = true } = {}) => ({
+const createSession = ({ userId = "user_1", isAnonymous = true, email } = {}) => ({
   user: {
     id: userId,
     isAnonymous,
+    ...(email ? { email } : {}),
   },
   session: {
     id: `session_${userId}`,
@@ -203,6 +204,35 @@ describe("account guest API route", () => {
     expect(state.accounts).toHaveLength(1);
     expect(state.usernameHistory).toHaveLength(2);
     expect(meJson.account.currentUsername).toBe("Ada_Lovelace");
+  });
+
+  it("gives a signed-in owner their sign-in email and a guest none", async () => {
+    const { createAccountGuestRoute } = await loadRoute(guestRoutePath);
+    const { createAccountMeRoute } = await loadRoute(meRoutePath);
+    const { pool } = createFakeAccountsPool();
+    const claimed = createSession({ userId: "user_bo", isAnonymous: false, email: "bo@example.test" });
+    const guest = createSession({ userId: "user_cy", email: "temp-cy@anonymous.invalid" });
+    const auth = createAuth([claimed, claimed, guest, guest]);
+    const POST = createAccountGuestRoute({ pool, auth });
+    const GET = createAccountMeRoute({ pool, auth });
+    const upsert = (username) =>
+      POST(
+        new Request("http://localhost/api/account/guest", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username, avatarEmoji: "😀", avatarColor: "sky" }),
+        })
+      );
+
+    await upsert("Bo");
+    const claimedMe = await (await GET(new Request("http://localhost/api/account/me"))).json();
+    await upsert("Cy");
+    const guestMe = await (await GET(new Request("http://localhost/api/account/me"))).json();
+
+    expect(claimedMe.account.currentUsername).toBe("Bo");
+    expect(claimedMe.email).toBe("bo@example.test");
+    expect(guestMe.account.currentUsername).toBe("Cy");
+    expect(guestMe.email).toBeNull();
   });
 
   it("clears the guest session cookie on logout", async () => {

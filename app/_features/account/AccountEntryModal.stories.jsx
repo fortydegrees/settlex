@@ -60,7 +60,7 @@ export const ProviderError = {
   play: async ({ canvasElement }) => {
     const screen = within(canvasElement.ownerDocument.body);
     await userEvent.click(await screen.findByRole("button", { name: "Continue with Google" }));
-    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Unable to start sign in."));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Unable to start sign in."));
   },
 };
 
@@ -69,7 +69,7 @@ export const ProviderPending = {
   play: async ({ canvasElement }) => {
     const screen = within(canvasElement.ownerDocument.body);
     await userEvent.click(await screen.findByRole("button", { name: "Continue with Discord" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Opening discord..." })).toBeDisabled());
+    await waitFor(() => expect(screen.getByRole("button", { name: "Opening Discord…" })).toBeDisabled());
   },
 };
 
@@ -92,6 +92,33 @@ export const LongUsername = {
   },
 };
 
+// Saving a guest profile starts on Create account.
+export const SaveGuestProfileStartsOnCreate = {
+  args: { mode: "save-profile" },
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement.ownerDocument.body);
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Create account", pressed: true })).toBeVisible()
+    );
+    expect(screen.getByLabelText("Password")).toHaveAttribute("autocomplete", "new-password");
+  },
+};
+
+// The username rules show under the field as soon as a typed name breaks them.
+export const UsernameProblem = {
+  args: ChooseOnlineIdentity.args,
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement.ownerDocument.body);
+    const field = await screen.findByLabelText("Username");
+    await userEvent.clear(field);
+    await userEvent.type(field, "Bold trader!");
+    await waitFor(() =>
+      expect(screen.getByText("Use only letters, numbers and underscores.")).toBeVisible()
+    );
+    expect(field).toHaveAttribute("aria-invalid", "true");
+  },
+};
+
 export const MissingCredentials = {
   args: { mode: "auth-first" },
   play: async ({ canvasElement }) => {
@@ -101,7 +128,7 @@ export const MissingCredentials = {
     });
     await userEvent.click(signInButtons.at(-1));
     await waitFor(() =>
-      expect(screen.getByText("Enter an email and password.")).toBeVisible()
+      expect(screen.getByText("Enter your email and a password.")).toBeVisible()
     );
   },
 };
@@ -115,7 +142,7 @@ export const EmailSubmitting = {
     const screen = within(canvasElement.ownerDocument.body);
     // Let the dialog finish its initial focus before typing into another field.
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Sign in", pressed: true })).toHaveFocus()
+      expect(screen.getByRole("dialog").contains(canvasElement.ownerDocument.activeElement)).toBe(true)
     );
     await userEvent.type(
       await screen.findByLabelText("Email"),
@@ -132,7 +159,7 @@ export const EmailSubmitting = {
     });
     await userEvent.click(signInButtons.at(-1));
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Working…" })).toBeDisabled()
+      expect(screen.getByRole("button", { name: "Signing in…" })).toBeDisabled()
     );
   },
 };
@@ -159,7 +186,7 @@ export const SharedMotionRollout = {
     const screen = within(canvasElement.ownerDocument.body);
     const trigger = screen.getByRole('button',{name:'Open sign in'});
     await userEvent.click(trigger);
-    await waitFor(() => expect(screen.getByRole('button',{name:'Sign in',pressed:true})).toHaveFocus());
+    await waitFor(() => expect(screen.getByRole('dialog').contains(canvasElement.ownerDocument.activeElement)).toBe(true));
     const email = screen.getByLabelText('Email');
     const password = screen.getByLabelText('Password');
     await userEvent.type(email,'player@example.com');
@@ -171,7 +198,7 @@ export const SharedMotionRollout = {
     expect(email).toHaveValue('player@example.com');
     expect(password).toHaveValue('storybook-password');
     await userEvent.click(screen.getAllByRole('button',{name:'Sign in'}).at(-1));
-    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Example sign-in error'));
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Example sign-in error'));
     expect(email).toHaveValue('player@example.com');
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());

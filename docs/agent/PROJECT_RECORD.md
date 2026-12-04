@@ -582,3 +582,25 @@ analysis board. Compact (notation) replays number board nodes by sorted vertex
 name, unlike the game, so the stored analysis carries a node and tile id map
 (`notationBoard`, matched by board geometry) and the payload rewrites ids with
 it; a compact replay never receives analysis without that map.
+
+## 2026-12-04: one profile editor, an account page on the kit, and a site 404
+
+"Edit profile" (guests) and "Preferences" (signed-in players) opened an
+October-era "Pick a username" dialog that still spoke of joining a match; the
+play-username step in the sign-in dialog was a second, different editor of the
+same data. Both now build on `ProfileFields.jsx`: the round profile avatar as a
+live preview, an 8×2 emoji grid, the colours in two rows of six, and a username
+field that states the server's rules and shows a broken one inline. Edit profile
+shows everything; the quick play-username step keeps emoji and colour behind
+the avatar. The signed-in menu item is "Edit profile" too. Save errors stay in
+the form instead of raising the page's account banner.
+
+The sign-in dialog puts providers first, then email; saving a guest profile
+opens on Create account; errors show inline. `/account` moved onto PageFrame
+with the site header and shares one account state with it. It showed a sign-in
+form even to signed-in players; it now shows the profile (edit, public profile
+link) and the sign-in email (`/api/account/me` returns `email` for non-anonymous
+sessions only), offers guests Save your profile, and is a sign-in page when
+signed out. Unknown addresses and page errors now get `app/not-found.jsx` and
+`app/error.jsx` on the kit instead of Next's defaults.
+

@@ -2,7 +2,6 @@ import {
   ArrowRightOnRectangleIcon,
   ChartBarIcon,
   ClockIcon,
-  Cog6ToothIcon,
   PencilSquareIcon,
   UserCircleIcon,
 } from "@heroicons/react/24/outline";
@@ -26,8 +25,8 @@ const SYSTEM_ACCOUNT_MENU_ITEMS = [
     action: "account",
   },
   {
-    label: "Preferences",
-    icon: Cog6ToothIcon,
+    label: "Edit profile",
+    icon: PencilSquareIcon,
     action: "identity",
   },
   {

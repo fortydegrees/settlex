@@ -12,8 +12,14 @@ export const createAccountMeRoute =
       headers: request.headers,
     });
 
+    // The sign-in email, for the owner's own account page. Guests (anonymous
+    // sessions) have only a placeholder address, so they get none.
+    const user = sessionAccount?.user;
+    const email = user && !user.isAnonymous && user.email ? user.email : null;
+
     return NextResponse.json({
       account: sessionAccount?.account ?? null,
+      email,
     });
   };
 

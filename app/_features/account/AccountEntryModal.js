@@ -7,37 +7,32 @@ import {
 } from "@heroicons/react/24/outline";
 import { Button } from "../../ui/Button";
 import { ResizeRegion } from "../../ui/ResizeRegion";
-import { Presence } from "../../ui/Presence";
 import { Dialog } from "../../ui/Dialog";
 import { Input } from "../../ui/Input";
 import { EmailAuthModeToggle } from "./EmailAuthModeToggle";
 import { Popover } from "../../ui/Popover";
-import { SwatchPicker } from "../../ui/SwatchPicker";
+import { normalizePlayerColorId } from "../theme/playerColors";
+import { ProfileAvatar } from "../profile/ProfileParts.jsx";
 import {
-  PLAYER_COLOR_PICKER_OPTIONS,
-  getPlayerColorOption,
-  normalizePlayerColorId,
-} from "../theme/playerColors";
-import { EmojiPicker } from "./IdentityModal";
+  InlineFormError,
+  ProfileAppearance,
+  UsernameField,
+  describeFailure,
+  getUsernameProblem,
+} from "./ProfileFields";
 import { buildSuggestedGuestIdentity } from "./playerIdentityStorage";
 import styles from "./AccountEntryModal.module.css";
-
-const AUTH_PROVIDER_LABELS = Object.freeze({
-  discord: "Continue with Discord",
-  google: "Continue with Google",
-});
 
 const MODE_COPY = Object.freeze({
   "auth-first": {
     title: "Sign in",
-    description: null,
-    submit: "Sign in",
+    description: "Sign in to keep your name and games on any device.",
+    authMode: "signIn",
   },
   "save-profile": {
     title: "Save this profile",
-    description:
-      "Keep your username and progress across devices.",
-    submit: "Sign in",
+    description: "Create an account to keep your name and games on any device.",
+    authMode: "signUp",
   },
 });
 
@@ -55,6 +50,8 @@ function getPlayCopy(intent, name) {
   };
 }
 
+const PROVIDER_NAMES = Object.freeze({ discord: "Discord", google: "Google" });
+
 function ProviderIcon({ provider }) {
   return (
     <span aria-hidden="true" className="grid h-5 w-5 shrink-0 place-items-center type-action-small text-ink-secondary">
@@ -63,35 +60,38 @@ function ProviderIcon({ provider }) {
   );
 }
 
-function AccountAuthForm({
-  mode,
+// Sign in or create an account: the sign-in dialog and the /account page both
+// use it. Providers come first (one tap); email follows. `authMode` picks the
+// starting tab: saving a guest profile starts on Create account.
+export function AccountAuthForm({
   authOptions,
+  authMode: initialAuthMode = "signIn",
   onEmailSignIn,
   onEmailSignUp,
   onSignInProvider,
   onContinueAsGuest,
 }) {
-  const copy = MODE_COPY[mode] ?? MODE_COPY["auth-first"];
-  const [authMode, setAuthMode] = useState("signIn");
+  const [authMode, setAuthMode] = useState(initialAuthMode);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [status, setStatus] = useState("");
+  const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState("");
   const socialProviders = authOptions.socialProviders.filter(
-    (provider) => AUTH_PROVIDER_LABELS[provider]
+    (provider) => PROVIDER_NAMES[provider]
   );
+  const hasEmail = Boolean(authOptions.emailPassword);
 
   const handleEmailSubmit = async (event) => {
     event.preventDefault();
     const normalizedEmail = email.trim();
 
     if (!normalizedEmail || !password) {
-      setStatus("Enter an email and password.");
+      setError("Enter your email and a password.");
       return;
     }
 
     setSubmitting("email");
-    setStatus("");
+    setError("");
 
     try {
       if (authMode === "signUp") {
@@ -100,9 +100,8 @@ function AccountAuthForm({
         await onEmailSignIn({ email: normalizedEmail, password });
       }
       setPassword("");
-      setStatus(authMode === "signUp" ? "Account created." : "Signed in.");
-    } catch (error) {
-      setStatus(error?.message || "Unable to authenticate.");
+    } catch (err) {
+      setError(describeFailure(err, authMode === "signUp" ? "Your account wasn't created. Try again." : "You weren't signed in. Try again."));
     } finally {
       setSubmitting("");
     }
@@ -110,20 +109,49 @@ function AccountAuthForm({
 
   const handleProvider = async (provider) => {
     setSubmitting(provider);
-    setStatus("");
+    setError("");
 
     try {
       await onSignInProvider(provider);
-    } catch (error) {
-      setStatus(error?.message || "Unable to start sign in.");
+    } catch (err) {
+      setError(describeFailure(err, `${PROVIDER_NAMES[provider]} sign-in didn't start. Try again.`));
       setSubmitting("");
     }
   };
 
   return (
     <div className="grid gap-ui-4">
-      {authOptions.emailPassword ? (
-        <form className="grid gap-ui-3" onSubmit={handleEmailSubmit}>
+      {socialProviders.length > 0 ? (
+        <div className="grid gap-ui-2">
+          {socialProviders.map((provider) => (
+            <Button
+              key={provider}
+              type="button"
+              variant="secondary"
+              size="md"
+              className="w-full"
+              disabled={Boolean(submitting)}
+              pending={submitting === provider}
+              pendingLabel={`Opening ${PROVIDER_NAMES[provider]}…`}
+              onClick={() => handleProvider(provider)}
+            >
+              <ProviderIcon provider={provider} />
+              Continue with {PROVIDER_NAMES[provider]}
+            </Button>
+          ))}
+        </div>
+      ) : null}
+
+      {socialProviders.length > 0 && hasEmail ? (
+        <div className="flex items-center gap-ui-3 type-caption text-ink-muted" aria-hidden="true">
+          <span className="h-px flex-1 bg-edge-subtle" />
+          or with email
+          <span className="h-px flex-1 bg-edge-subtle" />
+        </div>
+      ) : null}
+
+      {hasEmail ? (
+        <form className="grid gap-ui-3" onSubmit={handleEmailSubmit} noValidate>
           <EmailAuthModeToggle value={authMode} onChange={setAuthMode} />
 
           <label className="grid gap-ui-2 type-label text-ink-secondary">
@@ -168,33 +196,14 @@ function AccountAuthForm({
             className="w-full"
             disabled={Boolean(submitting)}
             pending={submitting === "email"}
-            pendingLabel="Working…"
+            pendingLabel={authMode === "signUp" ? "Creating account…" : "Signing in…"}
           >
-            {authMode === "signUp" ? "Create account" : copy.submit}
+            {authMode === "signUp" ? "Create account" : "Sign in"}
           </Button>
         </form>
       ) : null}
 
-      {socialProviders.length > 0 ? (
-        <div className="grid gap-ui-2 border-t border-edge-subtle pt-ui-4">
-          {socialProviders.map((provider) => (
-            <Button
-              key={provider}
-              type="button"
-              variant="secondary"
-              size="md"
-              className="w-full justify-start"
-              disabled={Boolean(submitting)}
-              onClick={() => handleProvider(provider)}
-            >
-              <ProviderIcon provider={provider} />
-              {submitting === provider
-                ? `Opening ${provider}...`
-                : AUTH_PROVIDER_LABELS[provider]}
-            </Button>
-          ))}
-        </div>
-      ) : null}
+      <InlineFormError message={error} />
 
       {onContinueAsGuest ? (
         <Button
@@ -208,68 +217,41 @@ function AccountAuthForm({
           Continue as guest
         </Button>
       ) : null}
-
-      {status ? (
-        <div role="status" className="settlehex-ui-inset px-ui-4 py-ui-3 type-body-small text-ink-secondary">
-          {status}
-        </div>
-      ) : null}
     </div>
   );
 }
 
-function AvatarPreview({
-  emoji,
-  color,
-  onEmojiChange,
-  onColorChange,
-}) {
+// Before a first game: the avatar is optional, so emoji and colour wait
+// behind it, in the same pickers Edit profile shows in place.
+function AvatarChoice({ emoji, color, onEmojiChange, onColorChange }) {
   const [isPickerOpen, setPickerOpen] = useState(false);
-  const colorOption = getPlayerColorOption(color || "gold");
-  const onAvatarPreviewClick = (nextOpen) => setPickerOpen(nextOpen);
 
   return (
     <Popover
       open={isPickerOpen}
-      onOpenChange={onAvatarPreviewClick}
-      triggerAriaLabel="Change avatar and color"
+      onOpenChange={setPickerOpen}
+      triggerAriaLabel="Choose emoji and colour"
       triggerClassName="settlehex-ui-focus group mx-auto flex flex-col items-center rounded-small"
       triggerContent={
         <>
-          <span
-            className={`settlehex-ui-avatar-preview relative grid h-20 w-20 place-items-center overflow-hidden rounded-panel bg-gradient-to-br ${colorOption.gradient} transition group-hover:-translate-y-0.5 motion-reduce:transition-none`}
-          >
-            {emoji}
-            <span
-              aria-hidden="true"
-              className="settlehex-ui-avatar-preview-shadow absolute bottom-2 h-2 w-10 rounded-pill blur-[1px]"
-            />
-          </span>
+          <ProfileAvatar
+            emoji={emoji}
+            color={color}
+            className="transition group-hover:-translate-y-0.5 motion-reduce:transition-none"
+          />
           <span className="mt-ui-2 type-caption text-ink-secondary">
-            Optional
+            Emoji and colour · optional
           </span>
         </>
       }
-      className="w-[19rem] p-ui-4"
+      className="w-[22rem] max-w-[calc(100vw-2rem)] p-ui-4"
     >
-      <div className="text-center">
-        <div className="type-action-small text-ink-secondary">
-          Avatar and color
-        </div>
-        <div className="mt-ui-3">
-          <EmojiPicker
-            value={emoji}
-            onChange={onEmojiChange}
-            colorGradient={colorOption.gradient}
-          />
-        </div>
-        <SwatchPicker
-          options={PLAYER_COLOR_PICKER_OPTIONS}
-          value={color}
-          onChange={onColorChange}
-          className="mt-ui-3 gap-x-ui-4 gap-y-ui-4"
-        />
-      </div>
+      <ProfileAppearance
+        emoji={emoji}
+        color={color}
+        onEmojiChange={onEmojiChange}
+        onColorChange={onColorChange}
+      />
     </Popover>
   );
 }
@@ -286,11 +268,13 @@ function PlayUsernameForm({
   const [color, setColor] = useState(
     normalizePlayerColorId(identity.color || suggestedIdentity.color)
   );
-  const [status, setStatus] = useState("");
+  const [attempted, setAttempted] = useState(false);
+  const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const inputRef = useRef(null);
   const trimmedName = name.trim();
-  const copy = getPlayCopy(intent, trimmedName);
+  const problem = attempted || trimmedName ? getUsernameProblem(name) : "";
+  const copy = getPlayCopy(intent, problem ? "" : trimmedName);
 
   useEffect(() => {
     inputRef.current?.focus();
@@ -299,14 +283,14 @@ function PlayUsernameForm({
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-
-    if (!trimmedName) {
-      setStatus("Enter a username.");
+    setAttempted(true);
+    if (getUsernameProblem(name)) {
+      inputRef.current?.focus();
       return;
     }
 
     setSubmitting(true);
-    setStatus("");
+    setError("");
 
     try {
       await onPlayUsernameSubmit({
@@ -316,16 +300,16 @@ function PlayUsernameForm({
         emoji,
         color: normalizePlayerColorId(color),
       });
-    } catch (error) {
-      setStatus(error?.message || "Unable to create profile.");
+    } catch (err) {
+      setError(describeFailure(err, "Your profile wasn't created. Try again."));
       setSubmitting(false);
     }
   };
 
   return (
-    <form className="grid gap-ui-4" onSubmit={handleSubmit}>
+    <form className="grid gap-ui-4" onSubmit={handleSubmit} noValidate>
       <div className="grid gap-ui-3 text-center">
-        <AvatarPreview
+        <AvatarChoice
           emoji={emoji}
           color={color}
           onEmojiChange={setEmoji}
@@ -336,28 +320,18 @@ function PlayUsernameForm({
         </p>
       </div>
 
-      <label className="grid gap-ui-2 type-label text-ink-secondary">
-        Username
-        <Input
-          ref={inputRef}
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          aria-label="Username"
-          placeholder="Username"
-          autoComplete="nickname"
-          maxLength={28}
-          className="text-center"
-        />
-      </label>
+      <UsernameField ref={inputRef} value={name} onChange={setName} problem={problem} />
 
       <Button pending={submitting} pendingLabel="Creating profile…"
         type="submit"
         size="lg"
         className={`w-full whitespace-normal break-words ${styles.playAction}`}
-        disabled={!trimmedName || submitting}
+        disabled={submitting}
       >
         {copy.cta}
       </Button>
+
+      <InlineFormError message={error} />
 
       <Button
         type="button"
@@ -369,13 +343,6 @@ function PlayUsernameForm({
       >
         Sign in instead
       </Button>
-
-      {/* The surrounding ResizeRegion reshapes the form; Presence fades. */}
-      <Presence show={Boolean(status)}>
-        <div role="alert" className="settlehex-ui-inline-error px-ui-4 py-ui-3 type-body-small">
-          {status}
-        </div>
-      </Presence>
     </form>
   );
 }
@@ -426,7 +393,8 @@ export function AccountEntryModal({
           />
         ) : (
           <AccountAuthForm
-            mode={mode}
+            key={mode}
+            authMode={copy.authMode}
             authOptions={authOptions}
             onEmailSignIn={onEmailSignIn}
             onEmailSignUp={onEmailSignUp}

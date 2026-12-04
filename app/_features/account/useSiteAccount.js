@@ -371,14 +371,12 @@ export function useSiteAccount({
   );
 
   const handleIdentitySubmit = useCallback(
+    // The Edit profile form shows a failure itself, so it is rethrown rather
+    // than raised as a page banner.
     async ({ name, emoji, color, usernameSource }) => {
-      try {
-        await upsertGuestIdentity({ name, emoji, color, usernameSource });
-        setShowIdentity(false);
-        setError("");
-      } catch (err) {
-        setError(err?.message || "Failed to save account.");
-      }
+      await upsertGuestIdentity({ name, emoji, color, usernameSource });
+      setShowIdentity(false);
+      setError("");
     },
     [upsertGuestIdentity]
   );
