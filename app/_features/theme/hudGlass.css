@@ -208,8 +208,44 @@
     0 18px 34px rgba(37, 99, 235, 0.08);
 }
 
-.mobile-player-inventory--active {
-  border-color: rgba(255, 255, 255, 0.46);
+/* Turn indicators on the phone cockpit: the panel takes the seat's colour on
+   your turn and turns amber when you must act on theirs (turnIndicator.js). */
+.mobile-player-inventory {
+  transition:
+    background-color var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle),
+    border-color var(--settlehex-ui-motion-resize) var(--settlehex-ui-motion-settle),
+    box-shadow var(--settlehex-ui-motion-resize) var(--settlehex-ui-motion-settle);
+}
+
+.mobile-player-inventory[data-turn-role="turn"]:not(.mobile-player-inventory--danger) {
+  border-color: var(--seat-colour);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.72),
+    0 0 22px 2px color-mix(in srgb, var(--seat-colour) 52%, transparent),
+    0 18px 42px -30px rgba(15, 23, 42, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24);
+}
+
+.mobile-player-inventory[data-turn-role="act"]:not(.mobile-player-inventory--danger) {
+  border-color: #f59e0b;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.72),
+    0 0 22px 2px rgba(245, 158, 11, 0.45),
+    0 18px 42px -30px rgba(15, 23, 42, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24);
+}
+
+.mobile-command-row__turn-owner {
+  opacity: 0.92;
+}
+
+.mobile-command-row__turn-dot {
+  flex-shrink: 0;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: var(--settlehex-ui-radius-pill);
+  background: var(--turn-owner-colour, currentColor);
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.82);
 }
 
 @media (prefers-reduced-transparency: reduce) {
@@ -225,48 +261,6 @@
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .settlehex-hud-glass--warning { background: #ffe4e6; }
   .settlehex-hud-glass--danger { background: #fda4af; }
-}
-
-.mobile-inventory-border-glide {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  border: 2px solid transparent;
-  border-radius: inherit;
-  -webkit-mask:
-    linear-gradient(transparent, transparent) padding-box,
-    linear-gradient(#000, #000) border-box;
-  -webkit-mask-composite: source-in;
-  mask:
-    linear-gradient(transparent, transparent) padding-box,
-    linear-gradient(#000, #000) border-box;
-  mask-composite: intersect;
-  pointer-events: none;
-}
-
-.mobile-inventory-border-glide__beam {
-  position: absolute;
-  left: 0;
-  top: 0;
-  aspect-ratio: 1;
-  width: 5.8rem;
-  background:
-    radial-gradient(circle, rgba(255, 255, 255, 0.86) 0 14%, rgba(254, 240, 138, 0.62) 25%, rgba(125, 211, 252, 0.2) 42%, transparent 68%);
-  offset-path: rect(0 auto auto 0 round 5.8rem);
-  animation: settlehex-inventory-border-beam 6.2s linear infinite;
-  opacity: 0.76;
-  pointer-events: none;
-  will-change: transform;
-}
-
-@keyframes settlehex-inventory-border-beam {
-  from {
-    offset-distance: 0%;
-  }
-
-  to {
-    offset-distance: 100%;
-  }
 }
 
 .settlehex-hud-nameplate {
@@ -476,8 +470,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mobile-inventory-border-glide__beam {
-    animation: none;
-    opacity: 0.58;
+  .mobile-player-inventory {
+    transition: none;
   }
 }

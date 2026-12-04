@@ -5,8 +5,6 @@ import largestArmyIcon from "../../../../public/svgs/icon_largest_army.svg";
 import resCardBackIcon from "../../../../public/svgs/cards/resource/card_rescardback.svg";
 import { AnimatedCount } from "../cards/AnimatedCount";
 import { Presence } from "../../../ui/Presence";
-import { StatusBubble } from "./StatusBubble";
-import { STATUS_TYPES } from "../model/gameStatus";
 import { getDiscardRequirement } from "../model/gameScreenCommandState";
 import { useLiveTurnTimer } from "./LiveTurnTimer";
 import {
@@ -15,7 +13,7 @@ import {
   getPublicVictoryPoints,
 } from "@settlehex/game-core";
 import { getVpDisplay } from "./PlayerAvatarStatsUtils";
-import { getPlayerColorOption } from "../../theme/playerColors";
+import { getPlayerColorOption, getPlayerNameHex } from "../../theme/playerColors";
 import "../../theme/hudGlass.css";
 import "./PlayerAvatarStats.css";
 
@@ -51,13 +49,33 @@ export function DiscardPresence({ count, above, timerSnapshot, hidden }) {
   );
 }
 
+// The tab above the bar names the seat whose turn it is and carries its clock.
+function SeatTurnTab({ label, timer, tone, warning }) {
+  const { timerText } = useLiveTurnTimer({
+    timerSnapshot: timer?.timerSnapshot ?? null,
+    enabled: Boolean(timer?.timerSnapshot),
+    statusType: timer?.statusType,
+    statusKind: timer?.statusKind,
+  });
+  return (
+    <span
+      className={`settlehex-hud-nameplate player-avatar-stats__turn-tab ${warning ? "settlehex-hud-nameplate--warning" : ""}`}
+      data-tone={tone ?? undefined}
+      title={label}
+    >
+      <span className="truncate">{label}</span>
+      {timerText ? <span className="player-avatar-stats__turn-tab-timer tabular-nums">{timerText}</span> : null}
+    </span>
+  );
+}
+
 export const PlayerAvatarStats = ({
   player,
   core,
   coreTopology,
   isMe,
-  isActive,
-  statusType,
+  turnRole = null,
+  turnTimer = null,
   presence,
   showDiscardPresence = false,
   discardTimer = null,
@@ -117,6 +135,12 @@ export const PlayerAvatarStats = ({
   const displayName =
     String(player.name ?? player.username ?? `Player ${player.id}`).trim() ||
     `Player ${player.id}`;
+  // Turn roles: "turn" lights the seat in its colour, "act" marks a player who
+  // must act on someone else's turn, "waiting" lets the seat sit back.
+  const seatHex = getPlayerNameHex(player.color) ?? "#64748b";
+  const showOwnTurnTab = !showStatsPanelNameplate && (turnRole === "turn" || turnRole === "act");
+  const ownTurnTabLabel = turnRole === "act" ? "Your move" : "Your turn";
+  const turnTabTone = turnRole === "turn" || turnRole === "act" ? turnRole : null;
   const statsPanelBaseClassName = hasExtendedStatsPanel
     ? "settlehex-hud-glass settlehex-hud-glass--compact relative -ml-ui-4 flex h-20 min-w-[17.75rem] items-center rounded-l-none rounded-r-panel border-l-0 py-ui-1 pl-ui-8 pr-ui-4"
     : "settlehex-hud-glass settlehex-hud-glass--compact -ml-ui-4 flex h-20 items-center gap-x-ui-2 rounded-l-none rounded-r-panel border-l-0 px-ui-3 pl-ui-8";
@@ -166,23 +190,23 @@ export const PlayerAvatarStats = ({
   );
 
   return (
-    <div className="player-avatar-stats relative">
+    <div
+      className="player-avatar-stats relative"
+      data-turn-role={turnRole ?? undefined}
+      style={{ "--seat-colour": seatHex }}
+    >
       <div
-        className={`flex items-start ${
+        className={`player-avatar-stats__seat relative flex items-start ${
           isSeatWarning ? "seat-disconnected-pulse" : ""
         }`}
       >
+        <span className="player-avatar-stats__turn-ring" aria-hidden={true} />
         <div className="player-avatar-stats__avatar flex w-20 items-center justify-center">
           <span className="flex relative">
-            {isActive && (
-              <span className="absolute left-[-1.4rem] top-1/2 -translate-y-1/2">
-                <span className="turn-chevron" />
-              </span>
-            )}
             <div
               className={`settlehex-hud-avatar relative z-10 h-20 w-20 bg-gradient-to-t ring-4 flex justify-center items-center text-6xl ${
                 isSeatWarning ? "seat-disconnected-avatar" : ""
-              } ${avatarColor} ${isActive ? "avatar-active-glow" : ""} ${avatarClassName}`}
+              } ${avatarColor} ${avatarClassName}`}
             >
               {player.emoji || "🤠"}
             </div>
@@ -198,10 +222,6 @@ export const PlayerAvatarStats = ({
                 ⚠️
               </span>
             )}
-            {/* Only show status bubble for opponents, not for self */}
-            {!isMe && !isSeatWarning && !(showDiscardPresence && statusType === STATUS_TYPES.DISCARDING) && (
-              <StatusBubble statusType={statusType} isVisible={isActive} />
-            )}
           </span>
         </div>
         <span
@@ -214,15 +234,16 @@ export const PlayerAvatarStats = ({
           {hasExtendedStatsPanel ? (
             <>
               {showStatsPanelNameplate ? (
-                <span
-                  className={`settlehex-hud-nameplate ${
-                    isSeatWarning ? "settlehex-hud-nameplate--warning" : ""
-                  }`}
-                  title={displayName}
-                >
-                  {displayName}
-                </span>
+                <SeatTurnTab
+                  label={displayName}
+                  timer={turnRole === "turn" ? turnTimer : null}
+                  tone={turnTabTone}
+                  warning={isSeatWarning}
+                />
               ) : null}
+              <Presence show={showOwnTurnTab} className="player-avatar-stats__own-tab-slot">
+                <SeatTurnTab label={ownTurnTabLabel} timer={turnTimer} tone={turnTabTone} />
+              </Presence>
               <span className="flex w-full items-center">
                 {statsBlock}
                 <span

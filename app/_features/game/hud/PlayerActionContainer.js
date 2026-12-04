@@ -41,7 +41,11 @@ export const PlayerActionContainer = ({
   keepDevCardShellMounted,
   vpDisplayOverride,
   knightDisplayOverride,
-  isActive,
+  turnRole = null,
+  turnTimer = null,
+  turnStatusLines = null,
+  diceSeat = "self",
+  diceTone = "fresh",
   statusType,
   gameStatus,
   canRoll,
@@ -285,8 +289,8 @@ export const PlayerActionContainer = ({
             core={G.core}
             coreTopology={G.coreTopology}
             isMe={isMe}
-            isActive={isActive}
-            statusType={statusType}
+            turnRole={turnRole}
+            turnTimer={turnTimer}
             vpDisplayOverride={vpDisplayOverride}
             knightDisplayOverride={knightDisplayOverride}
             statsPanelClassName={

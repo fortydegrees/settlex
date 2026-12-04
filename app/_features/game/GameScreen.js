@@ -21,6 +21,12 @@ import {
   shouldShowGameStatusTimer
 } from "./model/gameStatus";
 import {
+  getDiceSeat,
+  getSeatTurnRole,
+  getTurnIndicatorState,
+  getTurnStatusLines
+} from "./model/turnIndicator";
+import {
   getBuildPickupPieceType,
   shouldResetPlayerAction
 } from "./hud/playerAction";
@@ -117,6 +123,7 @@ import {
   resolveThemeId,
 } from "../theme/themes";
 import { SETTLEHEX_TABLE_BACKGROUND } from "../theme/backgrounds";
+import { getPlayerNameHex } from "../theme/playerColors";
 import {
   clearLastActiveMatch,
   readLastActiveMatch
@@ -1225,6 +1232,38 @@ export function GameScreen(bgioProps) {
       }),
     [isPhoneLayout, isReplay, opponents, playerID, coreTurn?.pendingDiscards]
   );
+  // Whose turn it is and who must act are separate facts (turnIndicator.js).
+  const turnState = getTurnIndicatorState({
+    core,
+    ctx: bgioProps.ctx,
+    viewerPlayerId: isReplay ? null : playerID,
+    isGameOver,
+  });
+  const turnTimer = visibleTimerSnapshot
+    ? { timerSnapshot: visibleTimerSnapshot, statusType: gameStatus.statusType, statusKind: gameStatus.kind }
+    : null;
+  const discardCountByPlayerId = Object.fromEntries(
+    Object.values(playerViewMap).map((view) => [
+      String(view.id),
+      Math.floor((Array.isArray(view.resources) ? view.resources.length : 0) / 2),
+    ])
+  );
+  const rawTurnStatusLines = getTurnStatusLines(rawGameStatus, {
+    turnState,
+    viewerPlayerId: isReplay ? null : playerID,
+    playerMap: nameMap,
+    discardCountByPlayerId,
+  });
+  const turnStatusLines = rawTurnStatusLines.owner
+    ? {
+        ...rawTurnStatusLines,
+        owner: {
+          ...rawTurnStatusLines.owner,
+          colourHex: getPlayerNameHex(effectiveColorByPlayerId?.[rawTurnStatusLines.owner.playerId]) ?? null,
+        },
+      }
+    : rawTurnStatusLines;
+  const diceSeat = getDiceSeat(turnState, bottomOpponent?.id ?? playerID);
   const localIdlePresence =
     playerID != null ? idleStateByPlayerId[playerID] ?? null : null;
   const activePlayerName =
@@ -1955,7 +1994,10 @@ TODO: accurately colour it
                 : null
             }
             onTradeClick={handleTradeOpen}
-            isActive={!isGameOver && gameStatus.activePlayerId === player.id}
+            turnRole={getSeatTurnRole(turnState, player.id)}
+            turnTimer={turnTimer}
+            turnStatusLines={turnStatusLines}
+            diceSeat={diceSeat}
             statusType={gameStatus.statusType}
             gameStatus={gameStatus}
             activePlayerName={activePlayerName}
@@ -1994,7 +2036,10 @@ TODO: accurately colour it
                 : null
             }
             onTradeClick={handleTradeOpen}
-            isActive={!isGameOver && gameStatus.activePlayerId === player.id}
+            turnRole={getSeatTurnRole(turnState, player.id)}
+            turnTimer={turnTimer}
+            turnStatusLines={turnStatusLines}
+            diceSeat={diceSeat}
             statusType={gameStatus.statusType}
             gameStatus={gameStatus}
             canRoll={canRoll}
@@ -2043,11 +2088,8 @@ TODO: accurately colour it
               }
               core={bgioProps.G.core}
               coreTopology={bgioProps.G.coreTopology}
-              isActive={
-                !isGameOver &&
-                gameStatus.activePlayerId === bottomOpponent.id
-              }
-              statusType={gameStatus.statusType}
+              turnRole={getSeatTurnRole(turnState, bottomOpponent.id)}
+              turnTimer={turnTimer}
               knightDisplayOverride={
                 knightDisplayOverrideByPlayerId[String(bottomOpponent.id)] ??
                 null
@@ -2117,8 +2159,9 @@ TODO: accurately colour it
                   presence={disconnectStateByPlayerId[opponent.id] ?? idleStateByPlayerId[opponent.id] ?? null}
                   core={bgioProps.G.core}
                   coreTopology={bgioProps.G.coreTopology}
-                  isActive={!isGameOver && gameStatus.activePlayerId === opponent.id}
-                  statusType={gameStatus.statusType}
+                  turnRole={getSeatTurnRole(turnState, opponent.id)}
+                  turnTimer={turnTimer}
+                  diceDock={diceSeat === "opponent" && String(opponent.id) === turnState.turnOwnerId}
                   compact={isPhoneLayout}
                   showDiscardPresence={!isGameOver}
                   discardTimer={discardTurnTimer}

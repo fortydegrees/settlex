@@ -1,34 +1,78 @@
-/* Turn indicator animations */
-/* Combines the white ring (inset) with pulsing white glow (outer) */
-@keyframes avatar-active-glow-pulse {
-  0%,
-  100% {
-    opacity: 0.7;
-    transform: scale(0.88);
-  }
-
-  50% {
-    opacity: 1;
-    transform: scale(1);
-  }
+/* Turn indicators. The seat whose turn it is wears a ring in its player
+   colour; a player who must act on someone else's turn wears an amber dashed
+   ring; a waiting seat sits back a little. Rings cross-fade on resize timing
+   so a hand-off reads as one move. */
+.player-avatar-stats__seat {
+  transition:
+    opacity var(--settlehex-ui-motion-resize) var(--settlehex-ui-motion-settle),
+    filter var(--settlehex-ui-motion-resize) var(--settlehex-ui-motion-settle);
 }
 
-.avatar-active-glow {
-  box-shadow: 0 0 0 4px white;
+.player-avatar-stats[data-turn-role="waiting"] .player-avatar-stats__seat {
+  opacity: 0.8;
+  filter: saturate(0.85);
 }
 
-.avatar-active-glow::before {
-  content: "";
+.player-avatar-stats__turn-ring {
+  position: absolute;
+  inset: -0.4rem -0.45rem;
+  z-index: 0;
+  border: 3px solid var(--seat-colour);
+  border-radius: var(--settlehex-ui-radius-panel);
+  box-shadow:
+    0 0 0 2px rgba(255, 255, 255, 0.88),
+    0 0 26px 4px color-mix(in srgb, var(--seat-colour) 55%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--settlehex-ui-motion-resize) var(--settlehex-ui-motion-settle);
+}
+
+.player-avatar-stats[data-turn-role="turn"] .player-avatar-stats__turn-ring,
+.player-avatar-stats[data-turn-role="act"] .player-avatar-stats__turn-ring {
+  opacity: 1;
+}
+
+.player-avatar-stats[data-turn-role="act"] .player-avatar-stats__turn-ring {
+  border-style: dashed;
+  border-color: #f59e0b;
+  box-shadow:
+    0 0 0 2px rgba(255, 255, 255, 0.88),
+    0 0 24px 4px rgba(245, 158, 11, 0.45);
+}
+
+.player-avatar-stats__own-tab-slot {
   position: absolute;
   inset: 0;
-  border-radius: inherit;
   pointer-events: none;
-  box-shadow: 0 0 20px 8px rgba(255, 255, 255, 0.85);
-  opacity: 0.7;
-  transform: scale(0.88);
-  transform-origin: center;
-  animation: avatar-active-glow-pulse 2s ease-in-out infinite;
-  will-change: transform, opacity;
+}
+
+.player-avatar-stats__turn-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--settlehex-ui-space-2);
+  transition:
+    background-color var(--settlehex-ui-motion-resize) var(--settlehex-ui-motion-settle),
+    color var(--settlehex-ui-motion-resize) var(--settlehex-ui-motion-settle);
+}
+
+.player-avatar-stats__turn-tab[data-tone="turn"],
+.player-avatar-stats__turn-tab[data-tone="turn"]::after {
+  background: color-mix(in srgb, var(--seat-colour) 72%, #0f172a);
+  border-color: rgba(255, 255, 255, 0.62);
+  color: var(--settlehex-ui-text-hud-on-glass);
+  text-shadow: none;
+}
+
+.player-avatar-stats__turn-tab[data-tone="act"],
+.player-avatar-stats__turn-tab[data-tone="act"]::after {
+  background: #fbbf24;
+  border-color: rgba(255, 255, 255, 0.7);
+  color: var(--settlehex-ui-text-hud-roll);
+  text-shadow: none;
+}
+
+.player-avatar-stats__turn-tab-timer {
+  opacity: 0.9;
 }
 
 .seat-disconnected-panel {
@@ -52,21 +96,11 @@
   animation: seat-disconnected-pulse 2.6s ease-in-out infinite;
 }
 
-/* Turn marker styling - triangle pointing right toward the avatar */
-.turn-chevron {
-  display: block;
-  width: 0;
-  height: 0;
-  border-top: 14px solid transparent;
-  border-bottom: 14px solid transparent;
-  border-left: 16px solid #f59e0b;
-  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.3));
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .avatar-active-glow::before {
-    animation: none;
-    display: none;
+  .player-avatar-stats__seat,
+  .player-avatar-stats__turn-ring,
+  .player-avatar-stats__turn-tab {
+    transition: none;
   }
 
   .seat-disconnected-pulse {

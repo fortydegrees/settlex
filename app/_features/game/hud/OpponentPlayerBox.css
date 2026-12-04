@@ -170,3 +170,14 @@
     height: 1.25rem;
   }
 }
+
+/* Where the dice rest on the opponent's turn: an empty anchor beside their
+   seat that the dice portal into (TurnControlCluster). */
+.opponent-player-box__dice-dock {
+  position: absolute;
+  left: calc(100% + 1.25rem);
+  top: -0.15rem;
+  width: 9.4rem;
+  height: 5.35rem;
+  pointer-events: none;
+}

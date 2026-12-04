@@ -10,7 +10,6 @@ import { StackedResourceCount } from "../cards/StackedResourceCount";
 import { AnimatedCount } from "../cards/AnimatedCount";
 import { MobileDevCardButton } from "./MobileDevCardButton";
 import { MobileDevCardTray } from "./MobileDevCardTray";
-import { MobileInventoryBorderGlide } from "./MobileInventoryBorderGlide";
 import { MiniDiceFace } from "./MiniDiceFace";
 import { MobilePrimaryTurnButton } from "./MobilePrimaryTurnButton";
 import { DiscardPresence } from "./PlayerAvatarStats";
@@ -22,7 +21,7 @@ import { ResourceActionStrip, useResourceActionFlight } from "./ResourceActionSt
 import { useResourceAction } from "./useResourceAction";
 import { useTradeDrawer } from "./useTradeDrawer";
 import { chooseStripKind, nextLastLiveKind } from "./actionStripChoice";
-import { getPlayerColorOption } from "../../theme/playerColors";
+import { getPlayerColorOption, getPlayerNameHex } from "../../theme/playerColors";
 import {
   RESOURCE_ICON_FILES_BY_RESOURCE,
 } from "../../theme/themes";
@@ -178,7 +177,8 @@ export function MobilePlayerCockpit({
   keepDevCardShellMounted,
   vpDisplayOverride,
   knightDisplayOverride,
-  isActive,
+  turnRole = null,
+  turnStatusLines = null,
   statusType,
   gameStatus,
   activePlayerName,
@@ -279,6 +279,9 @@ export function MobilePlayerCockpit({
   const passiveCommandLabel =
     readOnly ? replayStatusText : gameStatus?.title ??
     (activePlayerName != null ? `${activePlayerName}'s turn` : "Waiting");
+  const passiveOwnerLine = !readOnly ? turnStatusLines?.owner ?? null : null;
+  const passiveStepLine = passiveOwnerLine ? turnStatusLines?.step?.text ?? null : null;
+  const seatHex = getPlayerNameHex(player.color) ?? "#64748b";
   const avatarColor = player.color
     ? getPlayerColorOption(player.color).gradient
     : "from-slate-500 to-slate-800";
@@ -394,7 +397,9 @@ export function MobilePlayerCockpit({
               danger
                 ? "mobile-player-inventory--danger"
                 : ""
-            } ${isActive ? "mobile-player-inventory--active" : ""}`}
+            }`}
+            style={{ "--seat-colour": seatHex }}
+            data-turn-role={turnRole ?? undefined}
             data-mobile-inventory-tone={danger ? "danger" : "default"}
             data-discard-selecting={discard?.selecting || undefined}
             data-trade-selecting={tradeOpen || undefined}
@@ -403,7 +408,6 @@ export function MobilePlayerCockpit({
               ? <ResourceActionStrip current={liveTrade} lastAction={lastTrade} themeId={themeId} playFlight={playFlight} />
               : <ResourceActionStrip current={discard} lastAction={lastAction} themeId={themeId} playFlight={playFlight} />)}
             <div ref={flightLayer} className="resource-action-flight-layer" aria-hidden="true" />
-            {isActive ? <MobileInventoryBorderGlide /> : null}
 
             <ResizeRegion data-mobile-devcard-expander={isDevTrayOpen && hasVisibleDevCards ? "open" : "closed"}>
               {isDevTrayOpen && hasVisibleDevCards ? <div className="pb-ui-1">
@@ -420,11 +424,6 @@ export function MobilePlayerCockpit({
 
             <div className="flex w-full min-w-0 items-center gap-ui-1.5 min-[400px]:gap-ui-2.5">
             <div className="relative flex shrink-0 items-center">
-              {isActive ? (
-                <span className="absolute left-[-1.1rem] top-1/2 -translate-y-1/2">
-                  <span className="turn-chevron" />
-                </span>
-              ) : null}
               <div
                 className={`mobile-player-avatar relative flex h-[3.65rem] w-[3.65rem] items-center justify-center bg-gradient-to-t settlehex-hud-avatar-compact-glyph ring-2 ${
                   isSeatWarning ? "seat-disconnected-avatar" : ""
@@ -554,9 +553,25 @@ export function MobilePlayerCockpit({
                 data-allow-interaction="true"
               >
                 <span className="flex min-w-0 max-w-full items-center justify-center gap-ui-2 drop-shadow-[0_1px_1px_rgba(15,23,42,0.45)]">
-                  <span className="min-w-0 overflow-hidden whitespace-normal [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2]">
-                    {passiveCommandLabel}
-                  </span>
+                  {passiveOwnerLine ? (
+                    <span
+                      className="mobile-command-row__turn-lines flex min-w-0 flex-col items-center"
+                      data-turn-owner={passiveOwnerLine.isViewer ? "viewer" : "other"}
+                      style={passiveOwnerLine.colourHex ? { "--turn-owner-colour": passiveOwnerLine.colourHex } : undefined}
+                    >
+                      <span className="mobile-command-row__turn-owner flex min-w-0 max-w-full items-center gap-ui-1 type-hud-presence">
+                        <span className="mobile-command-row__turn-dot" aria-hidden="true" />
+                        <span className="truncate">{passiveOwnerLine.text}</span>
+                      </span>
+                      <span className="min-w-0 max-w-full truncate">
+                        {passiveStepLine ?? passiveCommandLabel}
+                      </span>
+                    </span>
+                  ) : (
+                    <span className="min-w-0 overflow-hidden whitespace-normal [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2]">
+                      {passiveCommandLabel}
+                    </span>
+                  )}
                   {passiveCommandDice ? (
                     <>
                       <span className="sr-only">
