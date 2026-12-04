@@ -9,8 +9,6 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 // palette and effect values. Ordinary consumers are never exempt by directory.
 const owners = new Set([
   'app/globals.css',
-  // Explicitly approved logo fitting and responsive lockup, not general UI type.
-  'app/_features/home/HomeBrand.module.css',
 ]);
 async function scan(directory) {
   const result = [];

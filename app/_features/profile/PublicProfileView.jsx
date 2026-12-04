@@ -11,7 +11,7 @@ import { formatGameCount, formatJoined, historyHref, profileHref } from "./profi
 //
 // `ratingSlot` is reserved for the rating/leaderboards work. Nothing renders
 // there until that work passes a node in; no rating is derived here.
-export function PublicProfileView({ profile, isOwnProfile = false, ratingSlot = null, now = new Date() }) {
+export function PublicProfileView({ profile, isOwnProfile = false, ratingSlot = null, accountControl = null, now = new Date() }) {
   const { account, summary, recentForm = [], recentGames = [] } = profile;
   const username = account.currentUsername;
   const headerActions =
@@ -23,7 +23,7 @@ export function PublicProfileView({ profile, isOwnProfile = false, ratingSlot = 
     ) : null;
 
   return (
-    <PageFrame currentPath={profileHref(username)}>
+    <PageFrame currentPath={profileHref(username)} account={accountControl}>
       {/* The identity avatar sits on the table beside the kit's page title. */}
       <div className="flex items-center gap-ui-4 sm:items-end">
         <ProfileAvatar emoji={account.avatarEmoji} color={account.avatarColor} />

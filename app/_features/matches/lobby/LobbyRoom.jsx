@@ -163,6 +163,7 @@ export function LobbyRoom({
   onLeave,
   onBack,
   onBrowse,
+  accountControl = null,
 }) {
   const [confirmClose, setConfirmClose] = useState(false);
   const view = resolveLobbyView(lobby);
@@ -183,7 +184,7 @@ export function LobbyRoom({
   return (
     // A lobby belongs to the Lobbies section, private ones included, so the
     // site header points back there and to Play.
-    <PageFrame currentPath="/lobbies">
+    <PageFrame currentPath="/lobbies" account={accountControl}>
       <Panel bodyClassName="grid gap-ui-6 p-ui-5 sm:p-ui-6">
         <header className="grid gap-ui-2">
           <div className="settlehex-ui-label">{eyebrow}</div>

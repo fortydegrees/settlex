@@ -9,12 +9,14 @@ import { loadUiCue, playUiCue } from "../../../ui/uiCues";
 import { tabAttention } from "../../../../lib/client/tabAttention.js";
 import { detectLobbyArrival } from "./lobbyPresentation";
 import { LobbyRoom } from "./LobbyRoom";
+import { SiteAccountControl } from "../../account/SiteAccountMenu";
+import { subscribeAccountChanged } from "../../account/accountEvents";
 import { ensureLobbyIdentity, loadLobbyAccount } from "./lobbyIdentity";
 import { useLobbyRoom } from "./useLobbyRoom";
 
 function LobbyMessage({ title, body, onBack, onRetry, retrying }) {
   return (
-    <PageFrame currentPath="/lobbies" width="narrow">
+    <PageFrame currentPath="/lobbies" width="narrow" account={<SiteAccountControl />}>
       <Panel bodyClassName="grid gap-ui-4 p-ui-6">
         <h1 className="type-title text-ink-primary">{title}</h1>
         {body ? <p className="type-body-small text-ink-secondary">{body}</p> : null}
@@ -37,14 +39,19 @@ export function LobbyRoomClient({ lobbyId }) {
   const [username, setUsername] = useState("");
   const [notice, setNotice] = useState("");
 
+  // Loads who is viewing, and again whenever the header's account control
+  // signs someone in or out.
   useEffect(() => {
-    loadLobbyAccount()
-      .then((response) => {
-        const current = response?.account ?? null;
-        setAccount(current);
-        if (current?.currentUsername) setUsername(current.currentUsername);
-      })
-      .catch(() => {});
+    const load = () =>
+      loadLobbyAccount()
+        .then((response) => {
+          const current = response?.account ?? null;
+          setAccount(current);
+          if (current?.currentUsername) setUsername(current.currentUsername);
+        })
+        .catch(() => {});
+    void load();
+    return subscribeAccountChanged(load);
   }, []);
 
   const navigate = useCallback((path) => router.push(path), [router]);
@@ -94,6 +101,7 @@ export function LobbyRoomClient({ lobbyId }) {
 
   return (
     <LobbyRoom
+      accountControl={<SiteAccountControl />}
       lobby={room.lobby}
       playerName={username}
       playerNameReadOnly={Boolean(account?.currentUsername)}

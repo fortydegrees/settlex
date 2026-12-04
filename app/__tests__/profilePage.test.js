@@ -17,6 +17,10 @@ vi.mock("../ui/Button", () => ({
     React.createElement("button", props, pending ? pendingLabel : children),
 }));
 vi.mock("../ui/DisplayText", () => ({ BrandWordmark: () => React.createElement("span", null, "SettleHex") }));
+// The header's account control needs the browser session; a marker stands in.
+vi.mock("../_features/account/SiteAccountMenu.jsx", () => ({
+  SiteAccountControl: () => React.createElement("span", { "data-account-control": "" }),
+}));
 
 const { createProfilePage } = await import("../u/[username]/page-content.js");
 const { createGameHistoryPage } = await import("../u/[username]/games/page-content.js");
@@ -108,6 +112,20 @@ describe("public profile page", () => {
     const History = createGameHistoryPage({ getPlayerGameHistory: async () => ({ ...profile, opponents: "bots", total: 0, games: [] }), getViewerAccountId: async () => null });
     await expect(History({ params: params("OldAda"), searchParams: Promise.resolve({ opponents: "bots" }) }))
       .rejects.toThrow("redirect /u/Ada%20Lovelace/games?opponents=bots");
+  });
+
+  it("puts the site account control in the header of the profile and history pages", async () => {
+    const Profile = createProfilePage({ getPublicProfile: async () => profile, getViewerAccountId: async () => null });
+    const History = createGameHistoryPage({
+      getPlayerGameHistory: async () => ({ ...profile, opponents: "all", total: 0, games: [] }),
+      getViewerAccountId: async () => null,
+    });
+    for (const html of [
+      await render(Profile, { params: params("Ada Lovelace") }),
+      await render(History, { params: params("Ada Lovelace"), searchParams: Promise.resolve({}) }),
+    ]) {
+      expect(html).toMatch(/<header[^>]*>[\s\S]*data-account-control[\s\S]*<\/header>/);
+    }
   });
 
   it("shows a forfeit before the start without a score or turns", async () => {

@@ -540,9 +540,25 @@ fold secondary columns into a caption line. The current row uses the inset
 wash, because the white `surface-current` wash disappears on the light pane.
 Paging is "load more" only. The kit does no fetching; pages own data and
 routes.
-The site nav lists public sections only (Play, Lobbies, Leaderboard) so it
-reads the same signed in or out; your own profile and games live in the
-account menu.
+The site nav lists public sections only (Play, Lobbies; Leaderboard joins
+when its page exists) so it reads the same signed in or out; your own profile
+and games live in the account menu.
+
+## 2026-12-04: one account control in the site header
+
+Every site page, the homepage included, shows the same `SiteHeader`
+(wordmark, public nav, account control). The account state and the sign-in
+and profile dialogs moved out of the homepage's play hook into
+`useSiteAccount` (`app/_features/account/`), so any page can sign people in.
+PageFrame pages mount `SiteAccountControl`, which owns its own state and
+refreshes the server render after sign-in or sign-out. The homepage shares one
+state between the header and its play buttons, because Play Online and Play a
+Friend open the same username dialog. Code that creates a guest on the spot
+(joining a lobby) announces it on a window event, `settlehex:account-changed`,
+and the header reloads the account, so header and page never disagree. The
+homepage's large title and tagline gave way to the shared header with a
+visually hidden `h1`; the older logo variants and `SystemTopChrome` were
+removed.
 ## 2026-12-03: post-game SettleGraph analysis is precomputed after archiving
 
 The replay's analysis board reads SettleGraph's view of every decision from

@@ -11,13 +11,13 @@ const EMPTY_FILTER_COPY = {
   bots: "No finished games against bots yet",
 };
 
-export function GameHistoryView({ history, isOwnProfile = false, now = new Date() }) {
+export function GameHistoryView({ history, isOwnProfile = false, accountControl = null, now = new Date() }) {
   const { account, summary, opponents } = history;
   const username = account.currentUsername;
   const hasGames = summary.totalGames > 0;
 
   return (
-    <PageFrame currentPath={historyHref(username)}>
+    <PageFrame currentPath={historyHref(username)} account={accountControl}>
       <PageHeader
         back={{ href: profileHref(username), label: isOwnProfile ? "Your profile" : username }}
         title={isOwnProfile ? "Your games" : `${username}’s games`}

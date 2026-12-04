@@ -4,6 +4,7 @@ import { authClient } from "../../../../lib/client/authClient";
 import { readBrowserStorage } from "../../../../lib/client/browserStorage.js";
 import { buildSuggestedGuestIdentity } from "../../account/playerIdentityStorage";
 import { provisionGuestIdentity } from "../session/provisionGuestIdentity";
+import { notifyAccountChanged } from "../../account/accountEvents";
 
 const readStored = (key, fallback) => {
   try {
@@ -26,8 +27,9 @@ export const loadLobbyAccount = () => requestJson("/api/account/me");
 // username they typed, exactly as joining a match link does. With
 // `generateName`, a visitor who typed nothing gets a generated guest name,
 // as Play a Friend gives them on the homepage.
-export function ensureLobbyIdentity({ username, generateName = false }) {
-  return provisionGuestIdentity({
+export async function ensureLobbyIdentity({ username, generateName = false }) {
+  let created = false;
+  const identity = await provisionGuestIdentity({
     loadCurrentAccount: loadLobbyAccount,
     ensureAnonymousSession: async () => {
       const current = await authClient.getSession();
@@ -39,6 +41,7 @@ export function ensureLobbyIdentity({ username, generateName = false }) {
       return created.data;
     },
     upsertGuestIdentity: () => {
+      created = true;
       const typed = String(username ?? "").trim();
       const suggested = !typed && generateName ? buildSuggestedGuestIdentity() : null;
       if (!typed && !suggested) throw new Error("Pick a username first.");
@@ -54,4 +57,7 @@ export function ensureLobbyIdentity({ username, generateName = false }) {
       });
     },
   });
+  // A new guest shows in the site header straight away.
+  if (created) notifyAccountChanged();
+  return identity;
 }

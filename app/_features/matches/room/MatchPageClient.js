@@ -14,6 +14,7 @@ import { LiveMatchLoadingShell } from "./LiveMatchLoadingShell";
 import { OpenMatchRoom } from "./OpenMatchRoom";
 import { Button } from "../../../ui/Button";
 import { PageFrame } from "../../../ui/PageFrame";
+import { SiteAccountControl } from "../../account/SiteAccountMenu";
 import { PageState } from "../../../ui/PageState";
 import { provisionGuestIdentity } from "../session/provisionGuestIdentity";
 import {
@@ -391,7 +392,7 @@ export function MatchPageClient({
 
   if (isEndedInvite) {
     return (
-      <PageFrame width="narrow">
+      <PageFrame width="narrow" account={<SiteAccountControl />}>
         <h1 className="sr-only">Friend invite</h1>
         <PageState
           headingLevel={2}

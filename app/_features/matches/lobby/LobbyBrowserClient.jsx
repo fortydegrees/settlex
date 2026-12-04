@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { SiteAccountControl } from "../../account/SiteAccountMenu";
 import { LobbyBrowser } from "./LobbyBrowser";
 import { ensureLobbyIdentity } from "./lobbyIdentity";
 
@@ -66,6 +67,7 @@ export function LobbyBrowserClient() {
 
   return (
     <LobbyBrowser
+      accountControl={<SiteAccountControl />}
       lists={lists}
       listsLoaded={listsLoaded}
       listError={listError}

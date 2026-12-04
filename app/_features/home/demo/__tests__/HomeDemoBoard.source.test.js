@@ -151,28 +151,29 @@ describe("Home demo board source", () => {
     expect(source).toContain("useLobbyHomeActions");
     expect(source).toContain("isBoardLayoutReady");
     expect(source).toContain("useBrowserLayoutEffect");
-    expect(source).toContain("AccountEntryModal");
-    expect(source).toContain("IdentityModal");
+    // The header's shared account control owns the sign-in and profile dialogs.
+    expect(source).toContain("<SiteAccountMenu account={lobby.siteAccount}");
     expect(source).not.toContain("FriendChallengeModal");
     expect(source).not.toContain("Prototype state only");
   });
 
   it("renders the shared account entry modal for auth and play username entry", () => {
-    const source = readAppFile("app/_features/home/HomeTableClient.js");
+    const source = readAppFile("app/_features/account/SiteAccountMenu.jsx");
 
-    expect(source).toContain('import("../account/AccountEntryModal")');
+    expect(source).toContain('import("./AccountEntryModal")');
+    expect(source).toContain('import("./IdentityModal")');
     // Runtime lazy loading, exit and reset are covered by LazyDialog stories.
-    expect(source).toContain("mode={lobby.entryModal.mode}");
-    expect(source).toContain("intent={lobby.entryModal.intent}");
-    expect(source).toContain("onSwitchToAuth={lobby.actions.switchEntryToAuth}");
-    expect(source).toContain("onPlayUsernameSubmit={lobby.overlays.handlePlayUsernameSubmit}");
-    expect(source).toContain("onEmailSignIn={lobby.overlays.handleAuthEmailSignIn}");
-    expect(source).toContain("onEmailSignUp={lobby.overlays.handleAuthEmailSignUp}");
-    expect(source).toContain("onContinueAsGuest={lobby.actions.continueAsGuest}");
+    expect(source).toContain("mode={account.entryModal.mode}");
+    expect(source).toContain("intent={account.entryModal.intent}");
+    expect(source).toContain("onSwitchToAuth={account.actions.switchEntryToAuth}");
+    expect(source).toContain("onPlayUsernameSubmit={account.overlays.handlePlayUsernameSubmit}");
+    expect(source).toContain("onEmailSignIn={account.overlays.handleAuthEmailSignIn}");
+    expect(source).toContain("onEmailSignUp={account.overlays.handleAuthEmailSignUp}");
+    expect(source).toContain("onContinueAsGuest={account.actions.continueAsGuest}");
   });
 
   it("loads auth options so unavailable social providers are not shown locally", () => {
-    const source = readAppFile("app/_features/matches/lobby/useLobbyHomeActions.js");
+    const source = readAppFile("app/_features/account/useSiteAccount.js");
 
     expect(source).toContain("initialAccount");
     expect(source).toContain("getAccountIdentity");
@@ -185,7 +186,7 @@ describe("Home demo board source", () => {
   });
 
   it("signs out homepage identity through the server session before clearing local state", () => {
-    const source = readAppFile("app/_features/matches/lobby/useLobbyHomeActions.js");
+    const source = readAppFile("app/_features/account/useSiteAccount.js");
 
     expect(source).toContain('route: "/api/account/logout"');
     expect(source).toContain("writeStoredPlayerIdentity(window.localStorage, {})");

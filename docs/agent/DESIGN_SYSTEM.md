@@ -221,8 +221,6 @@ above product overlays. Effects continue behind an open dialog.
   It does not redefine existing Tailwind defaults or globally restyle headings.
 - `app/globals.css`: owned material and interaction recipes, font registration,
   focus treatment, motion and reduced-motion/transparency behavior.
-- `app/_features/home/HomeBrand.module.css`: deliberate wordmark-fitting and
-  responsive logo-layout exception, owned by the wordmark integration task.
 - `app/_features/home/HomeSkyText.module.css`: title-screen ambient copy over the
   blue field, using semantic home-chrome ink tokens; it does not set the
   wordmark, action-button or popover-panel colours.
