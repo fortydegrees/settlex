@@ -255,6 +255,7 @@ export function PostgameGameBoard(props) {
   );
   const [statsIdentity, setStatsIdentity] = useState(null);
   const replaySeekRef = useRef(null);
+  const replayTrayTriggerRef = useRef(null);
   const focusWatchedMoment = useRef(false);
   const statsOpen = statsIdentity === replayIdentityKey && isComplete;
   const replayEntry = useRef(null);
@@ -447,7 +448,7 @@ export function PostgameGameBoard(props) {
       status: replayPayloadStatus === "idle" ? "loading" : replayPayloadStatus,
       onRetry: retryReplayPayload,
       onClose: () => setStatsIdentity(null),
-      finalFocus: () => focusWatchedMoment.current ? replaySeekRef.current ?? false : undefined,
+      finalFocus: () => focusWatchedMoment.current ? replaySeekRef.current ?? replayTrayTriggerRef.current ?? false : undefined,
       onWatchMoment: (eventIndex) => {
         focusWatchedMoment.current = true;
         setStatsIdentity(null);
@@ -458,6 +459,7 @@ export function PostgameGameBoard(props) {
     replayActive && !displaySession.resultsOpen
       ? h(ReplayPanel, {
           replaySeekRef,
+          replayTrayTriggerRef,
           timeline,
           currentEvent,
           currentEventIndex: displaySession.eventIndex,

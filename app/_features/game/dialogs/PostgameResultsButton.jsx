@@ -15,6 +15,7 @@ export function PostgameResultsButton({ onShow, buttonRef, replayStatus = null, 
         onClick={onShow}
         className="settlehex-ui-game-utility"
         aria-label="Open game results"
+        data-replay-results-trigger=""
         data-allow-interaction="true"
       >
         <span aria-hidden="true">🏆</span>

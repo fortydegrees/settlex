@@ -17,6 +17,7 @@
   --settlehex-stats-settlement-ink: var(--settlehex-stats-bright-ink);
 
   display: flex;
+  width: var(--score-width);
   min-height: 2.75rem;
   margin-block-start: var(--settlehex-ui-space-1);
   overflow: hidden;
@@ -32,6 +33,7 @@
 
 .scoreSegment {
   display: flex;
+  flex-grow: var(--source-points);
   flex-basis: 0;
   flex-shrink: 0;
   align-items: center;
@@ -65,4 +67,28 @@
   width: 1.125rem;
   height: 1.125rem;
   object-fit: contain;
+}
+
+.scoreBar.phoneBar { display: none; }
+
+@media (max-width: 35rem) {
+  .scoreBar {
+    width: 100%;
+    min-height: 0;
+    flex-wrap: wrap;
+    gap: var(--settlehex-ui-space-1);
+  }
+  .scoreBar.phoneBar {
+    display: flex;
+    width: var(--score-width);
+    height: .5rem;
+    flex-wrap: nowrap;
+    gap: 0;
+  }
+  .scoreBar:not(.phoneBar) .scoreSegment {
+    flex: none;
+    padding: var(--settlehex-ui-space-1) var(--settlehex-ui-space-2);
+    border-radius: var(--settlehex-ui-radius-small);
+    box-shadow: none;
+  }
 }
