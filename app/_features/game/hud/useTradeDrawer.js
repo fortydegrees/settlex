@@ -7,6 +7,7 @@ import {
   getBankStock,
   getGiveSlotIndexes,
   getMaritimeTradeResult,
+  getShownTrade,
   getTradeDeltas,
   getTradePayload,
   getTradeRates,
@@ -18,6 +19,10 @@ import {
   unreceiveResource,
 } from "./tradeSelection";
 
+// A trade is not idempotent, so a confirmed trade stays pending until its
+// result or a new revision arrives. This only covers a lost update.
+export const TRADE_RESULT_TIMEOUT_MS = 4500;
+
 // The open trade belongs to the game screen so the desktop and phone HUDs
 // can exchange places without losing picks or submitting an in-flight trade twice.
 export function useTradeDrawerDraft() {
@@ -25,9 +30,9 @@ export function useTradeDrawerDraft() {
   const [submission, setSubmission] = useState(null);
 
   useEffect(() => {
-    // A rejected or lost packet leaves the trade available for another attempt.
+    // A rejected move sends no update, so a lost result frees the trade for another attempt.
     if (!submission) return undefined;
-    const id = setTimeout(() => setSubmission(null), 1000);
+    const id = setTimeout(() => setSubmission(null), TRADE_RESULT_TIMEOUT_MS);
     return () => clearTimeout(id);
   }, [submission]);
 
@@ -53,10 +58,16 @@ export function useTradeDrawer({ action, core, coreTopology, log, hand, playerId
   // A new key (opening the drawer) starts from the preset hand card, if any.
   const base = draft && draft.key === key ? draft.trade
     : preset ? giveResource({ trade: EMPTY_TRADE, hand, rates, resource: preset }) : EMPTY_TRADE;
-  const trade = reconcileTrade({ trade: base, hand, rates, bank });
   const completed = action ? getMaritimeTradeResult(log ?? [], playerId, openedAfterLogId) : null;
   const active = Boolean(action && !completed);
-  const pending = Boolean(active && submission?.key === key && submission.revision === revision);
+  const submitted = submission?.key === key ? submission : null;
+  const pending = Boolean(active && submitted && submitted.revision === revision);
+  const trade = getShownTrade({
+    draft: reconcileTrade({ trade: base, hand, rates, bank }),
+    submitted: submitted?.trade,
+    pending,
+    completed,
+  });
   const editable = active && !blocked && !pending;
   const payload = getTradePayload({ trade, hand, rates, bank });
   const update = (next) => { if (next !== trade) setDraft({ key, trade: next }); };
@@ -83,7 +94,7 @@ export function useTradeDrawer({ action, core, coreTopology, log, hand, playerId
     canConfirm: editable && payload !== undefined,
     confirm: () => {
       if (!editable || payload === undefined) return;
-      setSubmission({ key, revision });
+      setSubmission({ key, revision, trade });
       onConfirm(payload, captureTradeSlots?.());
     },
     close: () => onClose?.(),
@@ -96,8 +107,8 @@ export function useTradeDrawer({ action, core, coreTopology, log, hand, playerId
   useEffect(() => {
     if (!editable) return undefined;
     const handleKey = (event) => {
-      const shortcut = getTradeShortcut(event);
       const live = renderedAction.current;
+      const shortcut = getTradeShortcut(event, { canConfirm: live?.canConfirm });
       if (!shortcut || !live?.editable) return;
       event.preventDefault();
       if (shortcut === "close") live.close();

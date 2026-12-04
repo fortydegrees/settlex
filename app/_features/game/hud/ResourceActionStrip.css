@@ -506,7 +506,9 @@
   object-fit: fill;
 }
 
-.resource-action-trade img[data-card-in-flight] {
+.resource-action-trade img[data-card-in-flight],
+/* A traded card's ghost leaves from here, so the drawer's own copy steps aside. */
+.resource-action-trade img[data-discard-departing] {
   visibility: hidden;
 }
 
@@ -535,6 +537,7 @@
 }
 
 .resource-action-trade-pick[data-waiting],
+.resource-action-trade-pick[data-spare],
 .resource-action-trade-pick:disabled:not([data-picked]) {
   opacity: .45;
 }

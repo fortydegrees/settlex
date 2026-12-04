@@ -334,10 +334,11 @@ export function MobilePlayerCockpit({
   }, [canOpenDevTray]);
 
   const handleDevTrayToggle = useCallback(() => {
-    if (!hasVisibleDevCards) return;
+    // Discard and trade keep the tray shut, so the button does nothing meanwhile.
+    if (!canOpenDevTray) return;
     emitHaptic({ name: "ui:tray:toggle" });
     setIsDevTrayOpen((current) => !current);
-  }, [emitHaptic, hasVisibleDevCards]);
+  }, [canOpenDevTray, emitHaptic]);
 
   const handleDevTrayClose = useCallback(() => {
     devCardButtonRef.current?.focus();
@@ -372,7 +373,6 @@ export function MobilePlayerCockpit({
           className="mobile-player-cockpit flex flex-col"
           data-mobile-player-cockpit="true"
           data-discard-active={Boolean(discard) || undefined}
-          data-trade-active={tradeOpen || undefined}
           data-allow-interaction="true"
         >
           <div

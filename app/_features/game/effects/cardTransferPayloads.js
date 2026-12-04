@@ -15,6 +15,11 @@ export const buildDevCardBuyTransfer = (payload) => [
 export const TRADE_GIVE_STAGGER = 0.11;
 export const DISCARD_STAGGER = 0.08;
 
+// The move appends one log entry and then names its effect after the new
+// sequence number, so a submission can predict the id before it is sent.
+export const getMaritimeTradeEffectId = ({ playerId, turn, gameLogSeq }) =>
+  `trade:maritime:${playerId}:turn-${turn ?? "unknown"}:log-${(gameLogSeq ?? 0) + 1}`;
+
 export const buildMaritimeTradeTransfers = (payload, submission) => {
   const matches = Boolean(submission) && submission.effectId === payload.effectId;
   const giveCards = payload.give ?? [];

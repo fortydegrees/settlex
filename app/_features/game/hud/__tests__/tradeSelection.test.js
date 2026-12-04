@@ -7,6 +7,7 @@ import {
   canReceiveResource,
   getMaritimeTradeResult,
   getGiveSlotIndexes,
+  getShownTrade,
   getTradeDeltas,
   getTradePayload,
   getTradeReceiveCapacity,
@@ -108,6 +109,23 @@ describe("trade selection", () => {
     ];
     expect(getMaritimeTradeResult(log, "0", 7)).toEqual({ id: 11, give: { Sheep: 2 }, receive: { Brick: 1 } });
     expect(getMaritimeTradeResult(log, "0", 11)).toBeNull();
+  });
+
+  it("keeps showing the trade that was sent after the hand stops covering it", () => {
+    const sent = pick(give(EMPTY_TRADE, "Wood"), "Ore");
+    const afterHand = ["Wood", "Wood", "Wood", "Wood", "Sheep", "Sheep", "Ore", "Ore"];
+    const draft = reconcileTrade({ trade: sent, hand: afterHand.slice(4), rates, bank: null });
+    // Reconciling against the post-trade hand would empty the drawer as it closes.
+    expect(draft).toEqual(EMPTY_TRADE);
+    const completed = { id: 4, give: { Wood: 4 }, receive: { Ore: 1 } };
+    expect(getShownTrade({ draft, submitted: sent, pending: false, completed })).toBe(sent);
+    expect(getShownTrade({ draft, submitted: sent, pending: true, completed: null })).toBe(sent);
+    // Without a local submission the logged result is shown instead.
+    expect(getShownTrade({ draft, submitted: null, pending: false, completed })).toEqual({
+      give: ["Wood", "Wood", "Wood", "Wood"], receive: ["Ore"],
+    });
+    // A rejected submission leaves the live draft editable again.
+    expect(getShownTrade({ draft, submitted: sent, pending: false, completed: null })).toBe(draft);
   });
 
   it("numbers new give cards by rendered (resource-order) slot, not tap order", () => {

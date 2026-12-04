@@ -36,6 +36,7 @@ import {
   buildDevCardBuyTransfer,
   buildDiscardTransfers,
   buildMaritimeTradeTransfers,
+  getMaritimeTradeEffectId,
   buildRobberStealTransfers
 } from "./effects/cardTransferPayloads";
 import {
@@ -234,7 +235,7 @@ export function GameScreen(bgioProps) {
   const [pendingDevCardReveal, setPendingDevCardReveal] = useState(null);
   const [activeDevCardReveal, setActiveDevCardReveal] = useState(null);
   const [tradeDrawer, setTradeDrawer] = useState(null); // { key, preset, openedAfterLogId }
-  const tradeLogId = useRef(0);
+  const tradeOpenCount = useRef(0);
   const closeTradeDrawer = useCallback(() => setTradeDrawer(null), []);
   const [readySent, setReadySent] = useState(false);
   const [isMuted, setIsMuted] = useState(readStoredMute);
@@ -1113,10 +1114,11 @@ export function GameScreen(bgioProps) {
   }, [effectsBus, isGameOver, isReplay, needsToDiscard, player]);
 
   const submittedTrade = useRef(null);
-  const turnNumberRef = useRef(turnNumber);
-  turnNumberRef.current = turnNumber;
   const handleTradeConfirm = (payload, slots) => {
-    submittedTrade.current = slots?.length ? { turn: turnNumber, slots } : null;
+    submittedTrade.current = slots?.length ? {
+      effectId: getMaritimeTradeEffectId({ playerId: playerID, turn: turnNumber, gameLogSeq: bgioProps.G.gameLogSeq }),
+      slots,
+    } : null;
     bgioProps.moves.maritimeTrade(payload);
   };
 
@@ -1136,9 +1138,9 @@ export function GameScreen(bgioProps) {
     // Building and trading are mutually exclusive: cancel any build first.
     setPlayerAction(null);
     clearBuildPickup();
-    tradeLogId.current += 1;
+    tradeOpenCount.current += 1;
     setTradeDrawer({
-      key: `${matchID}:${playerID}:${turnNumber}:trade:${tradeLogId.current}`,
+      key: `${matchID}:${playerID}:${turnNumber}:trade:${tradeOpenCount.current}`,
       preset: resource ?? null,
       openedAfterLogId: bgioProps.G.gameLogSeq ?? 0
     });
@@ -1448,16 +1450,10 @@ export function GameScreen(bgioProps) {
 
           if (event.type === "resource:maritime-trade") {
             const selection = submittedTrade.current;
-            // The server builds the effect id, so match this seat's latest submission this turn.
-            const ours = Boolean(selection) && selection.turn === turnNumberRef.current &&
-              String(payload.playerId) === String(playerID);
-            if (ours) submittedTrade.current = null;
+            if (selection?.effectId === payload.effectId) submittedTrade.current = null;
             runner({
               ...payload,
-              transfers: buildMaritimeTradeTransfers(
-                payload,
-                ours ? { effectId: payload.effectId, slots: selection.slots } : null
-              )
+              transfers: buildMaritimeTradeTransfers(payload, selection)
             });
             return;
           }
