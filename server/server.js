@@ -147,6 +147,11 @@ installMatchWipeCleanup(server.db, (matchID) => {
   botManager.deleteMatch(matchID)
   finishedMatchRetentionManager.deleteMatch(matchID)
   pubSub.deleteMatch(matchID)
+  // Finished archives consume their registration transactionally. A seeker
+  // who cancels before another player joins is wiped without an archive.
+  void Promise.resolve()
+    .then(() => getPool().query("DELETE FROM public_matchmaking_matches WHERE match_id = $1", [matchID]))
+    .catch((error) => console.error("Failed to clear public matchmaking registration", { matchID, error }))
 })
 
 // Every socket packet is validated here before boardgame.io handles it.

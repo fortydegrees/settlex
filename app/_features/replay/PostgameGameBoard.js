@@ -34,6 +34,7 @@ import {
   getNextTurnEventIndex,
   getPreviousTurnEventIndex,
 } from "./replayTimeline";
+import { usePostgameRatingResult } from "./usePostgameRatingResult";
 import { usePostgameReplayPayload } from "./usePostgameReplayPayload";
 import { deriveProductionAnalysis } from "../../../lib/replays/deriveProductionAnalysis.js";
 import {
@@ -127,6 +128,12 @@ export function PostgameGameBoard(props) {
   });
   const hydratedPayload = initialReplayPayload ?? replayPayload.payload;
   const replay = hydratedPayload?.replay ?? null;
+  const archiveRating = payloadIdentityKey === replayIdentityKey ? replay?.ratingResult : null;
+  const liveRating = usePostgameRatingResult({
+    matchID: bgioProps.matchID,
+    enabled: !archivedMode && liveGameOver && bgioProps.isPublicMatchmaking && !archiveRating,
+  });
+  const ratingResult = archiveRating ?? liveRating;
   const isComplete = replay?.isComplete !== false;
   const safeFrames = useMemo(() => {
     const frames = hydratedPayload?.frames ?? [];
@@ -369,6 +376,9 @@ export function PostgameGameBoard(props) {
           isComplete,
         }),
         replayFinalState: isComplete ? timeline.events.at(-1)?.state : null,
+        resultViewerId: archivedMode ? initialPerspectivePlayerID : bgioProps.playerID,
+        resultEndReason: replay?.match?.endReason,
+        ratingResult,
         chatMessages,
         initialBoardCamera: entry?.camera,
         focusResultPillOnEntry: Boolean(entry?.startAtResult && entry.eventIndex == null),
@@ -381,6 +391,7 @@ export function PostgameGameBoard(props) {
       }
     : {
         ...bgioProps,
+        ratingResult,
         postgameReplayStatus: replayPayloadStatus,
         onWatchReplay: handleOpenReplay,
         queuedReplayStatus: activation.intentPending && activation.identityKey === replayIdentityKey

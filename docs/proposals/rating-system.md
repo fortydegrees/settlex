@@ -1,9 +1,9 @@
 # Rating system decision memo
 
-Status: **decided by David on 3 December 2026** (see [Decisions](#decisions)),
-not yet built. Nothing here is wired into the game, the server or the database. A pure reference
-implementation of the recommendation lives in `lib/shared/rating/` with tests,
-so the numbers below can be checked and tuned before anything ships:
+David approved the rules on 3 December 2026. Migration
+`0014_duel_ratings.sql` and the match archive implement them. The shared
+calculation lives in `game-core/src/rating/`, with compatibility exports and
+the reference tests in `lib/shared/rating/`.
 
 - `glicko2.ts`: the rating maths, per-game duel updates, result-card previews,
   provisional status and display formatting.
@@ -50,7 +50,7 @@ Rated games are public matchmaking duels only. Lobby games (custom games and
 Play a Friend) and bot games never count, for now. Ratings
 start fresh at launch.
 
-## What exists today
+## Before rating integration
 
 Investigated on `design/interaction-grammar@7f26e4ab`.
 
@@ -356,5 +356,8 @@ needs an optional `ratingChange` on MatchResultCard rows.
 Also decided the same day: leaving counts as a loss once any settlement is on
 the board; only a forfeit before the first settlement is an abort.
 
-Nothing is open. Next: after the lobbies and profiles branches merge, add the archive columns
-and `rating_changes` in one migration, then wire ratings in.
+The archive now records each change in the transaction that stores the finished
+game. Public matchmaking registers the match ID when creating the room. Only
+registered public duels can award points. Existing archives keep their original
+history. Result cards use the stored changes for their seats, including when a
+player returns to an old result.

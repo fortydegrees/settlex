@@ -1,0 +1,37 @@
+.settlehex-ui-rating-meter {
+  height: .625rem;
+}
+
+.settlehex-ui-rating-meter::-webkit-meter-bar {
+  border: 0;
+  border-radius: var(--settlehex-ui-radius-pill);
+  background: var(--settlehex-ui-surface-inset);
+}
+
+.settlehex-ui-rating-meter::-webkit-meter-optimum-value {
+  border-radius: var(--settlehex-ui-radius-pill);
+  background: var(--settlehex-ui-text-positive);
+}
+
+.settlehex-ui-rating-meter::-moz-meter-bar {
+  border-radius: var(--settlehex-ui-radius-pill);
+  background: var(--settlehex-ui-text-positive);
+}
+
+.settlehex-ui-leaderboard-trend > span {
+  min-width: 2.5rem;
+}
+
+.settlehex-ui-rating-period-compact {
+  display: none;
+}
+
+@media (max-width: 359px) {
+  .settlehex-ui-rating-period {
+    display: none;
+  }
+
+  .settlehex-ui-rating-period-compact {
+    display: inline;
+  }
+}

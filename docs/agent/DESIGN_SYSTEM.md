@@ -120,9 +120,9 @@ kit owns frame, material, row feel and page states.
 
 - **Frame** (`app/ui/PageFrame.jsx`): the table background, a site header with
   the wordmark (links home), section navigation and the account slot in the
-  homepage's top-right position. The nav lists available public sections (Play
-  and Lobbies), the same signed in or out. Add Leaderboard when its route ships; personal pages such as your
-  profile and your games go in the account menu. The nav is a second scrolling
+  homepage's top-right position. The nav lists available public sections (Play,
+  Lobbies and Leaderboard), the same signed in or out. Personal pages such as
+  your profile and your games go in the account menu. The nav is a second scrolling
   row below 768px.
   Content is one centred column: `width` `narrow` (672px, forms), `default`
   (1024px, lists) or `wide` (1280px); gutters 12px phone, 24px from 640px;

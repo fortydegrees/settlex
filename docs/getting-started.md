@@ -156,15 +156,16 @@ service:
 DATABASE_URL=postgres://settlehex:settlehex@localhost:55432/settlehex_test \
   pnpm db:migrate:test
 export MATCH_ALERT_POSTGRES_URL=postgres://settlehex:settlehex@localhost:55432/settlehex_test
+export RATINGS_POSTGRES_URL="$MATCH_ALERT_POSTGRES_URL"
 env -u DATABASE_URL pnpm test:server
 ```
 
 The default local Compose service creates `settlehex`, not `settlehex_test`;
 the `createdb` step above creates the latter. If it already exists, use it only
-when it is disposable and belongs to your test setup. Tests using
-`MATCH_ALERT_POSTGRES_URL` skip when it is absent. Optional native bot tests
+when it is disposable and belongs to your test setup. Each Postgres suite skips
+when its test database variable is absent. Rating tests exercise archive races,
+guest claims, leaderboard eligibility and historical result reads. Optional native bot tests
 require additional inputs and do not become qualified merely by running the
 ordinary suite. General tests also check default connection configuration, so
 unset an inherited `DATABASE_URL` and use the dedicated test opt-in instead.
-For the combined checks, run `env -u DATABASE_URL pnpm verify` with the same
-`MATCH_ALERT_POSTGRES_URL` exported.
+For the combined checks, run `env -u DATABASE_URL pnpm verify` with both test database variables exported.
