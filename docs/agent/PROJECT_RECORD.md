@@ -1,5 +1,16 @@
 # Project record and provenance
 
+## 4 December 2026 — the trade drawer sits on the hand
+
+David asked for the trade drawer to join the hand the way discard does. While
+it is open the dock's buttons hide and go inert, and the drawer sits directly on
+the hand strip at every width. Both hosts mark the open drawer with
+`data-hand-drawer="discard|trade"`, which drives the shared layout. Closing is
+the drawer's × (a 2rem button with a 2.75rem target) and Esc. For keyboard
+users, focus moves to the first card they can give when the drawer opens from
+the dock, and back to Trade (`data-dock-action="trade"`) when it closes. This
+replaces the 3 December choice to keep the dock visible.
+
 ## 3 December 2026 — bank trade drawer
 
 Bank and port trades moved from `TradeDiscardModal` to a trade mode of the

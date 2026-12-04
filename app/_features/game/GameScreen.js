@@ -1127,14 +1127,15 @@ export function GameScreen(bgioProps) {
 
   const handleTradeOpen = (resource) => {
     if (isReplay) return;
-    // Trade on the dock toggles the drawer; a hand card always opens it.
+    // The dock hides while the drawer is open, so a second dock call only closes it.
+    // A hand card always opens it.
     if (tradeDrawer && resource == null) {
       closeTradeDrawer();
       return;
     }
     // Tapping a hand card with the drawer open is handled inside the drawer.
     if (tradeDrawer) return;
-    // Building and trading are mutually exclusive: cancel any build first.
+    // Building and trading are mutually exclusive: Trade can be tapped mid-build, so cancel it first.
     setPlayerAction(null);
     clearBuildPickup();
     tradeOpenCount.current += 1;
