@@ -9,7 +9,10 @@ import {
 } from "../stagePolicy.js";
 
 const LLM_MIN_STAGE_TIMER_MS = 30000;
-const TURN_TIMER_KEYS = new Set(["main:postRoll"]);
+const TURN_TIMEOUT_MOVES = {
+  "main:postRoll": "autoEndTurn",
+  "main:roadBuilding": getStageTimeoutMove("main:roadBuilding"),
+};
 const TURN_BONUS_MS = 10000;
 const TURN_BONUS_CAP_MS = 30000;
 
@@ -27,6 +30,7 @@ const isResolvedState = (state) =>
 
 const getStageProgressKey = (state, stageKey) => {
   if (stageKey === "main:roadBuilding") {
+    // A placement re-arms the same budget, even when it has reached zero.
     return `${stageKey}:${state?.G?.devCardPlay?.pendingRoads ?? 0}`;
   }
   return stageKey;
@@ -42,6 +46,11 @@ export class TimerManager {
   }
 
   onState(matchID, state, deltalog) {
+    const prev = this.matches.get(matchID) ?? {};
+    // A delayed update must not put an active turn back into an earlier stage.
+    if (state._stateID < prev.stateID) return;
+    prev.stateID = state._stateID ?? prev.stateID;
+
     const stageKey = this.getStageKey(state);
     const participants = getStagePlayers(state, stageKey);
     // A pending discard can pass from a human to the LLM in the same stage.
@@ -54,9 +63,9 @@ export class TimerManager {
     const stageProgressKey = hasLlmDiscard
       ? `${stageKey}:${stagePlayers[0]}`
       : getStageProgressKey(state, stageKey);
-    const prev = this.matches.get(matchID) ?? {};
     const turnNumber = state.ctx.turn;
     const bonusMs = this.getTurnBonusMs(deltalog);
+    const turnTimeoutMove = TURN_TIMEOUT_MOVES[stageKey];
 
     if (isResolvedState(state)) {
       if (prev.stageTimeoutId) {
@@ -73,6 +82,7 @@ export class TimerManager {
       prev.turnStartedAtMs = undefined;
       prev.turnRemainingMs = null;
       prev.turnBonusMs = 0;
+      prev.roadBuildingBonusApplied = false;
       prev.stageKey = stageKey;
       prev.stageProgressKey = stageProgressKey;
       prev.turnNumber = turnNumber;
@@ -91,8 +101,8 @@ export class TimerManager {
           this.pauseTurnTimer(prev);
         }
         this.applyTurnBonus(prev, bonusMs);
-        if (TURN_TIMER_KEYS.has(stageKey)) {
-          this.startTurnTimer(matchID, state, prev);
+        if (turnTimeoutMove) {
+          this.startTurnTimer(matchID, state, prev, turnTimeoutMove);
         }
       }
       this.matches.set(matchID, prev);
@@ -112,13 +122,9 @@ export class TimerManager {
     const stageTimeoutMs = isLlmDecision && normalTimeout
       ? Math.max(normalTimeout, LLM_MIN_STAGE_TIMER_MS)
       : normalTimeout;
-    const isTurnStage = TURN_TIMER_KEYS.has(stageKey);
     const turnChanged = prev.turnNumber !== undefined && prev.turnNumber !== turnNumber;
 
-    if (prev.turnTimeoutId && !isTurnStage) {
-      this.pauseTurnTimer(prev);
-    }
-
+    this.pauseTurnTimer(prev);
     if (turnChanged) {
       this.resetTurnTimer(prev);
     }
@@ -140,21 +146,25 @@ export class TimerManager {
       prev.stageDurationMs = undefined;
     }
 
-    if (isTurnStage && prev.turnTimerMs != null) {
+    if (turnTimeoutMove && prev.turnTimerMs != null) {
       if (prev.turnRemainingMs == null) {
         prev.turnRemainingMs = prev.turnTimerMs;
       }
-      this.startTurnTimer(matchID, state, prev);
+      if (stageKey === "main:roadBuilding" && !prev.roadBuildingBonusApplied) {
+        // The committed card gets its full ten seconds even if earlier actions
+        // exhausted the bonus cap. Subsequent ordinary bonuses still use the cap.
+        prev.turnRemainingMs += TURN_BONUS_MS;
+        prev.turnBonusMs = (prev.turnBonusMs ?? 0) + TURN_BONUS_MS;
+        prev.roadBuildingBonusApplied = true;
+      }
     }
 
     if (!turnChanged && bonusMs > 0 && prev.turnRemainingMs != null) {
-      if (prev.turnTimeoutId) {
-        this.pauseTurnTimer(prev);
-      }
       this.applyTurnBonus(prev, bonusMs);
-      if (isTurnStage) {
-        this.startTurnTimer(matchID, state, prev);
-      }
+    }
+
+    if (turnTimeoutMove && prev.turnRemainingMs != null) {
+      this.startTurnTimer(matchID, state, prev, turnTimeoutMove);
     }
 
     prev.stageKey = stageKey;
@@ -163,15 +173,26 @@ export class TimerManager {
     this.matches.set(matchID, prev);
   }
 
-  startTurnTimer(matchID, state, record, delayMs = 0) {
+  startTurnTimer(matchID, state, record, move) {
     if (record.turnTimeoutId) {
       clearTimeout(record.turnTimeoutId);
     }
-    record.turnStartedAtMs = Date.now() + delayMs;
+    record.turnStartedAtMs = Date.now();
     const playerID = state.ctx.currentPlayer;
-    record.turnTimeoutId = setTimeout(() => {
-      this.dispatch({ matchID, move: "autoEndTurn", playerID });
-    }, record.turnRemainingMs + delayMs);
+    const timeoutId = setTimeout(async () => {
+      // An expired Road Building clock can schedule another move as soon as
+      // state is published. Wait for dispatch to finish persisting that state.
+      if (record.turnTimeoutDispatch) await record.turnTimeoutDispatch;
+      if (record.turnTimeoutId !== timeoutId || this.matches.get(matchID) !== record) return;
+      const pending = this.dispatch({ matchID, move, playerID });
+      record.turnTimeoutDispatch = pending;
+      try {
+        await pending;
+      } finally {
+        record.turnTimeoutDispatch = undefined;
+      }
+    }, record.turnRemainingMs);
+    record.turnTimeoutId = timeoutId;
   }
 
   pauseTurnTimer(record) {
@@ -191,6 +212,7 @@ export class TimerManager {
     record.turnRemainingMs = record.turnTimerMs ?? null;
     record.turnStartedAtMs = undefined;
     record.turnBonusMs = 0;
+    record.roadBuildingBonusApplied = false;
   }
 
   applyTurnBonus(record, bonusMs) {
@@ -209,7 +231,9 @@ export class TimerManager {
     if (!Array.isArray(deltalog)) return 0;
     const count = deltalog.filter((entry) => {
       if (entry?.action?.type !== "MAKE_MOVE") return false;
-      return TURN_BONUS_MOVES.has(entry.action?.payload?.type);
+      const { type, args } = entry.action.payload ?? {};
+      if (type === "playDevCardStart" && args?.[0] === "roadBuilding") return false;
+      return TURN_BONUS_MOVES.has(type);
     }).length;
     return count * TURN_BONUS_MS;
   }

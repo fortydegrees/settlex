@@ -7,7 +7,6 @@ const DEFAULT_STAGE_TIMERS_MS = {
   "placement:settlement": 60000,
   "placement:road": 10000,
   "main:moveRobber": 20000,
-  "main:roadBuilding": 10000,
   "main:devCardChoice": 20000
 };
 
