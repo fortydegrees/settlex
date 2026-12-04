@@ -38,7 +38,7 @@ export function buildGameLogRows(entries = [], playerMap = {}, { tiles = [], pha
 
     // Board topology is public and fixed, so this also enriches older archives
     // without changing persisted events or replay seek identities.
-    if (entry.type === 'build:settlement' && (isPlacement || shownPhase === 'placement') && entry.data?.nodeId != null) {
+    if ((entry.type === 'build:settlement' || entry.type === 'build:city') && entry.data?.nodeId != null) {
       const adjacent = tiles.filter(({ type, tile }) => type === 'Land' &&
         Object.values(tile?.nodes ?? {}).some(id => String(id) === String(entry.data.nodeId)));
       if (adjacent.length) {

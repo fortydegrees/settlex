@@ -778,3 +778,49 @@
 
 @keyframes settlehex-ui-skeleton-pulse { from { opacity: .7; } to { opacity: .35; } }
 @keyframes settlehex-ui-spin { to { transform: rotate(1turn); } }
+
+/* Game log beats. One fixed icon column; results nest under the event that
+   caused them; inline art never exceeds the line, so every line is one height.
+   The current beat in replay takes the transcript wash as a whole. */
+@layer components {
+  .settlehex-ui-log-list { display: flex; flex-direction: column; gap: var(--settlehex-ui-space-1); }
+  .settlehex-ui-log-beat { border-radius: var(--settlehex-ui-radius-small); transition: background-color var(--settlehex-ui-motion-selection) var(--settlehex-ui-motion-settle); }
+  .settlehex-ui-log-beat[data-current="true"] { background: var(--settlehex-ui-surface-current); }
+  .settlehex-ui-selectable-row.settlehex-ui-log-line { display: flex; align-items: flex-start; gap: var(--settlehex-ui-space-2); }
+  .settlehex-ui-selectable-row.settlehex-ui-log-line-nested { padding-left: calc(var(--settlehex-ui-space-1-5) + 1.25rem + var(--settlehex-ui-space-2)); }
+  .settlehex-ui-log-text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+  .settlehex-ui-log-icon { flex: none; display: grid; place-items: center; width: 1.25rem; height: 1.3125rem; }
+  .settlehex-ui-log-icon-art { display: block; max-width: 1.25rem; max-height: 1.25rem; object-fit: contain; }
+  .settlehex-ui-log-icon-art[data-shape="card"] { width: .875rem; height: 1.1875rem; border-radius: 2px; box-shadow: 0 1px 2px rgb(15 23 42 / .22); }
+  .settlehex-ui-log-icon-art[data-shape="road"] { width: 1.125rem; height: auto; }
+  .settlehex-ui-log-icon-glyph { width: 1rem; height: 1rem; color: var(--settlehex-ui-text-muted); }
+  .settlehex-ui-log-dice { position: relative; width: 1.25rem; height: 1.25rem; }
+  /* Two-class selectors outrank MiniDiceFace's own size utilities. */
+  .settlehex-ui-log-dice > .settlehex-ui-log-dice-face { position: absolute; width: .875rem; height: .875rem; border-radius: 3px; }
+  .settlehex-ui-log-dice > .settlehex-ui-log-dice-face:first-child { left: 0; top: 0; }
+  .settlehex-ui-log-dice > .settlehex-ui-log-dice-face:last-child { right: 0; bottom: 0; }
+  .settlehex-ui-log-text .settlehex-ui-log-die { width: 1rem; height: 1rem; margin: 0 1px; border-radius: 4px; vertical-align: -.1875rem; }
+  .settlehex-ui-log-resource { display: inline-block; width: 1rem; height: 1rem; margin-left: 1px; vertical-align: -.1875rem; }
+  .settlehex-ui-log-resource[data-cluster="first"] { margin-left: var(--settlehex-ui-space-0-5); }
+  .settlehex-ui-log-resource[data-cluster="next"] { margin-left: var(--settlehex-ui-space-1-5); }
+  .settlehex-ui-log-tile { position: relative; display: inline-block; flex: none; width: 1.375rem; height: 1.5625rem; margin: 0 1px; vertical-align: -.4375rem; }
+  .settlehex-ui-log-tile-art { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .settlehex-ui-log-tile-icon { position: absolute; left: 50%; top: 3px; width: 9px; height: 9px; transform: translateX(-50%); }
+  .settlehex-ui-log-tile-number { position: absolute; left: 50%; bottom: 3px; min-width: 11px; height: 11px; padding: 0 1px; transform: translateX(-50%); border-radius: 2px; background: #f8fafc; box-shadow: 0 0 0 .75px rgb(100 116 139 / .6); font: 900 8px/11px var(--font-outfit, Outfit), system-ui, sans-serif; text-align: center; color: #0f172a; }
+  .settlehex-ui-log-tile-number[data-hot="true"] { color: #dc2626; }
+  .settlehex-ui-log-tag { display: inline-flex; align-items: center; gap: 3px; height: 1.125rem; margin-left: var(--settlehex-ui-space-1); padding: 0 var(--settlehex-ui-space-1-5); border-radius: var(--settlehex-ui-radius-pill); background: var(--settlehex-ui-surface-inset); vertical-align: 1px; white-space: nowrap; }
+  .settlehex-ui-log-tag > svg { width: .75rem; height: .75rem; }
+  .settlehex-ui-log-turn, .settlehex-ui-log-phase { display: flex; align-items: center; gap: var(--settlehex-ui-space-2); user-select: none; cursor: default; }
+  .settlehex-ui-log-turn { padding: var(--settlehex-ui-space-3) var(--settlehex-ui-space-1-5) var(--settlehex-ui-space-0-5); }
+  .settlehex-ui-log-phase { padding: var(--settlehex-ui-space-3) var(--settlehex-ui-space-1) var(--settlehex-ui-space-1); }
+  .settlehex-ui-log-rule { flex: 1 1 0; min-width: 0; height: 1.5px; border-radius: 2px; background: rgb(30 41 59 / .16); }
+  .settlehex-ui-log-phase .settlehex-ui-log-rule { height: 2px; background: rgb(30 41 59 / .24); }
+  .settlehex-ui-log-phase-tag { display: inline-flex; align-items: center; gap: var(--settlehex-ui-space-1-5); height: 1.5rem; padding: 0 var(--settlehex-ui-space-2-5); border-radius: var(--settlehex-ui-radius-pill); background: var(--settlehex-ui-surface-solid); box-shadow: 0 1px 3px rgb(15 23 42 / .12); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+  .settlehex-ui-log-phase-tag > svg { width: .75rem; height: .75rem; }
+  .settlehex-ui-log-phase-tag [data-player-name] { letter-spacing: 0; text-transform: none; }
+  .settlehex-ui-selectable-row.settlehex-ui-log-win { display: flex; align-items: center; gap: var(--settlehex-ui-space-2-5); margin-top: var(--settlehex-ui-space-1-5); padding: var(--settlehex-ui-space-2-5) var(--settlehex-ui-space-3); border-radius: var(--settlehex-ui-radius-control); background: var(--settlehex-ui-surface-winner); box-shadow: inset 0 0 0 1.5px var(--settlehex-ui-border-winner); }
+  .settlehex-ui-log-win img { flex: none; width: 1.75rem; height: 1.75rem; }
+  @media (prefers-reduced-motion: reduce) {
+    .settlehex-ui-log-beat { transition: none; }
+  }
+}

@@ -8,7 +8,7 @@ describe('plain-text game log copying', () => {
     expect(getGameLogCopyTokens(formatLogEntry({ type: 'roll', actorId: '0', data: { dice: [1, 4] } }, players)).join('')).toBe('SharpRoadLK rolled 5 (1)(4)');
   });
   it('copies resource names instead of images', () => {
-    expect(getGameLogCopyTokens(formatLogEntry({ type: 'resource:gain', actorId: '1', data: { resources: { Brick: 2, Ore: 1 } } }, players)).join('')).toBe('SettleGraph 009 received brick brick ore');
+    expect(getGameLogCopyTokens(formatLogEntry({ type: 'resource:gain', actorId: '1', data: { resources: { Brick: 2, Ore: 1 } } }, players)).join('')).toBe('SettleGraph 009 got brick brick ore');
   });
   it('uses compact hex labels, including unnumbered desert', () => {
     expect(getGameLogCopyTokens([
