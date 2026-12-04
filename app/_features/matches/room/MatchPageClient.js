@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Client } from "boardgame.io/react";
 import { SocketIO } from "boardgame.io/multiplayer";
 import { authClient } from "../../../../lib/client/authClient";
-import { isFriendChallengeMatch } from "../../../../lib/server/matches/matchSetupData.js";
+import { getMatchSetupData, isFriendChallengeMatch } from "../../../../lib/server/matches/matchSetupData.js";
 import { Catan } from "../../../../lib/game-runtime/Game";
 import { PostgameGameBoard } from "../../replay/PostgameGameBoard";
 import { InterruptedDuelRecovery } from "./InterruptedDuelRecovery";
@@ -411,6 +411,7 @@ export function MatchPageClient({
         playerID={playerID}
         credentials={credentials}
         matchMetadata={match?.players ?? []}
+        isPublicMatchmaking={getMatchSetupData(match)?.matchKind === "public"}
       />
     );
   }
@@ -421,6 +422,7 @@ export function MatchPageClient({
         matchID={matchID}
         playerID={null}
         matchMetadata={match?.players ?? []}
+        isPublicMatchmaking={getMatchSetupData(match)?.matchKind === "public"}
       />
     );
   }

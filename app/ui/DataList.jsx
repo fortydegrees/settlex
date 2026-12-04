@@ -49,6 +49,16 @@ function RowTarget({ href, onActivate, label, children }) {
   return content;
 }
 
+function PrimaryLabel({ children, tag }) {
+  if (!tag) return children;
+  return (
+    <span className="flex min-w-0 items-center gap-ui-2">
+      <span className="min-w-0">{children}</span>
+      <span className="settlehex-ui-data-current-tag shrink-0 rounded-pill px-ui-2 py-ui-0.5 type-caption">{tag}</span>
+    </span>
+  );
+}
+
 // Rows of records for history, lobby lists and leaderboards. ARIA table
 // semantics on a CSS grid, so whole rows can be real links (open in a new tab,
 // keyboard focus) while columns stay aligned. Rows share the transcript-row
@@ -168,20 +178,17 @@ export function DataList({
                           <span className="flex min-w-0 items-center gap-ui-3">
                             {column.lead ? column.lead(row) : null}
                             <span className="flex min-w-0 flex-col">
-                              {targetLabel !== undefined ? (
-                                cellValue(column, row)
-                              ) : (
-                                <RowTarget href={href} onActivate={activate}>
-                                  {cellValue(column, row)}
-                                </RowTarget>
-                              )}
+                              <PrimaryLabel tag={current ? currentTag : null}>
+                                {targetLabel !== undefined ? (
+                                  cellValue(column, row)
+                                ) : (
+                                  <RowTarget href={href} onActivate={activate}>
+                                    {cellValue(column, row)}
+                                  </RowTarget>
+                                )}
+                              </PrimaryLabel>
                               {metaColumns.length > 0 ? <MetaLine columns={metaColumns} row={row} /> : null}
                             </span>
-                            {current && currentTag ? (
-                              <span className="settlehex-ui-data-current-tag shrink-0 rounded-pill px-ui-2 py-ui-0.5 type-caption">
-                                {currentTag}
-                              </span>
-                            ) : null}
                           </span>
                         </>
                       ) : (

@@ -17,6 +17,27 @@ export function ResultAvatar({ row }) {
   );
 }
 
+function ResultRatingChange({ change, pending }) {
+  if (pending) {
+    return (
+      <span className="result-rating-change type-action-small" role="status">
+        <span aria-hidden="true">…</span>
+        <span className="sr-only">Rating updating</span>
+      </span>
+    );
+  }
+  if (change == null) return null;
+  const direction = change > 0 ? "up" : change < 0 ? "down" : undefined;
+  const value = (change > 0 ? "+" : change < 0 ? "−" : "") + Math.abs(change);
+  const description = direction ? `Rating ${direction} ${Math.abs(change)}` : "Rating unchanged";
+  return (
+    <span className="result-rating-change type-action-small" data-direction={direction}>
+      <span aria-hidden="true">{value}</span>
+      <span className="sr-only">{description}</span>
+    </span>
+  );
+}
+
 const pointSources = [
   ["settlements", "Settlements", (color) => getPieceSvgPath("settlement", color)],
   ["cities", "Cities", (color) => getPieceSvgPath("city", color)],
@@ -77,21 +98,23 @@ export function MatchResultCard({
           return (
             <li
               key={row.id}
+              data-rating={row.ratingChange != null || row.ratingPending ? "" : undefined}
               className={`result-standing ${row.isWinner ? "settlehex-ui-winner" : "settlehex-ui-inset"}`}
             >
               <ResultAvatar row={row} />
               <div className="min-w-0 flex-1">
                 <div
-                  className="result-name break-words type-section"
+                  className="result-name type-section"
                   style={{
                     "--settlehex-result-seat":
                       color.id === "white" ? "var(--settlehex-ui-text-secondary)" : color.nameHex,
                   }}
                 >
-                  {row.name}
+                  <span className="result-player-name">{row.name}</span>
+                  <ResultRatingChange change={row.ratingChange} pending={row.ratingPending} />
                 </div>
                 {row.seatLabel && (
-                  <div className="type-caption text-ink-secondary">{row.seatLabel}</div>
+                  <div className="result-seat-label type-caption text-ink-secondary">{row.seatLabel}</div>
                 )}
               </div>
               {points && (

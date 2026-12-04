@@ -48,6 +48,8 @@ export const createArchivePool = ({ failAfterArchivedMatchInsert = false } = {})
         return { rows: [] };
       }
 
+      if (normalized.startsWith("select pg_advisory_xact_lock")) return { rows: [] };
+
       if (normalized.includes("select id from archived_matches where bgio_match_id = $1 limit 1")) {
         const existing = state.archivedMatches.find((entry) => entry.bgioMatchId === params[0]);
         return { rows: existing ? [{ id: existing.id }] : [] };

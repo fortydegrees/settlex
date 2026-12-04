@@ -104,7 +104,35 @@
   backdrop-filter: none;
 }
 .result-name {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  column-gap: var(--settlehex-ui-space-2);
   color: var(--settlehex-result-seat);
+}
+.result-player-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.result-seat-label {
+  text-wrap: pretty;
+}
+.result-rating-change {
+  flex: none;
+  padding-inline: var(--settlehex-ui-space-2);
+  border-radius: var(--settlehex-ui-radius-pill);
+  background: var(--settlehex-ui-border-subtle);
+  color: var(--settlehex-ui-text-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.result-rating-change[data-direction="up"] {
+  background: var(--settlehex-ui-surface-positive);
+  color: var(--settlehex-ui-text-positive);
+}
+.result-rating-change[data-direction="down"] {
+  background: var(--settlehex-ui-feedback-danger-face);
+  color: var(--settlehex-ui-text-danger);
 }
 
 .result-replay-status {
@@ -119,6 +147,10 @@
   background: var(--settlehex-ui-surface-selected);
   border-radius: var(--settlehex-ui-radius-pill);
   box-shadow: var(--settlehex-ui-shadow-panel);
+}
+
+@media (width > 40rem) {
+  .result-standing[data-rating] .result-points { max-width: 32%; }
 }
 
 @media (max-width: 40rem) {

@@ -444,10 +444,13 @@ export function GameScreen(bgioProps) {
     matchData: bgioProps.matchData, matchMetadata: bgioProps.matchMetadata,
   }), [core, resultCore, displayModel, playerID, resultGameOver, bgioProps.matchData, bgioProps.matchMetadata]);
   const { winnerId, winnerName, winnerVP, scoreboard, gameOverReasonText, postgameSummary } = resultModel;
+  const resultViewerId = isReplay ? bgioProps.resultViewerId : playerID;
+  const resultEndReason = bgioProps.resultEndReason ?? resultGameOver?.reason;
+  const ratingResult = bgioProps.ratingResult;
   const matchResult = useMemo(() => resultGameOver ? getMatchResult({
-    scoreboard, reason: resultGameOver.reason, viewerId: isReplay ? null : playerID,
+    scoreboard, reason: resultEndReason, viewerId: resultViewerId, ratingResult,
     metadata: resultModel.mergedMatchData, emojiMap: resultModel.emojiMap,
-  }) : null, [resultGameOver, scoreboard, isReplay, playerID, resultModel]);
+  }) : null, [resultGameOver, scoreboard, resultEndReason, resultViewerId, resultModel, ratingResult]);
   const resultTitle = getGameOverTitle({ isWinner: isWinner && !isReplay, winnerId, winnerName });
   const pageTitle = getGamePageTitle({ playerID, nameMap, isReplay });
   useEffect(() => tabAttention.setPageTitle(pageTitle), [pageTitle]);

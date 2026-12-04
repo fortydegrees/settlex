@@ -1,5 +1,13 @@
 # Current integration progress
 
+## 2026-12-04 public duel rating review
+
+`/leaderboard` shows the fresh database's empty board. Development fixtures at
+`/dev/leaderboard?preset=populated`, `sparse` and `guest` exercise pinned and
+inline ranks, movement, provisional progress and guest claims. Chrome checks
+covered 1440×900 desktop and 320–390 px phones. The public profile and
+postgame result stories cover the chart, both signs and first-game progress.
+
 ## 2026-12-03 resource production timing audition
 
 On the 1440×900 sandbox board, `?preset=production-eight-current` and

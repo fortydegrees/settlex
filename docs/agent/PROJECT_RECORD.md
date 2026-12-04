@@ -1,5 +1,16 @@
 # Project record and provenance
 
+## 4 December 2026 — public duel ratings
+
+Public matchmaking registers each new room. Archiving consumes that registration
+and applies Glicko-2 to eligible human duels under ordered account locks. Each
+seat's before and after values live with its archived result. If an older game
+arrives late, the next transaction applies it to the current rating and
+preserves the latest activity date and all previously published results. The public board,
+profiles and result cards read those values. Guest claims carry the account
+history and resolve old IDs on live seats. Migration `0013_duel_ratings.sql`
+starts with an empty ledger. See [the rating decisions](../proposals/rating-system.md).
+
 ## 4 December 2026 — the trade drawer sits on the hand
 
 David asked for the trade drawer to join the hand the way discard does. While

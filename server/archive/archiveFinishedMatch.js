@@ -1,7 +1,27 @@
 import { randomUUID } from "node:crypto";
+import { classifyRatedGame } from "@settlehex/game-core";
 import { getPool } from "../../lib/server/db/getPool.js";
 import { convertNotation as defaultConvertNotation, normalizeNotationOutcome } from "./notation/convertNotation.js";
 import { archivedGameFacts } from "../../lib/server/profiles/archivedGameFacts.js";
+import { lockDuelAccounts, rateArchivedDuel } from "./rateArchivedDuel.js";
+
+const END_REASONS = new Set(["victoryPoints", "Resignation", "Disconnect Forfeit", "AFK Forfeit"]);
+
+const resolveMatchKind = async (client, matchID, metadata, players) => {
+  const setup = metadata.setupData;
+  if (setup?.devScenarioState != null || setup?.matchKind === "scenario") return "scenario";
+  if (setup?.matchKind === "bot_game" || players.some(({ participantType }) => participantType === "bot")) {
+    return "bot_game";
+  }
+  if (setup?.matchKind === "lobby" || setup?.matchKind === "friend_challenge" || setup?.lobbyId) return "lobby";
+  if (metadata.unlisted || setup?.matchKind !== "public") return null;
+
+  const registration = await client.query(
+    "DELETE FROM public_matchmaking_matches WHERE match_id = $1 RETURNING match_id",
+    [matchID],
+  );
+  return registration.rows.length > 0 ? "public" : null;
+};
 
 const toJsonbParam = (value) => {
   if (value == null) {
@@ -99,7 +119,7 @@ export const archiveFinishedMatch = async ({
   let liveRecord = await fetchLiveRecord();
   for (
     let attempt = 0;
-    attempt < maxTerminalFetchRetries && !liveRecord?.state?.ctx?.gameover;
+    attempt < maxTerminalFetchRetries && liveRecord?.state && !liveRecord.state.ctx?.gameover;
     attempt += 1
   ) {
     await delay(terminalFetchRetryDelayMs);
@@ -107,6 +127,9 @@ export const archiveFinishedMatch = async ({
   }
 
   if (!liveRecord?.metadata || !liveRecord?.state) {
+    // Retention can remove the live record after another worker committed.
+    const existing = await pool.query("SELECT id FROM archived_matches WHERE bgio_match_id = $1", [matchID]);
+    if (existing.rows.length) return { archived: false, archivedMatchId: existing.rows[0].id };
     throw new Error(`Match ${matchID} is missing live metadata/state`);
   }
 
@@ -130,11 +153,10 @@ export const archiveFinishedMatch = async ({
   // states may carry { winner }.
   const gameover = liveRecord.state?.ctx?.gameover;
   const winnerSeatId = gameover?.winnerId ?? gameover?.winner ?? null;
-  const participantRows = toParticipantRows(metadataPlayers, winnerSeatId);
-  const winnerParticipant =
-    winnerSeatId == null
-      ? null
-      : participantRows.find((participant) => participant.seatId === String(winnerSeatId)) ?? null;
+  const liveParticipants = toParticipantRows(metadataPlayers, winnerSeatId);
+  const core = liveRecord.state.G?.core;
+  const rawEndReason = core?.gameOver?.reason ?? gameover?.reason;
+  const endReason = END_REASONS.has(rawEndReason) ? rawEndReason : null;
   let notation;
   try {
     notation = normalizeNotationOutcome(await convertNotation({
@@ -149,6 +171,10 @@ export const archiveFinishedMatch = async ({
 
   try {
     await client.query("BEGIN");
+
+    // Serialize duplicate archive attempts before any participant lock/write.
+    // The unique match index remains the persistence-level idempotency key.
+    await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [`archive:${matchID}`]);
 
     const existingArchive = await client.query(
       "SELECT id FROM archived_matches WHERE bgio_match_id = $1 LIMIT 1",
@@ -175,6 +201,21 @@ export const archiveFinishedMatch = async ({
     const finishedAt = liveRecord.metadata.updatedAt
       ? new Date(liveRecord.metadata.updatedAt).toISOString()
       : new Date().toISOString();
+    const matchKind = await resolveMatchKind(client, matchID, liveRecord.metadata, liveParticipants);
+    const participantRows = matchKind === "public"
+      ? await lockDuelAccounts(client, liveParticipants)
+      : liveParticipants;
+    const winnerParticipant = participantRows.find(({ result }) => result === "win");
+    const ratingClassification = matchKind === "public" ? classifyRatedGame({
+      id: archivedMatchId,
+      finishedAt: Date.parse(finishedAt),
+      rulesetId: resolvedRulesetId,
+      seats: participantRows,
+      endReason,
+      buildingsPlaced: core?.buildingsByNodeId ? Object.keys(core.buildingsByNodeId).length : null,
+      matchKind,
+    }) : null;
+
     // gameFacts (score, turns, how it ended) lets profile history pages list
     // games without reading final_state_json.
     const summaryJson = {
@@ -182,6 +223,7 @@ export const archiveFinishedMatch = async ({
       finished: true,
       ...(playStart ? { playStartedAt: playStart } : {}),
       gameFacts: archivedGameFacts(liveRecord.state),
+      ...(ratingClassification?.rated === false ? { unratedReason: ratingClassification.reason } : {}),
     };
 
     await client.query(
@@ -200,10 +242,12 @@ export const archiveFinishedMatch = async ({
           winner_account_id,
           winner_seat_id,
           player_count,
-          summary_json
+          summary_json,
+          match_kind,
+          end_reason
         )
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
-                (SELECT id FROM accounts WHERE id = $11 FOR KEY SHARE), $12, $13, $14)
+                (SELECT id FROM accounts WHERE id = $11 FOR KEY SHARE), $12, $13, $14, $15, $16)
       `,
       [
         archivedMatchId,
@@ -220,6 +264,8 @@ export const archiveFinishedMatch = async ({
         winnerSeatId == null ? null : String(winnerSeatId),
         participantRows.length,
         toJsonbParam(summaryJson),
+        matchKind,
+        endReason,
       ]
     );
 
@@ -278,6 +324,12 @@ export const archiveFinishedMatch = async ({
         notation.status === "unavailable" ? notation.errorCode : null,
       ]
     );
+
+    if (ratingClassification?.rated) {
+      await rateArchivedDuel({
+        client, archivedMatchId, finishedAt, players: participantRows, classification: ratingClassification,
+      });
+    }
 
     for (const chatMessage of chatMessages) {
       await client.query(

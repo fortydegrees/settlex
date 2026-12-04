@@ -37,6 +37,7 @@ export const fixtureGames = rows.map(([result, opponent, player, other, turns, e
   matchId: `settlehex-fixture-${index}`,
   finishedAt: new Date(finishedAt).toISOString(),
   result,
+  ratingChange: opponent.kind === "bot" || [3, 8].includes(index) ? null : result === "win" ? 14 : -11,
   opponent,
   score: { player, opponent: other },
   turns,
@@ -60,6 +61,14 @@ export const emptySummary = {
 export const fixtureProfile = {
   account: fixtureAccount,
   summary: fixtureSummary,
+  rating: {
+    ratedGames: 18, label: "1574", provisional: false, rank: 8, peak: 1607,
+    trend: { change: 38 },
+    history: [1607, 1529, 1484, 1536, 1509, 1542, 1517, 1542, 1566, 1545, 1524, 1544, 1564, 1582, 1562, 1541, 1560, 1574],
+  },
+  ratingRecords: {
+    rated: { wins: 10, losses: 8 }, bots: { wins: 8, losses: 5 }, lobby: { wins: 3, losses: 3 },
+  },
   recentForm: fixtureGames.map((game) => game.result),
   recentGames: fixtureGames.slice(0, 5),
 };
@@ -67,6 +76,10 @@ export const fixtureProfile = {
 export const newPlayerProfile = {
   account: { ...fixtureAccount, currentUsername: "Saguaro", avatarEmoji: "🌵", avatarColor: "green", createdAt: "2026-12-03T09:00:00.000Z" },
   summary: emptySummary,
+  rating: { ratedGames: 0, label: "1500?", provisional: true, rank: null, peak: null, trend: { change: null }, history: [] },
+  ratingRecords: {
+    rated: { wins: 0, losses: 0 }, bots: { wins: 0, losses: 0 }, lobby: { wins: 0, losses: 0 },
+  },
   recentForm: [],
   recentGames: [],
 };

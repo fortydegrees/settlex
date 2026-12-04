@@ -77,7 +77,7 @@ describe("groupRows", () => {
 
 describe("SITE_NAV_LINKS", () => {
   it("links only to available public sections", () => {
-    expect(SITE_NAV_LINKS.map((link) => link.href)).toEqual(["/", "/lobbies"]);
+    expect(SITE_NAV_LINKS.map((link) => link.href)).toEqual(["/", "/lobbies", "/leaderboard"]);
   });
 });
 

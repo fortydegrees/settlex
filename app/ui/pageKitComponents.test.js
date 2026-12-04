@@ -108,10 +108,10 @@ describe("DataList", () => {
     expect(html).toMatch(/<i data-avatar="a"><\/i><span class="[^"]*flex-col[^"]*">Ada<span class="settlehex-ui-data-meta/);
   });
 
-  it("tags only the current row with currentTag", () => {
+  it("tags only the current row and keeps metadata after its name and tag", () => {
     const html = render(h(DataList, { label: "Players", columns, rows, currentKey: "b", currentTag: "You" }));
     expect(count(html, /settlehex-ui-data-current-tag/g)).toBe(1);
-    expect(html).toMatch(/Bo<span class="settlehex-ui-data-meta[\s\S]*?settlehex-ui-data-current-tag[^>]*>You</);
+    expect(html).toMatch(/Bo<\/span><span class="settlehex-ui-data-current-tag[^>]*>You<\/span><\/span><span class="settlehex-ui-data-meta/);
   });
 
   it("groups runs of rows under heading rows without repeating the column header", () => {
