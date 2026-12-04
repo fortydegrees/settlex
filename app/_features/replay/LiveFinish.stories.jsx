@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { expect, userEvent, waitFor, within } from "@storybook/test";
 import { PostgameGameBoard } from "./PostgameGameBoard";
 import { MatchAlertContext } from "../matches/alerts/MatchAlertProvider";
 import { Button } from "../../ui/Button";
@@ -86,3 +87,27 @@ export const FinishedMatch = {};
 export const WinningMove = { args: { playToFinish: true } };
 export const PreparingArchive = { parameters: { delayedArchive: true } };
 export const ArchiveRetry = { parameters: { archiveError: true } };
+
+export const PhoneFinish = {
+  args: { playToFinish: true },
+  parameters: { viewport: { defaultViewport: "settlehexMobile" } },
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement.ownerDocument.body);
+    await userEvent.click(screen.getByRole("button", { name: "Finish fixture" }));
+    const statsButton = () => screen.getByRole("button", { name: "Match stats" });
+    await waitFor(() => expect(statsButton()).toBeVisible(), { timeout: 5000 });
+    await userEvent.click(statsButton());
+    await waitFor(() => expect(screen.getByRole("region", { name: "Match statistics" })).toBeVisible());
+    await userEvent.click(screen.getByRole("button", { name: "Close match stats" }));
+    await waitFor(() => expect(statsButton()).toBeVisible());
+    await userEvent.click(screen.getByRole("button", { name: "Close result" }));
+    const tray = await screen.findByRole("button", { name: "Open replay tray" });
+    await userEvent.click(tray);
+    const seek = () => screen.getByRole("slider", { name: "Seek through the match" });
+    const cursor = seek().value;
+    await userEvent.click(screen.getByRole("button", { name: "Open game results" }));
+    await waitFor(() => expect(statsButton()).toBeVisible());
+    await userEvent.click(screen.getByRole("button", { name: "Close result" }));
+    await waitFor(() => expect(seek()).toHaveValue(cursor));
+  },
+};

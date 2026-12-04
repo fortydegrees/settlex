@@ -280,7 +280,6 @@ export function GameScreen(bgioProps) {
   const { width, height, isMeasured } = useWindowSize();
   // Replay's side panel only has a reserved HUD lane from lg upwards.
   const isPhoneLayout = width > 0 && width < (bgioProps.isReplay === true ? 1024 : 640);
-  const useDesktopResult = width >= 1024;
   const boardLayoutReservedHeight = isPhoneLayout ? 0 : undefined;
   const leftMetaRailLayoutInset = 0;
 
@@ -445,10 +444,10 @@ export function GameScreen(bgioProps) {
     matchData: bgioProps.matchData, matchMetadata: bgioProps.matchMetadata,
   }), [core, resultCore, displayModel, playerID, resultGameOver, bgioProps.matchData, bgioProps.matchMetadata]);
   const { winnerId, winnerName, winnerVP, scoreboard, gameOverReasonText, postgameSummary } = resultModel;
-  const matchResult = useMemo(() => resultGameOver && useDesktopResult ? getMatchResult({
+  const matchResult = useMemo(() => resultGameOver ? getMatchResult({
     scoreboard, reason: resultGameOver.reason, viewerId: isReplay ? null : playerID,
     metadata: resultModel.mergedMatchData, emojiMap: resultModel.emojiMap,
-  }) : null, [resultGameOver, useDesktopResult, scoreboard, isReplay, playerID, resultModel]);
+  }) : null, [resultGameOver, scoreboard, isReplay, playerID, resultModel]);
   const resultTitle = getGameOverTitle({ isWinner: isWinner && !isReplay, winnerId, winnerName });
   const pageTitle = getGamePageTitle({ playerID, nameMap, isReplay });
   useEffect(() => tabAttention.setPageTitle(pageTitle), [pageTitle]);
@@ -668,7 +667,7 @@ export function GameScreen(bgioProps) {
       replayEntryFocused.current = true;
       button.focus({ preventScroll: true });
     }
-  }, [bgioProps.focusResultPillOnEntry, useDesktopResult, showResultsButton]);
+  }, [bgioProps.focusResultPillOnEntry, showResultsButton]);
 
   const handleWatchReplay = useCallback(() => {
     onWatchReplay?.();
@@ -685,7 +684,7 @@ export function GameScreen(bgioProps) {
   const closeResult = () => {
     if (isReplay) bgioProps.onReplayResultsClose?.();
     else {
-      openReplayAfterClose.current = useDesktopResult;
+      openReplayAfterClose.current = true;
       setShowGameOverModal(false);
     }
   };
@@ -824,13 +823,13 @@ export function GameScreen(bgioProps) {
         gameOverSeenRef.current = true;
         setShowGameOverModal(true);
       };
-      if (useDesktopResult && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
         const hold = window.setTimeout(reveal, 600);
         return () => window.clearTimeout(hold);
       }
       reveal();
     }
-  }, [clearBuildPickup, clearDevCardPlayActors, closeTradeDrawer, isGameOver, isMeasured, isReplay, useDesktopResult]);
+  }, [clearBuildPickup, clearDevCardPlayActors, closeTradeDrawer, isGameOver, isMeasured, isReplay]);
 
   useEffect(() => {
     if (!isGameOver || !matchID || typeof window === "undefined") return;
@@ -2172,14 +2171,7 @@ TODO: accurately colour it
           isReplay ? bgioProps.onReplayResultsClose : handleWatchReplay
         }
         replayStatus={bgioProps.postgameReplayStatus}
-        onViewSummary={
-          useDesktopResult ? openStats : isReplay
-            ? undefined
-            : () => {
-                setShowPostgame(true);
-                setShowGameOverModal(false);
-              }
-        }
+        onViewSummary={openStats}
         onLobby={handleReturnToLobby}
         onClose={closeResult}
         showMatchAlertResume={canOfferAlertResume}
