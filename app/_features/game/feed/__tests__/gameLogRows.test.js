@@ -98,11 +98,15 @@ describe('phase markers and starting settlement hexes', () => {
     expect(tokens[0]).toMatchObject({ resource: 'Wood', number: 6 });
     expect(entry.data).not.toHaveProperty('tiles');
   });
-  it('leaves main-game settlements and logs without a board readable', () => {
-    const entry = { id: 's', type: 'build:settlement', actorId: '0', data: { nodeId: 10 } };
-    for (const rows of [buildGameLogRows([entry], {}, { tiles }), buildGameLogRows([{ ...entry, data: { ...entry.data, initialPlacement: true } }])]) {
-      expect(rows.find(r => r.key === 's').tokens.some(t => t.kind === 'tileDestination')).toBe(false);
+  it('shows where main-game settlements and cities were built', () => {
+    for (const type of ['build:settlement', 'build:city']) {
+      const rows = buildGameLogRows([{ id: 's', type, actorId: '0', phase: 'main', data: { nodeId: 10 } }], {}, { tiles });
+      expect(rows.find(r => r.key === 's').tokens.filter(t => t.kind === 'tileDestination')).toHaveLength(3);
     }
+  });
+  it('leaves logs without a board readable', () => {
+    const entry = { id: 's', type: 'build:settlement', actorId: '0', data: { nodeId: 10, initialPlacement: true } };
+    expect(buildGameLogRows([entry]).find(r => r.key === 's').tokens.some(t => t.kind === 'tileDestination')).toBe(false);
   });
 });
 

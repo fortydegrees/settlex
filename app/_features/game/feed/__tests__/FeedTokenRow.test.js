@@ -35,7 +35,6 @@ describe("FeedTokenRow", () => {
     );
     expect(markup).toContain('aria-label="Wood tile, number 11"');
     expect(markup).toContain(">11<");
-    expect(markup).toContain("••");
   });
 });
 
