@@ -4,7 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { SiteAccountControl } from "../../account/SiteAccountMenu";
 import { LobbyBrowser } from "./LobbyBrowser";
-import { ensureLobbyIdentity } from "./lobbyIdentity";
+import { OpeningLobbyRoom } from "./OpeningLobbyRoom";
+import { useLobbyCreation } from "./useLobbyCreation";
 
 const LIST_REFRESH_MS = 5000;
 const EMPTY_LISTS = { open: [], live: [] };
@@ -15,8 +16,7 @@ export function LobbyBrowserClient() {
   const [listsLoaded, setListsLoaded] = useState(false);
   const [listError, setListError] = useState("");
   const [retrying, setRetrying] = useState(false);
-  const [createPending, setCreatePending] = useState(false);
-  const [createError, setCreateError] = useState("");
+  const { creation, open, back } = useLobbyCreation("public");
 
   const refreshLists = useCallback(async () => {
     try {
@@ -43,27 +43,10 @@ export function LobbyBrowserClient() {
     setRetrying(false);
   };
 
-  // Opens a public Duel lobby; the host changes rules and privacy inside it.
-  // A visitor without an account gets a generated guest name, as Play a
-  // Friend gives them on the homepage.
-  const createLobby = async () => {
-    setCreatePending(true);
-    setCreateError("");
-    try {
-      await ensureLobbyIdentity({ generateName: true });
-      const response = await fetch("/api/lobbies", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ visibility: "public" }),
-      });
-      const created = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(created?.error || "Failed to open a lobby.");
-      router.push(created.lobbyUrl);
-    } catch (err) {
-      setCreateError(err?.message || "Failed to open a lobby.");
-      setCreatePending(false);
-    }
-  };
+  if (creation) {
+    return <OpeningLobbyRoom creation={creation} visibility="public" accountControl={<SiteAccountControl />}
+      onRetry={open} onBack={back} />;
+  }
 
   return (
     <LobbyBrowser
@@ -72,9 +55,7 @@ export function LobbyBrowserClient() {
       listsLoaded={listsLoaded}
       listError={listError}
       retrying={retrying}
-      createPending={createPending}
-      createError={createError}
-      onCreate={createLobby}
+      onCreate={open}
       onRetry={retry}
       onOpenLobby={(lobby, kind) => router.push(kind === "live" && lobby.gameMatchID ? `/g/${lobby.gameMatchID}` : lobby.lobbyUrl)}
     />

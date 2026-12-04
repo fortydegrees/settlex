@@ -3,31 +3,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { writeBrowserStorage } from "../../../../lib/client/browserStorage.js";
 import { getCredentialsStorageKey, writeLastActiveMatch } from "../session/activeMatchStorage";
-import { resolveLobbyView } from "./lobbyPresentation";
+import { applyLobbyPreview, resolveLobbyView } from "./lobbyPresentation";
+import { requestLobbyJson } from "./lobbyRequests";
+import { departLobby } from "./lobbyDeparture";
+import { clearCreatedLobby } from "./useLobbyCreation";
 
-// Lobby changes arrive over a server-sent event stream. The poll only runs while
-// that stream is down (or unsupported), so the room still keeps up.
 const LOBBY_FALLBACK_POLL_MS = 1500;
 
-export const requestLobbyJson = async (route, { method = "GET", body } = {}) => {
-  const response = await fetch(route, {
-    method,
-    cache: "no-store",
-    ...(method === "GET" ? {} : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body ?? {}) }),
-  });
-  const details = await response.json().catch(() => null);
-  if (!response.ok) {
-    throw Object.assign(new Error(details?.error || `HTTP ${response.status}`), {
-      status: response.status,
-      code: details?.code,
-    });
-  }
-  return details;
-};
-
-// Keeps the seat on this device too, so the game page and the "back to your
-// game" banner find it even if the cookie is cleared.
-export const rememberGameSeat = (game, playerName) => {
+// The credential cookie set by the server can restore the seat too.
+const rememberGameSeat = (game, playerName) => {
   try {
     writeBrowserStorage(
       window.localStorage,
@@ -40,61 +24,73 @@ export const rememberGameSeat = (game, playerName) => {
       playerName,
     });
   } catch {
-    // The credential cookie set by the server also restores the seat.
+    // Browser storage may be unavailable.
   }
 };
 
-// Owns one lobby room: follows it live, runs the room's actions, and moves
-// seated players into the game (and visitors to watching it) once it starts.
-export function useLobbyRoom({ lobbyId, initialLobby = null, ensureIdentity, navigate }) {
-  const [lobby, setLobby] = useState(initialLobby);
+export function useLobbyRoom({ lobbyId, initialLobby = null, ensureIdentity, navigate, accountId }) {
+  const [confirmedLobby, setLobby] = useState(initialLobby);
   const [loadError, setLoadError] = useState(null);
   const [pending, setPending] = useState({});
   const [error, setError] = useState("");
   const [live, setLive] = useState(false);
-  // Bumped when the viewer's identity changes (joining as a new guest), so the
-  // stream reconnects and is read as the new viewer.
   const [streamEpoch, setStreamEpoch] = useState(0);
-  const enteringRef = useRef(false);
+  const [patches, setPatches] = useState([]);
+  const queue = useRef([]);
+  const version = useRef(0);
+  const streamVersion = useRef(0);
+  const mutation = useRef(null);
+  const leaving = useRef(false);
+  const entering = useRef(false);
+
   const base = `/api/lobbies/${encodeURIComponent(lobbyId)}`;
+  const lobby = patches.reduce(applyLobbyPreview, confirmedLobby);
   const view = lobby ? resolveLobbyView(lobby) : null;
+  const watching = view === "host" || view === "guest" || view === "visitor";
 
   const refresh = useCallback(async () => {
+    if (leaving.current || mutation.current) return;
+    const generation = ++version.current;
     try {
       const next = await requestLobbyJson(base);
+      if (generation !== version.current) return;
       setLobby(next);
       setLoadError(null);
-      return next;
+      clearCreatedLobby(lobbyId);
     } catch (err) {
-      setLoadError(err);
-      return null;
+      if (generation === version.current) setLoadError(err);
     }
-  }, [base]);
+  }, [base, lobbyId]);
 
   useEffect(() => {
     void refresh();
+    return () => { version.current += 1; };
   }, [refresh]);
-
-  const watching = view === "host" || view === "guest" || view === "visitor";
 
   useEffect(() => {
     if (!watching || typeof EventSource === "undefined") return undefined;
+    let active = true;
+    const generation = streamVersion.current;
     const source = new EventSource(`${base}/events`);
     source.addEventListener("lobby", (event) => {
+      if (!active || generation !== streamVersion.current || leaving.current || mutation.current) return;
       try {
-        setLobby(JSON.parse(event.data));
+        const next = JSON.parse(event.data);
+        version.current += 1;
+        setLobby(next);
         setLoadError(null);
       } catch {
-        // A malformed frame is skipped; the next one replaces it.
+        // A malformed frame is skipped.
       }
     });
     source.onopen = () => setLive(true);
     source.onerror = () => setLive(false);
     return () => {
+      active = false;
       source.close();
       setLive(false);
     };
-  }, [base, watching, streamEpoch]);
+  }, [accountId, base, watching, streamEpoch]);
 
   useEffect(() => {
     if (!watching || live) return undefined;
@@ -111,83 +107,121 @@ export function useLobbyRoom({ lobbyId, initialLobby = null, ensureIdentity, nav
     };
   }, [watching, live, refresh]);
 
-  // Started: players collect their seat, everyone else watches.
   useEffect(() => {
-    if (!lobby?.gameMatchID) return;
+    if (!lobby?.gameMatchID || leaving.current) return;
     if (view === "spectating") {
       navigate(`/g/${lobby.gameMatchID}`);
       return;
     }
-    if (view !== "playing" || enteringRef.current) return;
-    enteringRef.current = true;
+    if (view !== "playing" || entering.current) return;
+    entering.current = true;
     requestLobbyJson(`${base}/enter`, { method: "POST" })
       .then(({ game }) => {
         rememberGameSeat(game, lobby.seats.find((seat) => seat.isYou)?.name);
         navigate(`/g/${game.matchID}`);
       })
       .catch((err) => {
-        enteringRef.current = false;
+        entering.current = false;
         setError(err?.message || "Couldn't open the game.");
       });
   }, [base, lobby, navigate, view]);
 
-  const run = useCallback(async (key, task) => {
-    setPending((current) => ({ ...current, [key]: true }));
+  const begin = (key) => {
+    version.current += 1;
+    mutation.current = key;
+    setPending({ [key]: true });
     setError("");
+  };
+
+  const finish = () => {
+    mutation.current = null;
+    if (leaving.current) return;
+    // Reopen the stream from server truth. Frames queued on the old stream
+    // during the mutation must not overwrite its response.
+    streamVersion.current += 1;
+    setStreamEpoch((epoch) => epoch + 1);
+    setPending({});
+    void refresh();
+  };
+
+  const act = async (key, body) => {
+    if (mutation.current || leaving.current) return;
+    begin(key);
     try {
-      return await task();
+      if (key === "join") await ensureIdentity();
+      const next = await requestLobbyJson(`${base}/${key}`, { method: "POST", body });
+      if (!leaving.current) setLobby(next.lobby ?? next);
     } catch (err) {
-      setError(err?.message || "Something went wrong.");
-      await refresh();
-      return null;
+      if (!leaving.current) setError(err?.message || "Something went wrong.");
     } finally {
-      setPending((current) => ({ ...current, [key]: false }));
+      finish();
     }
-  }, [refresh]);
+  };
 
-  const act = useCallback((key, action, body) => run(key, async () => {
-    const next = await requestLobbyJson(`${base}/${action}`, { method: "POST", body });
-    // start returns { lobby, game }; every other action returns the lobby.
-    setLobby(next?.lobby ?? next);
-    return next;
-  }), [base, run]);
+  const configure = async (patch) => {
+    if (leaving.current || (mutation.current && mutation.current !== "settings")) return;
+    queue.current.push(patch);
+    setPatches([...queue.current]);
+    if (mutation.current) return;
+    begin("settings");
 
-  const join = useCallback((event) => {
-    event?.preventDefault?.();
-    return run("join", async () => {
-      await ensureIdentity();
-      setLobby(await requestLobbyJson(`${base}/join`, { method: "POST" }));
-      setStreamEpoch((epoch) => epoch + 1);
-    });
-  }, [base, ensureIdentity, run]);
-
-  const start = useCallback(() => act("start", "start"), [act]);
-  const configure = useCallback((patch) => act("settings", "settings", patch), [act]);
-  const updateSeat = useCallback((patch) => act("seat", "seat", patch), [act]);
-  const close = useCallback(() => act("close", "close"), [act]);
-  const leave = useCallback((destination = "/") => run("leave", async () => {
-    try {
-      await requestLobbyJson(`${base}/leave`, { method: "POST" });
-    } catch (err) {
-      // A lobby that is gone or closed has already let the seat go.
-      if (err?.status !== 404 && err?.status !== 410) throw err;
+    let confirmed = confirmedLobby;
+    while (queue.current.length && !leaving.current) {
+      try {
+        confirmed = await requestLobbyJson(`${base}/settings`, {
+          method: "POST",
+          body: {
+            ...queue.current[0],
+            expected: { settingsKey: confirmed.settingsKey, visibility: confirmed.visibility },
+          },
+        });
+        if (!leaving.current) setLobby(confirmed);
+      } catch (err) {
+        if (!leaving.current) {
+          setError(err?.message || "Couldn't save the lobby setting.");
+          // Rebase any remaining edits before another write after a lost response.
+          try {
+            confirmed = await requestLobbyJson(base);
+            if (!leaving.current) setLobby(confirmed);
+          } catch {
+            queue.current = [];
+          }
+        }
+      }
+      queue.current.shift();
+      if (!leaving.current) setPatches([...queue.current]);
     }
-    navigate(typeof destination === "string" ? destination : "/");
-  }), [base, navigate, run]);
+    finish();
+  };
+
+  const exit = (action, destination = "/") => {
+    if (leaving.current || (mutation.current && mutation.current !== "settings")) return;
+    leaving.current = true;
+    version.current += 1;
+    queue.current = [];
+    setPending({ [action]: true });
+    departLobby({ lobbyId, action, accountId });
+    navigate(destination);
+  };
+
+  const retryLoad = async () => {
+    setPending({ load: true });
+    await refresh();
+    setPending({});
+  };
 
   return {
     lobby,
     view,
     loadError,
-    retryLoad: () => run("load", refresh),
+    retryLoad,
     pending,
     error,
-    setError,
-    join,
-    start,
+    join: () => act("join"),
+    start: () => act("start"),
+    updateSeat: (patch) => act("seat", patch),
     configure,
-    updateSeat,
-    close,
-    leave,
+    close: () => exit("close"),
+    leave: (destination) => exit("leave", destination),
   };
 }

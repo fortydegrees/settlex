@@ -12,10 +12,10 @@ import { AccountPlaceholder, SiteAccountMenu } from "./SiteAccountMenu";
 // The site header's wired account control in each account state. The real
 // control gets its state from useSiteAccount; here a small harness stands in
 // for it, so the menu and its sign-in and profile dialogs behave as on the site
-// (Sign in opens the entry dialog, Save profile opens it in save mode).
+// (Sign in opens the entry dialog, Sign up opens the guest claim form).
 
 const EMPTY_IDENTITY = Object.freeze({ name: "", emoji: "😀", color: "royal" });
-const CLOSED = Object.freeze({ open: false, mode: "auth-first", intent: "online" });
+const CLOSED = Object.freeze({ open: false, mode: "auth-first" });
 const AUTH_OPTIONS = Object.freeze({ emailPassword: true, socialProviders: ["google", "discord"] });
 
 const matchAlerts = {
@@ -34,7 +34,6 @@ const callbacks = {
   continueAsGuest: fn(),
   signOut: fn(),
   handleIdentitySubmit: fn(),
-  handlePlayUsernameSubmit: fn(),
   handleAuthEmailSignIn: fn(),
   handleAuthEmailSignUp: fn(),
 };
@@ -42,6 +41,7 @@ const callbacks = {
 function useStoryAccount({ status, identity, error = "" }) {
   const [entryModal, setEntryModal] = useState(CLOSED);
   const [showIdentity, setShowIdentity] = useState(false);
+  const [confirmAccountSwitch, setConfirmAccountSwitch] = useState(false);
   const [currentError, setCurrentError] = useState(error);
   const hasIdentity = status !== "signed-out";
   return {
@@ -52,23 +52,25 @@ function useStoryAccount({ status, identity, error = "" }) {
     error: currentError,
     entryModal,
     showIdentity,
+    confirmAccountSwitch,
     authOptions: AUTH_OPTIONS,
     actions: {
       openIdentity: () => setShowIdentity(true),
-      openSignIn: () => setEntryModal({ open: true, mode: "auth-first", intent: "online" }),
-      openSaveProfile: () => setEntryModal({ open: true, mode: "save-profile", intent: "online" }),
-      switchEntryToAuth: () => setEntryModal((current) => ({ ...current, mode: "auth-first" })),
+      openSignIn: () => setEntryModal({ open: true, mode: "auth-first" }),
+      openSaveProfile: () => setEntryModal({ open: true, mode: "save-profile" }),
       goToAccount: callbacks.goToAccount,
       signInWithProvider: callbacks.signInWithProvider,
       continueAsGuest: callbacks.continueAsGuest,
       signOut: callbacks.signOut,
+      openAccountSwitch: () => setConfirmAccountSwitch(true),
       dismissError: () => setCurrentError(""),
     },
     overlays: {
       handleIdentitySubmit: callbacks.handleIdentitySubmit,
-      handlePlayUsernameSubmit: callbacks.handlePlayUsernameSubmit,
       handleAuthEmailSignIn: callbacks.handleAuthEmailSignIn,
       handleAuthEmailSignUp: callbacks.handleAuthEmailSignUp,
+      closeAccountSwitch: () => setConfirmAccountSwitch(false),
+      handleAccountSwitch: () => setEntryModal({ open: true, mode: "auth-first" }),
       closeIdentity: () => setShowIdentity(false),
       closeEntryModal: () => setEntryModal(CLOSED),
     },

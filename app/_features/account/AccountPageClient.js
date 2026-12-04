@@ -45,6 +45,7 @@ export function AccountPageClient() {
       onEmailSignIn={account.overlays.handleAuthEmailSignIn}
       onEmailSignUp={account.overlays.handleAuthEmailSignUp}
       onSignInProvider={account.actions.signInWithProvider}
+      onUseExistingAccount={account.actions.openAccountSwitch}
     />
   );
 }

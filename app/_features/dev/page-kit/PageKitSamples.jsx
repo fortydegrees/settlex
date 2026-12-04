@@ -39,7 +39,6 @@ export function SampleAccount({ signedIn = true }) {
       accountStatus="claimed"
       hasIdentity={signedIn}
       matchAlertDisplay={matchAlertFixtures.off}
-      onEditIdentity={noop}
       onOpenAccount={noop}
       onOpenSignIn={noop}
       onOpenSaveProfile={noop}

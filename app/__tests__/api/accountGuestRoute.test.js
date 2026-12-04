@@ -101,109 +101,51 @@ describe("account guest API route", () => {
     expect(response.status).toBe(200);
     expect(json.account.id).toBe("user_ada");
     expect(json.account.status).toBe("guest");
-    expect(json.account.currentUsername).toBe("Ada");
+    expect(json.account.currentUsername).not.toBe("Ada");
     expect(response.headers.get("set-cookie")).toBeNull();
   });
 
-  it("silently rerolls generated username collisions", async () => {
+  it("generates the guest profile on the server and keeps it on repeated provisioning", async () => {
     const { createAccountGuestRoute } = await loadRoute(guestRoutePath);
     const { pool, state } = createFakeAccountsPool();
     const POST = createAccountGuestRoute({
       pool,
-      auth: createAuth([
-        createSession({ userId: "user_1" }),
-        createSession({ userId: "user_2" }),
-      ]),
+      auth: createAuth(createSession()),
       generateUsername: () => "QuietOre9B",
     });
+    const provision = (username) => POST(new Request("http://localhost/api/account/guest", {
+      method: "POST",
+      body: JSON.stringify({ username, avatarEmoji: "🤠", avatarColor: "sky" }),
+    }));
 
-    await POST(
-      new Request("http://localhost/api/account/guest", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          username: "GoldenPort7K",
-          avatarEmoji: "😀",
-          avatarColor: "sky",
-        }),
-      })
-    );
+    const first = await (await provision("Custom")).json();
+    const second = await (await provision("Different")).json();
 
-    const response = await POST(
-      new Request("http://localhost/api/account/guest", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          username: "GoldenPort7K",
-          usernameSource: "generated",
-          avatarEmoji: "😎",
-          avatarColor: "amber",
-        }),
-      })
-    );
-    const json = await response.json();
-
-    expect(response.status).toBe(200);
-    expect(json.account.id).toBe("user_2");
-    expect(json.account.currentUsername).toBe("QuietOre9B");
-    expect(state.accounts.map((account) => account.currentUsername)).toEqual([
-      "GoldenPort7K",
-      "QuietOre9B",
-    ]);
+    expect(first.account).toMatchObject({
+      id: "user_1", currentUsername: "QuietOre9B", status: "guest",
+    });
+    expect(second.account).toMatchObject({ id: first.account.id, currentUsername: first.account.currentUsername, avatarEmoji: first.account.avatarEmoji, avatarColor: first.account.avatarColor });
+    expect(first.account.avatarEmoji).not.toBe("🤠");
+    expect(state.accounts).toHaveLength(1);
+    expect(state.usernameHistory).toHaveLength(1);
   });
 
-  it("updates the current guest account when the session cookie is present", async () => {
-    const { createAccountGuestRoute } = await loadRoute(guestRoutePath);
-    const { createAccountMeRoute } = await loadRoute(meRoutePath);
+  it.each([true, false])("requires signup to edit a profile (anonymous: %s)", async (isAnonymous) => {
+    const { createAccountGuestRoute, createAccountProfileUpdateRoute } = await loadRoute(guestRoutePath);
     const { pool, state } = createFakeAccountsPool();
-    const auth = createAuth([
-      createSession({ userId: "user_ada" }),
-      createSession({ userId: "user_ada" }),
-      createSession({ userId: "user_ada" }),
-    ]);
-    const POST = createAccountGuestRoute({ pool, auth });
-    const GET = createAccountMeRoute({ pool, auth });
+    const auth = createAuth(createSession({ isAnonymous }));
+    const POST = createAccountGuestRoute({ pool, auth, generateUsername: () => "QuietOre9B" });
+    const PATCH = createAccountProfileUpdateRoute({ pool, auth });
+    await POST(new Request("http://localhost/api/account/guest", { method: "POST" }));
 
-    const createResponse = await POST(
-      new Request("http://localhost/api/account/guest", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          username: "Ada",
-          avatarEmoji: "🤠",
-          avatarColor: "sky",
-        }),
-      })
-    );
+    const response = await PATCH(new Request("http://localhost/api/account/guest", {
+      method: "PATCH",
+      body: JSON.stringify({ username: "Ada_Lovelace", avatarEmoji: "🧠", avatarColor: "violet" }),
+    }));
 
-    const created = await createResponse.json();
-
-    const updateResponse = await POST(
-      new Request("http://localhost/api/account/guest", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          username: "Ada_Lovelace",
-          avatarEmoji: "🧠",
-          avatarColor: "violet",
-        }),
-      })
-    );
-
-    const updated = await updateResponse.json();
-    const meResponse = await GET(
-      new Request("http://localhost/api/account/me")
-    );
-    const meJson = await meResponse.json();
-
-    expect(updateResponse.status).toBe(200);
-    expect(updated.account.id).toBe(created.account.id);
-    expect(updated.account.currentUsername).toBe("Ada_Lovelace");
-    expect(state.accounts).toHaveLength(1);
-    expect(state.usernameHistory).toHaveLength(2);
-    expect(meJson.account.currentUsername).toBe("Ada_Lovelace");
+    expect(response.status).toBe(isAnonymous ? 403 : 200);
+    expect(state.accounts[0].currentUsername).toBe(isAnonymous ? "QuietOre9B" : "Ada_Lovelace");
+    expect(state.usernameHistory).toHaveLength(isAnonymous ? 1 : 2);
   });
 
   it("gives a signed-in owner their sign-in email and a guest none", async () => {
@@ -213,7 +155,8 @@ describe("account guest API route", () => {
     const claimed = createSession({ userId: "user_bo", isAnonymous: false, email: "bo@example.test" });
     const guest = createSession({ userId: "user_cy", email: "temp-cy@anonymous.invalid" });
     const auth = createAuth([claimed, claimed, guest, guest]);
-    const POST = createAccountGuestRoute({ pool, auth });
+    let usernameIndex = 0;
+    const POST = createAccountGuestRoute({ pool, auth, generateUsername: () => ["QuietOre9B", "AmberPort7A"][usernameIndex++] });
     const GET = createAccountMeRoute({ pool, auth });
     const upsert = (username) =>
       POST(
@@ -229,10 +172,18 @@ describe("account guest API route", () => {
     await upsert("Cy");
     const guestMe = await (await GET(new Request("http://localhost/api/account/me"))).json();
 
-    expect(claimedMe.account.currentUsername).toBe("Bo");
+    expect(claimedMe.account.currentUsername).toBe("QuietOre9B");
     expect(claimedMe.email).toBe("bo@example.test");
-    expect(guestMe.account.currentUsername).toBe("Cy");
+    expect(guestMe.account.currentUsername).toBe("AmberPort7A");
     expect(guestMe.email).toBeNull();
+  });
+
+  it("reports the email for a fresh authenticated login before profile provisioning", async () => {
+    const { createAccountMeRoute } = await loadRoute(meRoutePath);
+    const { pool } = createFakeAccountsPool();
+    const auth = createAuth(createSession({ isAnonymous: false, email: "new@example.test" }));
+    const response = await createAccountMeRoute({ pool, auth })(new Request("http://localhost/api/account/me"));
+    expect(await response.json()).toEqual({ account: null, email: "new@example.test" });
   });
 
   it("clears the guest session cookie on logout", async () => {

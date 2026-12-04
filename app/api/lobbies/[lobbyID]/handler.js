@@ -20,6 +20,8 @@ export const createLobbyViewRoute =
     try {
       const lobbyId = requireLobbyId((await params)?.lobbyID);
       const account = await readSessionAccount(request, getSessionAccount);
+      const expectedAccount = request.headers.get("X-SettleHex-Account");
+      if (expectedAccount && expectedAccount !== account?.id) throw lobbyErrors.accountChanged();
       return NextResponse.json(await getService().get({ lobbyId, account, now: now() }));
     } catch (error) {
       return lobbyErrorResponse(error, "Failed to load the lobby.");

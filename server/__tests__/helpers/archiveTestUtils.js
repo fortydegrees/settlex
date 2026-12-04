@@ -53,6 +53,10 @@ export const createArchivePool = ({ failAfterArchivedMatchInsert = false } = {})
         return { rows: existing ? [{ id: existing.id }] : [] };
       }
 
+      if (normalized.startsWith("select id from accounts")) {
+        return { rows: params[0].map((id) => ({ id })) };
+      }
+
       if (normalized.startsWith("insert into archived_matches")) {
         const row = {
           id: params[0],

@@ -4,6 +4,7 @@ import { writeBrowserStorage } from "../../../../lib/client/browserStorage.js";
 import { useCallback, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useMatchAlerts } from "../alerts/useMatchAlerts.js";
+import { useLobbyCreation } from "./useLobbyCreation";
 import { usePublicMatchmaking } from "../matchmaking/usePublicMatchmaking";
 import {
   getCredentialsStorageKey,
@@ -65,7 +66,8 @@ export function useLobbyHomeActions({
     initialAccount,
     onSignedOut: () => resetSearchRef.current?.()
   });
-  const { ensureAccountSession, ensureGeneratedGuestAccount, requirePlayIdentity, setError } = account;
+  const { ensureGeneratedGuestAccount, setError } = account;
+  const friendLobby = useLobbyCreation("private");
   const [activeActionId, setActiveActionId] = useState(null);
   const [isGameNavigationPending, startGameNavigation] = useTransition();
 
@@ -102,7 +104,7 @@ export function useLobbyHomeActions({
     resetSearchAfterSignOut,
   } = usePublicMatchmaking({
     request: appRequest,
-    ensureAccountSession,
+    ensureAccountSession: ensureGeneratedGuestAccount,
     currentAccount: account.account,
     persistJoinedSeat,
     commitGameStartNavigation,
@@ -112,41 +114,6 @@ export function useLobbyHomeActions({
     setActiveActionId
   });
   resetSearchRef.current = resetSearchAfterSignOut;
-
-  const openFriendLobby = useCallback(async () => {
-    setError("");
-    setActiveActionId("friend");
-
-    try {
-      const current = await ensureAccountSession();
-      if (!current?.id) {
-        throw new Error("Pick a username first.");
-      }
-
-      // Play a Friend opens a private lobby: only people with its link can join,
-      // and the game starts when the host presses Start.
-      const created = await appRequest({
-        route: "/api/lobbies",
-        init: {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ visibility: "private" })
-        }
-      });
-
-      if (!created?.lobbyUrl) {
-        throw new Error("Create succeeded but returned no lobby.");
-      }
-
-      // The lobby is a waiting room, not the game, so no game-start transition.
-      // The button stays pending until the lobby page replaces this one, so a
-      // second click can't open a second lobby.
-      router.push(created.lobbyUrl);
-    } catch (err) {
-      setError(err?.message || "Failed to create a lobby.");
-      setActiveActionId(null);
-    }
-  }, [ensureAccountSession, router, setError]);
 
   const playAgainstBot = useCallback(async (botKey = SETTLEGRAPH_BOT_KEY) => {
     setError("");
@@ -185,6 +152,7 @@ export function useLobbyHomeActions({
 
   return {
     siteAccount: account,
+    friendLobby,
     account: account.account,
     accountReady: account.accountReady,
     error: account.error,
@@ -201,8 +169,8 @@ export function useLobbyHomeActions({
     authOptions: account.authOptions,
     actions: {
       ...account.actions,
-      playOnline: () => requirePlayIdentity({ intent: "online", action: play }),
-      playFriend: () => requirePlayIdentity({ intent: "friend", action: openFriendLobby }),
+      playOnline: play,
+      playFriend: friendLobby.open,
       playBot: playAgainstBot
     },
     overlays: {

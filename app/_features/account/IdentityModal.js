@@ -45,7 +45,6 @@ function ProfileEditForm({ onSubmit, initialName, initialEmoji, initialColor }) 
     try {
       await onSubmit({
         name: trimmedName,
-        usernameSource: trimmedName === suggestedIdentity.name ? "generated" : "custom",
         emoji,
         color: normalizePlayerColorId(color),
       });
@@ -85,7 +84,7 @@ function ProfileEditForm({ onSubmit, initialName, initialEmoji, initialColor }) 
   );
 }
 
-// "Edit profile" in the account menu, for guests and signed-in players alike.
+// Profile editing in account settings.
 // `onSubmit` saves and closes; if it throws, the message shows in the form.
 export function IdentityModal({ open = true, onClose, ...props }) {
   return (

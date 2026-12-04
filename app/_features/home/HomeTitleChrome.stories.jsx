@@ -20,7 +20,6 @@ import {
 } from "./HomeTitleChrome";
 
 const callbacks = {
-  onEditIdentity: fn(),
   onMatchAlertAction: fn(),
   onOpenAccount: fn(),
   onOpenSaveProfile: fn(),

@@ -11,6 +11,7 @@ const callbacks = {
   onEmailSignIn: fn(),
   onEmailSignUp: fn(),
   onSignInProvider: fn(),
+  onUseExistingAccount: fn(),
 };
 
 const authOptions = {
@@ -70,12 +71,12 @@ export const LongUsername = {
   },
 };
 
-export const GuestSaveStartsOnCreate = {
+export const GuestSignup = {
   args: { account: guestAccount },
   play: async ({ canvasElement }) => {
     const screen = within(canvasElement.ownerDocument.body);
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Create account", pressed: true })).toBeVisible()
+      expect(screen.getByRole("button", { name: "Sign up" })).toBeVisible()
     );
   },
 };

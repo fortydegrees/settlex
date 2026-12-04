@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useState } from "react";
 import {
   EnvelopeIcon,
   LockClosedIcon,
@@ -10,17 +10,7 @@ import { ResizeRegion } from "../../ui/ResizeRegion";
 import { Dialog } from "../../ui/Dialog";
 import { Input } from "../../ui/Input";
 import { EmailAuthModeToggle } from "./EmailAuthModeToggle";
-import { Popover } from "../../ui/Popover";
-import { normalizePlayerColorId } from "../theme/playerColors";
-import { ProfileAvatar } from "../profile/ProfileParts.jsx";
-import {
-  InlineFormError,
-  ProfileAppearance,
-  UsernameField,
-  describeFailure,
-  getUsernameProblem,
-} from "./ProfileFields";
-import { buildSuggestedGuestIdentity } from "./playerIdentityStorage";
+import { InlineFormError, describeFailure } from "./ProfileFields";
 import styles from "./AccountEntryModal.module.css";
 
 const MODE_COPY = Object.freeze({
@@ -30,25 +20,11 @@ const MODE_COPY = Object.freeze({
     authMode: "signIn",
   },
   "save-profile": {
-    title: "Save this profile",
-    description: "Create an account to keep your name and games on any device.",
+    title: "Sign up",
+    description: "Keep your games and customise your username and emoji.",
     authMode: "signUp",
   },
 });
-
-function getPlayCopy(intent, name) {
-  if (intent === "friend") {
-    return {
-      title: "Choose a username to create an invite",
-      cta: name ? `Create invite as ${name}` : "Use username and create invite",
-    };
-  }
-
-  return {
-    title: "Choose a username to play online",
-    cta: name ? `Play online as ${name}` : "Use username and play",
-  };
-}
 
 const PROVIDER_NAMES = Object.freeze({ discord: "Discord", google: "Google" });
 
@@ -70,6 +46,8 @@ export function AccountAuthForm({
   onEmailSignUp,
   onSignInProvider,
   onContinueAsGuest,
+  onUseExistingAccount,
+  signupOnly = false,
 }) {
   const [authMode, setAuthMode] = useState(initialAuthMode);
   const [email, setEmail] = useState("");
@@ -119,6 +97,18 @@ export function AccountAuthForm({
     }
   };
 
+  const handleGuest = async () => {
+    setSubmitting("guest");
+    setError("");
+    try {
+      await onContinueAsGuest();
+    } catch (err) {
+      setError(describeFailure(err, "Couldn't start a guest session. Try again."));
+    } finally {
+      setSubmitting("");
+    }
+  };
+
   return (
     <div className="grid gap-ui-4">
       {socialProviders.length > 0 ? (
@@ -152,7 +142,7 @@ export function AccountAuthForm({
 
       {hasEmail ? (
         <form className="grid gap-ui-3" onSubmit={handleEmailSubmit} noValidate>
-          <EmailAuthModeToggle value={authMode} onChange={setAuthMode} />
+          {!signupOnly ? <EmailAuthModeToggle value={authMode} onChange={setAuthMode} /> : null}
 
           <label className="grid gap-ui-2 type-label text-ink-secondary">
             Email
@@ -198,13 +188,18 @@ export function AccountAuthForm({
             pending={submitting === "email"}
             pendingLabel={authMode === "signUp" ? "Creating account…" : "Signing in…"}
           >
-            {authMode === "signUp" ? "Create account" : "Sign in"}
+            {authMode === "signUp" ? "Sign up" : "Sign in"}
           </Button>
         </form>
       ) : null}
 
       <InlineFormError message={error} />
 
+      {onUseExistingAccount ? (
+        <Button variant="ghost" className="w-full" disabled={Boolean(submitting)} onClick={onUseExistingAccount}>
+          Sign in to an existing account
+        </Button>
+      ) : null}
       {onContinueAsGuest ? (
         <Button
           type="button"
@@ -212,7 +207,9 @@ export function AccountAuthForm({
           size="md"
           className="w-full"
           disabled={Boolean(submitting)}
-          onClick={onContinueAsGuest}
+          pending={submitting === "guest"}
+          pendingLabel="Starting…"
+          onClick={handleGuest}
         >
           Continue as guest
         </Button>
@@ -221,154 +218,19 @@ export function AccountAuthForm({
   );
 }
 
-// Before a first game: the avatar is optional, so emoji and colour wait
-// behind it, in the same pickers Edit profile shows in place.
-function AvatarChoice({ emoji, color, onEmojiChange, onColorChange }) {
-  const [isPickerOpen, setPickerOpen] = useState(false);
-
-  return (
-    <Popover
-      open={isPickerOpen}
-      onOpenChange={setPickerOpen}
-      triggerAriaLabel="Choose emoji and colour"
-      triggerClassName="settlehex-ui-focus group mx-auto flex flex-col items-center rounded-small"
-      triggerContent={
-        <>
-          <ProfileAvatar
-            emoji={emoji}
-            color={color}
-            className="transition group-hover:-translate-y-0.5 motion-reduce:transition-none"
-          />
-          <span className="mt-ui-2 type-caption text-ink-secondary">
-            Emoji and colour · optional
-          </span>
-        </>
-      }
-      className="w-[22rem] max-w-[calc(100vw-2rem)] p-ui-4"
-    >
-      <ProfileAppearance
-        emoji={emoji}
-        color={color}
-        onEmojiChange={onEmojiChange}
-        onColorChange={onColorChange}
-      />
-    </Popover>
-  );
-}
-
-function PlayUsernameForm({
-  intent,
-  identity,
-  onPlayUsernameSubmit,
-  onSwitchToAuth,
-}) {
-  const suggestedIdentity = useRef(buildSuggestedGuestIdentity()).current;
-  const [name, setName] = useState(identity.name || suggestedIdentity.name);
-  const [emoji, setEmoji] = useState(identity.emoji || suggestedIdentity.emoji);
-  const [color, setColor] = useState(
-    normalizePlayerColorId(identity.color || suggestedIdentity.color)
-  );
-  const [attempted, setAttempted] = useState(false);
-  const [error, setError] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-  const inputRef = useRef(null);
-  const trimmedName = name.trim();
-  const problem = attempted || trimmedName ? getUsernameProblem(name) : "";
-  const copy = getPlayCopy(intent, problem ? "" : trimmedName);
-
-  useEffect(() => {
-    inputRef.current?.focus();
-    inputRef.current?.select();
-  }, []);
-
-  const handleSubmit = async (event) => {
-    event.preventDefault();
-    setAttempted(true);
-    if (getUsernameProblem(name)) {
-      inputRef.current?.focus();
-      return;
-    }
-
-    setSubmitting(true);
-    setError("");
-
-    try {
-      await onPlayUsernameSubmit({
-        name: trimmedName,
-        usernameSource:
-          trimmedName === suggestedIdentity.name ? "generated" : "custom",
-        emoji,
-        color: normalizePlayerColorId(color),
-      });
-    } catch (err) {
-      setError(describeFailure(err, "Your profile wasn't created. Try again."));
-      setSubmitting(false);
-    }
-  };
-
-  return (
-    <form className="grid gap-ui-4" onSubmit={handleSubmit} noValidate>
-      <div className="grid gap-ui-3 text-center">
-        <AvatarChoice
-          emoji={emoji}
-          color={color}
-          onEmojiChange={setEmoji}
-          onColorChange={(nextColor) => setColor(normalizePlayerColorId(nextColor))}
-        />
-        <p className="mx-auto max-w-[19rem] type-body-small text-ink-secondary">
-          This creates a guest profile on this browser. You can save it later.
-        </p>
-      </div>
-
-      <UsernameField ref={inputRef} value={name} onChange={setName} problem={problem} />
-
-      <Button pending={submitting} pendingLabel="Creating profile…"
-        type="submit"
-        size="lg"
-        className={`w-full whitespace-normal break-words ${styles.playAction}`}
-        disabled={submitting}
-      >
-        {copy.cta}
-      </Button>
-
-      <InlineFormError message={error} />
-
-      <Button
-        type="button"
-        variant="ghost"
-        size="md"
-        className="w-full"
-        disabled={submitting}
-        onClick={onSwitchToAuth}
-      >
-        Sign in instead
-      </Button>
-    </form>
-  );
-}
-
 export function AccountEntryModal({
   open,
   mode,
-  intent = "online",
-  identity = {},
   authOptions = { emailPassword: true, socialProviders: [] },
   onClose,
-  onSwitchToAuth,
-  onPlayUsernameSubmit,
   onEmailSignIn,
   onEmailSignUp,
   onSignInProvider,
   onContinueAsGuest,
+  onUseExistingAccount,
 }) {
-  const isPlayMode = mode === "play-username";
-  const playCopy = getPlayCopy(intent, identity.name);
-  const copy = isPlayMode
-    ? {
-        title: playCopy.title,
-        description: null,
-      }
-    : MODE_COPY[mode] ?? MODE_COPY["auth-first"];
+  const copy = MODE_COPY[mode] ?? MODE_COPY["auth-first"];
+  const signupOnly = mode === "save-profile";
 
   const handleOpenChange = (nextOpen) => {
     if (!nextOpen) onClose();
@@ -384,24 +246,17 @@ export function AccountEntryModal({
       className={`p-ui-5 sm:p-ui-6 ${styles.entry}`}
     >
       <ResizeRegion>
-        {isPlayMode ? (
-          <PlayUsernameForm
-            intent={intent}
-            identity={identity}
-            onPlayUsernameSubmit={onPlayUsernameSubmit}
-            onSwitchToAuth={onSwitchToAuth}
-          />
-        ) : (
-          <AccountAuthForm
-            key={mode}
-            authMode={copy.authMode}
-            authOptions={authOptions}
-            onEmailSignIn={onEmailSignIn}
-            onEmailSignUp={onEmailSignUp}
-            onSignInProvider={onSignInProvider}
-            onContinueAsGuest={onContinueAsGuest}
-          />
-        )}
+        <AccountAuthForm
+          key={mode}
+          authMode={copy.authMode}
+          authOptions={authOptions}
+          onEmailSignIn={onEmailSignIn}
+          onEmailSignUp={onEmailSignUp}
+          onSignInProvider={onSignInProvider}
+          signupOnly={signupOnly}
+          onUseExistingAccount={signupOnly ? onUseExistingAccount : undefined}
+          onContinueAsGuest={signupOnly ? undefined : onContinueAsGuest}
+        />
       </ResizeRegion>
     </Dialog>
   );

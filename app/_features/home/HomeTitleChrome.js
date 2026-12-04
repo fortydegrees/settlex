@@ -171,7 +171,6 @@ export function HomeTitleChrome({
   matchAlertLoading = false,
   matchAlertError = "",
   onMatchAlertAction = () => {},
-  onEditIdentity,
   onOpenAccount,
   onOpenSignIn,
   onOpenSaveProfile,
@@ -196,7 +195,6 @@ export function HomeTitleChrome({
       matchAlertLoading={matchAlertLoading}
       matchAlertError={matchAlertError}
       onMatchAlertAction={onMatchAlertAction}
-      onEditIdentity={onEditIdentity}
       onOpenAccount={onOpenAccount}
       onOpenSignIn={onOpenSignIn}
       onOpenSaveProfile={onOpenSaveProfile}

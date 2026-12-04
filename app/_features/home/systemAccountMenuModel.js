@@ -1,8 +1,7 @@
 import {
   ArrowRightOnRectangleIcon,
-  ChartBarIcon,
   ClockIcon,
-  PencilSquareIcon,
+  Cog6ToothIcon,
   UserCircleIcon,
 } from "@heroicons/react/24/outline";
 
@@ -10,24 +9,14 @@ import {
 // have a public profile and game history; guests do not.
 const SYSTEM_ACCOUNT_MENU_ITEMS = [
   {
-    label: "Your profile",
-    icon: ChartBarIcon,
-    action: "profile",
-  },
-  {
     label: "Your games",
     icon: ClockIcon,
     action: "games",
   },
   {
     label: "Account",
-    icon: UserCircleIcon,
+    icon: Cog6ToothIcon,
     action: "account",
-  },
-  {
-    label: "Edit profile",
-    icon: PencilSquareIcon,
-    action: "identity",
   },
   {
     label: "Sign out",
@@ -40,14 +29,9 @@ export const getSystemAccountMenuItems = (accountStatus) =>
   accountStatus !== "claimed"
     ? [
         {
-          label: "Save profile",
+          label: "Sign up",
           icon: UserCircleIcon,
           action: "saveProfile",
-        },
-        {
-          label: "Edit profile",
-          icon: PencilSquareIcon,
-          action: "identity",
         },
         {
           label: "Sign out",

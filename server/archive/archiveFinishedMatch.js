@@ -58,6 +58,32 @@ const toParticipantRows = (metadataPlayers, winnerSeatId) => {
     });
 };
 
+async function resolveParticipantAccounts(client, participants) {
+  const ids = [...new Set(participants.map(({ accountId }) => accountId).filter(Boolean))];
+  if (!ids.length) return;
+
+  const { rows } = await client.query(
+    "SELECT id FROM accounts WHERE id = ANY($1::text[]) ORDER BY id FOR KEY SHARE",
+    [ids]
+  );
+  const accounts = new Map(rows.map(({ id }) => [id, id]));
+  const missing = ids.filter((id) => !accounts.has(id));
+  if (missing.length) {
+    // A concurrent claim can move the account key while the first query waits.
+    // This query sees the alias committed by the same profile transfer.
+    const { rows: aliases } = await client.query(
+      `SELECT c.guest_account_id, a.id FROM claimed_guest_accounts c
+       JOIN accounts a ON a.id = c.account_id WHERE c.guest_account_id = ANY($1::text[])
+       ORDER BY a.id FOR KEY SHARE OF a`,
+      [missing]
+    );
+    for (const { guest_account_id, id } of aliases) accounts.set(guest_account_id, id);
+  }
+  for (const participant of participants) {
+    participant.accountId = accounts.get(participant.accountId) ?? null;
+  }
+}
+
 const toIsoTime = (value) => {
   if (value == null) return null;
   const time = new Date(value);
@@ -163,6 +189,7 @@ export const archiveFinishedMatch = async ({
       };
     }
 
+    await resolveParticipantAccounts(client, participantRows);
     const archivedMatchId = randomUUID();
     const replayId = randomUUID();
     // started_at is when play began (both players ready) when the server saw
@@ -202,8 +229,7 @@ export const archiveFinishedMatch = async ({
           player_count,
           summary_json
         )
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
-                (SELECT id FROM accounts WHERE id = $11 FOR KEY SHARE), $12, $13, $14)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
       `,
       [
         archivedMatchId,
@@ -237,7 +263,7 @@ export const archiveFinishedMatch = async ({
             avatar_color_snapshot,
             result
           )
-          VALUES ($1, $2, $3, (SELECT id FROM accounts WHERE id = $4 FOR KEY SHARE), $5, $6, $7, $8, $9)
+          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
         `,
         [
           archivedMatchId,

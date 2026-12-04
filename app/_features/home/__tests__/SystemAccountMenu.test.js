@@ -5,12 +5,12 @@ describe("getSystemAccountMenuItems", () => {
   it("returns only production guest actions", () => {
     expect(
       getSystemAccountMenuItems("guest").map((item) => item.action)
-    ).toEqual(["saveProfile", "identity", "signOut"]);
+    ).toEqual(["saveProfile", "signOut"]);
   });
 
   it("returns only production claimed-account actions", () => {
     expect(
       getSystemAccountMenuItems("claimed").map((item) => item.action)
-    ).toEqual(["profile", "games", "account", "identity", "signOut"]);
+    ).toEqual(["games", "account", "signOut"]);
   });
 });

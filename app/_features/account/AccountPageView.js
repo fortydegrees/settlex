@@ -86,29 +86,23 @@ function SignedOutAccount({ authOptions, onEmailSignIn, onEmailSignUp, onSignInP
   );
 }
 
-function GuestAccount({ account, authOptions, onEditProfile, onSignOut, onEmailSignIn, onEmailSignUp, onSignInProvider }) {
+function GuestAccount({ account, authOptions, onSignOut, onEmailSignUp, onSignInProvider, onUseExistingAccount }) {
   return (
     <>
       <PageHeader eyebrow="Account" title={account.currentUsername} />
       <PageSection title="Profile">
-        <ProfileRow
-          account={account}
-          actions={
-            <Button type="button" variant="secondary" size="sm" onClick={onEditProfile}>
-              Edit profile
-            </Button>
-          }
-        />
+        <ProfileRow account={account} />
       </PageSection>
       <PageSection
-        title="Save your profile"
-        description="Create an account to keep your name and games on any device. Until then they live only in this browser."
+        title="Sign up"
+        description="Keep your games and customise your username and emoji."
       >
         <div className="max-w-md">
           <AccountAuthForm
             authOptions={authOptions}
             authMode="signUp"
-            onEmailSignIn={onEmailSignIn}
+            signupOnly
+            onUseExistingAccount={onUseExistingAccount}
             onEmailSignUp={onEmailSignUp}
             onSignInProvider={onSignInProvider}
           />
@@ -163,6 +157,7 @@ export function AccountPageView({
   onEmailSignIn,
   onEmailSignUp,
   onSignInProvider,
+  onUseExistingAccount,
 }) {
   const auth = { authOptions, onEmailSignIn, onEmailSignUp, onSignInProvider };
   let content;
@@ -171,7 +166,7 @@ export function AccountPageView({
   else if (account.status === "claimed") {
     content = <ClaimedAccount account={account} email={email} onEditProfile={onEditProfile} onSignOut={onSignOut} />;
   } else {
-    content = <GuestAccount account={account} {...auth} onEditProfile={onEditProfile} onSignOut={onSignOut} />;
+    content = <GuestAccount account={account} {...auth} onSignOut={onSignOut} onUseExistingAccount={onUseExistingAccount} />;
   }
 
   return (

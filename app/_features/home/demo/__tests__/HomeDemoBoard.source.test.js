@@ -157,21 +157,6 @@ describe("Home demo board source", () => {
     expect(source).not.toContain("Prototype state only");
   });
 
-  it("renders the shared account entry modal for auth and play username entry", () => {
-    const source = readAppFile("app/_features/account/SiteAccountMenu.jsx");
-
-    expect(source).toContain('import("./AccountEntryModal")');
-    expect(source).toContain('import("./IdentityModal")');
-    // Runtime lazy loading, exit and reset are covered by LazyDialog stories.
-    expect(source).toContain("mode={account.entryModal.mode}");
-    expect(source).toContain("intent={account.entryModal.intent}");
-    expect(source).toContain("onSwitchToAuth={account.actions.switchEntryToAuth}");
-    expect(source).toContain("onPlayUsernameSubmit={account.overlays.handlePlayUsernameSubmit}");
-    expect(source).toContain("onEmailSignIn={account.overlays.handleAuthEmailSignIn}");
-    expect(source).toContain("onEmailSignUp={account.overlays.handleAuthEmailSignUp}");
-    expect(source).toContain("onContinueAsGuest={account.actions.continueAsGuest}");
-  });
-
   it("loads auth options so unavailable social providers are not shown locally", () => {
     const source = readAppFile("app/_features/account/useSiteAccount.js");
 

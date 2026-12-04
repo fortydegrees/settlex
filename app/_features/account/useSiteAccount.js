@@ -3,13 +3,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "../../../lib/client/authClient";
+import { appRequest, ensurePlayAccount, loadCurrentAccount, provisionCurrentProfile } from "./accountSession";
+export { appRequest };
 import { useMatchAlerts } from "../matches/alerts/useMatchAlerts.js";
 import { clearLastActiveMatch } from "../matches/session/activeMatchStorage";
 import { normalizePlayerColorId } from "../theme/playerColors";
 import { notifyAccountChanged, subscribeAccountChanged } from "./accountEvents";
 import {
-  buildSuggestedGuestIdentity,
-  readStoredPlayerIdentity,
   writeStoredPlayerIdentity
 } from "./playerIdentityStorage";
 
@@ -27,7 +27,6 @@ const DEFAULT_AUTH_OPTIONS = Object.freeze({
 const CLOSED_ENTRY_MODAL = Object.freeze({
   open: false,
   mode: "auth-first",
-  intent: "online"
 });
 
 const getAccountIdentity = (account) => ({
@@ -35,27 +34,6 @@ const getAccountIdentity = (account) => ({
   emoji: account?.avatarEmoji ?? "",
   color: normalizePlayerColorId(account?.avatarColor ?? "")
 });
-
-const safeJson = async (res) => {
-  try {
-    return await res.json();
-  } catch (err) {
-    return null;
-  }
-};
-
-export const appRequest = async ({ route, init }) => {
-  const res = await fetch(route, init);
-  if (res.ok) return safeJson(res);
-
-  const details = await safeJson(res);
-  const message =
-    details?.error || details?.message || `HTTP ${res.status} ${res.statusText}`;
-  throw Object.assign(new Error(message), {
-    status: res.status,
-    code: details?.code
-  });
-};
 
 export async function runAccountSignOutLifecycle({
   detachCurrentBrowser,
@@ -110,24 +88,18 @@ export function useSiteAccount({
     completeMatchAlertSignOut,
     refresh: refreshMatchAlerts,
   } = useMatchAlerts();
-  const initialIdentity = getAccountIdentity(initialAccount);
-
-  const [playerName, setPlayerName] = useState(initialIdentity.name);
-  const [playerEmoji, setPlayerEmoji] = useState(initialIdentity.emoji);
-  const [playerColor, setPlayerColor] = useState(initialIdentity.color);
   const [currentAccount, setCurrentAccount] = useState(initialAccount);
   const [error, setError] = useState("");
   const [showIdentity, setShowIdentity] = useState(false);
+  const [confirmAccountSwitch, setConfirmAccountSwitch] = useState(false);
   const [entryModal, setEntryModal] = useState(CLOSED_ENTRY_MODAL);
   const [authOptions, setAuthOptions] = useState(DEFAULT_AUTH_OPTIONS);
   const [accountReady, setAccountReady] = useState(false);
 
-  const pendingEntryActionRef = useRef(null);
-  const playerNameRef = useRef(playerName);
-  playerNameRef.current = playerName;
   const onSignedOutRef = useRef(onSignedOut);
   onSignedOutRef.current = onSignedOut;
   const selfRef = useRef({});
+  const switchingAccount = useRef(false);
 
   const hasIdentity = Boolean(currentAccount?.currentUsername?.trim());
 
@@ -149,10 +121,6 @@ export function useSiteAccount({
     } = getAccountIdentity(account);
 
     setCurrentAccount(account);
-    setPlayerName(nextName);
-    setPlayerEmoji(nextEmoji);
-    setPlayerColor(nextColor);
-    playerNameRef.current = nextName;
 
     writeStoredPlayerIdentity(window.localStorage, {
       name: nextName,
@@ -165,95 +133,20 @@ export function useSiteAccount({
     writeStoredPlayerIdentity(window.localStorage, {});
     clearLastActiveMatch(window.localStorage);
     setCurrentAccount(null);
-    setPlayerName("");
-    setPlayerEmoji("");
-    setPlayerColor("");
     setShowIdentity(false);
     setEntryModal(CLOSED_ENTRY_MODAL);
-    playerNameRef.current = "";
   }, []);
 
-  const ensureBetterAuthSession = useCallback(async () => {
-    const current = await authClient.getSession();
-    if (current?.data?.user?.id) {
-      return current.data;
-    }
-
-    const created = await authClient.signIn.anonymous();
-    if (created?.error) {
-      throw new Error(created.error.message || "Failed to start guest session.");
-    }
-
-    if (!created?.data?.user?.id) {
-      throw new Error("Failed to start guest session.");
-    }
-
-    return created.data;
-  }, []);
-
-  const upsertGuestIdentity = useCallback(
-    async ({ name, emoji, color, usernameSource = "custom" }) => {
-      await ensureBetterAuthSession();
-
-      const normalizedColor = normalizePlayerColorId(color);
-      const response = await appRequest({
-        route: "/api/account/guest",
-        init: {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            username: name,
-            usernameSource,
-            avatarEmoji: emoji,
-            avatarColor: normalizedColor
-          })
-        }
-      });
-
-      if (response?.account) {
-        await runAccountEstablishedLifecycle({
-          account: response.account,
-          applyAccountIdentity,
-          refreshMatchAlerts,
-        });
-        announceChange();
-      }
-
-      return response?.account ?? null;
-    },
-    [announceChange, applyAccountIdentity, ensureBetterAuthSession, refreshMatchAlerts]
-  );
-
-  const restoreOrCreateAccount = useCallback(async () => {
-    try {
-      const current = await appRequest({ route: "/api/account/me" });
-      if (current?.account) {
-        return runAccountEstablishedLifecycle({
-          account: current.account,
-          applyAccountIdentity,
-          refreshMatchAlerts,
-        });
-      }
-    } catch (err) {
-      /* ignore */
-    }
-
-    const storedIdentity = readStoredPlayerIdentity(window.localStorage);
-    if (!storedIdentity.name) {
-      return null;
-    }
-
-    try {
-      const suggestedIdentity = buildSuggestedGuestIdentity();
-      return await upsertGuestIdentity({
-        name: storedIdentity.name,
-        emoji: storedIdentity.emoji || suggestedIdentity.emoji,
-        color: storedIdentity.color || suggestedIdentity.color
-      });
-    } catch (err) {
-      return null;
-    }
-  }, [applyAccountIdentity, refreshMatchAlerts, upsertGuestIdentity]);
+  const restoreAccount = useCallback(async () => {
+    const current = await loadCurrentAccount();
+    // A new email or OAuth login might not have played before.
+    const account = current?.account ?? (current?.email ? (await provisionCurrentProfile())?.account : null);
+    return runAccountEstablishedLifecycle({
+      account,
+      applyAccountIdentity,
+      refreshMatchAlerts,
+    });
+  }, [applyAccountIdentity, refreshMatchAlerts]);
 
   useEffect(() => {
     let cancelled = false;
@@ -298,106 +191,36 @@ export function useSiteAccount({
     [applyAccountIdentity, clearLocalAccount]
   );
 
-  const createGeneratedGuestAccount = useCallback(async () => {
-    const suggestedIdentity = buildSuggestedGuestIdentity();
-    return upsertGuestIdentity({
-      name: suggestedIdentity.name,
-      usernameSource: "generated",
-      emoji: suggestedIdentity.emoji,
-      color: suggestedIdentity.color
-    });
-  }, [upsertGuestIdentity]);
-
-  const finishEntryAction = useCallback(() => {
-    const action = pendingEntryActionRef.current;
-    pendingEntryActionRef.current = null;
-    setEntryModal((current) => ({ ...current, open: false }));
-
-    if (action) {
-      setTimeout(action, 0);
-    }
-  }, []);
-
   const closeEntryModal = useCallback(() => {
-    pendingEntryActionRef.current = null;
     setEntryModal((current) => ({ ...current, open: false }));
   }, []);
 
   const openSignIn = useCallback(() => {
-    pendingEntryActionRef.current = null;
-    setEntryModal({
-      open: true,
-      mode: "auth-first",
-      intent: "online"
-    });
-  }, []);
-
-  const switchEntryToAuth = useCallback(() => {
-    setEntryModal((current) => ({
-      open: true,
-      mode: "auth-first",
-      intent: current.intent || "online"
-    }));
+    setEntryModal({ open: true, mode: "auth-first" });
   }, []);
 
   const openSaveProfile = useCallback(() => {
-    pendingEntryActionRef.current = null;
-    setEntryModal({
-      open: true,
-      mode: "save-profile",
-      intent: "online"
-    });
+    setEntryModal({ open: true, mode: "save-profile" });
   }, []);
 
-  const openPlayUsername = useCallback(({ intent, action }) => {
-    pendingEntryActionRef.current = action;
-    setEntryModal({
-      open: true,
-      mode: "play-username",
-      intent
+  const handleIdentitySubmit = useCallback(async ({ name, emoji, color }) => {
+    const result = await appRequest({
+      route: "/api/account/guest",
+      init: {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: name, avatarEmoji: emoji, avatarColor: normalizePlayerColorId(color) }),
+      },
     });
-  }, []);
-
-  const requirePlayIdentity = useCallback(
-    ({ intent, action }) => {
-      if (hasIdentity) {
-        action();
-        return;
-      }
-
-      openPlayUsername({ intent, action });
-    },
-    [hasIdentity, openPlayUsername]
-  );
-
-  const handleIdentitySubmit = useCallback(
-    // The Edit profile form shows a failure itself, so it is rethrown rather
-    // than raised as a page banner.
-    async ({ name, emoji, color, usernameSource }) => {
-      await upsertGuestIdentity({ name, emoji, color, usernameSource });
-      setShowIdentity(false);
-      setError("");
-    },
-    [upsertGuestIdentity]
-  );
+    applyAccountIdentity(result.account);
+    announceChange();
+    setShowIdentity(false);
+    setError("");
+  }, [announceChange, applyAccountIdentity]);
 
   const closeIdentity = useCallback(() => {
     setShowIdentity(false);
   }, []);
-
-  const handlePlayUsernameSubmit = useCallback(
-    async ({ name, emoji, color, usernameSource }) => {
-      try {
-        await upsertGuestIdentity({ name, emoji, color, usernameSource });
-        setError("");
-        finishEntryAction();
-      } catch (err) {
-        setError(err?.message || "Failed to save account.");
-        throw err;
-      }
-    },
-    [finishEntryAction, upsertGuestIdentity]
-  );
 
   const handleAuthEmailSignIn = useCallback(
     async ({ email, password }) => {
@@ -410,12 +233,12 @@ export function useSiteAccount({
         throw new Error(result.error.message || "Unable to sign in.");
       }
 
-      await restoreOrCreateAccount();
+      await restoreAccount();
       announceChange();
       setError("");
-      finishEntryAction();
+      closeEntryModal();
     },
-    [announceChange, finishEntryAction, restoreOrCreateAccount]
+    [announceChange, closeEntryModal, restoreAccount]
   );
 
   const handleAuthEmailSignUp = useCallback(
@@ -425,7 +248,6 @@ export function useSiteAccount({
         password,
         name:
           currentAccount?.currentUsername ||
-          playerNameRef.current ||
           email.split("@")[0] ||
           "Settlehex player",
       });
@@ -434,12 +256,12 @@ export function useSiteAccount({
         throw new Error(result.error.message || "Unable to create account.");
       }
 
-      await restoreOrCreateAccount();
+      await restoreAccount();
       announceChange();
       setError("");
-      finishEntryAction();
+      closeEntryModal();
     },
-    [announceChange, currentAccount, finishEntryAction, restoreOrCreateAccount]
+    [announceChange, currentAccount, closeEntryModal, restoreAccount]
   );
 
   useEffect(() => {
@@ -456,14 +278,11 @@ export function useSiteAccount({
         return;
       }
 
-      const storedIdentity = readStoredPlayerIdentity(window.localStorage);
-      if (storedIdentity.name) {
-        setPlayerName(storedIdentity.name);
-        playerNameRef.current = storedIdentity.name;
+      try {
+        await restoreAccount();
+      } catch {
+        // A failed read should never create a replacement guest.
       }
-      if (storedIdentity.emoji) setPlayerEmoji(storedIdentity.emoji);
-      if (storedIdentity.color) setPlayerColor(storedIdentity.color);
-      await restoreOrCreateAccount();
       if (!cancelled) setAccountReady(true);
     };
 
@@ -476,29 +295,17 @@ export function useSiteAccount({
     applyAccountIdentity,
     initialAccount,
     refreshMatchAlerts,
-    restoreOrCreateAccount,
+    restoreAccount,
   ]);
 
-  const ensureAccountSession = useCallback(async () => {
-    if (currentAccount?.id) {
-      return currentAccount;
-    }
-
-    return restoreOrCreateAccount();
-  }, [currentAccount, restoreOrCreateAccount]);
-
   const ensureGeneratedGuestAccount = useCallback(async () => {
-    const account = await ensureAccountSession();
-    if (account?.id) {
-      return account;
-    }
-
-    return createGeneratedGuestAccount();
-  }, [createGeneratedGuestAccount, ensureAccountSession]);
+    const { account } = await ensurePlayAccount();
+    return runAccountEstablishedLifecycle({ account, applyAccountIdentity, refreshMatchAlerts });
+  }, [applyAccountIdentity, refreshMatchAlerts]);
 
   const openIdentity = useCallback(() => {
-    setShowIdentity(true);
-  }, []);
+    if (currentAccount?.status === "claimed") setShowIdentity(true);
+  }, [currentAccount?.status]);
 
   const signOut = useCallback(async () => {
     setError("");
@@ -516,7 +323,7 @@ export function useSiteAccount({
       });
     } catch (err) {
       setError(err?.message || "Failed to sign out.");
-      return;
+      throw err;
     }
 
     clearLocalAccount();
@@ -530,14 +337,27 @@ export function useSiteAccount({
     refreshMatchAlerts,
   ]);
 
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("accountProviderError")) return;
+    const code = url.searchParams.get("error");
+    setError(code === "GUEST_PROFILE_CONFLICT"
+      ? "This sign-in already belongs to another SettleHex profile. Use a different sign-in to keep your guest games."
+      : "Sign-in didn’t complete. Try again.");
+    for (const key of ["accountProviderError", "error", "error_description"]) url.searchParams.delete(key);
+    window.history.replaceState(window.history.state, "", url);
+  }, []);
+
   const signInWithProvider = useCallback(
     async (provider) => {
       setError("");
 
+      const errorUrl = new URL(window.location.href);
+      errorUrl.searchParams.set("accountProviderError", "1");
       const result = await authClient.signIn.social({
         provider,
         callbackURL: window.location.href,
-        errorCallbackURL: window.location.href,
+        errorCallbackURL: errorUrl.toString(),
         disableRedirect: true
       });
 
@@ -547,23 +367,17 @@ export function useSiteAccount({
       }
 
       const redirectUrl = result?.data?.url;
-      if (redirectUrl) {
-        window.location.assign(redirectUrl);
-      }
+      if (!redirectUrl) throw new Error("The sign-in provider did not return a sign-in page.");
+      window.location.assign(redirectUrl);
     },
     []
   );
 
   const continueAsGuest = useCallback(async () => {
-    try {
-      await createGeneratedGuestAccount();
-      setError("");
-      finishEntryAction();
-    } catch (err) {
-      setError(err?.message || "Failed to start guest session.");
-      throw err;
-    }
-  }, [createGeneratedGuestAccount, finishEntryAction]);
+    await ensureGeneratedGuestAccount();
+    setError("");
+    closeEntryModal();
+  }, [closeEntryModal, ensureGeneratedGuestAccount]);
 
   return {
     account: currentAccount,
@@ -571,32 +385,38 @@ export function useSiteAccount({
     error,
     setError,
     hasIdentity,
-    identity: {
-      name: currentAccount?.currentUsername ?? playerName,
-      emoji: currentAccount?.avatarEmoji ?? playerEmoji,
-      color: currentAccount?.avatarColor ?? playerColor
-    },
+    identity: getAccountIdentity(currentAccount),
     showIdentity,
+    confirmAccountSwitch,
     entryModal,
     authOptions,
-    ensureAccountSession,
     ensureGeneratedGuestAccount,
-    requirePlayIdentity,
     actions: {
       openIdentity,
       openSignIn,
-      switchEntryToAuth,
-      openPlayUsername,
       openSaveProfile,
       signInWithProvider,
       goToAccount: () => router.push("/account"),
       continueAsGuest,
-      signOut,
+      signOut: () => signOut().catch(() => {}),
+      openAccountSwitch: () => setConfirmAccountSwitch(true),
       dismissError: () => setError("")
     },
     overlays: {
+      closeAccountSwitch: () => setConfirmAccountSwitch(false),
+      handleAccountSwitch: async () => {
+        if (switchingAccount.current) return;
+        switchingAccount.current = true;
+        try {
+          await signOut();
+          openSignIn();
+        } catch {
+          // signOut displays the failure and leaves the guest session available.
+        } finally {
+          switchingAccount.current = false;
+        }
+      },
       handleIdentitySubmit,
-      handlePlayUsernameSubmit,
       handleAuthEmailSignIn,
       handleAuthEmailSignUp,
       closeIdentity,

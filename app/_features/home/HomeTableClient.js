@@ -21,6 +21,7 @@ import { consumePlayOnlineIntent } from "../matches/matchmaking/matchmakingRescu
 import { SETTLEHEX_TABLE_BACKGROUND } from "../theme/backgrounds";
 import { HomeTitleChrome, buildSystemActions } from "./HomeTitleChrome";
 import { SiteAccountMenu, preloadAccountDialogs } from "../account/SiteAccountMenu";
+import { OpeningLobbyRoom } from "../matches/lobby/OpeningLobbyRoom";
 import { HomeErrorBanner } from "./HomeErrorBanner";
 import { SearchingModal } from "./SearchingModal";
 import "../theme/hudGlass.css";
@@ -280,6 +281,12 @@ function HomeTableBoard({ initialAccount, initialBotOpponents }) {
       window.clearTimeout(timeoutId);
     };
   }, []);
+
+  if (lobby.friendLobby.creation) {
+    return <OpeningLobbyRoom creation={lobby.friendLobby.creation} visibility="private"
+      account={lobby.account} accountControl={<SiteAccountMenu account={lobby.siteAccount} />}
+      onRetry={lobby.friendLobby.open} onBack={lobby.friendLobby.back} />;
+  }
 
   return (
     <main
