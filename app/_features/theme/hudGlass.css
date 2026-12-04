@@ -384,16 +384,16 @@
   .settlehex-hud-resource-trigger:active:not(:disabled) { transform: none; }
 }
 
-/* Press for the discard/pick tiles and the confirm tile (choice press: .97). */
+/* Choice press for resource picks and the bank-trade confirm. */
 .resource-action-bank-pick,
-.resource-action-confirm {
+[data-kind="trade"] .resource-action-confirm {
   transition:
     border-color var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle),
     box-shadow var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle),
     transform var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle);
 }
 .resource-action-bank-pick.enabled:active,
-.resource-action-confirm:enabled:active {
+[data-kind="trade"] .resource-action-confirm:enabled:active {
   transform: scale(var(--settlehex-ui-motion-press-scale));
   transition-duration: var(--settlehex-ui-motion-press);
   transition-timing-function: var(--settlehex-ui-motion-press-ease);
@@ -402,7 +402,7 @@
 @media (prefers-reduced-motion: reduce) {
   .settlehex-hud-dock-card { transition: none; }
   .resource-action-bank-pick.enabled:active,
-  .resource-action-confirm:enabled:active { transform: none; }
+  [data-kind="trade"] .resource-action-confirm:enabled:active { transform: none; }
 }
 
 .settlehex-hud-vp-badge,

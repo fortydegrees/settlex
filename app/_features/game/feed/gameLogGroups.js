@@ -1,8 +1,8 @@
 // Presentation model for the game log ("beats"). The log carries no causal ids,
 // so a beat is inferred from adjacency within one turn, which matches the
 // engine's emission order: a head entry starts a beat and the entries that
-// follow join it while they are of a type the head can cause. Every entry keeps
-// its own key, so replay still seeks to each line.
+// follow join it while they are of a type the head can cause. Replay then uses
+// event indices to find the exact seek targets within the beat.
 
 const TIMEOUT_TEXT = " (timeout)";
 const SERVER_RESULT_TYPES = new Set(["server:resign", "server:disconnectForfeit", "server:idleForfeit"]);
@@ -94,6 +94,7 @@ function presentLine(row, { head, nested }) {
     const previous = tokens[index - 1];
     return { ...token, cluster: previous?.kind === "resource" ? (previous.resource === token.resource ? "same" : "next") : "first" };
   });
+  const showIcon = !nested || entry.type.startsWith("award:") || entry.type === "build:road";
   return {
     key: row.key,
     entry,
@@ -101,17 +102,20 @@ function presentLine(row, { head, nested }) {
     timedOut,
     nested,
     isServerEntry: row.isServerEntry,
-    icon: nested && !entry.type.startsWith("award:") ? null : getLogLineIcon(entry),
+    icon: showIcon ? getLogLineIcon(entry, row.roadRotation) : null,
   };
 }
 
-export function getLogLineIcon(entry) {
+export function getLogLineIcon(entry, roadRotation) {
   const { type, data = {} } = entry ?? {};
   switch (type) {
     case "roll": return Array.isArray(data.dice) ? { kind: "dice", dice: data.dice.slice(0, 2) } : { kind: "dice", dice: [] };
     case "build:settlement": return { kind: "piece", piece: "settlement", playerId: entry.actorId };
     case "build:city": return { kind: "piece", piece: "city", playerId: entry.actorId };
-    case "build:road": return { kind: "piece", piece: "road", playerId: entry.actorId };
+    case "build:road": return {
+      kind: "piece", piece: "road", playerId: entry.actorId,
+      ...(roadRotation != null ? { rotation: roadRotation } : {}),
+    };
     case "robber:move":
     case "robber:skip": return { kind: "robber" };
     case "trade:maritime": return { kind: "trade" };
@@ -127,15 +131,7 @@ export function getLogLineIcon(entry) {
   }
 }
 
-// Logs record ctx.turn, which also counts setup turns. Show the same number as
-// the replay panel: the first main-game turn is Turn 1.
-function getFirstMainTurn(entries, currentTurn) {
-  const first = entries.find((entry) => entry?.phase === "main" && entry.type !== "phase:main" &&
-    Number.isFinite(entry.turn) && !entry.data?.initialPlacement);
-  return first?.turn ?? (Number.isFinite(currentTurn) ? currentTurn : null);
-}
-
-function presentWin(row, results, lastTurnNumber) {
+function presentWin(row, results) {
   const data = row.entry.data ?? {};
   const resultEntry = results.find((result) => result.entry)?.entry;
   const winner = row.tokens.find((token) => token.kind === "player");
@@ -144,19 +140,22 @@ function presentWin(row, results, lastTurnNumber) {
     key: row.key,
     isWin: true,
     entryKeys: [...results.map((result) => result.key), row.key],
-    winner: winner ? { ...winner, emoji: null } : null,
+    winner: winner ?? null,
     reason: data.reason ?? null,
     loserId: loserId != null ? String(loserId) : null,
-    turnNumber: lastTurnNumber,
+    turnNumber: row.turnNumber ?? null,
   };
 }
 
-export function groupGameLogRows(rows = [], { entries = [], currentTurn } = {}) {
-  const firstMainTurn = getFirstMainTurn(entries, currentTurn);
+export function groupGameLogRows(rows = [], seekIndexByKey) {
+  const canFoldResult = (resultKey, winKey) => {
+    const resultIndex = seekIndexByKey?.[resultKey];
+    const winIndex = seekIndexByKey?.[winKey];
+    return !Number.isInteger(resultIndex) || !Number.isInteger(winIndex) || resultIndex === winIndex;
+  };
   const out = [];
   let beat = null;
   let asides = [];
-  let lastTurnNumber = null;
   const flush = () => {
     if (beat) {
       out.push({
@@ -182,23 +181,20 @@ export function groupGameLogRows(rows = [], { entries = [], currentTurn } = {}) 
         out.push(row);
         return;
       }
-      const turnNumber = Number.isFinite(row.turn) && Number.isFinite(firstMainTurn) && row.turn >= firstMainTurn
-        ? row.turn - firstMainTurn + 1
-        : row.turn;
-      lastTurnNumber = turnNumber;
-      out.push({ ...row, turnNumber, player: row.player ? { ...row.player, emoji: null } : row.player });
+      out.push({ ...row, player: row.player ? { ...row.player, emoji: null } : row.player });
       return;
     }
     const { entry } = row;
     if (entry.type === "game:over") {
-      // Resignations and forfeits are told by the result card, not a second row.
+      // The result can carry the resignation or forfeit when it has no
+      // separate replay stop.
       flush();
       const results = [];
       while (out.length && out.at(-1).isBeat && out.at(-1).lines.length === 1 &&
-        SERVER_RESULT_TYPES.has(out.at(-1).lines[0].entry.type)) {
+        SERVER_RESULT_TYPES.has(out.at(-1).lines[0].entry.type) && canFoldResult(out.at(-1).key, row.key)) {
         results.unshift({ key: out.at(-1).key, entry: out.pop().lines[0].entry });
       }
-      out.push(presentWin(row, results, lastTurnNumber));
+      out.push(presentWin(row, results));
       return;
     }
     if (beat && isAside(entry)) {
@@ -225,9 +221,10 @@ export function groupGameLogRows(rows = [], { entries = [], currentTurn } = {}) 
   for (let index = out.length - 1; index > 0; index -= 1) {
     const row = out[index];
     const win = out[index - 1];
-    if (win.isWin && row.isBeat && row.lines.length === 1 && SERVER_RESULT_TYPES.has(row.lines[0].entry.type)) {
-      const merged = presentWin({ key: win.key, entry: { data: { reason: win.reason } }, tokens: win.winner ? [win.winner] : [] },
-        [{ key: row.key, entry: row.lines[0].entry }], win.turnNumber);
+    if (win.isWin && row.isBeat && row.lines.length === 1 &&
+        SERVER_RESULT_TYPES.has(row.lines[0].entry.type) && canFoldResult(row.key, win.key)) {
+      const merged = presentWin({ key: win.key, turnNumber: win.turnNumber, entry: { data: { reason: win.reason } }, tokens: win.winner ? [win.winner] : [] },
+        [{ key: row.key, entry: row.lines[0].entry }]);
       out.splice(index - 1, 2, { ...merged, entryKeys: [...win.entryKeys, row.key] });
     }
   }
@@ -240,3 +237,37 @@ export const findGameLogGroupKey = (groups, entryKey) => {
   const key = String(entryKey);
   return groups.find((group) => group.entryKeys?.includes(key))?.key ?? null;
 };
+
+// Consecutive lines in a beat can share a single focus stop only when their
+// replay event indices agree. Native replay may expose each consequence.
+export function buildGameLogSeekRows(groups, seekIndexByKey) {
+  const rows = [];
+  for (const group of groups) {
+    if (group.isBeat) {
+      const targets = [];
+      for (const line of group.lines) {
+        const seekIndex = seekIndexByKey?.[line.key];
+        const previous = targets.at(-1);
+        if (Number.isInteger(seekIndex) && previous?.seekIndex === seekIndex) {
+          previous.lines.push(line);
+        } else {
+          targets.push({ key: line.key, seekIndex, lines: [line] });
+        }
+      }
+      rows.push({ ...group, targets });
+      continue;
+    }
+    if (group.isWin) {
+      const previous = rows.at(-1);
+      const lastTarget = previous?.targets?.at(-1);
+      const seekIndex = seekIndexByKey?.[group.key];
+      if (Number.isInteger(seekIndex) && lastTarget?.seekIndex === seekIndex) {
+        lastTarget.lines.push(group);
+        previous.entryKeys = [...previous.entryKeys, ...group.entryKeys];
+        continue;
+      }
+    }
+    rows.push(group);
+  }
+  return rows;
+}

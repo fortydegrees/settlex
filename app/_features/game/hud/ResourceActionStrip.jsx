@@ -219,13 +219,14 @@ function DiscardSlots({ action, active, themeId }) {
 }
 
 function PickerResources({ action, active, themeId }) {
+  const monopoly = action.kind === "dev-monopoly";
   return (
-    <div className="resource-action-bank">
+    <div className="resource-action-bank" data-single-pick={monopoly || undefined}>
       {STANDARD_RESOURCES.map((resource) => {
         const canPick = active && action.canPick(resource);
         const selected = action.selected(resource);
-        const bankCount = action.kind === "dev-yop" ? action.bankCount(resource) : null;
-        const canUndo = active && action.editable && selected > 0 && action.kind === "dev-yop";
+        const bankCount = monopoly ? null : action.bankCount(resource);
+        const canUndo = active && action.editable;
         return (
           <span key={resource} className="resource-action-bank-item">
             <button
@@ -242,7 +243,7 @@ function PickerResources({ action, active, themeId }) {
               />
               {bankCount != null && <span aria-hidden="true" className="resource-action-bank-stock type-hud-card-copy">{bankCount}</span>}
             </button>
-            {selected > 0 && (
+            {!monopoly && selected > 0 && (
               canUndo ? (
                 <button
                   type="button"
@@ -349,6 +350,17 @@ export function ResourceActionStrip({ current, lastAction, themeId, playFlight }
     timeoutCards?.forEach((resource, index) => playFlight(resource, index));
   }, [playFlight, timeoutCards]);
   const position = useRef(null);
+  const pickerKey = current?.editable && (current.kind === "dev-yop" || current.kind === "dev-monopoly") ? current.key : null;
+  const pickerReady = Boolean(pickerKey && current.canConfirm);
+  useLayoutEffect(() => {
+    if (!pickerKey || document.documentElement.dataset.settlehexInput !== "keyboard") return;
+    const drawer = position.current;
+    const focused = document.activeElement;
+    if (drawer?.contains(focused) && !focused.disabled) return;
+    // A keyboard play can remove its trigger. The last Plenty pick also
+    // disables the resource buttons, so focus passes to the ready confirm.
+    drawer?.querySelector(pickerReady ? ".resource-action-confirm:enabled" : ".resource-action-bank-pick:enabled")?.focus();
+  }, [pickerKey, pickerReady]);
   const openTradeKey = current?.kind === "trade" ? current.key : null;
   const wasTradeOpen = useRef(false);
   useEffect(() => {
@@ -368,6 +380,7 @@ export function ResourceActionStrip({ current, lastAction, themeId, playFlight }
 
   const discard = action.kind === "discard";
   const trade = action.kind === "trade";
+  const monopoly = action.kind === "dev-monopoly";
   const kind = trade ? "trade" : discard ? "discard" : "picker";
   const title = trade
     ? action.selecting ? "Trade" : "Traded"
@@ -379,12 +392,18 @@ export function ResourceActionStrip({ current, lastAction, themeId, playFlight }
     : discard
     ? !action.selecting ? action.waitingFor ? `Waiting for ${action.waitingFor}` : ""
       : action.cards.length ? "" : "Tap your cards below"
+    : monopoly ? action.cards[0] ?? "Choose a resource"
     : action.cards.length ? `${action.cards.length} of ${action.count}` : `Pick ${action.count}`;
   const canConfirm = active && action.canConfirm;
   const confirmed = (discard || trade) && !action.selecting;
 
   return (
-    <div ref={position} className="resource-action-strip-position" data-kind={kind}>
+    <div
+      ref={position}
+      id={active && kind === "picker" ? "local-resource-choice-drawer" : undefined}
+      className="resource-action-strip-position"
+      data-kind={kind}
+    >
       <div
         role="group"
         aria-label={trade ? "Trade with the bank" : discard ? `Discard ${action.count} cards` : title}
@@ -405,7 +424,9 @@ export function ResourceActionStrip({ current, lastAction, themeId, playFlight }
           <div className="type-hud-primary whitespace-nowrap">{title}</div>
           {subtitle && <div className="resource-action-subtitle type-hud-card-copy truncate" title={subtitle}>{subtitle}</div>}
           <span className="sr-only" role="status" aria-live="polite">
-            {trade ? subtitle || title : action.selecting ? `${action.cards.length} of ${action.count} selected` : subtitle || title}
+            {trade ? subtitle || title
+              : monopoly ? action.cards[0] ? `${action.cards[0]} selected` : subtitle
+              : action.selecting ? `${action.cards.length} of ${action.count} selected` : subtitle || title}
           </span>
         </div>
         {trade ? <TradeLanes action={action} active={active} themeId={themeId} />
@@ -425,12 +446,14 @@ export function ResourceActionStrip({ current, lastAction, themeId, playFlight }
           type="button"
           aria-label={trade ? (confirmed ? "Cards traded" : "Confirm trade") : confirmed ? "Cards discarded" : discard ? "Confirm discard" : `Confirm ${title}`}
           disabled={!canConfirm}
-          className="resource-action-confirm settlehex-hud-dock-card settlehex-ui-focus text-ink-hud-on-glass rounded-control"
+          className={`resource-action-confirm settlehex-ui-focus text-ink-hud-on-glass rounded-control ${!trade && canConfirm
+            ? "settlehex-ui-heavy mobile-primary-turn-button--end-turn border"
+            : "settlehex-hud-dock-card"}`}
           data-ready={canConfirm}
           data-confirmed={confirmed}
           onClick={action.confirm}
         >
-          <span aria-hidden="true" className="resource-action-confirm-fill mobile-primary-turn-button mobile-primary-turn-button--end-turn rounded-control" />
+          {trade && <span aria-hidden="true" className="resource-action-confirm-fill mobile-primary-turn-button mobile-primary-turn-button--end-turn rounded-control" />}
           <CheckIcon className="resource-action-check h-6 w-6" aria-hidden="true" />
         </button>
       </div>

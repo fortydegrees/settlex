@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { expect, fn, userEvent, within } from "@storybook/test";
 import { GameOverModal } from "./GameOverModal";
 import { PostgameResultsButton } from "./PostgameResultsButton";
@@ -38,8 +38,18 @@ function ResultExample({
   matchMetadata = metadata,
   avatarMap = emojiMap,
   onStats,
+  isReplay = false,
 }) {
   const [open, setOpen] = useState(!closed);
+  const [view, setView] = useState("overview");
+  const resultsButton = useRef(null);
+  const statsButton = useRef(null);
+  const opener = useRef(resultsButton);
+  const show = (next, trigger) => {
+    opener.current = trigger;
+    setView(next);
+    setOpen(true);
+  };
   const result = getMatchResult({ scoreboard, reason, viewerId, metadata: matchMetadata, emojiMap: avatarMap, ratingResult });
   const winner = result.rows[0];
   return (
@@ -51,10 +61,20 @@ function ResultExample({
         result={result}
         isWinner={viewerId === winner.id}
         onClose={() => setOpen(false)}
-        onViewSummary={onStats}
+        view={view}
+        isReplay={isReplay}
+        finalFocus={() => opener.current.current}
+        onViewSummary={() => { onStats(); setView("stats"); }}
+        onShowOverview={() => setView("overview")}
         onLobby={fn()}
       />
-      {!open && <PostgameResultsButton onShow={() => setOpen(true)} />}
+      <PostgameResultsButton
+        hidden={open}
+        buttonRef={resultsButton}
+        statsButtonRef={statsButton}
+        onShow={() => show("overview", resultsButton)}
+        onShowStats={() => show("stats", statsButton)}
+      />
     </div>
   );
 }
@@ -96,14 +116,34 @@ export const ThreePlayers = {
   },
 };
 export const Closed = { args: { closed: true } };
+export const BackToReplay = {
+  args: { isReplay: true },
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement.ownerDocument.body);
+    const back = await screen.findByRole("button", { name: "Back to replay" });
+    await expect(back).toHaveFocus();
+    await userEvent.click(screen.getByRole("button", { name: "Stats", exact: true }));
+    await expect(back).toBeVisible();
+    await userEvent.click(back);
+    await expect(await screen.findByRole("button", { name: "Open game results" })).toHaveFocus();
+  },
+};
 export const Keyboard = {
   play: async ({ canvasElement, args }) => {
     const screen = within(canvasElement.ownerDocument.body);
-    await expect(await screen.findByRole("button", { name: "Match stats" })).toHaveFocus();
+    await expect(await screen.findByRole("button", { name: "Close result" })).toHaveFocus();
     await userEvent.keyboard("{Escape}");
-    await userEvent.click(await screen.findByRole("button", { name: "Show result" }));
-    await userEvent.click(await screen.findByRole("button", { name: "Match stats" }));
+    const stats = await screen.findByRole("button", { name: "Open match stats" });
+    await userEvent.click(stats);
+    const sheet = within(await screen.findByRole("dialog", { name: "Match stats" }));
+    await expect(sheet.getByText("Detailed stats are unavailable for this match.")).toBeVisible();
+    await userEvent.click(sheet.getByRole("button", { name: "Overview" }));
+    const overview = within(await screen.findByRole("dialog", { name: "You win!" }));
+    await expect(overview.getByRole("button", { name: "Overview" })).toHaveFocus();
+    await userEvent.click(overview.getByRole("button", { name: "Stats" }));
     expect(args.onStats).toHaveBeenCalled();
+    await userEvent.keyboard("{Escape}");
+    await expect(stats).toHaveFocus();
   },
 };
 

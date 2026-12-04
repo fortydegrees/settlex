@@ -206,6 +206,40 @@ describe("devCardPlay runner", () => {
     expect(opponentPark.y).toBeCloseTo(287.84);
   });
 
+  it("keeps a local played choice card above the attached resource drawer", () => {
+    const source = makeElement({ left: 320, top: 704, width: 46, height: 58, bottom: 762 });
+    const layer = makeElement();
+    const afterPaint = vi.fn();
+    let drawer = null;
+    vi.stubGlobal("document", {
+      hidden: false,
+      documentElement: { clientWidth: 390 },
+      createElement: (tag) => ({ ...makeElement(), tagName: tag.toUpperCase() }),
+    });
+    try {
+      const run = createDevCardPlayRunner({
+        layerEl: layer,
+        getSourceEl: () => source,
+        getTargetEl: () => drawer,
+        getPerspective: () => "local",
+        getMotionPolicy: () => "reduced",
+        afterPaint,
+      });
+      run({ playerId: "0", cardType: "monopoly", phase: "start" });
+      expect(afterPaint).toHaveBeenCalledOnce();
+
+      drawer = makeElement({ top: 583 });
+      afterPaint.mock.calls[0][0]();
+
+      const [actor, parked] = gsap.set.mock.lastCall;
+      expect(actor).toBe(layer.children[0]);
+      expect(parked.y + 144).toBeLessThan(583);
+      expect(parked.x + 104).toBeLessThan(390);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("parks a start actor and resolves it to the Largest Army target", () => {
     const previousDocument = global.document;
     const layer = makeElement({ left: 0, top: 0, width: 0, height: 0 });

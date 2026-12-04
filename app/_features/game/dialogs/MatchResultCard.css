@@ -2,10 +2,31 @@
   position: relative;
   scroll-padding: var(--settlehex-ui-space-5);
 }
-.match-result-card .result-close {
-  position: absolute;
-  top: var(--settlehex-ui-space-3);
-  right: var(--settlehex-ui-space-3);
+.postgame-nav {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--settlehex-ui-space-2);
+}
+.postgame-nav-views {
+  width: min(100%, 13rem);
+  min-width: 0;
+}
+.postgame-nav-dismiss {
+  flex: none;
+  margin-inline-start: auto;
+}
+.postgame-nav-close {
+  width: 2.75rem;
+  height: 2.75rem;
+}
+@media (max-width: 22rem) {
+  .postgame-nav .postgame-nav-replay {
+    padding-inline: var(--settlehex-ui-space-2);
+  }
+  .postgame-nav-replay svg {
+    display: none;
+  }
 }
 .result-title {
   padding-inline: var(--settlehex-ui-space-10);
@@ -156,12 +177,6 @@
 @media (max-width: 40rem) {
   .match-result-card.settlehex-ui-dialog-surface {
     padding: var(--settlehex-ui-space-4);
-  }
-  .match-result-card .result-close {
-    width: 2.75rem;
-    height: 2.75rem;
-    top: var(--settlehex-ui-space-2);
-    right: var(--settlehex-ui-space-2);
   }
   .result-title { padding-inline: var(--settlehex-ui-space-5); }
   .result-winner-portrait .result-avatar { width: 3.5rem; }

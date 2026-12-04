@@ -238,11 +238,11 @@ const winningTurnEntries = [
   { id: 'win', type: 'game:over', actorId: '0', turn: 13, data: { winnerId: '0' } },
   { id: 'trailing-end', type: 'turn:end', actorId: '0', turn: 13 },
 ];
-function TurnLogFixture({ phone = false, entries = winningTurnEntries, initialActive = 'last-buy', boardTiles }) {
+function TurnLogFixture({ phone = false, entries = winningTurnEntries, initialActive = 'last-buy', boardTiles, seekIndexByKey }) {
   const [active, setActive] = useState(initialActive);
   return <div className="settlehex-game-screen select-none mx-auto p-ui-4" style={{ maxWidth: phone ? 390 : 480 }}>
     <GameLogPanel entries={entries} playerMap={playerMap} themeId="classic" boardTiles={boardTiles}
-      activeEntryKey={active} onEntrySelect={setActive} rootClassName="w-full"
+      activeEntryKey={active} onEntrySelect={setActive} seekIndexByKey={seekIndexByKey} rootClassName="w-full"
       panelClassName={frameClassName} />
     <p role="status" className="mt-ui-3 type-caption text-ink-secondary">Selected event: {active}</p>
   </div>;
@@ -297,16 +297,20 @@ export const LongTurnLog = {
 };
 
 const placementTiles = [
-  { type: 'Land', tile: { id: 1, resource: 'Wheat', number: 6, nodes: { N: 10, S: 11, E: 12 } } },
+  { type: 'Land', tile: { id: 1, resource: 'Wheat', number: 6, nodes: { N: 10, S: 11, E: 12 },
+    edges: { NORTHEAST: [10, 11], EAST: [11, 12], SOUTHEAST: [12, 13] } } },
   { type: 'Land', tile: { id: 2, resource: 'Ore', number: 9, nodes: { N: 10, S: 11 } } },
   { type: 'Land', tile: { id: 3, resource: 'Desert', number: null, nodes: { N: 10 } } },
 ];
 const placementEntries = [
   { id: 'setup-three', type: 'build:settlement', actorId: '0', turn: 1, data: { nodeId: 10, initialPlacement: true } },
+  { id: 'setup-road-one', type: 'build:road', actorId: '0', turn: 1, data: { edgeId: '10,11', initialPlacement: true } },
   { id: 'setup-end-one', type: 'turn:end' },
   { id: 'setup-two', type: 'build:settlement', actorId: '1', turn: 2, data: { nodeId: 11, initialPlacement: true } },
+  { id: 'setup-road-two', type: 'build:road', actorId: '1', turn: 2, data: { edgeId: '11,12', initialPlacement: true } },
   { id: 'setup-end-two', type: 'turn:end' },
   { id: 'setup-one', type: 'build:settlement', actorId: '1', turn: 3, data: { nodeId: 12, initialPlacement: true } },
+  { id: 'setup-road-three', type: 'build:road', actorId: '1', turn: 3, data: { edgeId: '12,13', initialPlacement: true } },
   { id: 'main-phase', type: 'phase:main' },
   { id: 'main-roll', type: 'roll', actorId: '0', turn: 4, data: { dice: [2, 4] } },
 ];
@@ -321,6 +325,9 @@ export const PlacementPhases = {
     expect(screen.getByText('Main game')).toBeVisible();
     expect(screen.getAllByRole('img', { name: /tile/ })).toHaveLength(6);
     expect(screen.getByRole('img', { name: 'Desert tile' })).toBeVisible();
+    const roadAngles = Array.from(canvasElement.querySelectorAll('img[data-shape="road"]'),
+      art => getComputedStyle(art).rotate);
+    expect(roadAngles).toEqual(['30deg', '90deg', '150deg']);
     for (const marker of canvasElement.querySelectorAll('.game-log-phase')) {
       expect(marker.closest('[role="button"]')).toBeNull();
       expect(getComputedStyle(marker).userSelect).toBe('none');
@@ -363,12 +370,15 @@ export const TurnBeforeRoll = {
 };
 
 function FollowTailFixture() {
-  const [count, setCount] = useState(25);
+  const [entries, setEntries] = useState(() => Array.from({ length: 25 }, (_, i) => ({
+    id: `follow-${i}`, type: 'roll', actorId: '0', turn: 1, data: { dice: [1, 4] },
+  })));
   return stage(<>
-    <Button onClick={() => setCount(value => value + 1)}>Receive event</Button>
-    <GameLogPanel entries={Array.from({ length: count }, (_, i) => ({
-      id: `follow-${i}`, type: 'roll', actorId: '0', turn: 1, data: { dice: [1, 4] },
-    }))} playerMap={playerMap} themeId="emoji" rootClassName="mt-ui-3 w-full" panelClassName={frameClassName} />
+    <Button onClick={() => setEntries(rows => [...rows, ...[0, 1].map(actorId => ({
+      id: `payout-${rows.length}-${actorId}`,
+      type: 'resource:gain', actorId: String(actorId), turn: 1, data: { resources: { Wheat: 1 } },
+    }))])}>Receive roll outcomes</Button>
+    <GameLogPanel entries={entries} playerMap={playerMap} themeId="emoji" rootClassName="mt-ui-3 w-full" panelClassName={frameClassName} />
   </>);
 }
 export const ScrollBackToBottom = {
@@ -381,14 +391,15 @@ export const ScrollBackToBottom = {
     fireEvent.wheel(viewport, { deltaY: -500 });
     viewport.scrollTo({ top: 0, behavior: 'instant' });
     fireEvent.scroll(viewport);
-    fireEvent.click(screen.getByRole('button', { name: 'Receive event' }));
-    await waitFor(() => expect(canvasElement.querySelectorAll('.game-log-entry')).toHaveLength(26));
+    fireEvent.click(screen.getByRole('button', { name: 'Receive roll outcomes' }));
+    await waitFor(() => expect(canvasElement.querySelectorAll('.game-log-entry')).toHaveLength(27));
     expect(viewport.scrollTop).toBe(0);
     await userEvent.hover(viewport);
     viewport.scrollTo({ top: viewport.scrollHeight, behavior: 'instant' });
     fireEvent.scroll(viewport);
-    fireEvent.click(screen.getByRole('button', { name: 'Receive event' }));
-    await waitFor(() => expect(canvasElement.querySelectorAll('.game-log-entry')).toHaveLength(27));
+    fireEvent.click(screen.getByRole('button', { name: 'Receive roll outcomes' }));
+    await waitFor(() => expect(canvasElement.querySelectorAll('.game-log-entry')).toHaveLength(29));
+    expect(viewport.querySelectorAll('[data-feed-arrival="true"]')).toHaveLength(2);
     await waitFor(() => expect(atBottom()).toBe(true));
     canvasElement.dataset.scrollContract = 'passed';
   },
@@ -437,7 +448,7 @@ const busyEntries = [
   mainEntry('t5-gain', 'resource:gain', '0', 5, { resources: { Wood: 1 } }),
   mainEntry('t5-end', 'turn:end', '0', 5),
   mainEntry('seven', 'roll', '1', 21, { dice: [3, 4] }),
-  mainEntry('discard-fox', 'discard', '0', 21, { resources: { Wheat: 2, Ore: 2 } }),
+  mainEntry('discard-fox', 'discard', '0', 21, { resources: { Wheat: 2, Ore: 2 } }, { forced: true }),
   mainEntry('robber', 'robber:move', '1', 21, { tileResource: 'Wheat', tileNumber: 6 }),
   mainEntry('steal', 'robber:steal', '1', 21, { victimId: '0', resource: 'Ore' }),
   mainEntry('trade', 'trade:maritime', '1', 21, { give: { Brick: 2 }, receive: { Wood: 1 } }),
@@ -490,11 +501,11 @@ const verifyBeatsReplay = async ({ canvasElement }) => {
   const knight = beatOf(canvasElement, 'Knight');
   expect(knight).toHaveAttribute('data-current', 'true');
   expect(screen.getByRole('button', { name: /Stole.*MountainBuilder/ })).toHaveAttribute('aria-current', 'step');
-  const payout = screen.getByRole('button', { name: /MountainBuilder\s*got/ });
-  await userEvent.click(payout);
-  expect(screen.getByRole('status')).toHaveTextContent('Selected event: gain-bear');
-  expect(payout).toHaveAttribute('aria-current', 'step');
-  expect(beatOf(canvasElement, 'rolled 8')).toHaveAttribute('data-current', 'true');
+  const roll = screen.getByRole('button', { name: /rolled.*MountainBuilder\s*got/ });
+  expect(roll.querySelectorAll('.game-log-entry')).toHaveLength(3);
+  await userEvent.click(within(roll).getByText('MountainBuilder'));
+  expect(screen.getByRole('status')).toHaveTextContent('Selected event: roll-8');
+  expect(roll).toHaveAttribute('aria-current', 'step');
   expect(knight).not.toHaveAttribute('data-current');
   const city = screen.getByRole('button', { name: /built a city/ });
   city.focus();
@@ -503,11 +514,13 @@ const verifyBeatsReplay = async ({ canvasElement }) => {
   canvasElement.dataset.replayContract = 'passed';
 };
 export const BeatsReplay = {
-  render: () => <TurnLogFixture entries={busyEntries} boardTiles={placementTiles} initialActive="knight-steal" />,
+  render: () => <TurnLogFixture entries={busyEntries} boardTiles={placementTiles} initialActive="knight-steal"
+    seekIndexByKey={{ 'roll-8': 14, 'gain-fox': 14, 'gain-bear': 14 }} />,
   play: verifyBeatsReplay,
 };
 export const BeatsReplayPhone = {
-  render: () => <TurnLogFixture phone entries={busyEntries} boardTiles={placementTiles} initialActive="knight-steal" />,
+  render: () => <TurnLogFixture phone entries={busyEntries} boardTiles={placementTiles} initialActive="knight-steal"
+    seekIndexByKey={{ 'roll-8': 14, 'gain-fox': 14, 'gain-bear': 14 }} />,
   play: verifyBeatsReplay,
 };
 

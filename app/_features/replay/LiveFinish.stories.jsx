@@ -94,19 +94,17 @@ export const PhoneFinish = {
   play: async ({ canvasElement }) => {
     const screen = within(canvasElement.ownerDocument.body);
     await userEvent.click(screen.getByRole("button", { name: "Finish fixture" }));
-    const statsButton = () => screen.getByRole("button", { name: "Match stats" });
-    await waitFor(() => expect(statsButton()).toBeVisible(), { timeout: 5000 });
-    await userEvent.click(statsButton());
+    await userEvent.click(await screen.findByRole("button", { name: "Stats" }));
     await waitFor(() => expect(screen.getByRole("region", { name: "Match statistics" })).toBeVisible());
     await userEvent.click(screen.getByRole("button", { name: "Close match stats" }));
-    await waitFor(() => expect(statsButton()).toBeVisible());
-    await userEvent.click(screen.getByRole("button", { name: "Close result" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Open game results" }));
+    await userEvent.click(screen.getByRole("button", { name: "Watch replay" }));
     const tray = await screen.findByRole("button", { name: "Open replay tray" });
     await userEvent.click(tray);
     const seek = () => screen.getByRole("slider", { name: "Seek through the match" });
     const cursor = seek().value;
-    await userEvent.click(screen.getByRole("button", { name: "Open game results" }));
-    await waitFor(() => expect(statsButton()).toBeVisible());
+    await userEvent.click(screen.getByRole("button", { name: "Open match stats" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Overview" }));
     await userEvent.click(screen.getByRole("button", { name: "Close result" }));
     await waitFor(() => expect(seek()).toHaveValue(cursor));
   },

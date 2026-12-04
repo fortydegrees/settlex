@@ -27,7 +27,7 @@
   z-index: 3;
 }
 
-.resource-action-strip-position:is([data-kind="discard"], [data-kind="trade"]) {
+.resource-action-strip-position:is([data-kind="discard"], [data-kind="picker"], [data-kind="trade"]) {
   container: discard-drawer / inline-size;
   bottom: 100%;
   /* The lower part of the drawer stays behind the holder as it moves. */
@@ -50,7 +50,7 @@
   border-color: var(--settlehex-ui-decoration-edge);
 }
 
-.resource-action-strip[data-kind="discard"] {
+.resource-action-strip:is([data-kind="discard"], [data-kind="picker"]) {
   border-bottom-width: 0;
   border-bottom-left-radius: 0;
   border-bottom-right-radius: 0;
@@ -98,6 +98,12 @@
      few pixels of overshoot. */
   [data-trade-selecting] .resource-action-strip[data-kind="trade"][data-open="true"] {
     --drawer-reveal-stretch: 1.015;
+    transform-origin: bottom center;
+    transition: none;
+    animation: discard-intro-reveal 300ms backwards;
+  }
+
+  .resource-action-strip[data-kind="picker"][data-open="true"] {
     transform-origin: bottom center;
     transition: none;
     animation: discard-intro-reveal 300ms backwards;
@@ -305,6 +311,10 @@
   opacity: .48;
 }
 
+.resource-action-bank[data-single-pick] .resource-action-bank-pick[aria-pressed="true"] {
+  background: var(--settlehex-ui-surface-selected);
+}
+
 .resource-action-bank-count {
   position: absolute;
   top: calc(-1 * var(--settlehex-ui-space-1));
@@ -384,7 +394,7 @@
     transform: none;
     max-width: 100%;
   }
-  [data-player-action-hud][data-hand-drawer] .player-action-dev-bay,
+  [data-player-action-hud]:is([data-hand-drawer="discard"], [data-hand-drawer="trade"]) .player-action-dev-bay,
   [data-player-action-hud][data-hand-drawer] .turn-control-cluster__control-row {
     display: none;
   }
@@ -395,7 +405,7 @@
 }
 
 @container discard-drawer (max-width: 27.5rem) {
-  .resource-action-strip[data-kind="discard"] {
+  .resource-action-strip:is([data-kind="discard"], [data-kind="picker"]) {
     grid-template-columns: minmax(0, 1fr) 2.75rem;
     gap: var(--settlehex-ui-space-1) var(--settlehex-ui-space-2);
     padding: var(--settlehex-ui-space-2);

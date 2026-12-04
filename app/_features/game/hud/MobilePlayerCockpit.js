@@ -304,12 +304,13 @@ export function MobilePlayerCockpit({
   const isSeatWarning =
     presence?.status === "disconnected" || presence?.status === "idle";
   const { flightLayer, playFlight, captureDiscardSlots, captureTradeSlots } = useResourceActionFlight(themeId);
-  const { current: discard, lastAction } = useResourceAction({
-    action: readOnly || resourceAction?.kind !== "discard" ? null : resourceAction,
+  const { current: liveResourceAction, lastAction } = useResourceAction({
+    action: readOnly ? null : resourceAction,
     core: G.core, hand: player.resources, playFlight, captureDiscardSlots,
   });
+  const discard = liveResourceAction?.kind === "discard" ? liveResourceAction : null;
   const { current: liveTrade, lastAction: lastTrade } = useTradeDrawer({
-    action: readOnly || discard ? null : tradeAction,
+    action: readOnly || liveResourceAction ? null : tradeAction,
     core: G.core,
     coreTopology: G.coreTopology,
     log: G.gameLog,
@@ -320,11 +321,11 @@ export function MobilePlayerCockpit({
   });
   const tradeOpen = Boolean(liveTrade);
   const lastLiveKind = useRef(null);
-  lastLiveKind.current = nextLastLiveKind(lastLiveKind.current, { trade: tradeOpen, resource: Boolean(discard) });
-  const stripKind = chooseStripKind({ trade: tradeOpen, resource: Boolean(discard), lastKind: lastLiveKind.current });
+  lastLiveKind.current = nextLastLiveKind(lastLiveKind.current, { trade: tradeOpen, resource: Boolean(liveResourceAction) });
+  const stripKind = chooseStripKind({ trade: tradeOpen, resource: Boolean(liveResourceAction), lastKind: lastLiveKind.current });
   const tradeGiven = (resource) => liveTrade.trade.give.filter((card) => card === resource).length;
   const danger = isOverLimit && (!discard || discard.selecting);
-  const canOpenDevTray = hasVisibleDevCards && !discard && !tradeOpen;
+  const canOpenDevTray = hasVisibleDevCards && !liveResourceAction && !tradeOpen;
   const { discardCount } = getDiscardRequirement({ coreTurn: G.core?.turn, playerID: player.id, player });
 
   useEffect(() => {
@@ -334,7 +335,7 @@ export function MobilePlayerCockpit({
   }, [canOpenDevTray]);
 
   const handleDevTrayToggle = useCallback(() => {
-    // Discard and trade keep the tray shut, so the button does nothing meanwhile.
+    // A resource drawer keeps the development-card tray shut.
     if (!canOpenDevTray) return;
     emitHaptic({ name: "ui:tray:toggle" });
     setIsDevTrayOpen((current) => !current);
@@ -372,11 +373,11 @@ export function MobilePlayerCockpit({
         <div
           className="mobile-player-cockpit flex flex-col"
           data-mobile-player-cockpit="true"
-          data-hand-drawer={discard ? "discard" : tradeOpen ? "trade" : undefined}
+          data-hand-drawer={liveResourceAction?.kind ?? (tradeOpen ? "trade" : undefined)}
           data-allow-interaction="true"
         >
           <div
-            inert={Boolean(discard) || tradeOpen}
+            inert={Boolean(liveResourceAction) || tradeOpen}
             className={`relative flex h-[3.15rem] items-end justify-center gap-ui-4 overflow-visible ${
               isDevTrayOpen
                 ? "z-[70] -mb-ui-5"
@@ -401,7 +402,7 @@ export function MobilePlayerCockpit({
           >
             {!readOnly && (stripKind === "trade"
               ? <ResourceActionStrip current={liveTrade} lastAction={lastTrade} themeId={themeId} playFlight={playFlight} />
-              : <ResourceActionStrip current={discard} lastAction={lastAction} themeId={themeId} playFlight={playFlight} />)}
+              : <ResourceActionStrip current={liveResourceAction} lastAction={lastAction} themeId={themeId} playFlight={playFlight} />)}
             <div ref={flightLayer} className="resource-action-flight-layer" aria-hidden="true" />
             {isActive ? <MobileInventoryBorderGlide /> : null}
 
@@ -485,7 +486,7 @@ export function MobilePlayerCockpit({
                     ? discard.remaining(resource)
                     : (resourceCounts[resource] ?? 0) - (tradeOpen ? tradeGiven(resource) : 0)}
                   discardControl={discard?.selecting ? { enabled: discard.canPick(resource) } : undefined}
-                  canQuickTrade={!discard && !tradeOpen && canQuickTradeResource(resource)}
+                  canQuickTrade={!liveResourceAction && !tradeOpen && canQuickTradeResource(resource)}
                   tradeControl={tradeOpen ? {
                     enabled: liveTrade.canGive(resource),
                     rate: liveTrade.rates[resource],
@@ -497,7 +498,7 @@ export function MobilePlayerCockpit({
               ))}
             </div>
 
-            <ResizeRegion axis="width">
+            <ResizeRegion axis="width" inert={Boolean(liveResourceAction)}>
             {showMobileDevCardButton && !discard ? (
               <MobileDevCardButton
                 cards={visibleDevCards}

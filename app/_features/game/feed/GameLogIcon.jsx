@@ -12,13 +12,14 @@ const AWARD_ICONS = {
   largestArmy: "/svgs/icon_largest_army.svg",
 };
 
-const Art = ({ src, fallback, shape = "square" }) => (
+const Art = ({ src, fallback, shape = "square", rotation }) => (
   <img
     src={src}
     alt=""
     draggable={false}
     className="settlehex-ui-log-icon-art"
     data-shape={shape}
+    style={rotation == null ? undefined : { rotate: `${rotation}deg` }}
     onError={fallback ? (event) => handleThemeImageError(event, fallback) : undefined}
   />
 );
@@ -41,7 +42,8 @@ export const GameLogIcon = ({ icon, playerMap = {}, themeId }) => {
     case "piece": {
       // Unknown colours fall back to a seat colour that has piece art.
       const color = getPlayerColorOption(playerMap?.[icon.playerId]?.color).id;
-      art = <Art src={`/svgs/pieces/${icon.piece}_${color}.svg`} shape={icon.piece === "road" ? "road" : "square"} />;
+      art = <Art src={`/svgs/pieces/${icon.piece}_${color}.svg`}
+        shape={icon.piece === "road" ? "road" : "square"} rotation={icon.rotation} />;
       break;
     }
     case "robber":

@@ -1,12 +1,18 @@
+import { getGameLogEntryKey } from "../../../lib/shared/gameText.js";
 import { maskGameLogEntries } from "../../../lib/game-runtime/log/gameLogPrivacy.js";
 
 const ignoreReplayMove = () => undefined;
 
 const getReplayLogEntries = (entries, reachedCount, perspectiveId, revealAllHands) => {
   const isFutureRemark = (entry, index) => index >= reachedCount && entry?.type === "table:talk";
-  // Gameplay rows can seek forward. Speech appears as its move is reached.
-  const visibleEntries = entries.some(isFutureRemark)
-    ? entries.filter((entry, index) => !isFutureRemark(entry, index))
+  const needsFallbackKey = (entry) => entry && entry.id == null;
+  // Gameplay rows can seek forward. Key legacy rows by their full-log index
+  // before hiding speech that has not been reached.
+  const visibleEntries = entries.some((entry, index) => isFutureRemark(entry, index) || needsFallbackKey(entry))
+    ? entries.flatMap((entry, index) => {
+        if (isFutureRemark(entry, index)) return [];
+        return [needsFallbackKey(entry) ? { ...entry, id: getGameLogEntryKey(entry, index) } : entry];
+      })
     : entries;
   return revealAllHands ? visibleEntries : maskGameLogEntries(visibleEntries, perspectiveId);
 };

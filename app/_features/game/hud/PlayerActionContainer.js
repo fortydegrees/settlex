@@ -128,8 +128,7 @@ export const PlayerActionContainer = ({
     captureTradeSlots,
   });
   const tradeOpen = Boolean(liveTrade);
-  // Discard and trade both hand the dock's place to their drawer, which then sits on the hand.
-  const handDrawer = liveResourceAction?.kind === "discard" ? "discard" : tradeOpen ? "trade" : undefined;
+  const handDrawer = liveResourceAction?.kind ?? (tradeOpen ? "trade" : undefined);
   const lastLiveKind = React.useRef(null);
   lastLiveKind.current = nextLastLiveKind(lastLiveKind.current, { trade: tradeOpen, resource: Boolean(liveResourceAction) });
   const stripKind = chooseStripKind({ trade: tradeOpen, resource: Boolean(liveResourceAction), lastKind: lastLiveKind.current });
@@ -341,7 +340,7 @@ export const PlayerActionContainer = ({
                     </div>
                   )}
                 </div>
-                <ResizeRegion axis="width" className="player-action-dev-bay">
+                <ResizeRegion axis="width" className="player-action-dev-bay" inert={Boolean(liveResourceAction)}>
                   {showDevCardBay && (
                     <>
                       <span

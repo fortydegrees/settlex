@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getFeedArrivalKey } from '../feedArrival';
+import { getFeedArrivalKey, getGameLogArrivalKeys } from '../feedArrival';
 
 describe('feed arrival policy', () => {
   it('cues only a single new live tail row, including the first arrival after empty', () => {
@@ -22,4 +22,18 @@ describe('feed arrival policy', () => {
   it('suppresses even a one-row forward seek in quiet mode', () => {
     expect(getFeedArrivalKey(['a'], ['a', 'b'], false)).toBe(null);
   });
+});
+
+it('cues new log consequences even when they expand the current beat', () => {
+  expect(getGameLogArrivalKeys(['roll', 'aside'], ['roll', 'payout', 'shortage', 'aside']))
+    .toEqual(['payout', 'shortage']);
+  expect(getGameLogArrivalKeys(['roll'], ['roll', 'payout', 'shortage'])).toEqual(['payout', 'shortage']);
+});
+
+it('leaves history loads, seek changes and replacement quiet', () => {
+  expect(getGameLogArrivalKeys([], ['a', 'b'])).toEqual([]);
+  expect(getGameLogArrivalKeys(['a'], ['a', 'b'], false)).toEqual([]);
+  expect(getGameLogArrivalKeys(['a'], ['replacement', 'b'])).toEqual([]);
+  expect(getGameLogArrivalKeys(['a', 'b'], ['b', 'a', 'c'])).toEqual([]);
+  expect(getGameLogArrivalKeys(['a'], ['old', 'a', 'b'])).toEqual([]);
 });

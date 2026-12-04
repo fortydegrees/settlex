@@ -1,13 +1,18 @@
 import { formatLogEntry, getGameLogEntryKey } from '../../../../lib/shared/gameText';
+import { getEdgeRotationDegrees } from '../board/coordinates';
+import { buildRenderMaps } from '../board/renderMaps';
 
 // Turn ends are boundaries, not events to select. History uses the next action;
 // live callers can supply authoritative turn state to show the heading earlier.
 export function buildGameLogRows(entries = [], playerMap = {}, { tiles = [], phase: currentPhase, currentPlayerId, currentTurn } = {}) {
   const rows = [];
+  const { edgeRenderById } = buildRenderMaps(tiles);
   let pendingTurn = true;
   let phase = 'main';
   let turn = 0;
   let sourceTurn = null;
+  let firstMainTurn = null;
+  const displayTurn = (rawTurn) => rawTurn - (firstMainTurn ?? 1) + 1;
   let finished = false;
 
   let shownPhase = null;
@@ -34,7 +39,8 @@ export function buildGameLogRows(entries = [], playerMap = {}, { tiles = [], pha
 
     const isPlacement = entry.phase === 'placement' || entry.data?.initialPlacement;
     if (isPlacement) showPhase('placement');
-    else if (shownPhase === 'placement' && (entry.phase === 'main' || entry.type === 'roll')) showPhase('main');
+    else if (shownPhase === 'placement' &&
+        (entry.phase === 'main' || /^(roll|build:city|dev:|trade:|robber:)/.test(entry.type))) showPhase('main');
 
     // Board topology is public and fixed, so this also enriches older archives
     // without changing persisted events or replay seek identities.
@@ -59,21 +65,35 @@ export function buildGameLogRows(entries = [], playerMap = {}, { tiles = [], pha
     if (!finished && ownsTurn && (pendingTurn || (entryTurn != null && entryTurn !== sourceTurn))) {
       if (entry.phase === 'placement' || entry.data?.initialPlacement) phase = 'placement';
       if (entry.type === 'roll') phase = 'main';
-      if (phase === 'main') turn = entryTurn ?? turn + 1;
+      if (phase === 'main') {
+        turn = entryTurn ?? turn + 1;
+        // Only the transcript can establish its first turn. A replay cursor
+        // may be anywhere in this same, complete transcript.
+        firstMainTurn ??= shownPhase === 'main' || entry.phase === 'main' ? turn : 1;
+      }
       // Setup actions name each player; only normal play needs turn headings.
       // A phase heading also replaces the first turn heading. Track every turn
       // even when its heading is omitted so later actions stay grouped.
       if (phase === 'main' && !rows[rows.length - 1]?.isPhase) {
         rows.push({
           key: `turn-${key}`, isDivider: true, animateArrival: false,
-          phase, turn,
+          phase, turn, turnNumber: displayTurn(turn),
           player: tokens.find((token) => token.kind === 'player'),
         });
       }
       pendingTurn = false;
       sourceTurn = entryTurn;
     }
-    rows.push({ key, entry, tokens, isServerEntry });
+    const row = { key, entry, tokens, isServerEntry };
+    if (entry.type === 'game:over' && phase === 'main') {
+      const winningTurn = turn || entryTurn;
+      if (winningTurn != null) row.turnNumber = displayTurn(winningTurn);
+    }
+    if (entry.type === 'build:road') {
+      const direction = edgeRenderById[entry.data?.edgeId]?.direction;
+      if (direction) row.roadRotation = getEdgeRotationDegrees(direction);
+    }
+    rows.push(row);
   });
   // Live authoritative turn state is available before any pre-roll action.
   // Historical/replay callers omit it; never project a future or terminal turn.
@@ -81,7 +101,7 @@ export function buildGameLogRows(entries = [], playerMap = {}, { tiles = [], pha
       Number.isFinite(currentTurn) && (sourceTurn == null || currentTurn > sourceTurn) &&
       rows.length && !rows[rows.length - 1].isPhase) {
     rows.push({ key: `pending-turn-${currentTurn}`, isDivider: true,
-      animateArrival: false, phase: 'main', turn: currentTurn,
+      animateArrival: false, phase: 'main', turn: currentTurn, turnNumber: displayTurn(currentTurn),
       player: formatLogEntry({ type: 'roll', actorId: currentPlayerId }, playerMap)[0] });
   }
   return rows;

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CreateGameReducer, InitializeGame } from "boardgame.io/dist/cjs/internal.js";
 import { createCatanGame } from "../../../../../lib/game-runtime/Game";
 import { buildGameLogRows } from '../gameLogRows';
-import { findGameLogGroupKey, groupGameLogRows } from '../gameLogGroups';
+import { buildGameLogSeekRows, findGameLogGroupKey, groupGameLogRows } from '../gameLogGroups';
 import { formatLogTokensToText } from '../../../../../lib/shared/gameText';
 
 const players = {
@@ -10,7 +10,7 @@ const players = {
   '1': { name: 'BoldTrader', emoji: '🐻', color: 'red' },
 };
 const group = (entries, options = {}) =>
-  groupGameLogRows(buildGameLogRows(entries, players, options), { entries, ...options });
+  groupGameLogRows(buildGameLogRows(entries, players, options), options.seekIndexByKey);
 const beats = (entries) => group(entries).filter((row) => row.isBeat);
 const types = (beat) => beat.lines.map((line) => line.entry.type);
 const text = (line) => formatLogTokensToText(line.tokens.filter((token) => token.kind !== 'diceTotal'));
@@ -79,6 +79,7 @@ describe('game log beats', () => {
       ['dev:play', 'build:road', 'build:road', 'award:longestRoad'], ['build:road'],
     ]);
     expect(text(result[1].lines[1])).toBe('Took Grain Grain Grain');
+    expect(result[2].lines[1].icon).toMatchObject({ kind: 'piece', piece: 'road', playerId: '0' });
   });
 
   it('never joins entries across turns, turn boundaries or players’ setup pieces', () => {
@@ -101,12 +102,12 @@ describe('game log beats', () => {
     expect(result[1].lines[0].icon).toEqual({ kind: 'speech' });
   });
 
-  it('marks timeouts and auto-rolls as timed out instead of adding text', () => {
+  it('marks other timeouts, leaving automatic dice rolls untagged', () => {
     const [roll, road] = beats([
       { id: 1, type: 'roll', actorId: '0', turn: 9, forced: true, data: { dice: [1, 1] } },
       { id: 2, type: 'build:road', actorId: '0', turn: 10, forced: true, data: {} },
     ]).map((beat) => beat.lines[0]);
-    expect([roll.timedOut, road.timedOut]).toEqual([true, true]);
+    expect([roll.timedOut, road.timedOut]).toEqual([false, true]);
     expect(text(road)).toBe('HarbourFox built a road');
   });
 
@@ -174,7 +175,7 @@ it('groups a real engine setup into one beat per settlement with its road and st
     move('placeRoad', state.G.valids.edges[0]);
   }
   expect(state.ctx.phase).toBe('main');
-  const result = groupGameLogRows(buildGameLogRows(state.G.gameLog, players, { tiles: state.G.tiles }), { entries: state.G.gameLog })
+  const result = groupGameLogRows(buildGameLogRows(state.G.gameLog, players, { tiles: state.G.tiles }))
     .filter((row) => row.isBeat);
   expect(result.map(types)).toEqual([
     ['build:settlement', 'build:road'],
@@ -184,4 +185,67 @@ it('groups a real engine setup into one beat per settlement with its road and st
   ]);
   expect(result[0].lines[0].tokens.some((token) => token.kind === 'tileDestination')).toBe(true);
   expect(text(result[0].lines[1])).toBe('Placed a road');
+  expect(result[0].lines[1].icon).toMatchObject({ kind: 'piece', piece: 'road', playerId: '0' });
+});
+
+it('keeps legacy turn headings and the winning turn stable as the replay cursor moves', () => {
+  const entries = [
+    { id: 1, type: 'build:road', actorId: '0', turn: 4, data: { initialPlacement: true } },
+    { id: 2, type: 'phase:main', turn: 4 },
+    { id: 3, type: 'roll', actorId: '1', turn: 5 },
+    { id: 4, type: 'roll', actorId: '0', turn: 58 },
+    { id: 5, type: 'build:city', actorId: '0', turn: 59 },
+    { id: 6, type: 'game:over', actorId: '0', turn: 59, data: { winnerId: '0' } },
+  ];
+  const turnsAt = currentTurn => group(entries, { currentTurn }).filter(row => row.turnNumber != null)
+    .map(row => row.turnNumber);
+  expect(turnsAt(58)).toEqual([54, 55, 55]);
+  expect(turnsAt(59)).toEqual(turnsAt(58));
+});
+
+it('labels a win in the opening main turn and retains the avatar for the result', () => {
+  const result = group([
+    { type: 'phase:main', turn: 4, phase: 'placement' },
+    { type: 'dev:buy', turn: 5, phase: 'main', actorId: '0' },
+    { type: 'game:over', turn: 5, phase: 'main', actorId: '0' },
+  ]).at(-1);
+  expect(result).toMatchObject({ turnNumber: 1, winner: { emoji: '🦊' } });
+});
+
+it('shares one seek control with consequences at the same target and keeps other targets distinct', () => {
+  const rows = group([
+    { id: 'roll', type: 'roll', actorId: '0', turn: 9 },
+    { id: 'gain', type: 'resource:gain', actorId: '1', turn: 9, data: { resources: { Ore: 1 } } },
+    { id: 'discard', type: 'discard', actorId: '1', turn: 9, data: { resources: { Brick: 1 } } },
+    { id: 'build', type: 'build:city', actorId: '0', turn: 9 },
+    { id: 'win', type: 'game:over', actorId: '0', turn: 9 },
+  ]);
+  const withTargets = buildGameLogSeekRows(rows, { roll: 2, gain: 2, discard: 3, build: 4, win: 4 });
+  expect(withTargets.filter(row => row.isBeat).map(({ targets }) =>
+    targets.map(({ lines }) => lines.map(line => line.key)))).toEqual([
+    [['roll', 'gain'], ['discard']], [['build', 'win']],
+  ]);
+  expect(findGameLogGroupKey(withTargets, 'win')).toBe('build');
+});
+
+it('uses the board-facing road angles, with a horizontal fallback for unknown edges', () => {
+  const tiles = [{ type: 'Land', tile: { id: 0, edges: {
+    NORTHEAST: [10, 11], EAST: [11, 12], SOUTHEAST: [12, 13],
+  } } }];
+  const entries = ['10,11', '11,12', '12,13', '8,9'].map((edgeId, index) => ({
+    id: index + 1, type: 'build:road', actorId: '0', data: { edgeId },
+  }));
+  const roads = group(entries, { tiles }).filter(row => row.isBeat).map(row => row.lines[0].icon);
+  expect(roads.map(road => road.rotation)).toEqual([30, 90, 150, undefined]);
+});
+
+it('retains a native resignation row when the win has a distinct seek target', () => {
+  const seekIndexByKey = { resigned: 11, won: 12 };
+  const rows = buildGameLogSeekRows(group([
+    { id: 'resigned', type: 'server:resign', actorId: 'system', data: { playerId: '1' } },
+    { id: 'won', type: 'game:over', actorId: '0', data: { winnerId: '0', reason: 'Resignation' } },
+  ], { seekIndexByKey }), seekIndexByKey);
+  expect(rows.map(row => row.key)).toEqual(['resigned', 'won']);
+  expect(findGameLogGroupKey(rows, 'resigned')).toBe('resigned');
+  expect(findGameLogGroupKey(rows, 'won')).toBe('won');
 });

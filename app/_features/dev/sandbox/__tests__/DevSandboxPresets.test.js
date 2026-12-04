@@ -42,6 +42,20 @@ describe("Dev sandbox presets", () => {
   });
 });
 
+it("uses the same completed game for the sandbox board and detailed stats", () => {
+  const preset = getSandboxPreset("game-over");
+  const { core } = preset.devScenarioState;
+  const { stats } = preset.matchStats;
+  expect(stats.winnerId).toBe(core.gameOver.winnerId);
+  expect(stats.turns).toBeGreaterThan(10);
+  expect(stats.players).toHaveLength(preset.playerIds.length);
+  expect(stats.players.map(({ id, score }) => [id, score])).toEqual(
+    preset.playerIds.map(id => [id, core.playerStateById[id].victoryPoints]),
+  );
+  expect(stats.dice.some(({ count }) => count > 0)).toBe(true);
+  expect(stats.keyMoments.length).toBeGreaterThan(0);
+});
+
 it("starts a duel with both seats over the limit and waiting to discard after a seven", () => {
   const { devScenarioState: G } = getSandboxPreset("discard");
   expect(G.diceRoll).toEqual([3, 4]);

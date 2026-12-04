@@ -11,9 +11,9 @@ export function getMatchResult({ scoreboard = [], reason, viewerId, metadata = [
       const isBot = data?.participantType === "bot" || data?.isBot || Boolean(data?.bot);
       const isViewer = viewerId != null && String(row.id) === String(viewerId);
       const rated = ratingResult?.changes?.find((change) => String(change.seatId) === String(row.id));
-      let seatLabel = isViewer ? "You" : isBot ? "Bot" : "";
+      let seatLabel = !isViewer && isBot ? "Bot" : "";
       if (rated) {
-        seatLabel = isViewer ? `You · rating ${rated.rating}` : `Rating ${rated.rating}`;
+        seatLabel = `Rating ${rated.rating}`;
         if (isViewer && rated.provisional) {
           seatLabel += rated.games < 9
             ? ` · ${rated.games} of about 9 games`
@@ -25,6 +25,7 @@ export function getMatchResult({ scoreboard = [], reason, viewerId, metadata = [
       return {
         ...row,
         emoji: emojiMap[row.id],
+        isViewer,
         seatLabel,
         ratingChange: rated?.change,
         ratingPending: ratingResult?.status === "pending",

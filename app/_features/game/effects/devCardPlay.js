@@ -1,5 +1,6 @@
 import { gsap } from "gsap";
 import { isDocumentHidden } from "../../../../lib/client/visibility";
+import { isChoiceDevCardType } from "../../../../lib/game-runtime/moves/devCardFlow";
 import { removeDevCardPlayActor } from "./devCardPlayPresentation";
 import {
   getClassicSvgPath,
@@ -47,6 +48,7 @@ const PLAYED_SCALE_BY_PERSPECTIVE = Object.freeze({
 const FLOAT_SHADOW =
   "drop-shadow(0 44px 56px rgba(15, 23, 42, 0.42)) drop-shadow(0 16px 20px rgba(15, 23, 42, 0.32))";
 const LOCAL_PLAYED_OFFSET = Object.freeze({ x: 0, y: -28 });
+const CHOICE_DRAWER_GAP = 8;
 const OPPONENT_REVEAL_PAUSE = 0.3;
 const OPPONENT_FLIP_DURATION = 0.42;
 const START_POP_DURATION = 0.32;
@@ -406,23 +408,29 @@ export const getDevCardPlayedScale = (perspective) =>
 export const getDevCardPlayParkPosition = ({
   sourceRect,
   perspective,
-  parkRect = null
+  parkRect = null,
+  choiceDrawerTop,
+  choiceViewportWidth,
 }) => {
   const playedScale = getDevCardPlayedScale(perspective);
   const visualHeight = PLAYED_CARD_HEIGHT * playedScale;
   const horizontalRect = parkRect ?? sourceRect;
+  const x =
+    horizontalRect.left +
+    horizontalRect.width / 2 -
+    CARD_WIDTH / 2 +
+    (perspective === "local" ? LOCAL_PLAYED_OFFSET.x : 0) -
+    PLAYED_CARD_ORIGIN_OFFSET.x;
+  const viewportEdgeX = choiceViewportWidth > 0
+    ? choiceViewportWidth - PLAYED_CARD_WIDTH * playedScale - CHOICE_DRAWER_GAP
+    : x;
+  const localY = sourceRect.top - visualHeight * 0.78 + LOCAL_PLAYED_OFFSET.y - PLAYED_CARD_ORIGIN_OFFSET.y;
+  const drawerClearanceY = choiceDrawerTop == null ? localY : choiceDrawerTop - visualHeight - CHOICE_DRAWER_GAP;
   return {
-    x:
-      horizontalRect.left +
-      horizontalRect.width / 2 -
-      CARD_WIDTH / 2 +
-      (perspective === "local" ? LOCAL_PLAYED_OFFSET.x : 0) -
-      PLAYED_CARD_ORIGIN_OFFSET.x,
-    y:
-      (perspective === "local"
-        ? sourceRect.top - visualHeight * 0.78 + LOCAL_PLAYED_OFFSET.y
-        : sourceRect.bottom + visualHeight * 0.36) -
-      PLAYED_CARD_ORIGIN_OFFSET.y
+    x: Math.min(x, viewportEdgeX),
+    y: perspective === "local"
+      ? Math.min(localY, drawerClearanceY)
+      : sourceRect.bottom + visualHeight * 0.36 - PLAYED_CARD_ORIGIN_OFFSET.y,
   };
 };
 
@@ -434,6 +442,7 @@ export function createDevCardPlayRunner({
   getPerspective,
   getMotionPolicy,
   actorStore,
+  afterPaint,
   playWhileHidden = false,
   emitCue,
   onStart,
@@ -493,6 +502,9 @@ export function createDevCardPlayRunner({
           ? null
           : document.getElementById(`p${payload.playerId}-opponent-box`);
       const parkRect = parkEl?.getBoundingClientRect?.() ?? null;
+      const localChoice = perspective === "local" && isChoiceDevCardType(payload.cardType);
+      const getChoiceDrawerTop = () =>
+        getTargetEl?.(payload, "local-resource-choice-drawer")?.getBoundingClientRect?.().top;
 
       const el = createDevCardElement(payload.cardType);
       const img = el.querySelector("img");
@@ -506,11 +518,6 @@ export function createDevCardPlayRunner({
 
       const from = getPlayedActorPosition(sourceRect);
       const playedScale = getDevCardPlayedScale(perspective);
-      const park = getDevCardPlayParkPosition({
-        sourceRect,
-        perspective,
-        parkRect
-      });
 
       gsap.set(el, {
         x: from.x,
@@ -526,46 +533,66 @@ export function createDevCardPlayRunner({
       const flipCue = `devcard:${payload.cardType}:flip`;
       emitCue?.(perspective === "local" ? playCue : flipCue);
       const emitFaceCue = () => emitCue?.(`devcard:${payload.cardType}:face`);
-      if (motionPolicy === "reduced") {
-        gsap.set(el, { x: park.x, y: park.y, opacity: 1, scale: playedScale });
-        emitFaceCue();
-        return;
-      }
-
-      actor.intro = gsap
-        .timeline()
-        .to(el, {
-          opacity: 1,
-          scale: playedScale * 1.08,
-          x: park.x,
-          y: park.y,
-          duration: START_POP_DURATION,
-          ease: "back.out(1.8)"
-        })
-        .to(el, {
-          scale: playedScale,
-          duration: START_SETTLE_DURATION,
-          ease: "power2.out"
+      const startIntro = () => {
+        if (actor.resolving || store.current.get(key) !== actor) return;
+        const park = getDevCardPlayParkPosition({
+          sourceRect,
+          perspective,
+          parkRect,
+          choiceDrawerTop: localChoice ? getChoiceDrawerTop() : undefined,
+          choiceViewportWidth: localChoice ? document.documentElement?.clientWidth : undefined,
         });
-      if (perspective !== "local") {
-        actor.intro
+        if (motionPolicy === "reduced") {
+          gsap.set(el, { x: park.x, y: park.y, opacity: 1, scale: playedScale });
+          emitFaceCue();
+          return;
+        }
+
+        actor.intro = gsap
+          .timeline()
           .to(el, {
-            rotationY: 90,
-            duration: OPPONENT_FLIP_DURATION / 2,
-            ease: "power2.in"
-          }, `+=${OPPONENT_REVEAL_PAUSE}`)
-          .call(() => {
-            if (img) img.src = getDevCardFaceSrc(payload.cardType);
-            emitFaceCue();
+            opacity: 1,
+            scale: playedScale * 1.08,
+            x: park.x,
+            y: park.y,
+            duration: START_POP_DURATION,
+            ease: "back.out(1.8)"
           })
-          .set(el, { rotationY: -90 })
           .to(el, {
-            rotationY: 0,
-            duration: OPPONENT_FLIP_DURATION / 2,
-            ease: "back.out(1.4)"
+            scale: playedScale,
+            duration: START_SETTLE_DURATION,
+            ease: "power2.out"
           });
+        if (perspective !== "local") {
+          actor.intro
+            .to(el, {
+              rotationY: 90,
+              duration: OPPONENT_FLIP_DURATION / 2,
+              ease: "power2.in"
+            }, `+=${OPPONENT_REVEAL_PAUSE}`)
+            .call(() => {
+              if (img) img.src = getDevCardFaceSrc(payload.cardType);
+              emitFaceCue();
+            })
+            .set(el, { rotationY: -90 })
+            .to(el, {
+              rotationY: 0,
+              duration: OPPONENT_FLIP_DURATION / 2,
+              ease: "back.out(1.4)"
+            });
+        } else {
+          actor.intro.call(emitFaceCue, null, LOCAL_FACE_CUE_AT);
+        }
+      };
+
+      if (localChoice && getChoiceDrawerTop() == null && afterPaint) {
+        // The play cue can arrive before React mounts the choice drawer.
+        afterPaint(() => {
+          if (getChoiceDrawerTop() == null) afterPaint(startIntro);
+          else startIntro();
+        });
       } else {
-        actor.intro.call(emitFaceCue, null, LOCAL_FACE_CUE_AT);
+        startIntro();
       }
       return;
     }

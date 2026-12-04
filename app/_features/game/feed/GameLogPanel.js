@@ -1,8 +1,9 @@
-import React, { useMemo } from "react";
-import { ClockIcon } from "@heroicons/react/24/outline";
+import React, { useMemo, useState } from "react";
+import { ClockIcon, TrophyIcon } from "@heroicons/react/24/outline";
 import { copyGameLogSelection, getGameLogCopyTokens } from "./gameLogCopy";
 import { buildGameLogRows } from "./gameLogRows";
-import { findGameLogGroupKey, groupGameLogRows } from "./gameLogGroups";
+import { buildGameLogSeekRows, findGameLogGroupKey, groupGameLogRows } from "./gameLogGroups";
+import { getGameLogArrivalKeys } from "./feedArrival";
 import { FeedPanel } from "./FeedPanel";
 import { FeedTokenRow } from "./FeedTokenRow";
 import { GameLogIcon } from "./GameLogIcon";
@@ -44,19 +45,25 @@ const GameLogPanelComponent = ({
   themeId,
   activeEntryKey = null,
   onEntrySelect,
+  seekIndexByKey,
   arrivalMode = onEntrySelect || activeEntryKey != null ? "quiet" : "live",
   headerClassName = "settlehex-ui-feed-header px-ui-4 py-ui-2 type-action-small text-ink-secondary",
   rootClassName = "fixed left-ui-4 bottom-ui-4 w-72 md:w-80 xl:w-96 z-30 pointer-events-auto",
   panelClassName = "settlehex-ui-hud flex h-[20vh] xl:h-[24vh] flex-col select-text overflow-hidden",
 }) => {
-  const rows = useMemo(() => {
-    const flat = buildGameLogRows(entries, playerMap, { tiles: boardTiles, phase,
-      currentPlayerId: arrivalMode === "live" ? currentPlayerId : null, currentTurn });
-    return groupGameLogRows(flat, { entries, currentTurn }).map((row) => row.isBeat ? {
-      ...row,
-      lines: row.lines.map((line) => ({ ...line, copyTokens: getGameLogCopyTokens(line.tokens) })),
-    } : row);
-  }, [entries, playerMap, boardTiles, phase, currentPlayerId, currentTurn, arrivalMode]);
+  const flat = useMemo(() => buildGameLogRows(entries, playerMap, { tiles: boardTiles, phase,
+    currentPlayerId: arrivalMode === "live" ? currentPlayerId : null, currentTurn }),
+  [entries, playerMap, boardTiles, phase, currentPlayerId, currentTurn, arrivalMode]);
+  const groups = useMemo(() => groupGameLogRows(flat, seekIndexByKey), [flat, seekIndexByKey]);
+  const rows = useMemo(() => buildGameLogSeekRows(groups, seekIndexByKey), [groups, seekIndexByKey]);
+  const keys = flat.filter((row) => row.entry).map((row) => row.key);
+  const [arrival, setArrival] = useState(() => ({ keys, mode: arrivalMode, newKeys: new Set() }));
+  if (arrival.mode !== arrivalMode || keys.length !== arrival.keys.length ||
+      keys.some((key, index) => key !== arrival.keys[index])) {
+    const liveUpdate = arrival.mode === "live" && arrivalMode === "live";
+    setArrival({ keys, mode: arrivalMode,
+      newKeys: new Set(getGameLogArrivalKeys(arrival.keys, keys, liveUpdate)) });
+  }
   const activeGroupKey = useMemo(() => findGameLogGroupKey(rows, activeEntryKey), [rows, activeEntryKey]);
 
   const selectHandler = (key) => onEntrySelect ? (event) => {
@@ -66,34 +73,55 @@ const GameLogPanelComponent = ({
     onEntrySelect(key);
   } : undefined;
 
-  const renderLine = (line) => (
-    <SelectableRow
-      key={line.key}
-      density="compact"
-      className={[
-        "game-log-entry settlehex-ui-log-line",
-        line.nested && !line.icon ? "settlehex-ui-log-line-nested" : "",
-        line.isServerEntry ? "italic text-ink-secondary" : line.nested ? "text-ink-secondary" : "text-ink-primary",
-      ].join(" ")}
-      current={activeEntryKey != null && String(activeEntryKey) === line.key ? "step" : false}
-      onActivate={selectHandler(line.key)}
-    >
-      {line.nested && !line.icon ? null : <GameLogIcon icon={line.icon} playerMap={playerMap} themeId={themeId} />}
-      <span className="settlehex-ui-log-text">
-        {line.tokens.map((token, tokenIndex) => (
-          <span key={`${line.key}-${tokenIndex}`}
-            data-log-copy={token.kind === "text" || token.kind === "player" ? undefined : line.copyTokens[tokenIndex]}>
-            <FeedTokenRow token={token} themeId={themeId} />
+  const renderLine = (line) => {
+    const copyTokens = getGameLogCopyTokens(line.tokens);
+    return (
+      <div
+        key={line.key}
+        className={[
+          "game-log-entry settlehex-ui-log-line feed-panel-entry",
+          line.nested && !line.icon ? "settlehex-ui-log-line-nested" : "",
+          line.isServerEntry ? "italic text-ink-secondary" : line.nested ? "text-ink-secondary" : "text-ink-primary",
+        ].join(" ")}
+        data-feed-arrival={arrival.newKeys.has(line.key) ? "true" : undefined}
+      >
+        {line.nested && !line.icon ? null : <GameLogIcon icon={line.icon} playerMap={playerMap} themeId={themeId} />}
+        <span className="settlehex-ui-log-text">
+          {line.tokens.map((token, tokenIndex) => (
+            <span key={`${line.key}-${tokenIndex}`}
+              data-log-copy={token.kind === "text" || token.kind === "player" ? undefined : copyTokens[tokenIndex]}>
+              <FeedTokenRow token={token} themeId={themeId} />
+            </span>
+          ))}
+          {line.timedOut ? (
+            <span className="settlehex-ui-log-tag type-caption text-ink-secondary" data-log-copy=" (timed out)">
+              <ClockIcon aria-hidden="true" />timed out
+            </span>
+          ) : null}
+        </span>
+      </div>
+    );
+  };
+
+  const renderWin = (row) => {
+    const detail = getGameLogWinDetail(row, playerMap);
+    const { gradient } = getPlayerColorOption(row.winner?.color);
+    return (
+      <div className="game-log-entry settlehex-ui-log-win feed-panel-entry"
+        data-feed-arrival={row.entryKeys.some((key) => arrival.newKeys.has(key)) ? "true" : undefined}>
+        <span aria-hidden="true" data-log-copy="" className={`settlehex-ui-log-winner-avatar bg-gradient-to-t ${gradient}`}>
+          {row.winner?.emoji || "🤠"}
+        </span>
+        <span className="flex min-w-0 flex-col">
+          <span className="type-action text-ink-primary">
+            {row.winner ? <><FeedTokenRow token={{ ...row.winner, emoji: null }} themeId={themeId} /> wins</> : "Match finished"}
           </span>
-        ))}
-        {line.timedOut ? (
-          <span className="settlehex-ui-log-tag type-caption text-ink-secondary" data-log-copy=" (timed out)">
-            <ClockIcon aria-hidden="true" />timed out
-          </span>
-        ) : null}
-      </span>
-    </SelectableRow>
-  );
+          {detail ? <span className="type-caption text-ink-highlight" data-log-copy={` · ${detail}`}>{detail}</span> : null}
+        </span>
+        <TrophyIcon aria-hidden="true" className="settlehex-ui-log-trophy text-ink-highlight" />
+      </div>
+    );
+  };
 
   return (
     <FeedPanel
@@ -101,11 +129,13 @@ const GameLogPanelComponent = ({
       onCopy={copyGameLogSelection}
       rows={rows}
       arrivalMode={arrivalMode}
+      animateRows={false}
+      autoScrollKey={flat.map((row) => row.key).join("\u0000")}
       activeRowKey={activeGroupKey}
       rootClassName={rootClassName}
       panelClassName={panelClassName}
       headerClassName={headerClassName}
-      autoScrollIdleMs={12000}
+      autoScrollIdleMs={null}
       trackPanelInteraction
       contentWrapClassName="min-h-0 flex-1"
       scrollClassName="feed-panel-scroll game-log-scroll"
@@ -144,28 +174,30 @@ const GameLogPanelComponent = ({
           );
         }
         if (row.isWin) {
-          const detail = getGameLogWinDetail(row, playerMap);
-          const color = getPlayerColorOption(playerMap?.[row.winner?.id]?.color).id;
           return (
-            <SelectableRow
-              density="compact"
-              className="game-log-entry settlehex-ui-log-win"
-              current={activeGroupKey === row.key ? "step" : false}
-              onActivate={selectHandler(row.key)}
-            >
-              <img src={`/svgs/pieces/city_${color}.svg`} alt="" draggable={false} />
-              <span className="flex min-w-0 flex-col">
-                <span className="type-action text-ink-primary">
-                  {row.winner ? <FeedTokenRow token={row.winner} themeId={themeId} /> : null} wins
-                </span>
-                {detail ? <span className="type-caption text-ink-highlight" data-log-copy={` · ${detail}`}>{detail}</span> : null}
-              </span>
+            <SelectableRow density="compact" className="settlehex-ui-log-target"
+              current={activeGroupKey === row.key ? "step" : false} onActivate={selectHandler(row.key)}>
+              {renderWin(row)}
             </SelectableRow>
           );
         }
+        const activeKey = String(activeEntryKey);
         return (
-          <div className="settlehex-ui-log-beat" data-current={activeGroupKey === row.key ? "true" : undefined}>
-            {row.lines.map(renderLine)}
+          <div className="settlehex-ui-log-beat"
+            data-current={activeGroupKey === row.key && row.targets.length > 1 ? "true" : undefined}>
+            {row.targets.map((target) => (
+              <SelectableRow
+                key={target.key}
+                density="compact"
+                className="settlehex-ui-log-target"
+                current={target.lines.some((line) => line.key === activeKey || line.entryKeys?.includes(activeKey)) ? "step" : false}
+                onActivate={selectHandler(target.key)}
+              >
+                {target.lines.map((line) => line.isWin
+                  ? <React.Fragment key={line.key}>{renderWin(line)}</React.Fragment>
+                  : renderLine(line))}
+              </SelectableRow>
+            ))}
           </div>
         );
       }}

@@ -26,9 +26,13 @@ export function GameOverModal({
   isWinner = false,
   shouldFireConfetti = false,
   onConfettiFired,
+  isReplay = false,
   onWatchReplay,
   replayStatus = "ready",
   onViewSummary,
+  onShowOverview,
+  view,
+  matchStats,
   onLobby,
   onClose,
   showMatchAlertResume = false,
@@ -61,7 +65,7 @@ export function GameOverModal({
   });
 
   useEffect(() => {
-    if (!open || !isWinner || !shouldFireConfetti) return;
+    if (!open || view === "stats" || !isWinner || !shouldFireConfetti) return;
     confetti({
       disableForReducedMotion: true,
       zIndex: 90,
@@ -71,7 +75,7 @@ export function GameOverModal({
       colors: ["#fbbf24", "#f59e0b", "#d97706", "#ffffff", "#fef3c7"],
     });
     onConfettiFired?.();
-  }, [open, isWinner, shouldFireConfetti, onConfettiFired]);
+  }, [open, view, isWinner, shouldFireConfetti, onConfettiFired]);
 
   const alertControl = matchAlertResume.visible ? (
         <div className="settlehex-ui-inset mt-ui-5 p-ui-3 text-left">
@@ -119,11 +123,15 @@ export function GameOverModal({
   if (result) {
     return <MatchResultCard open={open} title={title} reason={result.reason} rows={result.rows} core={core}
       actions={actions} pending={matchAlertResume.pending}
+      view={view} matchStats={matchStats} isReplay={isReplay} canWatchReplay={Boolean(onWatchReplay)} replayStatus={replayStatus}
+      onShowStats={onViewSummary ? actions.viewPostgame : undefined} onShowOverview={onShowOverview}
       onOpenChangeComplete={onOpenChangeComplete} finalFocus={finalFocus}>{alertControl}</MatchResultCard>;
   }
 
   return (
-    <Dialog open={open} title="Match results" titleClassName="sr-only" dismissible={false}
+    <Dialog open={open} title="Match results" titleClassName="sr-only" dismissible={!matchAlertResume.pending}
+      onOpenChange={(nextOpen) => { if (!nextOpen) actions.close(); }}
+      onOpenChangeComplete={onOpenChangeComplete} finalFocus={finalFocus}
       maxWidthClassName="max-w-xl" bodyClassName="!mt-0" className="p-ui-5 sm:p-ui-6">
     <div className="relative">
       <button
@@ -217,7 +225,7 @@ export function GameOverModal({
             onClick={actions.viewPostgame}
             disabled={matchAlertResume.pending}
           >
-            Match summary
+            Stats
           </Button>
         ) : null}
         <Button pending={matchAlertResume.pending} pendingLabel="Returning…"
@@ -225,7 +233,7 @@ export function GameOverModal({
           onClick={actions.lobby}
           disabled={matchAlertResume.pending}
         >
-          Return to Lobby
+          Lobbies
         </Button>
         <Button
           variant="ghost" size="sm"
