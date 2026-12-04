@@ -372,11 +372,11 @@ export function MobilePlayerCockpit({
         <div
           className="mobile-player-cockpit flex flex-col"
           data-mobile-player-cockpit="true"
-          data-discard-active={Boolean(discard) || undefined}
+          data-hand-drawer={discard ? "discard" : tradeOpen ? "trade" : undefined}
           data-allow-interaction="true"
         >
           <div
-            inert={Boolean(discard)}
+            inert={Boolean(discard) || tradeOpen}
             className={`relative flex h-[3.15rem] items-end justify-center gap-ui-4 overflow-visible ${
               isDevTrayOpen
                 ? "z-[70] -mb-ui-5"

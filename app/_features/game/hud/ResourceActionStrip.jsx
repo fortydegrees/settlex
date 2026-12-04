@@ -338,6 +338,22 @@ export function ResourceActionStrip({ current, lastAction, themeId, playFlight }
   useLayoutEffect(() => {
     timeoutCards?.forEach((resource, index) => playFlight(resource, index));
   }, [playFlight, timeoutCards]);
+  const position = useRef(null);
+  const openTradeKey = current?.kind === "trade" ? current.key : null;
+  const wasTradeOpen = useRef(false);
+  useEffect(() => {
+    // The dock hides while trading, so focus that was on it, or in the drawer, has
+    // nowhere to stay. A keyboard user lands on the first card they can give when
+    // the drawer opens, and back on Trade when it closes.
+    const opened = Boolean(openTradeKey);
+    if (opened === wasTradeOpen.current) return;
+    wasTradeOpen.current = opened;
+    if (document.documentElement.dataset.settlehexInput === "pointer") return;
+    const focused = document.activeElement;
+    if (focused && focused !== document.body && !focused.closest("[inert]")) return;
+    const hud = position.current?.closest("[data-player-action-hud], [data-mobile-player-cockpit]");
+    hud?.querySelector(opened ? "[data-trade-lit]" : '[data-dock-action="trade"]')?.focus();
+  }, [openTradeKey]);
   if (!action) return null;
 
   const discard = action.kind === "discard";
@@ -358,7 +374,7 @@ export function ResourceActionStrip({ current, lastAction, themeId, playFlight }
   const confirmed = (discard || trade) && !action.selecting;
 
   return (
-    <div className="resource-action-strip-position" data-kind={kind}>
+    <div ref={position} className="resource-action-strip-position" data-kind={kind}>
       <div
         role="group"
         aria-label={trade ? "Trade with the bank" : discard ? `Discard ${action.count} cards` : title}

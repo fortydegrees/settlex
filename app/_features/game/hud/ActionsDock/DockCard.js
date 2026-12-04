@@ -230,6 +230,7 @@ export const DockCard = ({ action }) => {
       <animated.button
         ref={cardRef}
         type="button"
+        data-dock-action={action.name}
         aria-label={action.name.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (first) => first.toUpperCase())}
         className={`settlehex-hud-dock-card dock-card settlehex-ui-focus ${
           action.enabled ? "enabled" : ""

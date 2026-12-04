@@ -128,6 +128,8 @@ export const PlayerActionContainer = ({
     captureTradeSlots,
   });
   const tradeOpen = Boolean(liveTrade);
+  // Discard and trade both hand the dock's place to their drawer, which then sits on the hand.
+  const handDrawer = liveResourceAction?.kind === "discard" ? "discard" : tradeOpen ? "trade" : undefined;
   const lastLiveKind = React.useRef(null);
   lastLiveKind.current = nextLastLiveKind(lastLiveKind.current, { trade: tradeOpen, resource: Boolean(liveResourceAction) });
   const stripKind = chooseStripKind({ trade: tradeOpen, resource: Boolean(liveResourceAction), lastKind: lastLiveKind.current });
@@ -261,7 +263,7 @@ export const PlayerActionContainer = ({
   }, [endTurnEnabled, moves, readOnly, setBuildPickup, setPlayerAction]);
 
   return (
-    <div className="fixed bottom-ui-4 left-0 right-0 pointer-events-none px-ui-4" data-discard-hud={liveResourceAction?.kind === "discard" || undefined}>
+    <div className="fixed bottom-ui-4 left-0 right-0 pointer-events-none px-ui-4" data-player-action-hud data-hand-drawer={handDrawer}>
       <div className="player-action-layout relative flex items-end">
         <div
           ref={playerHudRef}
@@ -374,8 +376,8 @@ export const PlayerActionContainer = ({
           >
             <div
               className="settlehex-ui-motion-presence resource-action-presence resource-action-build"
-              data-open={!liveResourceAction}
-              inert={Boolean(liveResourceAction) || undefined}
+              data-open={!liveResourceAction && !tradeOpen}
+              inert={Boolean(liveResourceAction) || tradeOpen || undefined}
             >
               <Dock>
                 {dynamicActions.map((action, index) =>
