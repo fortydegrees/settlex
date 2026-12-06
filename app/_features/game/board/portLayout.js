@@ -1,4 +1,5 @@
-import { SQRT3, tilePixelVector } from "./coordinates.js";
+import { getNodeDelta, SQRT3, tilePixelVector } from "./coordinates.js";
+import { TileTypes } from "../../theme/gameAssets.js";
 
 const PORT_CONNECTORS_BY_DIRECTION = Object.freeze({
   EAST: ["NORTHWEST", "SOUTHWEST"],
@@ -14,6 +15,33 @@ const PORT_MARKER_Y_OFFSET_RATIO = 0.03;
 const PORT_BADGE_WIDTH_RATIO = 0.46;
 const PORT_BADGE_HEIGHT_RATIO = 0.18;
 const PORT_BADGE_TOP_RATIO = 0.11;
+
+// Adjacent hexes share exact integer corner coordinates at this scale.
+function cornerKey([q, , r], direction) {
+  const [dx, dy] = getNodeDelta(direction, 2, 4);
+  return `${2 * q + r + dx},${3 * r + dy}`;
+}
+
+export function buildPortLandingNodes(tiles) {
+  const landCorners = new Map();
+  const ports = {};
+  for (const { type, coordinate, tile } of tiles) {
+    if (type !== TileTypes.LAND) continue;
+    for (const [direction, node] of Object.entries(tile.nodes ?? {})) {
+      landCorners.set(cornerKey(coordinate, direction), node);
+    }
+  }
+  for (const { type, coordinate, tile } of tiles) {
+    if (type !== TileTypes.PORT) continue;
+    const landingNodes = Object.values(tile.nodes ?? {});
+    ports[tile.id] = {};
+    for (const direction of PORT_CONNECTORS_BY_DIRECTION[tile.direction]) {
+      const node = landCorners.get(cornerKey(coordinate, direction));
+      if (landingNodes.includes(node)) ports[tile.id][direction] = node;
+    }
+  }
+  return ports;
+}
 
 function getConnectorStyle({ x, y, w, h, nodeDirection }) {
   switch (nodeDirection) {

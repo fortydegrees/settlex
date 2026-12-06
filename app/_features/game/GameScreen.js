@@ -1,6 +1,7 @@
 "use client";
 import { readBrowserStorage, writeBrowserStorage } from "../../../lib/client/browserStorage.js";
 import { MemoizedCatanBoard } from "./board/Board";
+import { createBoardMomentum } from "./board/boardMomentum";
 import {
   TransformWrapper,
   TransformComponent,
@@ -266,6 +267,7 @@ export function GameScreen(bgioProps) {
   const [knightDisplayOverrideByPlayerId, setKnightDisplayOverrideByPlayerId] =
     useState({});
   const [boardViewportScale, setBoardViewportScale] = useState(1);
+  const lastReportedBoardScale = useRef(1);
   const robberPlacementMotionMode = DEFAULT_ROBBER_PLACEMENT_MOTION_MODE;
   const gameOverSeenRef = useRef(false);
   const resultPillButtonRef = useRef(null);
@@ -274,7 +276,14 @@ export function GameScreen(bgioProps) {
   const winnerConfettiSeenRef = useRef(false);
   const hasSeenTransportConnectionRef = useRef(false);
   const boardRef = useRef(null);
+  const effectLayerRef = useRef(null);
   const boardTransformRef = useRef(null);
+  const momentumEnabled = bgioProps.boardMomentumEnabled !== false;
+  const boardMomentum = useMemo(
+    () => momentumEnabled ? createBoardMomentum({ boardRef, effectLayerRef }) : null,
+    [momentumEnabled]
+  );
+  useEffect(() => boardMomentum?.attach(), [boardMomentum]);
   const settledBoardViewportRef = useRef(null);
   const placementLayerRef = useRef(null);
   const placementRoadLayerRef = useRef(null);
@@ -1738,9 +1747,10 @@ export function GameScreen(bgioProps) {
     const nextScale =
       Number.isFinite(state?.scale) && state.scale > 0 ? state.scale : 1;
 
-    setBoardViewportScale((currentScale) =>
-      Math.abs(currentScale - nextScale) < 0.001 ? currentScale : nextScale
-    );
+    // Translation only moves the camera layer. React needs updates for zoom.
+    if (Math.abs(lastReportedBoardScale.current - nextScale) < 0.001) return;
+    lastReportedBoardScale.current = nextScale;
+    setBoardViewportScale(nextScale);
   }, []);
   const friendlyRobberRule = ruleset.friendlyRobber?.enabled
     ? `On up to ${ruleset.friendlyRobber.vpThreshold ?? 2} VP`
@@ -1784,6 +1794,7 @@ export function GameScreen(bgioProps) {
         minScale={0.3}
         disablePadding={true}
         doubleClick={{ mode: "toggle" }}
+        {...boardMomentum?.transformProps}
         onTransformed={handleBoardTransformed}
       >
         <TransformComponent>
@@ -1949,6 +1960,7 @@ export function GameScreen(bgioProps) {
 
       {!isReplay && (
         <GameEffects
+          effectLayerRef={effectLayerRef}
           effectsBus={effectsBus}
           boardRef={boardRef}
           effects={effects}

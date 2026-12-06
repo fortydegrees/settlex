@@ -19,6 +19,7 @@ export function BoardUnderlay({ center, size, themeId }) {
       src={getBoardUnderlayPath(themeId)}
       alt=""
       aria-hidden={true}
+      data-board-coastline=""
       data-testid="board-underlay"
       draggable={false}
       loading="eager"
