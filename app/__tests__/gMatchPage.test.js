@@ -249,7 +249,7 @@ describe("/g match page", () => {
           log: [],
         },
       }),
-      buildReplayFrames: vi.fn().mockReturnValue([{ index: 0 }]),
+      buildReplayFrames: vi.fn().mockReturnValue([{ index: 0, state: { G: {}, ctx: {} } }]),
       getSessionAccount: async ({ headers }) =>
         headers.get("cookie") === "session=account_b"
           ? { account: { id: "account_b" } }
@@ -287,7 +287,7 @@ describe("/g match page", () => {
           log: [],
         },
       }),
-      buildReplayFrames: vi.fn().mockReturnValue([{ index: 0 }]),
+      buildReplayFrames: vi.fn().mockReturnValue([{ index: 0, state: { G: {}, ctx: {} } }]),
       getSessionAccount: vi.fn().mockResolvedValue(null),
       headers: vi.fn().mockReturnValue(new Headers()),
       readSeatCredential,
