@@ -63,14 +63,13 @@ function PortImpl({
     <div
       data-testid="port-layer"
       className="portLayer"
-      style={model.marker}
+      style={ownerTint ? { ...model.marker, "--port-owner": ownerTint } : model.marker}
       data-port-arriving={arriving ? "" : undefined}
       onAnimationEnd={arriving ? () => setArriving(false) : undefined}
     >
       <div
         data-testid="port-marker"
         className={ownerTint ? "portMarker portMarkerOwned" : "portMarker"}
-        style={ownerTint ? { "--port-owner": ownerTint } : undefined}
       >
         {markerChildren}
       </div>
