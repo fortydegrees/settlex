@@ -155,3 +155,23 @@ export function getTurnStatusLines(status, {
   const text = copy ? (isViewer ? copy.self : copy.other) : status.title;
   return { owner, step: { text, tone: "default" } };
 }
+
+/**
+ * Which background-tab alert the local player should get: "your-turn" when the
+ * turn is theirs and the game waits on them, "your-move" when they must act on
+ * the other player's turn (a discard after their 7), otherwise null.
+ */
+export function getTurnAttentionReason({
+  turnState,
+  statusKind = null,
+  statusActivePlayerId = null,
+  canAlertLocalSeat = false,
+} = {}) {
+  if (!canAlertLocalSeat || !turnState?.viewerPlayerId) return null;
+  if (turnState.phase === "over" || turnState.phase === "pregame" || statusKind === "pregame") return null;
+  if (turnState.viewerIsTurnOwner && normalizeId(statusActivePlayerId) === turnState.viewerPlayerId) {
+    return "your-turn";
+  }
+  if (turnState.viewerActsOutOfTurn) return "your-move";
+  return null;
+}

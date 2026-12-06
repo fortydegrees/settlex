@@ -265,7 +265,7 @@ export const PlayerActionContainer = ({
   }, [endTurnEnabled, moves, readOnly, setBuildPickup, setPlayerAction]);
 
   return (
-    <div className="fixed bottom-ui-4 left-0 right-0 pointer-events-none px-ui-4" data-discard-hud={liveResourceAction?.kind === "discard" || undefined}>
+    <div className="fixed bottom-ui-4 left-0 right-0 pointer-events-none px-ui-4" data-discard-hud={liveResourceAction?.kind === "discard" || undefined} data-picker-hud={liveResourceAction?.kind === "dev-yop" || liveResourceAction?.kind === "dev-monopoly" || undefined}>
       <div className="player-action-layout relative flex items-end">
         <div
           ref={playerHudRef}
@@ -403,6 +403,9 @@ export const PlayerActionContainer = ({
             <TurnControlCluster
               mode={readOnly ? "replay" : turnControlMode}
               statusText={readOnly ? replayStatusText : discardSelecting ? "Discard" : gameStatus?.title}
+              statusLines={readOnly ? null : turnStatusLines}
+              diceSeat={diceSeat}
+              diceTone={readOnly ? "stale" : diceTone}
               timerSnapshot={readOnly ? null : timerSnapshot}
               showTimer={readOnly ? false : gameStatus?.showTimer !== false}
               timerStatusType={statusType}

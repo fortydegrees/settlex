@@ -22,6 +22,8 @@ import {
 } from "./model/gameStatus";
 import {
   getDiceSeat,
+  getDiceTone,
+  getTurnAttentionReason,
   getSeatTurnRole,
   getTurnIndicatorState,
   getTurnStatusLines
@@ -124,6 +126,7 @@ import {
 } from "../theme/themes";
 import { SETTLEHEX_TABLE_BACKGROUND } from "../theme/backgrounds";
 import { getPlayerNameHex } from "../theme/playerColors";
+import { TurnTableGlow } from "./hud/TurnTableGlow";
 import {
   clearLastActiveMatch,
   readLastActiveMatch
@@ -556,7 +559,15 @@ export function GameScreen(bgioProps) {
   const localMatchSeat = mergedMatchData.find(
     (seat) => String(seat?.id) === String(playerID)
   );
-  const shouldRequestYourTurnAttention =
+  // Whose turn it is and who must act are separate facts (turnIndicator.js).
+  const turnState = getTurnIndicatorState({
+    core,
+    ctx: bgioProps.ctx,
+    viewerPlayerId: isReplay ? null : playerID,
+    isGameOver,
+  });
+  // Only the credentialed local human is alerted, never a bot seat or a replay.
+  const canAlertLocalSeat =
     !isReplay &&
     !isGameOver &&
     Boolean(bgioProps.credentials) &&
@@ -564,10 +575,14 @@ export function GameScreen(bgioProps) {
     playerID !== "" &&
     localMatchSeat?.data?.participantType !== "bot" &&
     localMatchSeat?.data?.isBot !== true &&
-    !Boolean(localMatchSeat?.data?.bot) &&
-    String(bgioProps.ctx?.currentPlayer) === String(playerID) &&
-    rawGameStatus.kind !== "pregame" &&
-    String(rawGameStatus.activePlayerId) === String(playerID);
+    !Boolean(localMatchSeat?.data?.bot);
+  const turnAttentionReason = getTurnAttentionReason({
+    turnState,
+    statusKind: rawGameStatus.kind,
+    statusActivePlayerId: rawGameStatus.activePlayerId,
+    canAlertLocalSeat,
+  });
+  const shouldRequestYourTurnAttention = turnAttentionReason === "your-turn";
 
   useEffect(() => {
     if (shouldRequestYourTurnAttention) {
@@ -580,6 +595,20 @@ export function GameScreen(bgioProps) {
       tabAttention.release("your-turn");
     };
   }, [shouldRequestYourTurnAttention]);
+  // A discard on their turn needs you too, even though the turn is not yours.
+  const shouldRequestYourMoveAttention = turnAttentionReason === "your-move";
+
+  useEffect(() => {
+    if (shouldRequestYourMoveAttention) {
+      tabAttention.request("your-move");
+    } else {
+      tabAttention.release("your-move");
+    }
+
+    return () => {
+      tabAttention.release("your-move");
+    };
+  }, [shouldRequestYourMoveAttention]);
   latestPlayerViewMapRef.current = playerViewMap;
 
   useEffect(() => {
@@ -1232,13 +1261,6 @@ export function GameScreen(bgioProps) {
       }),
     [isPhoneLayout, isReplay, opponents, playerID, coreTurn?.pendingDiscards]
   );
-  // Whose turn it is and who must act are separate facts (turnIndicator.js).
-  const turnState = getTurnIndicatorState({
-    core,
-    ctx: bgioProps.ctx,
-    viewerPlayerId: isReplay ? null : playerID,
-    isGameOver,
-  });
   const turnTimer = visibleTimerSnapshot
     ? { timerSnapshot: visibleTimerSnapshot, statusType: gameStatus.statusType, statusKind: gameStatus.kind }
     : null;
@@ -1264,6 +1286,7 @@ export function GameScreen(bgioProps) {
       }
     : rawTurnStatusLines;
   const diceSeat = getDiceSeat(turnState, bottomOpponent?.id ?? playerID);
+  const diceTone = getDiceTone({ turnState, turnPhase: coreTurn?.phase, canRoll });
   const localIdlePresence =
     playerID != null ? idleStateByPlayerId[playerID] ?? null : null;
   const activePlayerName =
@@ -1969,6 +1992,8 @@ export function GameScreen(bgioProps) {
         />
       )}
 
+      <TurnTableGlow on={!isReplay && turnState.viewerIsTurnOwner && turnState.phase !== "over"} />
+
       {/* our cards and action dock
 TODO: accurately colour it
 */}
@@ -1998,6 +2023,7 @@ TODO: accurately colour it
             turnTimer={turnTimer}
             turnStatusLines={turnStatusLines}
             diceSeat={diceSeat}
+            diceTone={diceTone}
             statusType={gameStatus.statusType}
             gameStatus={gameStatus}
             activePlayerName={activePlayerName}
@@ -2040,6 +2066,7 @@ TODO: accurately colour it
             turnTimer={turnTimer}
             turnStatusLines={turnStatusLines}
             diceSeat={diceSeat}
+            diceTone={diceTone}
             statusType={gameStatus.statusType}
             gameStatus={gameStatus}
             canRoll={canRoll}

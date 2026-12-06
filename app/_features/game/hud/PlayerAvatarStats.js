@@ -138,8 +138,6 @@ export const PlayerAvatarStats = ({
   // Turn roles: "turn" lights the seat in its colour, "act" marks a player who
   // must act on someone else's turn, "waiting" lets the seat sit back.
   const seatHex = getPlayerNameHex(player.color) ?? "#64748b";
-  const showOwnTurnTab = !showStatsPanelNameplate && (turnRole === "turn" || turnRole === "act");
-  const ownTurnTabLabel = turnRole === "act" ? "Your move" : "Your turn";
   const turnTabTone = turnRole === "turn" || turnRole === "act" ? turnRole : null;
   const statsPanelBaseClassName = hasExtendedStatsPanel
     ? "settlehex-hud-glass settlehex-hud-glass--compact relative -ml-ui-4 flex h-20 min-w-[17.75rem] items-center rounded-l-none rounded-r-panel border-l-0 py-ui-1 pl-ui-8 pr-ui-4"
@@ -241,9 +239,6 @@ export const PlayerAvatarStats = ({
                   warning={isSeatWarning}
                 />
               ) : null}
-              <Presence show={showOwnTurnTab} className="player-avatar-stats__own-tab-slot">
-                <SeatTurnTab label={ownTurnTabLabel} timer={turnTimer} tone={turnTabTone} />
-              </Presence>
               <span className="flex w-full items-center">
                 {statsBlock}
                 <span

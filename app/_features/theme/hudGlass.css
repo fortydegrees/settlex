@@ -241,11 +241,11 @@
 
 .mobile-command-row__turn-dot {
   flex-shrink: 0;
-  width: 0.5rem;
-  height: 0.5rem;
+  width: 0.6rem;
+  height: 0.6rem;
   border-radius: var(--settlehex-ui-radius-pill);
-  background: var(--turn-owner-colour, currentColor);
-  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.82);
+  background: color-mix(in srgb, var(--turn-owner-colour, currentColor) 78%, #0f172a);
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.92);
 }
 
 @media (prefers-reduced-transparency: reduce) {

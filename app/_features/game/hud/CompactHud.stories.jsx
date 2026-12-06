@@ -60,7 +60,7 @@ function MobileFixture(args) {
         onDevCardPurchaseStart={fn()}
         onMobileMetaPanelOpen={args.onMobileMetaPanelOpen ?? fn()}
         themeId="classic"
-        isActive={args.isActive ?? true}
+        turnRole={args.turnRole ?? "turn"}
       />
     </div>
   );
@@ -142,7 +142,7 @@ export const PlayableAndSleepingCards = {
 export const WaitingReadOnly = {
   args: {
     ...gameFixture({ resources: [R.WOOD, R.BRICK], stage: "postRoll" }),
-    canEnd: true, canRoll: false, readOnly: true, isActive: false,
+    canEnd: true, canRoll: false, readOnly: true, turnRole: "waiting",
     activePlayerName: "MountainBuilderWithoutSpaces",
     gameStatus: { title: "MountainBuilderWithoutSpaces is choosing a resource" },
   },
@@ -167,8 +167,7 @@ export const LongOpponentNameAndHiddenResources = {
           player={{ ...player, id: "1", name: "MountainBuilderWithoutSpaces", resources: denseResources }}
           core={bgioProps.G.core}
           coreTopology={bgioProps.G.coreTopology}
-          isActive
-          statusType="thinking"
+          turnRole="turn"
         />
       </div>
     );
@@ -185,7 +184,7 @@ export const OverLimitOpponentAtRest = {
           player={{ ...player, id: "1", name: "HarbourFox", resources: denseResources }}
           core={bgioProps.G.core}
           coreTopology={bgioProps.G.coreTopology}
-          isActive={false}
+          turnRole="waiting"
         />
       </div>
     );

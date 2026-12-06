@@ -11,23 +11,6 @@ const between = (source, start, end) => {
 };
 
 describe("GameScreen tab attention wiring", () => {
-  it("requests turn attention only for the credentialed local human's actionable turn", () => {
-    const source = read("app/_features/game/GameScreen.js");
-    const gate = between(
-      source,
-      "const shouldRequestYourTurnAttention",
-      "useEffect(() => {"
-    );
-
-    expect(gate).toContain("!isReplay");
-    expect(gate).toContain("!isGameOver");
-    expect(gate).toContain("Boolean(bgioProps.credentials)");
-    expect(gate).toContain("bgioProps.ctx?.currentPlayer");
-    expect(gate).toContain("rawGameStatus.activePlayerId");
-    expect(gate).toContain('rawGameStatus.kind !== "pregame"');
-    expect(gate).toContain('participantType !== "bot"');
-  });
-
   it("releases turn attention on turn changes, game-over, and unmount while the controller restores visible metadata", () => {
     const source = read("app/_features/game/GameScreen.js");
     const effect = between(

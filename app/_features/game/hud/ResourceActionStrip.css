@@ -365,27 +365,28 @@
   }
 }
 
-/* Give the hand its own row when the desktop dice and clock would cover it. */
+/* Give the hand its own row when the desktop dice and clock would cover it:
+   discards and the Year of Plenty / Monopoly pickers. */
 @media (640px <= width < 1280px) {
-  [data-discard-hud] { z-index: 40; }
-  [data-discard-hud] .player-action-layout {
+  :is([data-discard-hud], [data-picker-hud]) { z-index: 40; }
+  :is([data-discard-hud], [data-picker-hud]) .player-action-layout {
     flex-direction: column;
     align-items: center;
     gap: var(--settlehex-ui-space-1);
   }
-  [data-discard-hud] .player-action-hand {
+  :is([data-discard-hud], [data-picker-hud]) .player-action-hand {
     position: relative;
     left: auto;
     transform: none;
     max-width: 100%;
   }
-  [data-discard-hud] .player-action-dev-bay,
-  [data-discard-hud] .turn-control-cluster__control-row {
+  :is([data-discard-hud], [data-picker-hud]) .player-action-dev-bay,
+  :is([data-discard-hud], [data-picker-hud]) .turn-control-cluster__control-row {
     display: none;
   }
-  [data-discard-hud] .player-action-turn-controls { align-self: center; }
-  [data-discard-hud] .turn-control-strip { min-height: 2rem; }
-  [data-discard-hud] .resource-action-strip-position { width: min(100%, 29.5rem); }
+  :is([data-discard-hud], [data-picker-hud]) .player-action-turn-controls { align-self: center; }
+  :is([data-discard-hud], [data-picker-hud]) .turn-control-strip { min-height: 2rem; }
+  :is([data-discard-hud], [data-picker-hud]) .resource-action-strip-position { width: min(100%, 29.5rem); }
 }
 
 @container discard-drawer (max-width: 27.5rem) {

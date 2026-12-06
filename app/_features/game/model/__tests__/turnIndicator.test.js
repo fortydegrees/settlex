@@ -4,6 +4,7 @@ import {
   getDiceSeat,
   getDiceTone,
   getSeatTurnRole,
+  getTurnAttentionReason,
   getTurnIndicatorState,
   getTurnStatusLines,
 } from "../turnIndicator";
@@ -122,5 +123,43 @@ describe("turn owner and actor", () => {
     expect(lines.owner).toMatchObject({ text: "Ben's turn", isViewer: false });
     expect(lines.step.text).toBe("Waiting for their roll");
     expect(getDiceSeat(turnState)).toBe("opponent");
+  });
+});
+
+describe("background-tab turn alerts", () => {
+  const reasonFor = (state, viewerPlayerId, { canAlertLocalSeat = true, isGameOver = false } = {}) => {
+    const turnState = getTurnIndicatorState({ ...state, viewerPlayerId, isGameOver });
+    const status = getGameStatus(state.core, state.ctx, { viewerPlayerId, playerMap });
+    return getTurnAttentionReason({
+      turnState,
+      statusKind: status.kind,
+      statusActivePlayerId: status.activePlayerId,
+      canAlertLocalSeat,
+    });
+  };
+
+  it("alerts you when the turn is yours", () => {
+    expect(reasonFor(mainState({ currentPlayer: "0" }), "0")).toBe("your-turn");
+  });
+
+  it("stays quiet on their turn", () => {
+    expect(reasonFor(mainState({ currentPlayer: "1" }), "0")).toBeNull();
+  });
+
+  it("alerts you to discard on their turn", () => {
+    const state = mainState({ currentPlayer: "1", turnPhase: "robberDiscard", pendingDiscards: ["0"] });
+    expect(reasonFor(state, "0")).toBe("your-move");
+  });
+
+  it("waits quietly on your own 7 while they discard", () => {
+    const state = mainState({ currentPlayer: "0", turnPhase: "robberDiscard", pendingDiscards: ["1"] });
+    expect(reasonFor(state, "0")).toBeNull();
+  });
+
+  it("never alerts a bot seat, a spectator or a finished game", () => {
+    const state = mainState({ currentPlayer: "0" });
+    expect(reasonFor(state, "0", { canAlertLocalSeat: false })).toBeNull();
+    expect(reasonFor(state, null)).toBeNull();
+    expect(reasonFor(state, "0", { isGameOver: true })).toBeNull();
   });
 });
