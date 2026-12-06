@@ -25,10 +25,10 @@ export const LOBBY_DICE_CHOICES = Object.freeze([
 ]);
 
 export const LOBBY_TIMER_CHOICES = Object.freeze([
-  { value: "fast", label: "Fast", description: "25 seconds a turn, and quicker auto-moves." },
-  { value: "standard", label: "Standard", description: "45 seconds a turn, plus time for each build." },
-  { value: "long", label: "Long", description: "90 seconds a turn, and twice the time for everything else." },
-  { value: "off", label: "Off", description: "No clock. A player who walks away stalls the game." },
+  { value: "fast", label: "Fast", short: "25s", description: "25 seconds a turn, and quicker auto-moves." },
+  { value: "standard", label: "Standard", short: "45s", description: "45 seconds a turn, plus time for each build." },
+  { value: "long", label: "Long", short: "90s", description: "90 seconds a turn, and twice the time for everything else." },
+  { value: "off", label: "Off", short: "No clock", description: "No clock. A player who walks away stalls the game." },
 ]);
 
 export const LOBBY_FIRST_PLAYER_CHOICES = Object.freeze([
@@ -70,15 +70,6 @@ export function describeLobbySettings(settings, basePreset = "duel") {
   ];
 }
 
-// The line under the preset: what the preset is, or for a custom lobby,
-// what was changed from the preset it came from.
-export function describeLobbyPresetDetail(lobby) {
-  if (lobby?.preset !== "custom") return choiceOf(LOBBY_PRESET_CHOICES, lobby?.preset)?.description ?? null;
-  const changed = describeLobbySettings(lobby.settings, lobby.basePreset).filter((row) => row.changed);
-  const base = labelOf(LOBBY_PRESET_CHOICES, lobby.basePreset ?? "duel");
-  return `Changed from ${base}: ${changed.map((row) => row.label.toLowerCase()).join(", ")}.`;
-}
-
 // True when someone has just taken a seat in the host's own open lobby: the
 // moment the host hears the join cue. First loads, people leaving and the host
 // role changing hands stay quiet.
@@ -116,32 +107,39 @@ export function resolveLobbyView(lobby) {
 
 const isFull = (lobby) => (lobby?.seats?.length ?? 0) >= (lobby?.seatCount ?? 2);
 
-export function describeLobbyStatus(lobby) {
+const namesInWords = (seats) => listInWords(seats.map((seat) => seat.name));
+
+// The room's headline says what is happening now; the hint sits by the main
+// button and says what it is waiting for.
+export function describeLobbyHeadline(lobby) {
   const view = resolveLobbyView(lobby);
-  const hostName = lobby?.seats?.find((seat) => seat.isHost)?.name ?? "the host";
+  const hostName = lobby?.seats?.find((seat) => seat.isHost)?.name ?? "The host";
   const isPublic = lobby?.visibility === LOBBY_VISIBILITY.PUBLIC;
   const notReady = (lobby?.seats ?? []).filter((seat) => !seat.isHost && !seat.ready);
   const you = lobby?.seats?.find((seat) => seat.isYou);
-  if (lobby?.starting && (view === "host" || view === "guest")) return "Starting the game…";
+  if (lobby?.starting && (view === "host" || view === "guest")) return { title: "Starting the game…", hint: "" };
   switch (view) {
     case "host":
-      if (!isFull(lobby)) {
-        return isPublic
-          ? "Your lobby is listed for anyone to join. You can share the link too."
-          : "Share the link. Your friend's seat is waiting.";
+      if (!isFull(lobby)) return { title: "Waiting for an opponent…", hint: "Starts when someone takes the open seat" };
+      if (notReady.length > 0) {
+        return { title: `Waiting for ${namesInWords(notReady)}`, hint: `${namesInWords(notReady)} ${notReady.length > 1 ? "aren't" : "isn't"} ready yet` };
       }
-      if (notReady.length > 0) return `Waiting for ${notReady.map((seat) => seat.name).join(" and ")} to get ready.`;
-      return "Everyone's ready. Start when you are.";
+      return { title: "Everyone's ready", hint: "" };
     case "guest":
-      if (!you?.ready) return "Check the settings, then tell the host you're ready.";
-      return `You're ready. Waiting for ${hostName} to start.`;
+      if (!you?.ready) return { title: "Check the rules, then ready up", hint: `${hostName} starts once you're ready` };
+      return { title: "You're ready", hint: `Waiting for ${hostName} to start` };
     case "visitor":
-      if (isFull(lobby)) return "This lobby is full.";
-      return isPublic ? `Join ${hostName}'s 1v1 game.` : `${hostName} invited you to a 1v1 game.`;
+      if (isFull(lobby)) return { title: "This lobby is full", hint: "Every seat is taken" };
+      return isPublic
+        ? { title: "Take the open seat", hint: `Play ${hostName}` }
+        : { title: `${hostName} invited you`, hint: "Take the open seat to play" };
     case "playing":
     case "spectating":
-      return "The game has started.";
+      return { title: "The game has started", hint: "" };
     default:
-      return lobby?.closedReason === "host-closed" ? "The host closed this lobby." : "Everyone left, so the lobby closed.";
+      return {
+        title: "This lobby has closed",
+        hint: lobby?.closedReason === "host-closed" ? "The host closed it" : "Everyone left",
+      };
   }
 }

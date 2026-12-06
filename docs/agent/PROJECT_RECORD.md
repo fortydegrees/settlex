@@ -468,6 +468,27 @@ The homepage's top link row leads with the site pages from `SITE_NAV_LINKS`
 (Lobbies, Leaderboard) ahead of the outside links. The full shared site header
 on the homepage still waits for the homepage rethink.
 
+Lobby room redesign, "Face-off" (4 Dec 2026). David found the room heavy: a
+form of seven settings with a sentence under each, and Start greyed out with
+its reason a screen away. Of three directions on the lobbies canvas he chose
+Face-off for 1v1; the tidy two-column rule list may suit 3–4 player lobbies,
+and preset cards may suit later.
+- The headline is the state ("Waiting for an opponent…", "Check the rules,
+  then ready up"); the hint beside the one heavy button says what it waits on
+  (`describeLobbyHeadline`).
+- The seats face each other on a stage with a VS badge, each with its
+  settlement piece in the player's colour. An open seat holds Copy invite
+  link for seated players, or the name field for a visitor, so a visitor
+  takes the seat.
+- Rules are six art tiles (board, dice, timer, trophy card, card fan,
+  pieces). Host and guest see the same tiles: the host taps one to change it,
+  a guest taps one to read what it means. Explanations appear only there.
+- Public/Private is one control beside the headline; Close and Leave moved
+  up there too, leaving the footer to Start, I'm ready or Join game, using
+  the shared heavy recipe in play green.
+- Seat count stays general: two seats get the VS layout, more seats wrap in
+  a grid without it.
+
 ## 2026-12-03: one page kit for site pages
 
 Lobbies, profiles, game history and leaderboards share `PageFrame`,

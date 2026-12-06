@@ -1,0 +1,169 @@
+/* Face-off lobby room: the seats face each other on a stage, the rules are
+   tiles of game art, and one heavy button starts or readies the game. */
+
+/* The stage the seats sit on: a soft blue table under the two cards. */
+.stage {
+  position: relative;
+  display: grid;
+  gap: var(--settlehex-ui-space-3);
+  padding: var(--settlehex-ui-space-3);
+  border-radius: var(--settlehex-ui-radius-panel);
+  background: linear-gradient(180deg, rgb(191 219 254 / .55), rgb(219 234 254 / .3));
+}
+@media (min-width: 768px) {
+  .stage { padding: var(--settlehex-ui-space-5); }
+  /* Two seats face each other across the VS badge. Larger tables wrap. */
+  .stage[data-seats="2"] { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: stretch; }
+  .stage:not([data-seats="2"]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.seat {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: var(--settlehex-ui-space-4);
+  padding: var(--settlehex-ui-space-4);
+  border-radius: var(--settlehex-ui-radius-panel);
+  background: var(--settlehex-ui-surface-selected);
+  box-shadow: 0 1px 0 rgb(15 23 42 / .06), 0 14px 30px -18px rgb(15 23 42 / .35);
+}
+@media (min-width: 768px) {
+  .seat { padding: var(--settlehex-ui-space-5); }
+}
+.seatOpen {
+  background: rgb(255 255 255 / .5);
+  box-shadow: none;
+  outline: 2px dashed rgb(47 117 204 / .45);
+  outline-offset: -2px;
+}
+
+/* Your piece sits on the corner of your avatar, in your colour. */
+.avatar { position: relative; flex-shrink: 0; width: 3.5rem; height: 3.5rem; }
+.avatarFace { display: grid; place-items: center; width: 100%; height: 100%; }
+.avatarPiece {
+  position: absolute;
+  right: -.5rem;
+  bottom: -.4rem;
+  width: 1.9rem;
+  height: 1.9rem;
+  filter: drop-shadow(0 3px 4px rgb(15 23 42 / .35));
+}
+@media (min-width: 768px) {
+  .avatar { width: 5.5rem; height: 5.5rem; }
+  /* The shared profile glyph, grown with the larger avatar. */
+  .avatarFace > span { transform: scale(1.35); }
+  .avatarPiece { right: -.6rem; bottom: -.5rem; width: 2.8rem; height: 2.8rem; }
+}
+.avatarOpen {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border: 2px dashed rgb(47 117 204 / .5);
+  border-radius: var(--settlehex-ui-radius-pill);
+  color: var(--settlehex-ui-text-link);
+}
+
+/* On phones the seats stack and VS sits in the gap between them; side by
+   side it stands between the two cards. */
+.versus { display: flex; height: 0; align-items: center; justify-content: center; justify-self: center; z-index: 1; }
+.versus > span {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--settlehex-ui-radius-pill);
+  background: var(--settlehex-ui-surface-selected);
+  color: var(--settlehex-ui-text-link);
+  box-shadow: 0 6px 16px -6px rgb(15 23 42 / .45);
+}
+@media (min-width: 768px) {
+  .versus { height: auto; align-self: center; }
+  .versus > span { width: 3.4rem; height: 3.4rem; }
+}
+
+/* A rule: its art on top, the value, then what it is. */
+.tile {
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  height: 7.25rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding: var(--settlehex-ui-space-2);
+  border-radius: var(--settlehex-ui-radius-control);
+  background: var(--settlehex-ui-surface-selected);
+  box-shadow: 0 1px 0 rgb(15 23 42 / .06), 0 10px 24px -18px rgb(15 23 42 / .45);
+  text-align: center;
+  transition: transform 140ms var(--settlehex-ui-motion-settle), box-shadow 140ms var(--settlehex-ui-motion-settle);
+}
+@media (min-width: 768px) {
+  .tile { height: 10rem; padding: var(--settlehex-ui-space-3); }
+}
+@media (hover: hover) {
+  button.tile:hover { transform: translateY(-2px); box-shadow: 0 1px 0 rgb(15 23 42 / .06), 0 16px 28px -16px rgb(15 23 42 / .45); }
+}
+button.tile:active { transform: scale(.97); }
+button.tile[data-popup-open] { box-shadow: 0 0 0 3px rgb(59 130 246 / .9), 0 10px 24px -18px rgb(15 23 42 / .45); }
+.tileArt { display: grid; flex: 1; place-items: center; width: 100%; }
+/* Phone tiles are smaller; zoom (unlike a transform) shrinks the art's box too. */
+.tileArt > * { zoom: .68; }
+@media (min-width: 768px) {
+  .tileArt > * { zoom: 1; }
+}
+.tileMarker { position: absolute; top: .6rem; right: .6rem; width: 1rem; height: 1rem; color: var(--settlehex-ui-text-muted); }
+.changed { position: absolute; top: .55rem; left: .65rem; width: .55rem; height: .55rem; border-radius: var(--settlehex-ui-radius-pill); background: var(--settlehex-ui-text-brand); }
+
+/* Art. Sizes are in rem so the tiles and the option lists share them. */
+.board { position: relative; width: 5.25rem; height: 5rem; --hex-w: 1.75rem; --hex-h: 2rem; }
+.board > img {
+  position: absolute;
+  left: calc(var(--hx) * var(--hex-w));
+  top: calc(var(--hy) * var(--hex-h) * .75);
+  width: var(--hex-w);
+  height: var(--hex-h);
+}
+.boardSmall { width: 3.15rem; height: 3rem; --hex-w: 1.05rem; --hex-h: 1.2rem; }
+
+.dice { display: flex; align-items: center; gap: var(--settlehex-ui-space-3-5); padding: var(--settlehex-ui-space-1-5); }
+.die { display: inline-flex; transform: scale(1.65) rotate(-8deg); }
+.die + .die { transform: scale(1.65) rotate(7deg) translateY(.2rem); }
+.diceSmall { gap: var(--settlehex-ui-space-2); padding: var(--settlehex-ui-space-1); }
+.diceSmall .die { transform: scale(1.1) rotate(-8deg); }
+.diceSmall .die + .die { transform: scale(1.1) rotate(7deg) translateY(.15rem); }
+
+.clock {
+  display: grid;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  border-radius: var(--settlehex-ui-radius-pill);
+  background: linear-gradient(180deg, #fde68a, #f59e0b);
+  box-shadow: inset 0 -3px 0 rgb(124 45 18 / .2);
+}
+.clock > svg { stroke: #7c2d12; }
+.clock[data-off] { background: linear-gradient(180deg, #e2e8f0, #94a3b8); }
+.clock[data-off] > svg { stroke: #334155; }
+.clockSmall { width: 2.5rem; height: 2.5rem; }
+
+.card { height: 5rem; transform: rotate(-5deg); filter: drop-shadow(0 4px 6px rgb(15 23 42 / .25)); }
+.fan { position: relative; width: 5.5rem; height: 5rem; }
+.fan > img { position: absolute; top: .3rem; height: 4.4rem; }
+.fan > img:nth-child(1) { left: .4rem; transform: rotate(-14deg); }
+.fan > img:nth-child(2) { left: 1.3rem; top: .1rem; }
+.fan > img:nth-child(3) { left: 2.2rem; transform: rotate(14deg); filter: drop-shadow(0 4px 6px rgb(15 23 42 / .25)); }
+
+.first { display: flex; align-items: center; gap: var(--settlehex-ui-space-0-5); }
+.first > img { width: 2.75rem; height: 2.75rem; }
+.first > img[data-waiting] { opacity: .5; }
+.firstSmall > img { width: 1.9rem; height: 1.9rem; }
+
+/* The one heavy button on the page: start or ready, in play green. */
+.heavy {
+  --heavy-highlight: var(--settlehex-ui-button-highlight);
+  --heavy-edge: var(--settlehex-ui-button-base);
+  --heavy-shadow: var(--settlehex-ui-button-shadow);
+}

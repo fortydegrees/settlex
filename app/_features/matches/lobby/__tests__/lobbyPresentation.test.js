@@ -2,11 +2,10 @@ import { describe, expect, it } from "vitest";
 import { applyLobbySettingsPatch, resolveLobbyPreset } from "../../../../../lib/shared/lobbySettings.js";
 import { presentLobby } from "../../../../../lib/shared/lobbyState.js";
 import {
+  describeLobbyHeadline,
   describeLobbyPreset,
-  describeLobbyPresetDetail,
   describePresetSwitch,
   describeLobbySettings,
-  describeLobbyStatus,
   resolveLobbyView,
 } from "../lobbyPresentation.js";
 
@@ -32,9 +31,27 @@ describe("lobby room presentation", () => {
   });
 
   it("tells the host who they're waiting on, and the guest what to do next", () => {
-    expect(describeLobbyStatus(view({ viewer: "h" }))).toBe("Waiting for Grace to get ready.");
-    expect(describeLobbyStatus(view({ viewer: "h", seats: [host, { ...guest, ready: true }] }))).toBe("Everyone's ready. Start when you are.");
-    expect(describeLobbyStatus(view({ viewer: "g" }))).toMatch(/tell the host you're ready/);
+    expect(describeLobbyHeadline(view({ viewer: "h", seats: [host] }))).toEqual({
+      title: "Waiting for an opponent…",
+      hint: "Starts when someone takes the open seat",
+    });
+    expect(describeLobbyHeadline(view({ viewer: "h" }))).toEqual({ title: "Waiting for Grace", hint: "Grace isn't ready yet" });
+    expect(describeLobbyHeadline(view({ viewer: "h", seats: [host, { ...guest, ready: true }] }))).toEqual({ title: "Everyone's ready", hint: "" });
+    expect(describeLobbyHeadline(view({ viewer: "g" }))).toEqual({ title: "Check the rules, then ready up", hint: "Ada starts once you're ready" });
+    expect(describeLobbyHeadline(view({ viewer: "g", seats: [host, { ...guest, ready: true }] })).hint).toBe("Waiting for Ada to start");
+  });
+
+  it("invites a visitor into the open seat, and says when there isn't one", () => {
+    expect(describeLobbyHeadline(view({ viewer: null, seats: [host] })).title).toBe("Ada invited you");
+    expect(describeLobbyHeadline(view({ viewer: null, seats: [host], visibility: "public" })).title).toBe("Take the open seat");
+    expect(describeLobbyHeadline(view({ viewer: null })).title).toBe("This lobby is full");
+  });
+
+  it("says why a lobby closed", () => {
+    expect(describeLobbyHeadline(view({ viewer: "g", status: "closed", closedReason: "host-closed" }))).toEqual({
+      title: "This lobby has closed",
+      hint: "The host closed it",
+    });
   });
 
   it("tells both players the game is starting while the match is being made", () => {
@@ -42,7 +59,7 @@ describe("lobby room presentation", () => {
     for (const viewer of ["h", "g"]) {
       const lobby = view({ viewer, ...starting });
       expect(lobby).toMatchObject({ starting: true, canStart: false });
-      expect(describeLobbyStatus(lobby)).toBe("Starting the game…");
+      expect(describeLobbyHeadline(lobby).title).toBe("Starting the game…");
     }
   });
 
@@ -52,12 +69,6 @@ describe("lobby room presentation", () => {
     expect(describeLobbyPreset(lobby.preset, lobby.basePreset)).toBe("Custom · from Duel");
     const rows = describeLobbySettings(lobby.settings, lobby.basePreset);
     expect(rows.filter((row) => row.changed).map((row) => row.key)).toEqual(["victoryPoints"]);
-  });
-
-  it("says what a custom lobby changed, and describes a preset otherwise", () => {
-    const settings = applyLobbySettingsPatch(resolveLobbyPreset("duel"), { victoryPoints: 12, timer: "fast" });
-    expect(describeLobbyPresetDetail(view({ settings }))).toBe("Changed from Duel: turn timer, points to win.");
-    expect(describeLobbyPresetDetail(view())).toMatch(/15 points/);
   });
 });
 

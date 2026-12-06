@@ -1,4 +1,4 @@
-import { fn } from "@storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "@storybook/test";
 import { applyLobbySettingsPatch, resolveLobbyPreset } from "../../../../lib/shared/lobbySettings.js";
 import { presentLobby } from "../../../../lib/shared/lobbyState.js";
 import { LobbyBrowser } from "./LobbyBrowser";
@@ -50,6 +50,17 @@ const meta = {
 export default meta;
 
 export const HostWaiting = { args: { lobby: lobby() } };
+export const HostWaitingPublic = { args: { lobby: lobby({ visibility: "public" }) } };
+// The host taps a rule tile to change it; each choice explains itself there.
+export const HostChangingDice = {
+  args: { lobby: lobby({ visibility: "public" }) },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole("button", { name: /^Dice: Balanced/ }));
+    const body = within(canvasElement.ownerDocument.body);
+    const choices = await body.findByRole("group", { name: "Dice" });
+    await waitFor(() => expect(within(choices).getAllByRole("button")).toHaveLength(2));
+  },
+};
 export const HostCustomRules = { args: { lobby: lobby({ settings: custom, seats: [hostSeat, guestSeat] }) } };
 export const HostWaitingForReady = { args: { lobby: lobby({ seats: [hostSeat, guestSeat] }) } };
 export const HostReadyToStart = { args: { lobby: lobby({ seats: [hostSeat, { ...guestSeat, ready: true }] }) } };
@@ -71,6 +82,7 @@ export const SignedInVisitorPublic = {
     lobby: lobby({ viewer: null, visibility: "public", settings: resolveLobbyPreset("standard") }),
   },
 };
+export const VisitorFull = { args: { lobby: lobby({ viewer: null, visibility: "public", seats: [hostSeat, guestSeat] }) } };
 export const Closed = { args: { lobby: lobby({ viewer: "a2", status: "closed", closedReason: "host-closed", seats: [hostSeat, guestSeat] }) } };
 export const StartFailed = {
   args: {
