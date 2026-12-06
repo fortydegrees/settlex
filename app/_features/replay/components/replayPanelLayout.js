@@ -34,6 +34,25 @@ export const getSegmentedReplayPerspectiveOptions = (players = []) =>
     Boolean
   );
 
+// Capture checkpoints, warnings and bot annotations come from local replay
+// files. They help when reviewing captures, so only an explicit diagnostics
+// view shows them; players never see them.
+export const getReplayDiagnosticLines = ({
+  replayMetadata = null,
+  currentEvent = null,
+  showDiagnostics = false,
+} = {}) => {
+  if (!showDiagnostics) return [];
+  const checkpoint = replayMetadata?.checkpoint?.label;
+  const decision = currentEvent?.annotation?.decision?.label;
+  return [
+    checkpoint ? `Checkpoint: ${checkpoint}` : null,
+    decision ? `Chosen move: ${decision}` : null,
+    ...(replayMetadata?.warnings ?? []),
+    ...(currentEvent?.annotation?.notes ?? []),
+  ].filter(Boolean);
+};
+
 export const getReplayMobileDockClassName = (perspectiveId) =>
   `${REPLAY_MOBILE_DOCK_BASE_CLASS_NAME}${
     perspectiveId == null ? "" : ` ${REPLAY_MOBILE_SEATED_DOCK_CLASS_NAME}`

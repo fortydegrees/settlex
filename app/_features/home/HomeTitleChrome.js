@@ -5,6 +5,7 @@ import localFont from "next/font/local";
 import React, { useEffect, useState } from "react";
 import { MetaDisclosure } from "../../ui/MetaDisclosure";
 import { BrandWordmark } from "../../ui/DisplayText";
+import { usePressSound } from "../../ui/pressSounds";
 import { publicReleaseInfo } from "./releaseInfo";
 import skyTextStyles from "./HomeSkyText.module.css";
 import { SystemTopChrome } from "./SystemTopChrome";
@@ -448,27 +449,26 @@ function SystemActionButton({ action, disabled, isActive, onSelectMode }) {
   const Icon = action.icon;
   const activeLabel =
     action.id.startsWith("bot")
-      ? "Starting..."
+      ? "Starting…"
       : action.id === "friend"
-      ? "Creating..."
-      : "Finding...";
+      ? "Creating…"
+      : "Finding…";
   const label = isActive ? activeLabel : action.label;
+  const pressSound = usePressSound("hi75-soft", { enabled: !disabled });
 
   return (
     <button
       type="button"
-      className={`settlehex-ui-button settlehex-ui-focus settlehex-ui-button-${action.variant} ${modeStyles.button}`}
+      className={`settlehex-ui-button settlehex-ui-heavy settlehex-ui-focus settlehex-ui-button-${action.variant} ${modeStyles.button}`}
       disabled={disabled}
       data-active={isActive ? "true" : undefined}
       onClick={() => onSelectMode(action.id)}
+      {...pressSound}
     >
       <span className={modeStyles.content}>
         <span className={modeStyles.icon}>
           {isActive ? (
-            <span
-              aria-hidden="true"
-              className="h-4 w-4 animate-spin rounded-pill border-2 border-current border-t-transparent motion-reduce:animate-none"
-            />
+            <span aria-hidden="true" className="settlehex-ui-spinner" />
           ) : Icon ? (
             <Icon className={modeStyles.symbol} aria-hidden="true" />
           ) : (

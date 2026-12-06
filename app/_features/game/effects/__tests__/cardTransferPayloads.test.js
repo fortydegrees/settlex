@@ -1,13 +1,17 @@
 import { describe, expect, it } from "vitest";
 import {
+  DISCARD_STAGGER,
+  TRADE_GIVE_STAGGER,
   buildDevCardBuyTransfer,
   buildDiscardTransfers,
   buildMaritimeTradeTransfers,
   buildRobberStealTransfers
 } from "../cardTransferPayloads";
 import {
+  TRANSFER_WAVE_PAUSE,
   advancePlayerResourceSnapshots,
-  getRobberStealVisibleResource
+  getRobberStealVisibleResource,
+  scheduleTransferStarts
 } from "../cardTransfer";
 
 describe("cardTransferPayloads", () => {
@@ -25,39 +29,39 @@ describe("cardTransferPayloads", () => {
     ]);
   });
 
-  it("builds maritime trade give and receive transfers", () => {
-    expect(
-      buildMaritimeTradeTransfers({
-        playerId: "0",
-        give: ["Ore", "Ore"],
-        receive: ["Brick"]
-      })
-    ).toEqual([
-      {
-        kind: "resource",
-        resource: "Ore",
-        fromKind: "player",
-        toKind: "bank",
-        fromPlayerId: "0",
-        hidden: false
-      },
-      {
-        kind: "resource",
-        resource: "Ore",
-        fromKind: "player",
-        toKind: "bank",
-        fromPlayerId: "0",
-        hidden: false
-      },
-      {
-        kind: "resource",
-        resource: "Brick",
-        fromKind: "bank",
-        toKind: "player",
-        toPlayerId: "0",
-        hidden: false
-      }
+  it("sends a trade's given cards out first, then brings the received cards in", () => {
+    const transfers = buildMaritimeTradeTransfers({
+      playerId: "0",
+      give: ["Ore", "Ore"],
+      receive: ["Brick"]
+    });
+    expect(transfers.map(({ resource, fromKind, toKind, cueName }) => ({
+      resource, fromKind, toKind, cueName
+    }))).toEqual([
+      { resource: "Ore", fromKind: "player", toKind: "bank", cueName: "resource:travel:out" },
+      { resource: "Ore", fromKind: "player", toKind: "bank", cueName: "resource:travel:out" },
+      { resource: "Brick", fromKind: "bank", toKind: "player", cueName: undefined }
     ]);
+
+    const starts = scheduleTransferStarts(transfers);
+    const lastGiveLands = starts[1] + 0.12 + 0.52;
+    expect(starts[0]).toBe(0);
+    expect(starts[1]).toBeCloseTo(TRADE_GIVE_STAGGER);
+    expect(starts[2]).toBeCloseTo(lastGiveLands + TRANSFER_WAVE_PAUSE);
+  });
+
+  it("spaces discarded cards evenly at the discard spacing", () => {
+    const starts = scheduleTransferStarts(
+      buildDiscardTransfers({ playerId: "2", resources: ["Wood", "Sheep", "Ore"] })
+    );
+    expect(starts).toEqual([0, DISCARD_STAGGER, 2 * DISCARD_STAGGER]);
+  });
+
+  it("keeps transfers without their own spacing on the default stagger", () => {
+    const starts = scheduleTransferStarts([{ kind: "resource" }, { kind: "resource" }]);
+    expect(starts[0]).toBe(0);
+    expect(starts[1]).toBeGreaterThan(0);
+    expect(starts[1]).toBeLessThan(DISCARD_STAGGER);
   });
 
   it("builds discard transfers with smaller destination scale", () => {
@@ -74,7 +78,9 @@ describe("cardTransferPayloads", () => {
         toKind: "discard",
         fromPlayerId: "2",
         hidden: false,
-        endScale: 0.72
+        endScale: 0.72,
+        cueName: "resource:travel:out",
+        stagger: DISCARD_STAGGER
       },
       {
         kind: "resource",
@@ -83,7 +89,9 @@ describe("cardTransferPayloads", () => {
         toKind: "discard",
         fromPlayerId: "2",
         hidden: false,
-        endScale: 0.72
+        endScale: 0.72,
+        cueName: "resource:travel:out",
+        stagger: DISCARD_STAGGER
       }
     ]);
   });
@@ -119,7 +127,7 @@ describe("cardTransferPayloads", () => {
         toPlayerId: "0",
         toElementId: "p0-resources",
         hidden: true,
-        cueName: "resource:travel:start"
+        cueName: "resource:steal"
       }
     ]);
 

@@ -112,8 +112,8 @@ export function MatchAlertDialog({
         <Button variant="secondary" onClick={close} disabled={isJoining}>
           Not now
         </Button>
-        <Button onClick={handleJoin} disabled={isJoining}>
-          {isJoining ? "Joining…" : "Join duel"}
+        <Button pending={isJoining} pendingLabel="Joining…" onClick={handleJoin} disabled={isJoining}>
+          Join duel
         </Button>
       </>
     ) : state === "stale" || state === "error" ? (

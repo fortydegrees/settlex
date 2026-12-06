@@ -34,6 +34,17 @@
   .settlehex-dev-console-button:hover:not(:disabled) { filter: brightness(1.08); }
   .settlehex-dev-console-button-secondary { background: var(--settlehex-ui-border-console); color: var(--settlehex-ui-text-console-primary); }
   .settlehex-ui-dialog-backdrop { background: radial-gradient(circle at top, rgb(255 255 255 / .12), transparent 32%), rgb(15 23 42 / .42); }
+  /* Wait: one spinner everywhere; pending buttons stack both labels in one
+     cell so the width is locked to the longer one. */
+  .settlehex-ui-spinner { display: inline-block; width: 1em; height: 1em; flex-shrink: 0; border-radius: var(--settlehex-ui-radius-pill); border: 2px solid currentColor; border-top-color: transparent; animation: settlehex-ui-spin .8s linear infinite; }
+  .settlehex-ui-button-labels { display: grid; width: 100%; min-width: 0; justify-content: inherit; }
+  .settlehex-ui-button-labels > * { grid-area: 1 / 1; transition: opacity var(--settlehex-ui-motion-update) var(--settlehex-ui-motion-settle), visibility 0s; }
+  .settlehex-ui-button-labels[data-pending] > .settlehex-ui-button-label,
+  .settlehex-ui-button-labels:not([data-pending]) > .settlehex-ui-button-pending { opacity: 0; visibility: hidden; transition-delay: 0s, var(--settlehex-ui-motion-update); }
+  @media (prefers-reduced-motion: reduce) {
+    .settlehex-ui-spinner { animation-duration: 2.4s; }
+    .settlehex-ui-button-labels > * { transition: none; }
+  }
   .settlehex-ui-button-sheen { background: linear-gradient(120deg, transparent 20%, rgb(255 255 255 / .24) 45%, transparent 70%); }
   .settlehex-ui-swatch { box-shadow: 0 0 0 1px rgb(255 255 255 / .6); }
   .settlehex-ui-swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--settlehex-ui-surface-selected), 0 0 0 4px var(--settlehex-ui-text-secondary); }
@@ -129,8 +140,6 @@
     .settlehex-ui-feed-minimize:hover,
     .settlehex-ui-feed-frame:hover > .settlehex-ui-feed-restore { background: var(--settlehex-ui-surface-pane); }
   }
-  .settlehex-ui-feed-frame[role="button"]:focus-visible,
-  .settlehex-ui-feed-minimize:focus-visible { outline: 2px var(--settlehex-ui-focus-style, solid) var(--settlehex-ui-focus); outline-offset: -3px; }
   .settlehex-ui-game-menu-item { border-color: var(--settlehex-ui-border-subtle); }
   .settlehex-ui-game-menu-item-neutral { background: var(--settlehex-ui-surface-hover); color: var(--settlehex-ui-text-primary); }
   .settlehex-ui-game-menu-item-neutral:hover { background: var(--settlehex-ui-surface-selected); }
@@ -149,6 +158,8 @@
     outline: 2px var(--settlehex-ui-focus-style, solid) var(--settlehex-ui-focus);
     outline-offset: 3px;
   }
+  /* Full-bleed controls inside clipped panels draw the same ring inside their edge. */
+  .settlehex-ui-focus-inset:focus-visible { outline-offset: -3px; }
   .settlehex-ui-button {
     position: relative;
     isolation: isolate;
@@ -252,12 +263,50 @@
   .settlehex-ui-button:hover:not(:disabled)::before { opacity: 1; }
   .settlehex-ui-button-ghost:hover:not(:disabled),
   .settlehex-ui-button-subtle:hover:not(:disabled) { background: rgb(219 234 254 / .7); transform: none; }
-  .settlehex-ui-button:active:not(:disabled) { transform: translateY(2px); box-shadow: inset 0 1px 0 var(--settlehex-ui-button-highlight), 0 1px 0 var(--settlehex-ui-button-base); }
+  .settlehex-ui-button:active:not(:disabled) { transform: translateY(2px); box-shadow: inset 0 1px 0 var(--settlehex-ui-button-highlight), 0 1px 0 var(--settlehex-ui-button-base); transition-duration: var(--settlehex-ui-motion-press); transition-timing-function: var(--settlehex-ui-motion-press-ease); }
+  /* Quiet glass utilities brighten and lift slightly instead of staying still. */
+  .settlehex-ui-button-utility { --settlehex-ui-button-hover-wash: rgb(255 255 255 / .35); }
+  @media (hover: hover) {
+    .settlehex-ui-button-utility:hover:not(:disabled) { transform: translateY(-1px); }
+  }
   .settlehex-ui-button-utility:active:not(:disabled) { transform: translateY(1px); box-shadow: inset 0 1px 0 var(--settlehex-ui-button-highlight), 0 0 0 1px rgb(255 255 255 / .72); }
+  /* Flat buttons dip 1px rather than ignoring the press. */
   .settlehex-ui-button-ghost:active:not(:disabled),
-  .settlehex-ui-button-subtle:active:not(:disabled) { transform: none; box-shadow: none; }
+  .settlehex-ui-button-subtle:active:not(:disabled) { transform: translateY(1px); box-shadow: none; background: rgb(219 234 254 / .9); }
   .settlehex-ui-button:disabled { cursor: not-allowed; background: #e2e8f0; color: #64748b; border-color: #cbd5e1; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
   .settlehex-ui-button:disabled > [aria-hidden="true"] { display: none; }
+  /* Busy is not unavailable: a pending button keeps its colour and resting
+     depth (like the homepage play buttons while finding), dimmed slightly. */
+  .settlehex-ui-button[aria-busy="true"]:disabled { cursor: progress; background: var(--settlehex-ui-button-face); color: var(--settlehex-ui-button-ink); box-shadow: inset 0 1px 0 var(--settlehex-ui-button-highlight), 0 2px 0 var(--settlehex-ui-button-base), 0 8px 16px -12px var(--settlehex-ui-button-shadow); filter: saturate(.85); }
+  /* Heavy weight (interaction grammar): the press for actions that start or
+     advance play. A thick edge under the face; hover lifts onto a deeper edge,
+     press sinks onto a thin one. Owners set --heavy-edge (and may set
+     --heavy-highlight / --heavy-shadow) to match their face colour.
+     [data-pressed] lets a hold-to-confirm control stay down while held. */
+  .settlehex-ui-heavy {
+    --heavy-highlight: rgb(255 255 255 / .5);
+    --heavy-edge: rgb(9 42 80 / .3);
+    --heavy-shadow: rgb(6 34 66 / .45);
+    box-shadow: inset 0 1px 0 var(--heavy-highlight), 0 3px 0 var(--heavy-edge), 0 14px 26px -14px var(--heavy-shadow);
+    transition: transform var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle), box-shadow var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle), filter var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle);
+  }
+  @media (hover: hover) {
+    .settlehex-ui-heavy:hover:not(:active):not(:disabled):not([data-pressed="true"]) {
+      transform: translateY(-2px);
+      box-shadow: inset 0 1px 0 var(--heavy-highlight), 0 5px 0 var(--heavy-edge), 0 18px 30px -12px var(--heavy-shadow);
+    }
+  }
+  .settlehex-ui-heavy:active:not(:disabled),
+  .settlehex-ui-heavy[data-pressed="true"]:not(:disabled) {
+    transform: translateY(2px);
+    box-shadow: inset 0 1px 0 var(--heavy-highlight), 0 1px 0 var(--heavy-edge), 0 8px 18px -12px var(--heavy-shadow);
+    transition-duration: var(--settlehex-ui-motion-press);
+    transition-timing-function: var(--settlehex-ui-motion-press-ease);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    /* The edge still changes, so the press reads without movement. */
+    .settlehex-ui-heavy, .settlehex-ui-heavy:hover, .settlehex-ui-heavy:active, .settlehex-ui-heavy[data-pressed="true"] { transform: none !important; transition: none; }
+  }
   .settlehex-ui-field {
     @apply type-body;
     width: 100%;
@@ -292,6 +341,12 @@
   .settlehex-ui-overlay-motion[data-side=right] { --overlay-x: calc(-1 * var(--overlay-travel)); --overlay-y: 0px; }
   .settlehex-ui-overlay-motion[data-starting-style],
   .settlehex-ui-overlay-motion[data-ending-style] { opacity: 0; transform: translate(var(--overlay-x), var(--overlay-y)); }
+  /* Popovers and menus scale in like dialogs; tooltips stay a quieter travel. */
+  .settlehex-ui-overlay-motion:not(.settlehex-ui-tooltip)[data-starting-style],
+  .settlehex-ui-overlay-motion:not(.settlehex-ui-tooltip)[data-ending-style] { transform: translate(var(--overlay-x), var(--overlay-y)) scale(var(--settlehex-ui-motion-reveal-scale)); }
+  /* Overlays leave faster than they arrive, accelerating away. */
+  .settlehex-ui-overlay-motion:not(.settlehex-ui-tooltip)[data-ending-style] { transition-duration: var(--settlehex-ui-motion-exit); transition-timing-function: var(--settlehex-ui-motion-exit-ease); }
+  .settlehex-ui-tooltip[data-ending-style] { transition-timing-function: var(--settlehex-ui-motion-exit-ease); }
   @media (max-width: 480px) { .settlehex-ui-dialog-surface { padding: var(--settlehex-ui-space-5); } }
   @media (prefers-reduced-transparency: reduce) {
     .settlehex-ui-feed-frame:hover > .settlehex-ui-feed-restore,
@@ -367,6 +422,13 @@
 .settlehex-ui-dialog-popup[data-ending-style] {
   opacity: 0;
   transform: translateY(var(--settlehex-ui-motion-travel)) scale(var(--settlehex-ui-motion-reveal-scale));
+}
+/* The backdrop settles slightly ahead of the popup; both leave on the faster exit. */
+.settlehex-ui-dialog-backdrop { transition-duration: var(--settlehex-ui-motion-feedback); }
+.settlehex-ui-dialog-backdrop[data-ending-style],
+.settlehex-ui-dialog-popup[data-ending-style] {
+  transition-duration: var(--settlehex-ui-motion-exit);
+  transition-timing-function: var(--settlehex-ui-motion-exit-ease);
 }
 
 @keyframes settlehex-ui-cta-shimmer {
@@ -485,7 +547,8 @@
 /* Shared motion pilot: semantic owners, no caller-specific timing. */
 @layer components {
   .settlehex-ui-segments { display: grid; position: relative; isolation: isolate; grid-template-columns: repeat(var(--segment-count), minmax(0, 1fr)); gap: var(--settlehex-ui-space-1); }
-  .settlehex-ui-segments > .settlehex-ui-segment { position: relative; z-index: 1; transition: color var(--settlehex-ui-motion-selection) var(--settlehex-ui-motion-settle), background-color var(--settlehex-ui-motion-selection) var(--settlehex-ui-motion-settle); }
+  .settlehex-ui-segments > .settlehex-ui-segment { position: relative; z-index: 1; transition: color var(--settlehex-ui-motion-selection) var(--settlehex-ui-motion-settle), background-color var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle), transform var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle); }
+  .settlehex-ui-segments > .settlehex-ui-segment:active:not(:disabled) { transform: scale(var(--settlehex-ui-motion-press-scale)); transition-duration: var(--settlehex-ui-motion-selection), var(--settlehex-ui-motion-press), var(--settlehex-ui-motion-press); }
   .settlehex-ui-segments > .settlehex-ui-segment[aria-pressed=true] { background: transparent; box-shadow: none; }
   .settlehex-ui-segment-indicator { position: absolute; pointer-events: none; top: var(--settlehex-ui-space-1); bottom: var(--settlehex-ui-space-1); inset-inline-start: var(--settlehex-ui-space-1); width: calc((100% - (var(--segment-count) + 1) * var(--settlehex-ui-space-1)) / var(--segment-count)); border-radius: var(--settlehex-ui-radius-pill); background: var(--settlehex-ui-surface-selected); box-shadow: var(--settlehex-ui-shadow-selected); transform: translateX(calc(var(--segment-index) * (100% + var(--settlehex-ui-space-1)))); transition: transform var(--settlehex-ui-motion-selection) var(--settlehex-ui-motion-settle); }
   .settlehex-ui-segments:dir(rtl) > .settlehex-ui-segment-indicator { transform: translateX(calc(-1 * var(--segment-index) * (100% + var(--settlehex-ui-space-1)))); }
@@ -493,23 +556,38 @@
   .settlehex-ui-switch:hover:not(:disabled) { background: var(--settlehex-ui-surface-hover); }
   .settlehex-ui-switch:disabled { opacity: .5; cursor: not-allowed; }
   .settlehex-ui-switch-track { display: flex; flex: none; width: 2.75rem; height: 1.5rem; padding: var(--settlehex-ui-space-0-5); border-radius: var(--settlehex-ui-radius-pill); background: var(--settlehex-ui-surface-inset); transition: background-color var(--settlehex-ui-motion-selection) var(--settlehex-ui-motion-settle); }
-  .settlehex-ui-switch-thumb { width: 1.25rem; height: 1.25rem; border-radius: var(--settlehex-ui-radius-pill); background: var(--settlehex-ui-surface-solid); box-shadow: var(--settlehex-ui-shadow-selected); transition: transform var(--settlehex-ui-motion-selection) var(--settlehex-ui-motion-settle); }
+  .settlehex-ui-switch-thumb { width: 1.25rem; height: 1.25rem; border-radius: var(--settlehex-ui-radius-pill); background: var(--settlehex-ui-surface-solid); box-shadow: var(--settlehex-ui-shadow-selected); transition: transform var(--settlehex-ui-motion-selection) var(--settlehex-ui-motion-overshoot), width var(--settlehex-ui-motion-press) var(--settlehex-ui-motion-press-ease); }
+  /* Holding the switch stretches the thumb toward its next position. */
+  .settlehex-ui-switch:active:not(:disabled) .settlehex-ui-switch-thumb { width: 1.5rem; }
   .settlehex-ui-switch[aria-checked=true] .settlehex-ui-switch-track { background: var(--settlehex-ui-surface-positive); }
   .settlehex-ui-switch[aria-checked=true] .settlehex-ui-switch-thumb { transform: translateX(1.25rem); }
+  .settlehex-ui-switch[aria-checked=true]:active:not(:disabled) .settlehex-ui-switch-thumb { transform: translateX(1rem); }
   .settlehex-ui-switch:dir(rtl)[aria-checked=true] .settlehex-ui-switch-thumb { transform: translateX(-1.25rem); }
+  .settlehex-ui-switch:dir(rtl)[aria-checked=true]:active:not(:disabled) .settlehex-ui-switch-thumb { transform: translateX(-1rem); }
   .settlehex-ui-resize { min-width: 0; transition: width var(--settlehex-ui-motion-resize) var(--settlehex-ui-motion-settle), height var(--settlehex-ui-motion-resize) var(--settlehex-ui-motion-settle); }
   /* Clip growing content, leaving room for the shared 2px outline + 3px offset. */
   .settlehex-ui-resize[data-axis=height] { clip-path: inset(calc(-1 * var(--settlehex-ui-space-1-5))); }
   .settlehex-ui-resize[data-axis=width] { flex: none; }
   .settlehex-ui-resize-content { display: flow-root; }
   .settlehex-ui-resize[data-axis=width] > .settlehex-ui-resize-content { display: flex; align-items: flex-end; width: max-content; }
-  .settlehex-ui-motion-feedback, .settlehex-ui-game-menu-item { transition: background-color var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle), color var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle), border-color var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle); }
+  .settlehex-ui-motion-feedback:active:not(:disabled), .settlehex-ui-feed-minimize:active:not(:disabled) { background-color: var(--settlehex-ui-surface-selected); transition-duration: var(--settlehex-ui-motion-press); }
+  .settlehex-ui-game-menu-item:active:not(:disabled) { transform: translateY(1px); transition-duration: var(--settlehex-ui-motion-press); }
+  .settlehex-ui-motion-feedback, .settlehex-ui-game-menu-item { transition: background-color var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle), color var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle), border-color var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle), transform var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle); }
+  /* Text links (Hover, Press): the underline fades in rather than snapping, the
+     callers' ink shifts on the same timing, and a press dips 1px. Links that are
+     always underlined add -underlined: a soft underline that firms up on hover.
+     Callers own colour; the link needs a non-inline display for the dip. */
+  .settlehex-ui-link { text-decoration-line: underline; text-decoration-thickness: from-font; text-underline-offset: 4px; text-decoration-color: transparent; transition: color var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle), text-decoration-color var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle), transform var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle); }
+  .settlehex-ui-link-underlined { text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); }
+  @media (hover: hover) { .settlehex-ui-link:hover:not(:disabled), .settlehex-ui-link[data-popup-open] { text-decoration-color: currentColor; } }
+  .settlehex-ui-link:active:not(:disabled) { transform: translateY(1px); transition-duration: var(--settlehex-ui-motion-press); transition-timing-function: var(--settlehex-ui-motion-press-ease); }
   .settlehex-ui-disclosure-indicator { transition: transform var(--settlehex-ui-motion-selection) var(--settlehex-ui-motion-settle); }
   .settlehex-ui-disclosure { display: flex; flex-direction: column; min-height: 0; }
   .settlehex-ui-disclosure-panel { min-height: 0; height: var(--collapsible-panel-height); overflow: hidden; opacity: 1; transition: height var(--settlehex-ui-motion-resize) var(--settlehex-ui-motion-settle), opacity var(--settlehex-ui-motion-reveal) var(--settlehex-ui-motion-settle); }
   .settlehex-ui-disclosure-panel:not([data-starting-style]):not([data-ending-style]) { overflow-y: auto; }
   .settlehex-ui-disclosure-panel[data-starting-style], .settlehex-ui-disclosure-panel[data-ending-style] { height: 0; opacity: 0; }
   @media (prefers-reduced-motion: reduce) {
+    .settlehex-ui-link, .settlehex-ui-link:active:not(:disabled) { transition: none; transform: none; }
     .settlehex-ui-game-menu-item, .settlehex-ui-motion-feedback, .settlehex-ui-disclosure-indicator, .settlehex-ui-resize, .settlehex-ui-disclosure-panel, .settlehex-ui-segments > .settlehex-ui-segment, .settlehex-ui-segment-indicator, .settlehex-ui-switch, .settlehex-ui-switch-track, .settlehex-ui-switch-thumb { transition: none; }
   }
 }
@@ -518,13 +596,31 @@
 @layer components {
   .settlehex-ui-motion-layout { transition: width var(--settlehex-ui-motion-resize) var(--settlehex-ui-motion-settle), height var(--settlehex-ui-motion-resize) var(--settlehex-ui-motion-settle), top var(--settlehex-ui-motion-resize) var(--settlehex-ui-motion-settle); }
   .settlehex-ui-motion-presence { opacity: 1; visibility: visible; transform: translateY(0); transition: opacity var(--settlehex-ui-motion-reveal) var(--settlehex-ui-motion-settle), transform var(--settlehex-ui-motion-reveal) var(--settlehex-ui-motion-settle), visibility 0s; }
-  .settlehex-ui-motion-presence[data-open="false"] { opacity: 0; visibility: hidden; transform: translateY(calc(-1 * var(--settlehex-ui-motion-travel))); transition-delay: 0s, 0s, var(--settlehex-ui-motion-reveal); }
+  .settlehex-ui-motion-presence[data-open="false"] { opacity: 0; visibility: hidden; transform: translateY(calc(-1 * var(--settlehex-ui-motion-travel))); transition-duration: var(--settlehex-ui-motion-exit), var(--settlehex-ui-motion-exit), 0s; transition-timing-function: var(--settlehex-ui-motion-exit-ease); transition-delay: 0s, 0s, var(--settlehex-ui-motion-exit); }
+  /* <Presence>: arrives on mount (Open), leaves before unmount (Close). The
+     collapse variant also folds its height so content below doesn't jump;
+     its body clips only while moving, so rings and shadows survive at rest. */
+  .settlehex-ui-presence, .settlehex-ui-presence-collapse { opacity: 1; transform: translateY(0); transition: opacity var(--settlehex-ui-motion-reveal) var(--settlehex-ui-motion-settle), transform var(--settlehex-ui-motion-reveal) var(--settlehex-ui-motion-settle), grid-template-rows var(--settlehex-ui-motion-resize) var(--settlehex-ui-motion-settle); }
+  .settlehex-ui-presence-collapse { display: grid; grid-template-rows: 1fr; }
+  .settlehex-ui-presence-body { min-height: 0; min-width: 0; }
+  .settlehex-ui-presence-collapse:not([data-stage="open"]) > .settlehex-ui-presence-body { overflow: hidden; }
+  .settlehex-ui-presence[data-open="false"], .settlehex-ui-presence-collapse[data-open="false"] { opacity: 0; transform: translateY(calc(-1 * var(--settlehex-ui-motion-travel))); transition-duration: var(--settlehex-ui-motion-exit); transition-timing-function: var(--settlehex-ui-motion-exit-ease); }
+  .settlehex-ui-presence-collapse[data-open="false"] { grid-template-rows: 0fr; }
+  @starting-style {
+    .settlehex-ui-presence, .settlehex-ui-presence-collapse { opacity: 0; transform: translateY(calc(-1 * var(--settlehex-ui-motion-travel))); }
+    .settlehex-ui-presence-collapse { grid-template-rows: 0fr; }
+  }
+  /* Arrive-only: content that swaps in place (no exit to wait for). */
+  .settlehex-ui-motion-arrive { transition-property: opacity, transform, filter; transition-duration: var(--settlehex-ui-motion-update); transition-timing-function: var(--settlehex-ui-motion-settle); }
+  @starting-style { .settlehex-ui-motion-arrive { opacity: 0; transform: scale(var(--settlehex-ui-motion-reveal-scale)); } }
+  /* A heavy button that also arrives keeps its shadow in the transition. */
+  .settlehex-ui-heavy.settlehex-ui-motion-arrive { transition-property: opacity, transform, box-shadow, filter; transition-duration: var(--settlehex-ui-motion-update), var(--settlehex-ui-motion-feedback), var(--settlehex-ui-motion-feedback), var(--settlehex-ui-motion-feedback); }
   .settlehex-ui-feed-toggle { width: 100%; height: 2.75rem; flex-shrink: 0; display: flex; align-items: center; gap: var(--settlehex-ui-space-2-5); padding: 0 var(--settlehex-ui-space-3-5); text-align: start; overflow: hidden; transition: height var(--settlehex-ui-motion-resize) var(--settlehex-ui-motion-settle), background-color var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle); }
   .settlehex-ui-feed-toggle[aria-expanded="false"] { height: 3.5rem; padding: 0 var(--settlehex-ui-space-4); }
   .settlehex-ui-feed-toggle-label { opacity: 1; transition: opacity var(--settlehex-ui-motion-reveal) var(--settlehex-ui-motion-settle); }
   .settlehex-ui-feed-toggle[aria-expanded="false"] .settlehex-ui-feed-toggle-label { opacity: 0; }
   @media (prefers-reduced-motion: reduce) {
-    .settlehex-ui-motion-layout, .settlehex-ui-motion-presence, .settlehex-ui-motion-presence[data-open="false"], .settlehex-ui-feed-toggle, .settlehex-ui-feed-toggle-label { transition: none; transform: none; }
+    .settlehex-ui-motion-layout, .settlehex-ui-motion-presence, .settlehex-ui-motion-presence[data-open="false"], .settlehex-ui-presence, .settlehex-ui-presence-collapse, .settlehex-ui-presence[data-open="false"], .settlehex-ui-presence-collapse[data-open="false"], .settlehex-ui-motion-arrive, .settlehex-ui-feed-toggle, .settlehex-ui-feed-toggle-label { transition: none; transform: none; }
   }
 }
 
@@ -536,14 +632,14 @@
   .settlehex-ui-selectable-row::before, .settlehex-ui-selectable-row::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; opacity: 0; }
   .settlehex-ui-selectable-row::after { background: var(--settlehex-ui-surface-current); transition: opacity var(--settlehex-ui-motion-selection) var(--settlehex-ui-motion-settle); }
   .settlehex-ui-selectable-row[data-current="true"]::after { opacity: 1; }
-  .settlehex-ui-selectable-row::before { background: var(--settlehex-ui-surface-row-hover); transition: opacity var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle), background-color var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle); }
+  .settlehex-ui-selectable-row::before { background: var(--settlehex-ui-surface-row-wash); transition: opacity var(--settlehex-ui-motion-row-out) var(--settlehex-ui-motion-settle), background-color var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle); }
   .settlehex-ui-selectable-row[role="button"] { cursor: pointer; }
   .settlehex-ui-selectable-row[data-disabled] { cursor: not-allowed; opacity: .6; }
   @media (hover: hover) {
-    .settlehex-ui-selectable-row[role="button"]:not([data-disabled]):hover::before { opacity: 1; }
+    .settlehex-ui-selectable-row[role="button"]:not([data-disabled]):hover::before { opacity: 1; transition-duration: var(--settlehex-ui-motion-row-in), var(--settlehex-ui-motion-feedback); }
   }
   .settlehex-ui-selectable-row[role="button"]:not([data-disabled]):active::before,
-  .settlehex-ui-selectable-row[data-keyboard-pressed="true"]::before { opacity: 1; background: var(--settlehex-ui-surface-row-press); }
+  .settlehex-ui-selectable-row[data-keyboard-pressed="true"]::before { opacity: 1; background: var(--settlehex-ui-surface-row-wash-press); transition-duration: var(--settlehex-ui-motion-press); }
   @media (prefers-reduced-motion: reduce) {
     .settlehex-ui-selectable-row::before, .settlehex-ui-selectable-row::after { transition: none; }
   }
@@ -569,7 +665,7 @@
   @media (hover: hover) {
     .settlehex-ui-choice:hover:not(:disabled):not([aria-disabled="true"])::before { opacity: 1; }
   }
-  .settlehex-ui-choice:active:not(:disabled):not([aria-disabled="true"]) { transform: scale(var(--settlehex-ui-motion-press-scale)); }
+  .settlehex-ui-choice:active:not(:disabled):not([aria-disabled="true"]) { transform: scale(var(--settlehex-ui-motion-press-scale)); transition-duration: var(--settlehex-ui-motion-press); transition-timing-function: var(--settlehex-ui-motion-press-ease); }
   .settlehex-ui-choice:active:not(:disabled):not([aria-disabled="true"])::before { opacity: 1; background: var(--settlehex-ui-surface-row-press); }
   .settlehex-ui-choice:disabled, .settlehex-ui-choice[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
   .settlehex-ui-toggle[aria-pressed="true"] { background: var(--settlehex-ui-surface-selected); }
@@ -612,3 +708,5 @@
     font-size: var(--settlehex-hud-avatar-compact-glyph);
   }
 }
+
+@keyframes settlehex-ui-spin { to { transform: rotate(1turn); } }

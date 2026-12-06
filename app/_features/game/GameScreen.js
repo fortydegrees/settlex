@@ -1,6 +1,7 @@
 "use client";
 import { readBrowserStorage, writeBrowserStorage } from "../../../lib/client/browserStorage.js";
 import { MemoizedCatanBoard } from "./board/Board";
+import { createBoardMomentum } from "./board/boardMomentum";
 import {
   TransformWrapper,
   TransformComponent,
@@ -15,7 +16,11 @@ import {
 } from "@heroicons/react/24/outline";
 
 import { shouldCancelBuildAction } from "./hud/cancelBuildAction";
-import { getGameStatus, shouldShowGameStatusTimer } from "./model/gameStatus";
+import {
+  getGameStatus,
+  getReplayStatusTitle,
+  shouldShowGameStatusTimer
+} from "./model/gameStatus";
 import {
   getBuildPickupPieceType,
   shouldResetPlayerAction
@@ -25,7 +30,7 @@ import {
   getGameOverTitle
 } from "./model/gameScreenDisplayModel";
 import { getMatchResult } from "./model/matchResult";
-import { MatchResultPill } from "./dialogs/MatchResultPill";
+import { PostgameResultsButton } from "./dialogs/PostgameResultsButton";
 import { getOpponentHudLayout } from "./hud/opponentHudLayout";
 import { mergeVisibleLogEntries } from "../matches/presence/disconnectPresence";
 import {
@@ -70,12 +75,16 @@ import { createEffectBus } from "./effects/EffectBus";
 import { createResourceDistributionRunner } from "./effects/resourceDistribution";
 import { createPiecePlacementRunner } from "./effects/placePiece";
 import { createDevCardPlayRunner } from "./effects/devCardPlay";
+import { getChatMessageCueDecision } from "./effects/chatMessageCue";
 import {
   advancePlayerResourceSnapshots,
   createCardTransferRunner,
   getRobberStealVisibleResource
 } from "./effects/cardTransfer";
 import { createRobberMoveRunner } from "./effects/robberMove";
+import { resolveRobberLandingCue } from "./effects/robberLandingCue";
+import { createRobberStealGate } from "./effects/robberStealGate";
+import { resolveAwardCue } from "./effects/awardCue";
 import { createAwardClaimRunner } from "./effects/awardClaim";
 import {
   getDevCardPlayMotionPolicy,
@@ -241,6 +250,7 @@ export function GameScreen(bgioProps) {
   const [knightDisplayOverrideByPlayerId, setKnightDisplayOverrideByPlayerId] =
     useState({});
   const [boardViewportScale, setBoardViewportScale] = useState(1);
+  const lastReportedBoardScale = useRef(1);
   const robberPlacementMotionMode = DEFAULT_ROBBER_PLACEMENT_MOTION_MODE;
   const gameOverSeenRef = useRef(false);
   const resultPillButtonRef = useRef(null);
@@ -249,7 +259,14 @@ export function GameScreen(bgioProps) {
   const winnerConfettiSeenRef = useRef(false);
   const hasSeenTransportConnectionRef = useRef(false);
   const boardRef = useRef(null);
+  const effectLayerRef = useRef(null);
   const boardTransformRef = useRef(null);
+  const momentumEnabled = bgioProps.boardMomentumEnabled !== false;
+  const boardMomentum = useMemo(
+    () => momentumEnabled ? createBoardMomentum({ boardRef, effectLayerRef }) : null,
+    [momentumEnabled]
+  );
+  useEffect(() => boardMomentum?.attach(), [boardMomentum]);
   const settledBoardViewportRef = useRef(null);
   const placementLayerRef = useRef(null);
   const placementRoadLayerRef = useRef(null);
@@ -261,6 +278,8 @@ export function GameScreen(bgioProps) {
   const latestGRef = useRef(bgioProps.G);
   latestGRef.current = bgioProps.G;
   const previousResourcesByPlayerIdRef = useRef(new Map());
+  const robberStealGateRef = useRef(null);
+  if (!robberStealGateRef.current) robberStealGateRef.current = createRobberStealGate();
   const currentResourcesByPlayerIdRef = useRef(new Map());
   const effectsBus = useMemo(() => createEffectBus(), []);
   const { width, height, isMeasured } = useWindowSize();
@@ -293,7 +312,6 @@ export function GameScreen(bgioProps) {
   const playfieldCenterOffsetX = 0;
   const moves = bgioProps.moves;
   const isReplay = bgioProps.isReplay === true;
-  const replayStatusText = isReplay ? (bgioProps.replayTurn === 0 ? "Replay · Setup" : `Replay · Turn ${bgioProps.replayTurn ?? "—"}`) : null;
   const onWatchReplay = bgioProps.onWatchReplay;
   const onReplayMobileMetaPanelOpen =
     bgioProps.onReplayMobileMetaPanelOpen;
@@ -338,6 +356,41 @@ export function GameScreen(bgioProps) {
   //can be null for spectator?
   //TODO: handle null/spectator
   const playerID = bgioProps.playerID;
+  const chatMessages = bgioProps.chatMessages;
+  const chatCueStateRef = useRef(null);
+  useEffect(() => {
+    if (isReplay) return;
+    const { play, nextState } = getChatMessageCueDecision({
+      chatMessages: chatMessages ?? [],
+      playerID,
+      now: Date.now(),
+      prevState: chatCueStateRef.current
+    });
+    chatCueStateRef.current = nextState;
+    if (play) effectsBus.emit({ type: "cue", payload: { name: "chat:message" } });
+  }, [chatMessages, effectsBus, isReplay, playerID]);
+  const resolveLandingCueForViewer = useCallback(
+    ({ tileId, actorId }) =>
+      resolveRobberLandingCue({
+        core: latestGRef.current?.core,
+        topology: latestGRef.current?.coreTopology,
+        tileId,
+        viewerPlayerId: playerID ?? null,
+        actorId: actorId ?? null
+      }),
+    [playerID]
+  );
+  const handleLocalRobberLanded = useCallback(
+    (tileId) => {
+      effectsBus.emit({
+        type: "cue",
+        payload: {
+          name: resolveLandingCueForViewer({ tileId, actorId: playerID })
+        }
+      });
+    },
+    [effectsBus, playerID, resolveLandingCueForViewer]
+  );
   const matchID = bgioProps.matchID ?? "default";
 
   const core = bgioProps.G.core;
@@ -493,6 +546,10 @@ export function GameScreen(bgioProps) {
     viewerPlayerId: playerID,
     playerMap: nameMap
   });
+  // The replay strip repeats what the live strip said at this frame.
+  const replayStatusText = isReplay
+    ? getReplayStatusTitle(core, bgioProps.ctx, nameMap)
+    : null;
   const localMatchSeat = mergedMatchData.find(
     (seat) => String(seat?.id) === String(playerID)
   );
@@ -606,7 +663,6 @@ export function GameScreen(bgioProps) {
     ]
   );
   const resultOpen = isReplay ? bgioProps.replayResultsOpen : showGameOverModal;
-  const showResultPill = isGameOver && matchResult;
   const showResultsButton = isReplay
     ? bgioProps.replayCanShowResults !== false && !bgioProps.replayResultsOpen
     : isGameOver && gameOverSeenRef.current && !showGameOverModal && !showPostgame;
@@ -1369,10 +1425,11 @@ export function GameScreen(bgioProps) {
                 previousResourcesByPlayerId: previousResourcesByPlayerIdRef.current,
                 currentPlayerViewMap: latestPlayerViewMapRef.current
               });
-              runner({
-                ...payload,
-                transfers: buildRobberStealTransfers({ payload, visibleResource })
-              });
+              // Read the hands now; the card itself waits for the robber.
+              const transfers = buildRobberStealTransfers({ payload, visibleResource });
+              robberStealGateRef.current.afterLanding(() =>
+                runner({ ...payload, transfers })
+              );
             });
           }
         };
@@ -1393,11 +1450,20 @@ export function GameScreen(bgioProps) {
           getTiles: () => latestGRef.current?.tiles ?? [],
           viewerPlayerId: playerID,
           emitCue,
+          getLandingCueName: (payload) =>
+            resolveLandingCueForViewer({
+              tileId: payload?.toTileId,
+              actorId: payload?.actorId
+            }),
+          onLanded: () => robberStealGateRef.current.land(),
           playWhileHidden: true,
           themeId
         });
 
-        return (event) => runner(event?.payload);
+        return (event) => {
+          robberStealGateRef.current.arm();
+          runner(event?.payload);
+        };
       },
       awardClaim: ({ layerRef, emitCue, afterPaint }) => {
         const runner = createAwardClaimRunner({
@@ -1466,6 +1532,7 @@ export function GameScreen(bgioProps) {
     freezeKnightDisplayFromPayload,
     leftMetaRailLayoutInset,
     playerID,
+    resolveLandingCueForViewer,
     startDevCardRevealFromEffect,
     themeId
   ]);
@@ -1496,24 +1563,35 @@ export function GameScreen(bgioProps) {
     };
     const handleDevSandboxRobberMove = (event) => {
       const detail = event?.detail ?? {};
-      effectsBus.emit({
-        type: "robber:move",
-        payload: buildSandboxRobberMovePayload({
-          detail,
-          fallbackActorId: opponents[0]?.id,
-          viewerPlayerId: playerID
-        })
+      const payload = buildSandboxRobberMovePayload({
+        detail,
+        fallbackActorId: opponents[0]?.id,
+        viewerPlayerId: playerID
       });
+      effectsBus.emit({ type: "robber:move", payload });
+      // The engine emits the steal alongside the move; the steal gate holds
+      // the card until the hop lands, exactly as in a live game.
+      if (detail.victimId != null) {
+        effectsBus.emit({
+          type: "resource:robber-steal",
+          payload: {
+            effectId: `${payload.effectId}:steal`,
+            thiefId: payload.actorId,
+            victimId: detail.victimId
+          }
+        });
+      }
     };
     const handleDevSandboxAwardClaim = (event) => {
       const detail = event?.detail ?? {};
-      effectsBus.emit({
-        type: "award:claim",
-        payload: buildSandboxAwardClaimPayload({
-          detail,
-          effectiveColorByPlayerId
-        })
+      const payload = buildSandboxAwardClaimPayload({
+        detail,
+        effectiveColorByPlayerId
       });
+      effectsBus.emit({ type: "award:claim", payload });
+      // The same per-viewer award sound the live game plays (see GameEffects).
+      const cueName = resolveAwardCue({ ...payload, viewerPlayerId: playerID });
+      if (cueName) effectsBus.emit({ type: "cue", payload: { name: cueName } });
     };
 
     window.addEventListener(
@@ -1561,9 +1639,10 @@ export function GameScreen(bgioProps) {
     const nextScale =
       Number.isFinite(state?.scale) && state.scale > 0 ? state.scale : 1;
 
-    setBoardViewportScale((currentScale) =>
-      Math.abs(currentScale - nextScale) < 0.001 ? currentScale : nextScale
-    );
+    // Translation only moves the camera layer. React needs updates for zoom.
+    if (Math.abs(lastReportedBoardScale.current - nextScale) < 0.001) return;
+    lastReportedBoardScale.current = nextScale;
+    setBoardViewportScale(nextScale);
   }, []);
   const friendlyRobberRule = ruleset.friendlyRobber?.enabled
     ? `On up to ${ruleset.friendlyRobber.vpThreshold ?? 2} VP`
@@ -1607,6 +1686,7 @@ export function GameScreen(bgioProps) {
         minScale={0.3}
         disablePadding={true}
         doubleClick={{ mode: "toggle" }}
+        {...boardMomentum?.transformProps}
         onTransformed={handleBoardTransformed}
       >
         <TransformComponent>
@@ -1622,6 +1702,7 @@ export function GameScreen(bgioProps) {
             playerColorMap={effectiveColorByPlayerId}
             playerNames={nameMap}
             robberPlacementMotionMode={robberPlacementMotionMode}
+            onRobberLanded={handleLocalRobberLanded}
             boardLayoutLeftInset={leftMetaRailLayoutInset}
             boardLayoutReservedHeight={boardLayoutReservedHeight}
             themeId={themeId}
@@ -1719,26 +1800,9 @@ export function GameScreen(bgioProps) {
         </div>
       )}
 
-      {showResultsButton && showResultPill && (
-        <MatchResultPill result={matchResult} onShow={reopenResult}
-          onStats={openStats} buttonRef={resultPillButtonRef}
+      {showResultsButton && (
+        <PostgameResultsButton onShow={reopenResult} buttonRef={resultPillButtonRef}
           replayStatus={bgioProps.queuedReplayStatus} onRetry={bgioProps.onRetryReplay} />
-      )}
-      {showResultsButton && !showResultPill && (
-        <div className="fixed right-4 top-4 z-40" data-allow-interaction="true">
-          <GlassPillButton
-            onClick={() =>
-              isReplay
-                ? bgioProps.onReplayResultsOpen?.()
-                : setShowGameOverModal(true)
-            }
-            aria-label="Open game results"
-            data-allow-interaction="true"
-          >
-            <span aria-hidden="true">🏆</span>
-            <span>Results</span>
-          </GlassPillButton>
-        </div>
       )}
 
       <LeftMetaRail
@@ -1785,6 +1849,7 @@ export function GameScreen(bgioProps) {
 
       {!isReplay && (
         <GameEffects
+          effectLayerRef={effectLayerRef}
           effectsBus={effectsBus}
           boardRef={boardRef}
           effects={effects}
@@ -1797,6 +1862,7 @@ export function GameScreen(bgioProps) {
           onReleaseLogRows={releaseLogRows}
           isWinner={isWinner}
           gameStartMatchID={matchID}
+          presentRollDistribution={bgioProps.presentRollDistribution}
           preloadSounds
         />
       )}
@@ -2031,13 +2097,12 @@ TODO: accurately colour it
             </div>
           )}
 
-          {showConnectionBanner ? (
-            <StatusBanner
-              variant="danger"
-              title="Connection lost. Trying to reconnect…"
-              className="pointer-events-auto max-w-lg"
-            />
-          ) : null}
+          <StatusBanner
+            show={Boolean(showConnectionBanner)}
+            variant="danger"
+            title="Connection lost. Trying to reconnect…"
+            className="pointer-events-auto max-w-lg"
+          />
         </div>
       )}
 

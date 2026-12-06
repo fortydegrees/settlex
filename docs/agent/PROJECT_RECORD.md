@@ -363,3 +363,14 @@ Regenerate the catalogue from the repository root.
 pnpm board:lab:generate --family freeform-native-ports --count 6000 --run-id duel-fair-freeform-v1-source
 pnpm board:lab:catalog --run-id duel-fair-freeform-v1-source --family freeform-native-ports --catalog-id duel-fair-freeform-v1 --size 128 --data-output lib/game-runtime/setup/catalogs/duel-fair-freeform-v1.json --runtime-output lib/game-runtime/setup/catalogs/duelFairFreeformV1.generated.js
 ```
+
+## 2026-12-03: one interaction grammar for the whole product
+
+Every interactive element now follows ten verbs (hover, press, focus, select,
+open, close, reshape, arrive, update, wait) and three button weights (heavy,
+solid, quiet), recorded in `DESIGN_SYSTEM.md`. Approved changes from the
+previous behaviour: a separate 90ms press, 160ms accelerating exits, a 55% row
+hover wash that fades in 120ms and out 240ms, and a switch thumb that
+overshoots and stretches. Focus rings stay keyboard-only and unchanged. Shared
+owners adopt the targets in a follow-up site-wide sweep; feature code must not
+set its own timing.

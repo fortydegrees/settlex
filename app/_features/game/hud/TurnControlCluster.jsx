@@ -2,6 +2,8 @@ import React from "react";
 import { ForwardIcon } from "@heroicons/react/24/outline";
 import { useLiveTurnTimer } from "./LiveTurnTimer";
 import { STATUS_TYPES } from "../model/gameStatus";
+import { usePressSound } from "../../../ui/pressSounds";
+import { Presence } from "../../../ui/Presence";
 import "./TurnControlCluster.css";
 
 const joinClassNames = (...parts) => parts.filter(Boolean).join(" ");
@@ -49,12 +51,16 @@ export function TurnControlCluster({
 }) {
   const isRoll = mode === "roll";
   const isEndTurn = mode === "endTurn";
+  // Replays show the roll and status as information only: no turn commands.
+  const isReplay = mode === "replay";
   const showDice = Boolean(rollContent);
 
+  const endTurnPressSound = usePressSound("low-thumps", { enabled: isEndTurn });
   const buttonClassName = joinClassNames(
-    "turn-control-cluster__button turn-control-cluster__button-core flex h-full w-full items-center justify-center rounded-panel border-0 transition-all",
+    "turn-control-cluster__button turn-control-cluster__button-core flex h-full w-full items-center justify-center rounded-panel border-0",
+    // Heavy weight: the shared homepage press, with a keyboard-only ring.
     isEndTurn
-      ? "turn-control-cluster__button-core--end-turn hover:scale-[1.02]"
+      ? "turn-control-cluster__button-core--end-turn settlehex-ui-heavy settlehex-ui-focus"
       : "turn-control-cluster__button-core--standby cursor-not-allowed disabled:opacity-100"
   );
 
@@ -73,14 +79,26 @@ export function TurnControlCluster({
         timerStatusKind={timerStatusKind}
       />
       <div className="turn-control-cluster__control-row flex items-center justify-end gap-ui-5">
-        {showDice ? (
+        {showDice && isReplay ? (
+          <div
+            role="group"
+            aria-label="Dice roll"
+            className="turn-control-cluster__dice flex h-[5.35rem] min-w-[9.4rem] items-center justify-center overflow-hidden rounded-panel px-ui-4 py-ui-2"
+          >
+            {/* Dice are bright only when they can be rolled. */}
+            <span className="turn-control-cluster__dice-content turn-control-cluster__dice-content--disabled flex items-center justify-center gap-ui-6">
+              {rollContent}
+            </span>
+          </div>
+        ) : null}
+        {showDice && !isReplay ? (
           <button
             type="button"
             aria-label={isRoll ? "Roll dice" : "Dice result"}
             disabled={!isRoll}
             onClick={isRoll ? onRoll : undefined}
             className={joinClassNames(
-              "turn-control-cluster__dice flex h-[5.35rem] min-w-[9.4rem] items-center justify-center overflow-hidden rounded-panel border-0 px-ui-4 py-ui-2 disabled:cursor-default disabled:opacity-100",
+              "turn-control-cluster__dice settlehex-ui-focus flex h-[5.35rem] min-w-[9.4rem] items-center justify-center overflow-hidden rounded-panel border-0 px-ui-4 py-ui-2 disabled:cursor-default disabled:opacity-100",
               isRoll && "turn-control-cluster__dice--rollable"
             )}
           >
@@ -94,7 +112,7 @@ export function TurnControlCluster({
             </span>
           </button>
         ) : null}
-        <div className="turn-control-cluster__button-rail relative flex h-[5.35rem] w-[5.35rem] items-center justify-center">
+        {isReplay ? null : <div className="turn-control-cluster__button-rail relative flex h-[5.35rem] w-[5.35rem] items-center justify-center">
           <div
             className="turn-control-cluster__button-shell flex h-[5.35rem] w-[5.35rem] items-center justify-center rounded-panel"
             data-active={isEndTurn ? "true" : "false"}
@@ -104,12 +122,13 @@ export function TurnControlCluster({
               aria-label={isEndTurn ? "End turn" : "End turn unavailable"}
               disabled={!isEndTurn}
               onClick={isEndTurn ? onEndTurn : undefined}
+              {...endTurnPressSound}
               className={buttonClassName}
             >
               <ForwardIcon className="turn-control-cluster__button-icon h-9 w-9 stroke-[1.45]" />
             </button>
           </div>
-        </div>
+        </div>}
       </div>
     </div>
   );
@@ -127,7 +146,10 @@ export function TurnStatusStrip({
   const isInactive = mode === "inactive";
   const isDiscard = timerStatusType === STATUS_TYPES.DISCARDING;
 
-  if (!statusText && !showTimerChip) return null;
+  const visible = Boolean(statusText || showTimerChip);
+  // The strip arrives and leaves instead of popping; while hidden, Presence
+  // keeps the last strip on screen for its exit.
+  if (!visible) return <Presence show={false} />;
 
   const stripClassName = joinClassNames(
     "turn-control-strip flex min-h-[3.45rem] max-w-[21rem] items-stretch overflow-hidden rounded-panel",
@@ -138,7 +160,8 @@ export function TurnStatusStrip({
   );
 
   return (
-    <div className={stripClassName} data-turn-status-mode={mode}>
+    <Presence show className="flex justify-end">
+      <div className={stripClassName} data-turn-status-mode={mode}>
       {statusText ? (
         <div
           className={joinClassNames(
@@ -156,6 +179,7 @@ export function TurnStatusStrip({
           statusKind={timerStatusKind}
         />
       ) : null}
-    </div>
+      </div>
+    </Presence>
   );
 }

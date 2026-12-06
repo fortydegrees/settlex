@@ -12,6 +12,39 @@ the port ownership preset showed six ports already tinted, and reduced motion
 showed the final colours immediately on placement. Use **Replay port claim**
 at `/dev/sandbox?preset=port-claim&viewportWall=1` to repeat the placement.
 
+## 2026-12-04 shared board camera
+
+The locally approved glide and shoreline rebound now run in `GameScreen` for
+matches and replays. The sandbox follows that default and accepts `momentum=0`
+for the original pan. In an unlisted match on the local game server, a 1× flick
+went from 174 px at release to 311 px at the wall and settled back at 195 px
+in macOS WebKit (1100×760). The same flick stopped at 174 px before promotion.
+On the default camera the two-card sandbox payout interrupted a moving board,
+completed with zero camera drift, and allowed the next flick to coast.
+
+## 2026-12-04 board momentum sandbox
+
+At `/dev/sandbox?preset=production-eight-current&momentum=1` a flick at 1×
+glides and rebounds at the shoreline. Grab or pause before release to stop.
+In macOS WebKit at 1440×900 and 390×844 the moving camera stopped on the first
+payout frame. Both cards appeared on the paying tile and completed with zero
+camera drift. In these local runs median frame time was 17 ms in both versions.
+The 95th percentile was 18 ms with the regular camera and 19–20 ms with momentum.
+The robber moved with the board and the Largest Army award held its screen
+anchor. Chromium touch emulation at 375×667 and 430×932 exercised single-finger
+release, immediate catch, pinch and reduced motion. Physical Safari input
+remains a feel check for the preview.
+
+## 2026-12-03 resource production timing audition
+
+On the 1440×900 sandbox board, `?preset=production-eight-current` and
+`?preset=production-eight` use the same 3 + 5 roll, city payout, and blocked
+settlement. In Chrome the current sweeps began about 1 s before the first card
+appeared. In the preview the paying token brightened on the first pop, and the
+blocked token darkened about 300 ms after the last card landed. The existing HUD
+count transition began about half a second before the last card landed in both
+runs. Reset roll restores the fixture. The preview is local to its sandbox preset.
+
 ## 2026-10-31: background gameplay and resume
 
 Added behavioral coverage with the installed bgio-effects emitter and real GSAP:

@@ -29,7 +29,7 @@ export const CardIcon = ({
 
   return (
     <Container
-      className={`flex items-center ${isLast ? "" : compact ? "mr-ui-1" : "mr-ui-6"} ${isInteractive ? "settlehex-ui-focus enabled:cursor-pointer" : ""} ${discardControl ? "resource-action-hand" : ""}`}
+      className={`flex items-center ${isLast ? "" : compact ? "mr-ui-1" : "mr-ui-6"} ${isInteractive ? "settlehex-ui-focus enabled:cursor-pointer" : ""} ${discardControl ? "resource-action-hand" : onResourceClick ? "settlehex-hud-resource-trigger" : ""}`}
       id={`p${player}-${resource}`}
       type={isInteractive ? "button" : undefined}
       aria-label={discardControl ? `Discard ${resource.toLowerCase()}, ${resourceCount} available` : onResourceClick ? `Trade ${resource}` : undefined}

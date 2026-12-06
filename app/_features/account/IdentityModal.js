@@ -7,6 +7,7 @@ import { IconButton } from "../../ui/IconButton";
 import { Input } from "../../ui/Input";
 import { Popover } from "../../ui/Popover";
 import { SwatchPicker } from "../../ui/SwatchPicker";
+import { ToggleButton } from "../../ui/ToggleButton";
 import {
   PLAYER_COLOR_PICKER_OPTIONS,
   getPlayerColorOption,
@@ -84,20 +85,24 @@ export function EmojiPicker({ value, onChange, colorGradient }) {
           }
         >
           <div className="grid grid-cols-4 gap-ui-1.5">
+            {/* Select: the shared toggle marks the current emoji with the same
+                ring as the colour swatches beside it (the HUD's white fill
+                would vanish on this white popover). Picking the current one
+                again just closes the grid. */}
             {EMOJI_OPTIONS.map((emojiOption) => (
-              <Button
+              <ToggleButton
                 key={emojiOption}
-                type="button"
-                variant={value === emojiOption ? "accent" : "subtle"}
-                size="sm"
-                onClick={() => {
+                pressed={value === emojiOption}
+                onPressedChange={() => {
                   onChange(emojiOption);
                   setIsOpen(false);
                 }}
-                className="h-12 w-12 !p-0"
+                aria-label={`Emoji ${emojiOption}`}
+                appearance="swatch"
+                className="grid h-12 w-12 place-items-center rounded-small"
               >
-                <span className="settlehex-ui-emoji-option">{emojiOption}</span>
-              </Button>
+                <span className="settlehex-ui-emoji-option" aria-hidden="true">{emojiOption}</span>
+              </ToggleButton>
             ))}
           </div>
         </Popover>

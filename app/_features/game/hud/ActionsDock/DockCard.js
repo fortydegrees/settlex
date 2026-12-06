@@ -2,12 +2,14 @@
 import * as React from "react";
 import {
   animated,
+  useReducedMotion,
   useSpringValue,
 } from "@react-spring/web";
 
 import "./dockStyles.css";
 import "../../../theme/hudGlass.css";
 import { handleThemeImageError } from "../../../theme/themes";
+import { AnimatedCount } from "../../cards/AnimatedCount";
 
 const INITIAL_WIDTH = 48;
 const HOVER_LIFT_PX = -5;
@@ -97,6 +99,18 @@ export const DockCard = ({ action }) => {
     },
   });
 
+  // Reduced motion: the card still lifts and dips, but jumps there instead of
+  // springing, and the icon skips its squash before launch.
+  const reducedMotion = useReducedMotion() === true;
+  const go = React.useCallback(
+    (spring, value, options) => spring.start(value, reducedMotion ? { ...options, immediate: true } : options),
+    [reducedMotion]
+  );
+  const goIcon = React.useCallback(
+    (spring, value, options) => (reducedMotion ? undefined : spring.start(value, options)),
+    [reducedMotion]
+  );
+
   React.useEffect(() => {
     return () => {
       if (squashReboundTimeoutRef.current != null) {
@@ -114,28 +128,28 @@ export const DockCard = ({ action }) => {
       isSelected: action.selected,
     });
     if (!action.enabled) {
-      y.start(restingLift);
-      scale.start(RESTING_SCALE);
-      iconScaleX.start(1);
-      iconScaleY.start(1);
-      iconY.start(0);
+      go(y, restingLift);
+      go(scale, RESTING_SCALE);
+      goIcon(iconScaleX, 1);
+      goIcon(iconScaleY, 1);
+      goIcon(iconY, 0);
       setIsPrelaunchVisible(false);
       return;
     }
 
-    y.start(isHovered ? HOVER_LIFT_PX : restingLift);
-    scale.start(getCardScale({ isHovered, isSelected: action.selected }), {
+    go(y, isHovered ? HOVER_LIFT_PX : restingLift);
+    go(scale, getCardScale({ isHovered, isSelected: action.selected }), {
       config: CARD_MOTION_CONFIG,
     });
-  }, [action.enabled, action.selected, iconScaleX, iconScaleY, iconY, isHovered, scale, y]);
+  }, [action.enabled, action.selected, go, goIcon, iconScaleX, iconScaleY, iconY, isHovered, scale, y]);
 
   const handleClick = () => {
     if (!action.enabled) return;
     const triggerRect = cardRef.current?.getBoundingClientRect?.() ?? null;
     const preLaunchDelayMs = action.preLaunchDelayMs ?? 0;
 
-    scale.start(getPressedCardScale({ isHovered, isSelected: action.selected }));
-    y.start(PRESS_LIFT_PX);
+    go(scale, getPressedCardScale({ isHovered, isSelected: action.selected }));
+    go(y, PRESS_LIFT_PX);
     if (squashReboundTimeoutRef.current != null) {
       clearTimeout(squashReboundTimeoutRef.current);
       squashReboundTimeoutRef.current = null;
@@ -146,13 +160,13 @@ export const DockCard = ({ action }) => {
     }
     if (preLaunchDelayMs > 0) {
       setIsPrelaunchVisible(Boolean(action.preLaunchImg));
-      iconScaleX.start(ICON_PRELAUNCH_SQUASH_SCALE_X, {
+      goIcon(iconScaleX, ICON_PRELAUNCH_SQUASH_SCALE_X, {
         config: ICON_PRELAUNCH_ANTICIPATION_CONFIG
       });
-      iconScaleY.start(ICON_PRELAUNCH_SQUASH_SCALE_Y, {
+      goIcon(iconScaleY, ICON_PRELAUNCH_SQUASH_SCALE_Y, {
         config: ICON_PRELAUNCH_ANTICIPATION_CONFIG
       });
-      iconY.start(ICON_PRELAUNCH_SQUASH_Y_PX, {
+      goIcon(iconY, ICON_PRELAUNCH_SQUASH_Y_PX, {
         config: ICON_PRELAUNCH_ANTICIPATION_CONFIG
       });
       const reboundDelayMs = Math.min(
@@ -160,25 +174,25 @@ export const DockCard = ({ action }) => {
         Math.max(48, preLaunchDelayMs - 96)
       );
       squashReboundTimeoutRef.current = window.setTimeout(() => {
-        iconScaleX.start(ICON_PRELAUNCH_REBOUND_SCALE_X, {
+        goIcon(iconScaleX, ICON_PRELAUNCH_REBOUND_SCALE_X, {
           config: ICON_PRELAUNCH_REBOUND_CONFIG
         });
-        iconScaleY.start(ICON_PRELAUNCH_REBOUND_SCALE_Y, {
+        goIcon(iconScaleY, ICON_PRELAUNCH_REBOUND_SCALE_Y, {
           config: ICON_PRELAUNCH_REBOUND_CONFIG
         });
-        iconY.start(ICON_PRELAUNCH_REBOUND_Y_PX, {
+        goIcon(iconY, ICON_PRELAUNCH_REBOUND_Y_PX, {
           config: ICON_PRELAUNCH_REBOUND_CONFIG
         });
         squashReboundTimeoutRef.current = null;
       }, reboundDelayMs);
       squashResetTimeoutRef.current = window.setTimeout(() => {
-        iconScaleX.start(1, {
+        goIcon(iconScaleX, 1, {
           config: ICON_PRELAUNCH_SETTLE_CONFIG
         });
-        iconScaleY.start(1, {
+        goIcon(iconScaleY, 1, {
           config: ICON_PRELAUNCH_SETTLE_CONFIG
         });
-        iconY.start(0, {
+        goIcon(iconY, 0, {
           config: ICON_PRELAUNCH_SETTLE_CONFIG
         });
         setIsPrelaunchVisible(false);
@@ -188,12 +202,22 @@ export const DockCard = ({ action }) => {
     action.action?.({ triggerRect, preLaunchDelayMs });
 
     requestAnimationFrame(() => {
-      scale.start(getCardScale({ isHovered, isSelected: action.selected }), {
+      go(scale, getCardScale({ isHovered, isSelected: action.selected }), {
         config: CARD_MOTION_CONFIG,
       });
-      y.start(getCardLift({ isHovered, isSelected: action.selected }), {
+      go(y, getCardLift({ isHovered, isSelected: action.selected }), {
         config: CARD_MOTION_CONFIG,
       });
+    });
+  };
+
+  const releasePress = () => {
+    if (!action.enabled) return;
+    go(scale, getCardScale({ isHovered, isSelected: action.selected }), {
+      config: CARD_MOTION_CONFIG,
+    });
+    go(y, getCardLift({ isHovered, isSelected: action.selected }), {
+      config: CARD_MOTION_CONFIG,
     });
   };
 
@@ -207,7 +231,7 @@ export const DockCard = ({ action }) => {
         ref={cardRef}
         type="button"
         aria-label={action.name.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (first) => first.toUpperCase())}
-        className={`settlehex-hud-dock-card dock-card ${
+        className={`settlehex-hud-dock-card dock-card settlehex-ui-focus ${
           action.enabled ? "enabled" : ""
         } ${action.selected ? "selected" : ""}`}
         disabled={!action.enabled}
@@ -218,22 +242,16 @@ export const DockCard = ({ action }) => {
         onMouseLeave={() => {
           setIsHovered(false);
         }}
-        onMouseDown={() => {
-          if (!action.enabled) return;
-          scale.start(
+        // Press on pointer down, for touch as well as mouse.
+        onPointerDown={(event) => {
+          if (!action.enabled || (event.pointerType === "mouse" && event.button !== 0)) return;
+          go(scale, 
             getPressedCardScale({ isHovered, isSelected: action.selected })
           );
-          y.start(PRESS_LIFT_PX);
+          go(y, PRESS_LIFT_PX);
         }}
-        onMouseUp={() => {
-          if (!action.enabled) return;
-          scale.start(getCardScale({ isHovered, isSelected: action.selected }), {
-            config: CARD_MOTION_CONFIG,
-          });
-          y.start(getCardLift({ isHovered, isSelected: action.selected }), {
-            config: CARD_MOTION_CONFIG,
-          });
-        }}
+        onPointerUp={releasePress}
+        onPointerCancel={releasePress}
         onClick={handleClick}
         onContextMenu={handleContextMenu}
         style={{
@@ -309,9 +327,7 @@ export const DockCard = ({ action }) => {
               className="settlehex-hud-piece-count-badge"
               data-enabled={action.enabled ? "true" : "false"}
             >
-              <span className="settlehex-hud-piece-count-badge__value">
-                {action.count}
-              </span>
+              <AnimatedCount value={action.count} className="settlehex-hud-piece-count-badge__value" />
             </span>
           )}
         </span>

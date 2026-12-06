@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "../../ui/Button";
+import { Dialog } from "../../ui/Dialog";
 import { MatchAlertControl } from "../matches/alerts/MatchAlertControl";
 import {
   getMatchmakingRescueStage,
@@ -19,12 +20,14 @@ export function SearchingModal({
   onCancel
 }) {
   const [rescueExpanded, setRescueExpanded] = useState(true);
+  // The shared Dialog plays its close; keep the last search on screen for it.
+  const lastSearchRef = useRef(searchState);
+  if (searchState) lastSearchRef.current = searchState;
+  const shownSearch = searchState ?? lastSearchRef.current;
 
   useEffect(() => {
     setRescueExpanded(true);
   }, [searchState?.startedAt]);
-
-  if (!searchState) return null;
 
   const mins = Math.floor(searchElapsedSeconds / 60);
   const secs = searchElapsedSeconds % 60;
@@ -32,7 +35,7 @@ export function SearchingModal({
     mins > 0
       ? `${mins}:${String(secs).padStart(2, "0")}`
       : `0:${String(secs).padStart(2, "0")}`;
-  const isMatchFound = searchState?.phase === "matchFound";
+  const isMatchFound = shownSearch?.phase === "matchFound";
   const cancelPresentation = getSearchCancelPresentation({
     isMatchFound,
     isSearchCancelPending,
@@ -44,51 +47,64 @@ export function SearchingModal({
     rescueStage !== "waiting" &&
     rescueExpanded;
   const title = isMatchFound ? "Match found" : "Finding a table";
-  const subtitle = isMatchFound ? "Loading board..." : `1v1 · ${timeStr}`;
+  const subtitle = isMatchFound ? "Loading board…" : `1v1 · ${timeStr}`;
 
+  // Not dismissible: leaving the queue is always the explicit Cancel.
   return (
-    <div className="pointer-events-auto absolute inset-0 z-[60] grid place-items-center overflow-y-auto bg-surface-search-scrim p-ui-4 backdrop-blur-md">
-      <div className="settlehex-ui-pane max-h-full w-full max-w-sm overflow-y-auto p-ui-5 text-center sm:p-ui-6">
-        <div className="mx-auto mb-ui-3 grid h-14 w-14 place-items-center rounded-control bg-surface-positive type-action text-ink-positive">
-          Sx
-        </div>
-        <h2 className="type-title text-ink-primary">{title}</h2>
-        <p className="mt-ui-1 type-action-small text-ink-secondary">{subtitle}</p>
-        {showRescue ? (
-          <div className="mt-ui-4 grid gap-ui-3">
-            <p className="text-left type-body-small text-ink-secondary">
-              SettleHex is still in beta, so it can take a little while to find
-              another player. You can keep your place here, or turn on Match
-              alerts and come back when someone is looking.
-            </p>
-            <MatchAlertControl
-              display={matchAlertDisplay}
-              loading={matchAlertLoading}
-              error={matchAlertError}
-              onAction={onMatchAlertAction}
-            />
-            <Button
-              variant="primary"
-              size="md"
-              className="w-full"
-              onClick={() => setRescueExpanded(false)}
-            >
-              Keep waiting
-            </Button>
-          </div>
-        ) : null}
-        {searchState ? (
-          <Button
-            variant="secondary"
-            size="md"
-            className={`${showRescue ? "mt-ui-2" : "mt-ui-4"} w-full`}
-            disabled={cancelPresentation.disabled}
-            onClick={() => void onCancel()}
+    <Dialog
+      open={Boolean(searchState)}
+      dismissible={false}
+      maxWidthClassName="max-w-sm"
+      className="text-center"
+      titleClassName="flex flex-col items-center type-title text-ink-primary"
+      title={
+        <>
+          <span
+            aria-hidden="true"
+            className="mb-ui-3 grid h-14 w-14 place-items-center rounded-control bg-surface-positive type-action text-ink-positive"
           >
-            {cancelPresentation.label}
+            Sx
+          </span>
+          {title}
+        </>
+      }
+      description={subtitle}
+      bodyClassName="mt-ui-4"
+    >
+      {showRescue ? (
+        <div className="mb-ui-2 grid gap-ui-3">
+          <p className="text-left type-body-small text-ink-secondary">
+            SettleHex is still in beta, so it can take a little while to find
+            another player. You can keep your place here, or turn on Match
+            alerts and come back when someone is looking.
+          </p>
+          <MatchAlertControl
+            display={matchAlertDisplay}
+            loading={matchAlertLoading}
+            error={matchAlertError}
+            onAction={onMatchAlertAction}
+          />
+          <Button
+            variant="primary"
+            size="md"
+            className="w-full"
+            onClick={() => setRescueExpanded(false)}
+          >
+            Keep waiting
           </Button>
-        ) : null}
-      </div>
-    </div>
+        </div>
+      ) : null}
+      <Button
+        variant="secondary"
+        size="md"
+        className="w-full"
+        disabled={cancelPresentation.disabled || !searchState}
+        pending={cancelPresentation.pending}
+        pendingLabel={cancelPresentation.pending ? cancelPresentation.label : null}
+        onClick={() => void onCancel()}
+      >
+        Cancel
+      </Button>
+    </Dialog>
   );
 }

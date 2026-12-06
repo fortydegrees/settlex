@@ -8,22 +8,17 @@
   border: 0;
   text-align: left;
   border-radius: var(--settlehex-ui-radius-control);
+  /* The heavy press itself is the shared .settlehex-ui-heavy recipe; these
+     feed it this button's material colours. */
+  --heavy-highlight: var(--settlehex-ui-button-highlight);
+  --heavy-edge: var(--settlehex-ui-button-base);
+  --heavy-shadow: var(--settlehex-ui-button-shadow);
   --mode-depth-shadow:
-    inset 0 1px 0 var(--mode-highlight),
-    0 3px 0 var(--mode-base),
-    0 14px 26px -14px var(--mode-shadow);
-  box-shadow: var(--mode-depth-shadow);
-  transition: transform var(--settlehex-ui-duration-fast) ease-out, box-shadow var(--settlehex-ui-duration-fast) ease-out;
-  --mode-pressed-shadow: 0 0 0 transparent;
-  --mode-highlight: var(--settlehex-ui-button-highlight);
-  --mode-base: var(--settlehex-ui-button-base);
-  --mode-shadow: var(--settlehex-ui-button-shadow);
+    inset 0 1px 0 var(--heavy-highlight),
+    0 3px 0 var(--heavy-edge),
+    0 14px 26px -14px var(--heavy-shadow);
   /* Secondary ink softens the foreground, whether that foreground is light
      or dark. Bot retains its approved warm-brown tonal equivalent below. */
-}
-
-.button:global(.settlehex-ui-button-primary) {
-  --mode-pressed-shadow: 0 8px 18px -12px var(--mode-shadow);
 }
 
 .content { display: flex; width: 100%; align-items: center; gap: var(--settlehex-ui-space-4); }
@@ -56,18 +51,6 @@
   text-align: left;
 }
 
-.button:global(.settlehex-ui-button):hover:not(:active):not(:disabled) {
-  transform: translateY(-2px);
-  box-shadow:
-    inset 0 1px 0 var(--mode-highlight),
-    0 5px 0 var(--mode-base),
-    0 18px 30px -12px var(--mode-shadow);
-}
-.button:active:not(:disabled) {
-  transform: translateY(2px);
-  box-shadow: inset 0 1px 0 var(--mode-highlight), 0 1px 0 var(--mode-base), var(--mode-pressed-shadow);
-}
-
 .button:global(.settlehex-ui-button):disabled {
   background: var(--settlehex-ui-button-face);
   color: var(--settlehex-ui-button-ink);
@@ -82,8 +65,7 @@
   .button {
     min-height: 72px;
     padding-inline: var(--settlehex-ui-space-4);
-    --mode-depth-shadow: inset 0 1px 0 var(--mode-highlight), 0 3px 0 var(--mode-base), 0 16px 30px -14px var(--mode-shadow);
-    box-shadow: var(--mode-depth-shadow);
+    --mode-depth-shadow: inset 0 1px 0 var(--heavy-highlight), 0 3px 0 var(--heavy-edge), 0 16px 30px -14px var(--heavy-shadow);
   }
   .content { gap: var(--settlehex-ui-space-5); }
   .icon { @apply type-home-icon-label-wide; width: 42px; height: 42px; }
@@ -101,8 +83,4 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .button { transition: none; }
-  .button:global(.settlehex-ui-button):hover:not(:active):not(:disabled) { transform: none; }
-  .button:active:not(:disabled) { transform: none; }
-}
+

@@ -23,14 +23,14 @@ export function IdlePromptModal({
       dismissible={false}
       title="Are you still there?"
       actions={
-        <Button
+        <Button pending={isSubmitting} pendingLabel="Sending…"
           variant="primary"
           type="button"
           data-allow-interaction="true"
           onClick={onAcknowledge}
           disabled={isSubmitting}
         >
-          {isSubmitting ? "Sending…" : "I’m still here"}
+          I’m still here
         </Button>
       }
     >

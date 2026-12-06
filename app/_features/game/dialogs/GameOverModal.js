@@ -94,13 +94,13 @@ export function GameOverModal({
                 {matchAlertResume.error}
               </p>
               <div className="mt-ui-3 flex flex-wrap gap-ui-2">
-                <Button
+                <Button pending={matchAlertResume.pending} pendingLabel="Retrying…"
                   type="button"
                   onClick={actions.retryMatchAlertResume}
                   disabled={matchAlertResume.pending}
                   variant="primary" size="sm"
                 >
-                  {matchAlertResume.pending ? "Retrying…" : "Retry"}
+                  Retry
                 </Button>
                 <Button
                   type="button"
@@ -202,15 +202,13 @@ export function GameOverModal({
       <div className="mt-ui-6 grid gap-ui-2 sm:grid-cols-2">
         {onWatchReplay ? (
           <Button
-            disabled={
-              replayStatus === "loading" || matchAlertResume.pending
-            }
+            disabled={matchAlertResume.pending}
+            pending={replayStatus === "loading"}
+            pendingLabel="Preparing replay…"
             onClick={actions.watchReplay}
             size="sm"
           >
-            {replayStatus === "error" ? "Retry replay" : replayStatus === "loading"
-              ? "Preparing replay..."
-              : "Replay"}
+            {replayStatus === "error" ? "Retry replay" : "Replay"}
           </Button>
         ) : null}
         {onViewSummary ? (
@@ -222,12 +220,12 @@ export function GameOverModal({
             Match summary
           </Button>
         ) : null}
-        <Button
+        <Button pending={matchAlertResume.pending} pendingLabel="Returning…"
           variant="secondary" size="sm"
           onClick={actions.lobby}
           disabled={matchAlertResume.pending}
         >
-          {matchAlertResume.pending ? "Returning…" : "Return to Lobby"}
+          Return to Lobby
         </Button>
         <Button
           variant="ghost" size="sm"

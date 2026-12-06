@@ -4,10 +4,15 @@
   box-shadow: var(--settlehex-ui-shadow-panel);
 }
 
+/* The press and depth come from .settlehex-ui-heavy; each mode colours its edge.
+   Disabled (and busy after a confirmed End turn) drops the edge: nothing to press. */
 .mobile-primary-turn-button {
+  --heavy-highlight: rgba(255, 255, 255, 0.46);
+  --heavy-shadow: rgba(15, 23, 42, 0.6);
   border-radius: var(--settlehex-ui-radius-panel);
-  box-shadow: 0 20px 38px -24px rgba(15, 23, 42, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.46);
 }
+
+.mobile-primary-turn-button:disabled { --heavy-edge: transparent; }
 
 .mobile-primary-turn-button:focus-visible {
   outline: 2px var(--settlehex-ui-focus-style, solid) var(--settlehex-ui-surface-selected);
@@ -15,12 +20,14 @@
 }
 
 .mobile-primary-turn-button--roll {
+  --heavy-edge: rgba(161, 98, 7, 0.78);
   border-color: rgba(254, 249, 195, 0.7);
   background: linear-gradient(180deg, rgba(254, 230, 138, 0.98), rgba(250, 204, 21, 0.96));
   color: var(--settlehex-ui-text-hud-roll);
 }
 
 .mobile-primary-turn-button--end-turn {
+  --heavy-edge: rgba(63, 98, 18, 0.82);
   border-color: rgba(236, 252, 203, 0.65);
   background: linear-gradient(180deg, rgba(181, 238, 82, 0.98), rgba(101, 198, 38, 0.96));
   color: var(--settlehex-ui-surface-selected);
@@ -348,6 +355,54 @@
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.32),
     0 14px 26px rgba(37, 99, 235, 0.12);
+}
+
+/* Hover eases on the feedback timing instead of snapping. Transform stays out:
+   the build dock card springs its lift and scale inline. */
+.settlehex-hud-dock-card {
+  transition:
+    border-color var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle),
+    box-shadow var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle);
+}
+
+/* Quick-trade resource buttons, quiet weight: brighten on hover, dip on press. */
+.settlehex-hud-resource-trigger {
+  transition:
+    filter var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle),
+    transform var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle);
+}
+@media (hover: hover) {
+  .settlehex-hud-resource-trigger:hover:not(:disabled) { filter: brightness(1.1); }
+}
+.settlehex-hud-resource-trigger:active:not(:disabled) {
+  transform: translateY(1px) scale(var(--settlehex-ui-motion-press-scale));
+  transition-duration: var(--settlehex-ui-motion-press);
+  transition-timing-function: var(--settlehex-ui-motion-press-ease);
+}
+@media (prefers-reduced-motion: reduce) {
+  .settlehex-hud-resource-trigger { transition: none; }
+  .settlehex-hud-resource-trigger:active:not(:disabled) { transform: none; }
+}
+
+/* Press for the discard/pick tiles and the confirm tile (choice press: .97). */
+.resource-action-bank-pick,
+.resource-action-confirm {
+  transition:
+    border-color var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle),
+    box-shadow var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle),
+    transform var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle);
+}
+.resource-action-bank-pick.enabled:active,
+.resource-action-confirm:enabled:active {
+  transform: scale(var(--settlehex-ui-motion-press-scale));
+  transition-duration: var(--settlehex-ui-motion-press);
+  transition-timing-function: var(--settlehex-ui-motion-press-ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settlehex-hud-dock-card { transition: none; }
+  .resource-action-bank-pick.enabled:active,
+  .resource-action-confirm:enabled:active { transform: none; }
 }
 
 .settlehex-hud-vp-badge,

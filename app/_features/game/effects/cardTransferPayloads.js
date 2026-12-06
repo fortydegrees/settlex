@@ -10,6 +10,11 @@ export const buildDevCardBuyTransfer = (payload) => [
   }
 ];
 
+// Seconds between cards leaving a hand (decided by ear, 2026-12-03): a trade's
+// given cards are spaced wider than a discard's, so each one reads.
+export const TRADE_GIVE_STAGGER = 0.11;
+export const DISCARD_STAGGER = 0.08;
+
 export const buildMaritimeTradeTransfers = (payload) => [
   ...(payload.give ?? []).map((resource) => ({
     kind: "resource",
@@ -17,15 +22,20 @@ export const buildMaritimeTradeTransfers = (payload) => [
     fromKind: "player",
     toKind: "bank",
     fromPlayerId: payload.playerId,
-    hidden: false
+    hidden: false,
+    cueName: "resource:travel:out",
+    stagger: TRADE_GIVE_STAGGER
   })),
+  // Received cards set off once the given cards have reached the bank, so the
+  // trade reads (and sounds) as "out, then in".
   ...(payload.receive ?? []).map((resource) => ({
     kind: "resource",
     resource,
     fromKind: "bank",
     toKind: "player",
     toPlayerId: payload.playerId,
-    hidden: false
+    hidden: false,
+    wave: 1
   }))
 ];
 
@@ -44,6 +54,8 @@ export function buildDiscardTransfers(payload, submission) {
     fromPlayerId: payload.playerId,
     hidden: false,
     endScale: 0.72,
+    cueName: "resource:travel:out",
+    stagger: DISCARD_STAGGER,
     ...(fromTray ? { discardSlot: slots[index] } : {}),
   }));
 }
@@ -60,6 +72,6 @@ export const buildRobberStealTransfers = ({ payload, visibleResource }) => [
       ? {}
       : { toElementId: `p${payload.thiefId}-resources` }),
     hidden: !visibleResource,
-    cueName: "resource:travel:start"
+    cueName: "resource:steal"
   }
 ];

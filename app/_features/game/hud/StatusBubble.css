@@ -269,3 +269,16 @@
   opacity: 0;
   transition-delay: 0ms;
 }
+
+/* Reduced motion: no pop, bounce or wobble. Each animation runs once in 1ms,
+   so the bubble simply appears and disappears in its end state. */
+@media (prefers-reduced-motion: reduce) {
+  .status-bubble *,
+  .status-bubble *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0ms !important;
+    transition-delay: 0ms !important;
+  }
+}

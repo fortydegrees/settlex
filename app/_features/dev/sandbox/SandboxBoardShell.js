@@ -1,45 +1,14 @@
-import { useEffect, useRef } from "react";
+import { useMemo, useRef, useEffect } from "react";
 import { GameScreenWithEffects } from "../../game/GameScreen";
-import { TileTypes } from "../../theme/gameAssets";
 import { buildSandboxMatchMetadata } from "./presets";
+import { createProductionPreview } from "./productionPreview";
+import "./productionPreview.css";
 import { SandboxPanel } from "./SandboxPanel";
+import { buildRobberMoveReplayPayload } from "./effectPayloads";
 import {
   buildSandboxActivePlayers,
   serializeActivePlayers
 } from "./activePlayers";
-
-const getTileDistance = (a, b) => {
-  if (!Array.isArray(a?.coordinate) || !Array.isArray(b?.coordinate)) {
-    return 0;
-  }
-  const [aq = 0, ar = 0] = a.coordinate;
-  const [bq = 0, br = 0] = b.coordinate;
-  return Math.abs(aq - bq) + Math.abs(ar - br);
-};
-
-const buildRobberMoveReplayPayload = ({ G, actorId }) => {
-  const landTiles = (G?.tiles ?? []).filter(
-    (entry) => entry?.type === TileTypes.LAND && entry?.tile?.id != null
-  );
-  if (landTiles.length < 2) return null;
-
-  const currentRobberTileId = G?.core?.robberTileId ?? landTiles[0].tile.id;
-  const sourceTile =
-    landTiles.find(
-      (entry) => String(entry.tile.id) === String(currentRobberTileId)
-    ) ?? landTiles[0];
-  const destinationTile = landTiles
-    .filter((entry) => String(entry.tile.id) !== String(sourceTile.tile.id))
-    .sort((a, b) => getTileDistance(b, sourceTile) - getTileDistance(a, sourceTile))[0];
-
-  if (!destinationTile) return null;
-
-  return {
-    actorId,
-    fromTileId: sourceTile.tile.id,
-    toTileId: destinationTile.tile.id
-  };
-};
 
 const buildLongestRoadAwardReplayPayload = ({
   G,
@@ -80,6 +49,18 @@ export function SandboxBoardShell({
   onTogglePanelCollapsed,
   ...bgioProps
 }) {
+  const previewRoot = useRef(null);
+  const preview = useMemo(() => preset?.id === "production-eight"
+    ? createProductionPreview(() => previewRoot.current) : null, [preset?.id]);
+  useEffect(() => {
+    if (!preview) return;
+    const onVisibility = () => { if (document.hidden) preview.cancel(); };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      preview.cancel();
+    };
+  }, [preview]);
   const playerIds = bgioProps.G?.core?.players?.map(String) ?? [];
   const matchMetadata = buildSandboxMatchMetadata({ playerIds, colors: preset?.colors });
   const moves = bgioProps.moves;
@@ -170,16 +151,19 @@ export function SandboxBoardShell({
     dispatchDevCardPlayEffect({ action: "reset" });
   };
 
-  const handleRemoteRobberMoveReplay = () => {
+  const handleRemoteRobberMoveReplay = (target) => {
     if (typeof window === "undefined") return;
     const payload = buildRobberMoveReplayPayload({
       G: bgioProps.G,
-      actorId: getSyntheticOpponentId()
+      actorId: getSyntheticOpponentId(),
+      viewerId: viewerSeat,
+      target
     });
     if (!payload) return;
     window.dispatchEvent(
       new CustomEvent("settlehex:dev-sandbox:robber-move", {
-        detail: payload
+        // Landing on you also steals from you, as in a real 1v1 robbery.
+        detail: { ...payload, victimId: target === "viewer" ? viewerSeat : null }
       })
     );
   };
@@ -245,8 +229,9 @@ export function SandboxBoardShell({
   };
 
   return (
-    <>
+    <div ref={previewRoot} data-production-preview={preview ? "" : undefined} style={{ display: "contents" }}>
       <GameScreenWithEffects
+        presentRollDistribution={preview?.present}
         {...bgioProps}
         matchID="dev-sandbox"
         isConnected={true}
@@ -283,6 +268,6 @@ export function SandboxBoardShell({
           />
         </div>
       ) : null}
-    </>
+    </div>
   );
 }

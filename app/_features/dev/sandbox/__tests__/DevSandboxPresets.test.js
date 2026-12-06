@@ -14,6 +14,8 @@ describe("Dev sandbox presets", () => {
       "pre-roll",
       "port-ownership",
       "port-claim",
+      "production-eight",
+      "production-eight-current",
       "post-roll",
       "settlement-placement",
       "road-placement",
@@ -83,4 +85,18 @@ it("provides a legal robber target with a nonempty victim hand for feed checks",
       G.core.playerStateById[victimId].resources.length > 0
     )
   )).toBe(true);
+});
+
+it.each(["production-eight", "production-eight-current"])("runs the mixed payout through the real roll move in %s", async (id) => {
+  const { Client } = await import("boardgame.io/client");
+  const { createSandboxGame } = await import("../createSandboxGame");
+  const preset = getSandboxPreset(id);
+  const client = Client({ game: createSandboxGame(preset), numPlayers: 2, playerID: "0" });
+  client.moves.rollDice();
+  const { G, plugins } = client.getState();
+  expect(G.diceRoll).toEqual([3, 5]);
+  const { payload } = plugins.effects.data.queue.find(event => event.type === "distributeCardsFromTile");
+  expect(payload.blockedTileIds).toEqual([G.core.robberTileId]);
+  expect(payload.cards).toHaveLength(2);
+  expect(payload.cards.every(card => card.playerID === "0" && card.tileId !== G.core.robberTileId)).toBe(true);
 });

@@ -4,6 +4,8 @@
 with the HUD, feed, viewport controls and effect providers. The Next route stays
 through `app/g/[matchID]/` and `app/_features/game/GameScreen.js`.
 
+- `boardMomentum` controls drag release and shoreline rebounds in the shared game
+  camera. Placement previews and screen-space effects suspend coasting.
 - `Tile`, `Node`, `Edge`, `Piece`, `Port` and `ActionNode` draw tiles, pieces,
   ports and placement targets. Their CSS stays beside them.
 - `BoardUnderlay` and `BoardPortChannels` own the non-interactive lower layers.

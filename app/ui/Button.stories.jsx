@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { BellAlertIcon, PlusIcon, Cog6ToothIcon } from "@heroicons/react/24/outline";
-import { fn } from "@storybook/test";
+import { expect, fn, userEvent, within } from "@storybook/test";
 import { Button } from "./Button";
 import { IconButton } from "./IconButton";
 import { Tooltip, TooltipProvider } from "./Tooltip";
@@ -54,7 +54,7 @@ function ButtonFamilyPreview() {
           <Button variant="ghost">Cancel</Button>
           <Button variant="subtle">More options</Button>
           <Button variant="danger">Leave table</Button>
-          <Button disabled>Working...</Button>
+          <Button pending pendingLabel="Working…">Save</Button>
         </div>
       </section>
       <section className="space-y-ui-4">
@@ -102,6 +102,43 @@ export const DisabledAndSheen = {
       <Button variant="accent" sheen>Play online</Button>
     </div>
   ),
+};
+
+// Wait (interaction grammar): spinner in place, width locked. Toggle the
+// buttons in a row: their neighbours must not move.
+function PendingPreview() {
+  const [pending, setPending] = useState(false);
+  return (
+    <div className="space-y-ui-4">
+      <Button variant="ghost" size="sm" onClick={() => setPending((value) => !value)}>
+        {pending ? "Stop waiting" : "Start waiting"}
+      </Button>
+      <div className="flex flex-wrap items-center gap-ui-3">
+        <Button pending={pending} pendingLabel="Joining…">Join &amp; Play</Button>
+        <Button variant="secondary" pending={pending} pendingLabel="Refreshing…">Refresh</Button>
+        <Button variant="danger" pending={pending} pendingLabel="Cancelling…">Cancel challenge</Button>
+        <Button variant="secondary" size="sm" pending={pending}>Enable</Button>
+        <span className="type-caption text-ink-secondary">← this text must not move</span>
+      </div>
+    </div>
+  );
+}
+
+export const PendingKeepsWidth = {
+  render: () => <PendingPreview />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    // Measure after the web font settles, or the swap itself changes widths.
+    await canvasElement.ownerDocument.fonts.ready;
+    const join = canvas.getByRole("button", { name: "Join & Play" });
+    const before = join.offsetWidth;
+    await userEvent.click(canvas.getByRole("button", { name: "Start waiting" }));
+    const busy = canvas.getByRole("button", { name: "Joining…" });
+    expect(busy).toBeDisabled();
+    expect(busy).toHaveAttribute("aria-busy", "true");
+    expect(busy.offsetWidth).toBe(before);
+    await userEvent.click(canvas.getByRole("button", { name: "Stop waiting" }));
+  },
 };
 
 export const IconButtons = {

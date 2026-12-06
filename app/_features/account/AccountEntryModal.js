@@ -7,6 +7,7 @@ import {
 } from "@heroicons/react/24/outline";
 import { Button } from "../../ui/Button";
 import { ResizeRegion } from "../../ui/ResizeRegion";
+import { Presence } from "../../ui/Presence";
 import { Dialog } from "../../ui/Dialog";
 import { Input } from "../../ui/Input";
 import { EmailAuthModeToggle } from "./EmailAuthModeToggle";
@@ -166,12 +167,10 @@ function AccountAuthForm({
             size="lg"
             className="w-full"
             disabled={Boolean(submitting)}
+            pending={submitting === "email"}
+            pendingLabel="Working…"
           >
-            {submitting === "email"
-              ? "Working..."
-              : authMode === "signUp"
-              ? "Create account"
-              : copy.submit}
+            {authMode === "signUp" ? "Create account" : copy.submit}
           </Button>
         </form>
       ) : null}
@@ -351,13 +350,13 @@ function PlayUsernameForm({
         />
       </label>
 
-      <Button
+      <Button pending={submitting} pendingLabel="Creating profile…"
         type="submit"
         size="lg"
         className={`w-full whitespace-normal break-words ${styles.playAction}`}
         disabled={!trimmedName || submitting}
       >
-        {submitting ? "Creating profile..." : copy.cta}
+        {copy.cta}
       </Button>
 
       <Button
@@ -371,11 +370,12 @@ function PlayUsernameForm({
         Sign in instead
       </Button>
 
-      {status ? (
+      {/* The surrounding ResizeRegion reshapes the form; Presence fades. */}
+      <Presence show={Boolean(status)}>
         <div role="alert" className="settlehex-ui-inline-error px-ui-4 py-ui-3 type-body-small">
           {status}
         </div>
-      ) : null}
+      </Presence>
     </form>
   );
 }

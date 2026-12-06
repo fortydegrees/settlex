@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { usePressSound } from "../../../ui/pressSounds";
 
 const joinClassNames = (...parts) => parts.filter(Boolean).join(" ");
 const END_TURN_HOLD_MS = 1000;
@@ -22,6 +23,10 @@ export function MobilePrimaryTurnButton({
   const [isHolding, setIsHolding] = useState(false);
   const holdTimerRef = useRef(null);
   const holdConfirmedRef = useRef(false);
+  // The thump plays at touch and again at release, around the hold fill.
+  const endTurnPressSound = usePressSound("low-thumps", {
+    enabled: isEndTurn && isEnabled && !isBusy,
+  });
 
   const clearHold = useCallback(() => {
     if (holdTimerRef.current != null) {
@@ -74,9 +79,10 @@ export function MobilePrimaryTurnButton({
       if (!isEndTurn) return;
       event.preventDefault();
       event.currentTarget.setPointerCapture?.(event.pointerId);
+      endTurnPressSound.onPointerDown(event);
       startEndTurnHold();
     },
-    [isEndTurn, startEndTurnHold]
+    [endTurnPressSound, isEndTurn, startEndTurnHold]
   );
 
   const handlePointerUp = useCallback(
@@ -104,9 +110,10 @@ export function MobilePrimaryTurnButton({
       if (event.key !== " " && event.key !== "Enter") return;
       if (event.repeat) return;
       event.preventDefault();
+      endTurnPressSound.onKeyDown(event);
       startEndTurnHold();
     },
-    [isEndTurn, startEndTurnHold]
+    [endTurnPressSound, isEndTurn, startEndTurnHold]
   );
 
   const handleKeyUp = useCallback(
@@ -114,10 +121,11 @@ export function MobilePrimaryTurnButton({
       if (!isEndTurn) return;
       if (event.key !== " " && event.key !== "Enter") return;
       event.preventDefault();
+      endTurnPressSound.onKeyUp(event);
       if (!holdConfirmedRef.current) cancelEndTurnHold();
       holdConfirmedRef.current = false;
     },
-    [cancelEndTurnHold, isEndTurn]
+    [cancelEndTurnHold, endTurnPressSound, isEndTurn]
   );
 
   if (!isRoll && !isEndTurn) return null;
@@ -126,7 +134,7 @@ export function MobilePrimaryTurnButton({
     <button
       type="button"
       className={joinClassNames(
-        "mobile-primary-turn-button relative flex h-[3.85rem] w-full touch-none items-center justify-center overflow-hidden border px-ui-6 type-hud-primary transition-[transform,filter,opacity] duration-150 ease-out active:scale-[0.985] max-[380px]:h-[3.25rem] max-[380px]:type-hud-primary-compact",
+        "mobile-primary-turn-button settlehex-ui-heavy settlehex-ui-motion-arrive relative flex h-[3.85rem] w-full touch-none items-center justify-center overflow-hidden border px-ui-6 type-hud-primary max-[380px]:h-[3.25rem] max-[380px]:type-hud-primary-compact",
         isRoll &&
           "mobile-primary-turn-button--roll",
         isEndTurn &&
@@ -146,6 +154,8 @@ export function MobilePrimaryTurnButton({
       data-mobile-primary-turn-button={mode}
       data-allow-interaction="true"
       data-hold-active={isEndTurn && isHolding ? "true" : undefined}
+      // Pointer capture can drop :active, so the hold keeps the press down itself.
+      data-pressed={isEndTurn && isHolding ? "true" : undefined}
     >
       {isEndTurn ? (
         <span

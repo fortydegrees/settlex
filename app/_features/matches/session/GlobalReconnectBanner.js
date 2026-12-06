@@ -51,19 +51,19 @@ export function GlobalReconnectBanner() {
     };
   }, [pathname, dismissed]);
 
-  if (dismissed || !candidate) return null;
-
-  const statusBannerProps = getReconnectStatusBannerProps(candidate);
+  const show = Boolean(!dismissed && candidate);
+  const statusBannerProps = candidate ? getReconnectStatusBannerProps(candidate) : {};
 
   return (
     <StatusBanner
+      show={show}
       overlay
       {...statusBannerProps}
       actions={
         <>
           <GlassPillButton
             className="w-full justify-center sm:w-auto sm:min-w-[11rem]"
-            onClick={() => router.push(candidate.href)}
+            onClick={() => candidate && router.push(candidate.href)}
           >
             Rejoin match
           </GlassPillButton>

@@ -32,6 +32,8 @@ const colours = {
   'surface-solid': '#f8fbff', 'surface-inset': 'rgb(219 234 254 / .45)',
   'surface-row-hover': 'rgb(255 255 255 / .14)',
   'surface-row-press': 'rgb(255 255 255 / .24)',
+  // Transcript/menu rows on glass: a clear wash that trails as the pointer moves.
+  'surface-row-wash': 'rgb(255 255 255 / .55)', 'surface-row-wash-press': 'rgb(255 255 255 / .8)',
   'surface-selected': '#fff', 'surface-hover': 'rgb(255 255 255 / .48)',
   'surface-current': 'rgb(255 255 255 / .3)',
   'surface-search-scrim': 'rgb(3 105 161 / .18)',
@@ -112,6 +114,13 @@ const variables = {
   '--settlehex-ui-motion-reveal-scale': '.985',
   '--settlehex-ui-motion-press-scale': '.97',
   '--settlehex-ui-motion-settle': 'cubic-bezier(.2, .8, .2, 1)',
+  // Interaction grammar (3 Dec 2026): presses sink faster than hovers; exits
+  // leave faster than entrances and accelerate away; rows fade in quickly and
+  // trail out; selection thumbs may overshoot slightly.
+  '--settlehex-ui-motion-press': '90ms', '--settlehex-ui-motion-press-ease': 'cubic-bezier(.3, 0, .5, 1)',
+  '--settlehex-ui-motion-exit': '160ms', '--settlehex-ui-motion-exit-ease': 'cubic-bezier(.4, 0, 1, 1)',
+  '--settlehex-ui-motion-row-in': '120ms', '--settlehex-ui-motion-row-out': '240ms',
+  '--settlehex-ui-motion-overshoot': 'cubic-bezier(.34, 1.56, .64, 1)',
   '--settlehex-ui-duration-fast': '140ms', '--settlehex-ui-duration-dialog': '220ms', '--settlehex-ui-duration-exit': '160ms',
   '--settlehex-ui-ease-standard': 'cubic-bezier(.2, .9, .24, 1)', '--settlehex-ui-ease-bounce': 'cubic-bezier(0.34, 1.56, 0.64, 1)',
   '--settlehex-ui-z-game-effect': '60', '--settlehex-ui-z-game-preview': '61',

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   getGameStatus,
+  getReplayStatusTitle,
   shouldShowGameStatusTimer,
   STATUS_TYPES
 } from "../gameStatus";
@@ -301,5 +302,19 @@ describe("getGameStatus", () => {
         })
       ).toBe(false);
     });
+  });
+});
+
+describe("getReplayStatusTitle", () => {
+  const core = {
+    phase: "normal",
+    turn: { phase: "preRoll", currentPlayerId: "0", pendingDiscards: [] },
+    players: ["0", "1"],
+  };
+  const ctx = { phase: "main", currentPlayer: "0", activePlayers: { "0": "preRoll" } };
+  const playerMap = { "0": { name: "Ada" }, "1": { name: "Bren" } };
+
+  it("narrates the frame as a spectator, even when watching from the acting seat", () => {
+    expect(getReplayStatusTitle(core, ctx, playerMap)).toBe("Waiting for Ada to roll");
   });
 });

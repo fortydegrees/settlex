@@ -67,11 +67,27 @@ Copyright (c) 2020 Cory Gagliardi. The pinned upstream
 [MIT notice](../LICENSES/settlers-setup-MIT.txt) is preserved in full. This is the
 notice for that source, not a selection of the overall project's license.
 
+## Button Sounds press samples
+
+`public/sounds/button-sounds/low-thumps.mp3` and `hi75-soft.mp3` are unmodified
+sample sprites from [Button Sounds](https://buttons.joshwcomeau.com/)
+(npm `button-sounds` 1.0.0, `assets/`), copied on 3 December 2026.
+Copyright (c) 2026-present Josh Comeau, under the MIT License; the complete
+[MIT notice](../LICENSES/button-sounds-MIT.txt) is retained. The package
+itself is not a dependency: `app/ui/pressSounds.js` plays the files with the
+project's existing Howler, using the package's sprite layout.
+
+`public/sounds/chat-message.mp3` is a modified excerpt of the same package's
+`mx-master-3.mp3`: the first 7 ms of its first press sample, low-passed at
+2 kHz, given a rounded 2 ms start, faded out and lowered in level (3 December
+2026). The same copyright and MIT notice apply.
+
 ## Other source and assets
 
 David Pratt created the current settlement, city and road artwork in Inkscape.
 He also confirmed on 10 November 2026 that he created all currently shipped
-sounds in `public/sounds/`. This supersedes the earlier uncertainty about the
+sounds in `public/sounds/`, apart from the Button Sounds samples in
+`public/sounds/button-sounds/` and the `chat-message.mp3` excerpt listed above. This supersedes the earlier uncertainty about the
 authorship of the older effects; the private synthesis kit is not the source
 of every clip.
 

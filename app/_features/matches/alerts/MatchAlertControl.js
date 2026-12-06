@@ -2,6 +2,7 @@
 
 import { BellAlertIcon } from "@heroicons/react/24/outline";
 import { Button } from "../../../ui/Button";
+import { Presence } from "../../../ui/Presence";
 import { getMatchAlertStatusLabel } from "../../../../lib/shared/matchAlertState";
 
 export function MatchAlertControl({
@@ -38,7 +39,7 @@ export function MatchAlertControl({
           <Button
             variant={isMenu ? "ghost" : "secondary"}
             size="sm"
-            disabled={loading}
+            pending={loading}
             onClick={() => void onAction(display.action)}
           >
             {display.actionLabel}
@@ -50,14 +51,14 @@ export function MatchAlertControl({
           {display?.detail}
         </p>
       ) : null}
-      {error ? (
+      <Presence show={Boolean(error)} collapse>
         <p
           role="alert"
           className="mt-ui-2 break-words type-caption text-ink-danger"
         >
           {error}
         </p>
-      ) : null}
+      </Presence>
     </div>
   );
 }

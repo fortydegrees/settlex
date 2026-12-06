@@ -72,7 +72,9 @@ export const DenseResources = {
   play: async ({ canvasElement }) => {
     const screen = within(canvasElement.ownerDocument.body);
     canvasElement.dataset.hudAssertions = "running";
-    expect(await screen.findByRole("button", { name: "Hold to end turn" })).toBeVisible();
+    const endTurn = await screen.findByRole("button", { name: "Hold to end turn" });
+    // The turn button arrives with a short fade (motion-arrive), so wait it in.
+    await waitFor(() => expect(endTurn).toBeVisible());
     expect(screen.getByRole("button", { name: "Trade Wood" })).toBeVisible();
     expect(screen.getByRole("button", { name: "Open game log" })).toBeVisible();
     canvasElement.dataset.hudAssertions = "passed";
@@ -91,7 +93,8 @@ export const ReplayTurn = {
   render: (args) => <MobileFixture {...args} />,
   play: async ({ canvasElement }) => {
     const screen = within(canvasElement);
-    await expect(screen.getByText("Replay · Turn 12")).toBeVisible();
+    // The status row arrives with a short fade (motion-arrive), so wait it in.
+    await waitFor(() => expect(screen.getByText("Replay · Turn 12")).toBeVisible());
     expect(screen.queryByText("Roll the dice")).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/^Timer /)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /roll dice|hold to end turn/i })).not.toBeInTheDocument();

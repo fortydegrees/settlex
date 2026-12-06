@@ -10,10 +10,8 @@
 .nav { color: var(--settlehex-ui-text-home-chrome); }
 .quiet { color: var(--settlehex-ui-text-home-chrome-muted); }
 
-.link {
-  color: inherit;
-  transition: color var(--settlehex-ui-duration-fast) ease-out;
-}
+/* Timing and underline come from .settlehex-ui-link; only the ink is local. */
+.link { color: inherit; }
 .link:hover { color: var(--settlehex-ui-text-hud-on-glass); }
 
 /* MetaDisclosure supplies its generic ink utilities, so its homepage trigger

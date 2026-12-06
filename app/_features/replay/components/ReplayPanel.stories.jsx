@@ -55,6 +55,7 @@ function ReplayPanelHarness({
   initialEventIndex = 2,
   timeline = replayTimeline,
   replayMetadata = null,
+  showDiagnostics = false,
 }) {
   const [open, setOpen] = useState(initialOpen);
   const [mobileOpen, setMobileOpen] = useState(initialMobileOpen);
@@ -69,6 +70,7 @@ function ReplayPanelHarness({
       <ReplayPanel
         timeline={timeline}
         replayMetadata={replayMetadata}
+        showDiagnostics={showDiagnostics}
         currentEvent={timeline.events[currentEventIndex]}
         currentEventIndex={currentEventIndex}
         perspectiveId={perspectiveId}
@@ -227,6 +229,8 @@ export const DesktopResizeAndChart = {
   ...DesktopChartExpanded,
   args: {
     ...DesktopChartExpanded.args,
+    // Capture review view: diagnostics are opt-in and never shown to players.
+    showDiagnostics: true,
     replayMetadata: { checkpoint: { label: "Recorded match" }, warnings: ["Some recorded messages are not supported in the game log.", "Development cards reconstructed from the postgame purchase order."] },
   },
   play: async ({ canvasElement }) => {

@@ -38,7 +38,7 @@ export const StackedResourceCount = ({
       <button
         type="button"
         id={`p${playerId}-${resource}`}
-        className={`mobile-resource-count-trigger flex min-w-[1.9rem] flex-col items-center justify-end gap-ui-0.5 rounded-small px-ui-0.5 py-ui-1 transition min-[400px]:min-w-[2.2rem] ${discardControl ? "resource-action-hand settlehex-ui-focus" : ""}`}
+        className={`mobile-resource-count-trigger flex min-w-[1.9rem] flex-col items-center justify-end gap-ui-0.5 rounded-small px-ui-0.5 py-ui-1 min-[400px]:min-w-[2.2rem] ${discardControl ? "resource-action-hand settlehex-ui-focus" : "settlehex-hud-resource-trigger"}`}
         onClick={() => onResourceClick(resource)}
         disabled={discardControl && !discardControl.enabled}
         aria-label={discardControl ? `Discard ${resource.toLowerCase()}, ${count} available` : `Trade ${resource}`}

@@ -66,7 +66,7 @@ export const MatchFound = {
     const screen = within(canvasElement.ownerDocument.body);
     await waitFor(() => {
       expect(screen.getByText("Match found")).toBeVisible();
-      expect(screen.getAllByText("Loading board...")).not.toHaveLength(0);
+      expect(screen.getAllByText("Loading board…")).not.toHaveLength(0);
     });
   },
 };

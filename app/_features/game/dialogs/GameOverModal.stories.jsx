@@ -216,7 +216,7 @@ export const DenseResumeError = {
 export const ReplayPreparing = {
   args: { ...winnerProps, onWatchReplay: fn(), replayStatus: "loading" },
   play: async ({ canvasElement }) => {
-    expect(await within(canvasElement.ownerDocument.body).findByRole("button", { name: "Preparing replay..." })).toBeDisabled();
+    expect(await within(canvasElement.ownerDocument.body).findByRole("button", { name: "Preparing replay…" })).toBeDisabled();
   },
 };
 

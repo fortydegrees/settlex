@@ -113,6 +113,19 @@ describe("TurnControlCluster", () => {
     expect(html).toContain('data-turn-status-mode="endTurn"');
   });
 
+  it("shows the replayed roll and status as information, with no turn commands", () => {
+    const html = renderCluster({
+      mode: "replay",
+      statusText: "Ada is moving the robber",
+      timerSnapshot: null,
+      showTimer: false,
+    });
+
+    expect(html).toContain("Ada is moving the robber");
+    expect(html).toContain("data-roll");
+    expect(html).not.toContain("<button");
+  });
+
   it("keeps the button footprint disabled in inactive mode", () => {
     const clusterHtml = renderCluster({
       mode: "inactive",

@@ -19,6 +19,7 @@ export function SandboxClient() {
   );
   const [resetVersion, setResetVersion] = useState(0);
   const [isPanelCollapsed, setIsPanelCollapsed] = useState(false);
+  const [boardMomentumEnabled, setBoardMomentumEnabled] = useState(true);
   const [isViewportWall, setIsViewportWall] = useState(false);
   const preset = useMemo(
     () => cloneSandboxPreset(selectedPresetId),
@@ -29,11 +30,12 @@ export function SandboxClient() {
   useEffect(() => {
     if (typeof window !== "undefined") {
       const searchParams = new URLSearchParams(window.location.search);
+      setBoardMomentumEnabled(searchParams.get("momentum") !== "0");
       const linkedPreset = searchParams.get("preset");
       if (SANDBOX_PRESETS.some(({ id }) => id === linkedPreset)) setSelectedPresetId(linkedPreset);
       const nextIsViewportWall = searchParams.get("viewportWall") === "1";
       setIsViewportWall(nextIsViewportWall);
-      setIsPanelCollapsed(nextIsViewportWall);
+      setIsPanelCollapsed(nextIsViewportWall || linkedPreset?.startsWith("production-eight") === true);
     }
     setIsMounted(true);
   }, []);
@@ -80,6 +82,7 @@ export function SandboxClient() {
         presets={SANDBOX_PRESETS}
         viewerSeat={resolvedViewerSeat}
         isViewportWall={isViewportWall}
+        boardMomentumEnabled={boardMomentumEnabled}
         isPanelCollapsed={isPanelCollapsed}
         onPresetChange={setSelectedPresetId}
         onViewerSeatChange={setViewerSeat}

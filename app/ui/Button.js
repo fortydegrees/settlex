@@ -30,17 +30,38 @@ export const Button = React.forwardRef(function Button(
     sheen = false,
     className = "",
     type = "button",
+    pending,
+    pendingLabel = null,
+    disabled,
     children,
     ...props
   },
   ref
 ) {
   const resolvedVariant = VARIANT_ALIASES[variant] ?? variant;
+  // Wait (interaction grammar): a pending button shows the shared spinner and
+  // its pending label in place. Both labels share one grid cell and only one
+  // is visible, so the button keeps the width of the longer one and nothing
+  // around it moves.
+  const tracksPending = pending !== undefined;
+  const content = !tracksPending ? children : (
+    <span className="settlehex-ui-button-labels" data-pending={pending ? "true" : undefined}>
+      <span className="settlehex-ui-button-label inline-flex min-w-0 items-center [justify-content:inherit] gap-ui-2" aria-hidden={pending || undefined}>
+        {children}
+      </span>
+      <span className="settlehex-ui-button-pending inline-flex min-w-0 items-center justify-center gap-ui-2" aria-hidden={!pending || undefined}>
+        <span aria-hidden="true" className="settlehex-ui-spinner" />
+        {pendingLabel}
+      </span>
+    </span>
+  );
 
   return (
     <button
       ref={ref}
       type={type}
+      disabled={disabled || pending}
+      aria-busy={pending || undefined}
       className={cn(
         "settlehex-ui-button settlehex-ui-focus",
         SIZE_STYLES[size] ?? SIZE_STYLES.md,
@@ -55,7 +76,7 @@ export const Button = React.forwardRef(function Button(
           className="settlehex-ui-button-sheen pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 animate-[settlehex-ui-cta-shimmer_3.4s_linear_infinite] motion-reduce:animate-none"
         />
       ) : null}
-      <span className="relative z-10 inline-flex w-full min-w-0 items-center [justify-content:inherit] gap-ui-2">{children}</span>
+      <span className="relative z-10 inline-flex w-full min-w-0 items-center [justify-content:inherit] gap-ui-2">{content}</span>
     </button>
   );
 });

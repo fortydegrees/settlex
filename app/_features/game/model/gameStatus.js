@@ -391,6 +391,12 @@ const TIMED_STATUS_KINDS_BY_STAGE_KEY = {
   ]),
 };
 
+// Replays show what the live strip said at that moment, phrased for a
+// spectator: a seated perspective must not read "Roll dice" as an instruction.
+export function getReplayStatusTitle(core, ctx, playerMap = {}) {
+  return getGameStatus(core, ctx, { viewerPlayerId: null, playerMap }).title;
+}
+
 export function shouldShowGameStatusTimer(status, timerSnapshot) {
   if (!status || !timerSnapshot) return false;
   if (status.kind === STATUS_KIND.GAME_OVER) return false;

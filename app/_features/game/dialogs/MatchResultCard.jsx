@@ -7,7 +7,15 @@ import { IconButton } from "../../../ui/IconButton";
 import { getPieceSvgPath } from "../../theme/pieceAssets";
 import { getPlayerColorOption } from "../../theme/playerColors";
 import { getPointBreakdown } from "../../../../lib/replays/getPointBreakdown";
-import { ResultAvatar } from "./MatchResultPill";
+
+export function ResultAvatar({ row }) {
+  const { gradient } = getPlayerColorOption(row.color);
+  return (
+    <span aria-hidden="true" className={`result-avatar bg-gradient-to-t ${gradient}`}>
+      {row.emoji || "🤠"}
+    </span>
+  );
+}
 
 const pointSources = [
   ["settlements", "Settlements", (color) => getPieceSvgPath("settlement", color)],
@@ -116,11 +124,21 @@ export function MatchResultCard({
         Match stats
       </Button>
       <button
-        className="result-lobby settlehex-ui-focus type-action-small"
+        className="result-lobby settlehex-ui-focus settlehex-ui-link type-action-small"
         onClick={actions.lobby}
         disabled={pending}
+        aria-busy={pending || undefined}
       >
-        {pending ? "Returning…" : "Back to lobby"}
+        {/* Same label stack as Button's pending state: width stays put. */}
+        <span className="settlehex-ui-button-labels" data-pending={pending ? "true" : undefined}>
+          <span className="settlehex-ui-button-label inline-flex items-center justify-center" aria-hidden={pending || undefined}>
+            Back to lobby
+          </span>
+          <span className="settlehex-ui-button-pending inline-flex items-center justify-center gap-ui-2" aria-hidden={!pending || undefined}>
+            <span aria-hidden="true" className="settlehex-ui-spinner" />
+            Returning…
+          </span>
+        </span>
       </button>
     </Dialog>
   );

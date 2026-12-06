@@ -173,7 +173,7 @@ describe("search cancellation feedback", () => {
   it("reports cancellation while the server resolves the request race", () => {
     expect(
       getSearchCancelPresentation({ isSearchCancelPending: true })
-    ).toEqual({ disabled: true, label: "Cancelling..." });
+    ).toEqual({ disabled: true, pending: true, label: "Cancelling…" });
   });
 
   it.each(["cancelled", "not_found"])(

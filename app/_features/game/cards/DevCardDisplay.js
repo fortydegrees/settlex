@@ -15,6 +15,7 @@ import {
   getDevCardHandGroups,
 } from "./devCardDisplayUtils";
 import { Tooltip, TooltipProvider } from "../../../ui/Tooltip";
+import { AnimatedCount } from "./AnimatedCount";
 
 const CARD_WIDTH = 52;
 const CARD_HEIGHT = 72;
@@ -170,7 +171,7 @@ const DevCardDockItem = ({
         ))}
         {item.layout.showBadge && (
           <span className="devcard-copy-badge" aria-hidden="true">
-            {item.count}
+            <AnimatedCount value={item.count} />
           </span>
         )}
       </button>
@@ -346,7 +347,7 @@ export const DevCardDisplay = ({
           ))}
         </div>
         {showCountBadge && cards.length > 0 && (
-          <div className={getBadgeClasses("default")}>{cards.length}</div>
+          <div className={getBadgeClasses("default")}><AnimatedCount value={cards.length} /></div>
         )}
       </div>
     </TooltipProvider>

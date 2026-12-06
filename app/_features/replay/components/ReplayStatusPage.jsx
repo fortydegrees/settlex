@@ -47,7 +47,8 @@ export function ReplayStatusPage({ matchID, status }) {
           {description}
         </p>
         {status === "preparing" ? (
-          <p className="mt-ui-3 type-caption text-ink-muted">
+          <p className="mt-ui-3 inline-flex items-center gap-ui-2 type-caption text-ink-muted">
+            {canPoll ? <span aria-hidden="true" className="settlehex-ui-spinner" /> : null}
             {canPoll
               ? `Checking… ${attempt + 1}/10`
               : "Automatic checks finished."}

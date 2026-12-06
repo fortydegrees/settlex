@@ -6,14 +6,12 @@ const read = (relativePath) =>
   fs.readFileSync(fileURLToPath(new URL(relativePath, import.meta.url)), "utf8");
 
 describe("family sound-cue wiring", () => {
-  it("emits the award cue for the local player's claims only, without largest-army visuals", () => {
+  it("routes award changes through the per-viewer award cue, without largest-army visuals", () => {
     const source = read("../GameEffects.js");
 
     expect(source).toContain('"awardClaimed"');
     expect(source).toContain('payload.awardType !== "largestArmy"');
-    expect(source).toContain('String(payload.playerId) === String(playerID)');
-    expect(source).toContain('"award:claim:army"');
-    expect(source).toContain('"award:claim:road"');
+    expect(source).toContain("resolveAwardCue({ ...payload, viewerPlayerId: playerID })");
   });
 
   it("emits awardClaimed effects for both award types from the move layer", () => {
