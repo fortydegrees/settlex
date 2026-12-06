@@ -140,18 +140,14 @@ export function getYearOfPlentyResourceCount(state: GameState): number {
   return state.ruleset.bank.finite ? Math.min(2, state.bank.resources.length) : 2;
 }
 
-export function applyYearOfPlenty(
+/** A draft can contain any legal prefix of the final bank withdrawal. */
+export function validateYearOfPlentySelection(
   state: GameState,
-  playerId: string,
   resources: readonly Resource[]
 ): { ok: true } | { ok: false; error: string } {
-  const player = state.playerStateById[playerId];
-  if (!player) {
-    return { ok: false, error: "unknown-player" };
-  }
   if (
     !Array.isArray(resources) ||
-    resources.length !== getYearOfPlentyResourceCount(state) ||
+    resources.length > getYearOfPlentyResourceCount(state) ||
     !resources.every((resource) => CARD_RESOURCES.includes(resource))
   ) {
     return { ok: false, error: "invalid-resources" };
@@ -169,6 +165,23 @@ export function applyYearOfPlenty(
       }
     }
   }
+  return { ok: true };
+}
+
+export function applyYearOfPlenty(
+  state: GameState,
+  playerId: string,
+  resources: readonly Resource[]
+): { ok: true } | { ok: false; error: string } {
+  const player = state.playerStateById[playerId];
+  if (!player) {
+    return { ok: false, error: "unknown-player" };
+  }
+  if (!Array.isArray(resources) || resources.length !== getYearOfPlentyResourceCount(state)) {
+    return { ok: false, error: "invalid-resources" };
+  }
+  const selection = validateYearOfPlentySelection(state, resources);
+  if (!selection.ok) return selection;
 
   for (const resource of resources) {
     player.resources.push(resource);

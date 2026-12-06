@@ -1,0 +1,173 @@
+.offer-panel.resource-action-strip[data-kind="trade"] {
+  display: block;
+  --bank-card: clamp(2.1rem, 12cqw, var(--resource-drawer-tile-size, 3.2rem));
+  --stack-card: clamp(2rem, 10cqw, 2.75rem);
+  --offer-icon-size: var(--resource-drawer-tile-size, 2.75rem);
+  --offer-pick-width: var(--offer-icon-size);
+  --offer-marker-size: 1rem;
+  padding: var(--settlehex-ui-space-3) var(--settlehex-ui-space-4) var(--settlehex-ui-space-3-5);
+}
+.resource-drawer-heading {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: baseline;
+  column-gap: var(--settlehex-ui-space-1);
+  text-align: center;
+}
+.resource-drawer-heading h2 { grid-column: 2; }
+.resource-drawer-heading > span { justify-self: end; white-space: nowrap; }
+.offer-header { margin: 0 0 var(--settlehex-ui-space-3); }
+.offer-header h2 { color: var(--settlehex-ui-text-primary); }
+.offer-counterparty { display: inline-flex; align-items: center; gap: var(--settlehex-ui-space-1); color: var(--settlehex-ui-text-secondary); }
+.offer-counterparty svg { width: .98rem; }
+.offer-get-row, .offer-give-row { display: grid; align-items: center; grid-template-columns: minmax(0, 1fr); gap: var(--settlehex-ui-space-1-5); }
+.offer-divider {
+  position: relative;
+  height: var(--offer-marker-size);
+  margin-block: var(--settlehex-ui-space-2);
+  pointer-events: none;
+}
+[data-resource-display="cards"] .offer-divider { margin-block-start: var(--settlehex-ui-space-3); }
+.offer-divider > .settlehex-ui-log-rule { position: absolute; top: 50%; transform: translateY(-50%); }
+.offer-flow-layer { position: absolute; inset: 0; }
+.offer-flow-marker { position: absolute; top: 0; height: 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  .offer-flow-marker, .offer-divider > .settlehex-ui-log-rule {
+    transition: left var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle),
+      width var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle);
+  }
+}
+.offer-flow-receive { color: var(--settlehex-ui-feedback-positive-marker); }
+.offer-flow-give { color: var(--settlehex-ui-text-danger); }
+.offer-give-row { grid-template-columns: minmax(0, 1fr) auto; }
+/* Center offers between bank tiles. Card fans use alternate gaps for room,
+   and the last gap stays clear of Confirm. Extra resource types wrap. */
+.offer-give-row .offer-stacks {
+  grid-area: 1 / 1 / 2 / -1;
+  display: grid;
+  grid-template-columns: calc(var(--offer-pick-width) / 2) repeat(4, minmax(0, 1fr)) calc(var(--offer-pick-width) / 2);
+  justify-items: center;
+  column-gap: 0;
+}
+[data-resource-display="icons"] .offer-give-row .offer-stack:nth-child(3n+1),
+[data-resource-display="cards"] .offer-give-row .offer-stack:nth-child(odd) { grid-column: 2; }
+[data-resource-display="icons"] .offer-give-row .offer-stack:nth-child(3n+2) { grid-column: 3; }
+[data-resource-display="icons"] .offer-give-row .offer-stack:nth-child(3n),
+[data-resource-display="cards"] .offer-give-row .offer-stack:nth-child(even) { grid-column: 4; }
+.offer-give-row .resource-action-confirm { grid-area: 1 / -2 / 2 / -1; justify-self: end; }
+[data-resource-display="cards"] .offer-panel {
+  --offer-pick-width: max(var(--bank-card), var(--offer-icon-size));
+}
+.offer-bank-cards { display: flex; align-items: center; justify-content: space-between; gap: var(--settlehex-ui-space-1); }
+.offer-pick-wrap { position: relative; display: flex; justify-content: center; }
+.offer-pick, .offer-stack { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; border-radius: var(--settlehex-ui-radius-small); }
+.offer-pick { min-width: 2.75rem; transition: transform var(--settlehex-ui-motion-selection) var(--settlehex-ui-motion-settle), opacity var(--settlehex-ui-motion-selection); }
+.offer-pick img { width: var(--bank-card); height: auto; max-width: none; box-shadow: 0 1px 2px rgb(36 62 84 / .24); }
+.offer-pick[data-spare] { opacity: .72; }
+.offer-pick:disabled:not([data-picked]) { opacity: .36; }
+@media (prefers-reduced-motion: no-preference) {
+  /* Move the selected bank tile, its count and its minus together. */
+  .offer-panel[data-layout="rows"] .offer-pick-wrap {
+    transition: translate var(--settlehex-ui-motion-selection) var(--settlehex-ui-motion-settle);
+  }
+  .offer-panel[data-layout="rows"] .offer-pick-wrap[data-flow-side="receive"] {
+    translate: 0 var(--settlehex-ui-space-1);
+  }
+}
+.offer-panel[data-layout="rows"] .offer-pick[data-picked] img { box-shadow: 0 4px 7px rgb(36 62 84 / .32); }
+.offer-empty { position: absolute; bottom: .1rem; background: var(--settlehex-ui-surface-pane); padding-inline: var(--settlehex-ui-space-0-5); }
+.offer-stacks { min-width: 0; display: flex; align-items: center; flex-wrap: wrap; gap: var(--settlehex-ui-space-1) var(--settlehex-ui-space-2-5); min-height: calc(var(--stack-card) * 1.37); }
+.offer-stack { gap: var(--settlehex-ui-space-1-5); transition: transform var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle); }
+.offer-fan { display: inline-flex; align-items: center; }
+.offer-fan img { flex: none; width: var(--stack-card); height: auto; max-width: none; box-shadow: 0 1px 2px rgb(36 62 84 / .22); }
+.offer-fan img + img { margin-left: var(--settlehex-trade-fan-overlap); }
+.offer-panel img:is([data-card-in-flight], [data-discard-departing]) { visibility: hidden; }
+.offer-panel[data-discarded] img[data-trade-side="give"] { visibility: hidden; }
+.offer-panel[data-discarded] :is(.offer-stack, .offer-pick-wrap .resource-count-layer) { opacity: 0; }
+.offer-panel[data-discarded] .offer-pick.resource-drawer-tile {
+  background-color: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: blur(0) saturate(1);
+  backdrop-filter: blur(0) saturate(1);
+}
+.offer-panel[data-discarded] .offer-pick::before { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .offer-pick.resource-drawer-tile::before {
+    transition: opacity calc(2 * var(--settlehex-ui-motion-update)) linear;
+  }
+  /* Let the glass stay legible as the resource lifts off. The outgoing
+     count fades with its tile, and the bank count fades independently. */
+  .offer-panel[data-discarded] :is(.offer-stack, .offer-pick-wrap .resource-count-layer, .offer-pick.resource-drawer-tile) {
+    transition: opacity calc(2 * var(--settlehex-ui-motion-update)) linear;
+  }
+  .offer-panel[data-discarded] .offer-pick.resource-drawer-tile {
+    transition-property: background-color, border-color, box-shadow, opacity, backdrop-filter, -webkit-backdrop-filter;
+  }
+}
+
+@container discard-drawer (max-width: 22rem) {
+  .offer-panel.resource-action-strip[data-kind="trade"] { padding-inline: var(--settlehex-ui-space-2-5); --offer-icon-size: 2.55rem; }
+  .offer-get-row, .offer-give-row { column-gap: var(--settlehex-ui-space-1); }
+  .offer-pick { min-width: 2.55rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .offer-pick, .offer-stack { transition: none; }
+}
+
+[data-resource-display="icons"] .offer-pick:enabled[data-spare] { opacity: .86; }
+[data-resource-display="icons"] .offer-panel .offer-pick img,
+[data-resource-display="icons"] .offer-panel[data-layout] .offer-pick[data-picked] img,
+[data-resource-display="icons"] .offer-fan img,
+[data-resource-display="icons"] .resource-action-selected img,
+.resource-action-flight-card.discard-icon-flight {
+  width: var(--resource-drawer-icon-size, 2rem);
+  height: var(--resource-drawer-icon-size, 2rem);
+  object-fit: contain;
+  box-shadow: none;
+}
+[data-resource-display="icons"] .offer-fan { display: grid; place-items: center; }
+/* Show a single counted icon while retaining a flight origin for each unit. */
+[data-resource-display="icons"] .offer-fan img { grid-area: 1 / 1; margin: 0; }
+[data-resource-display="icons"] .offer-fan img:not(:last-child) { opacity: 0; }
+[data-resource-display="icons"] .offer-stacks { min-height: 2.75rem; }
+[data-resource-display="icons"] .resource-action-slots {
+  --discard-card-width: var(--resource-drawer-tile-size, 2.75rem);
+  flex-wrap: wrap;
+  gap: var(--settlehex-ui-space-1);
+  max-height: calc(6.5rem + 2 * var(--settlehex-ui-space-2-5));
+  overflow-y: auto;
+}
+[data-resource-display="icons"] .resource-action-slot-rail {
+  flex: 0 0 min(2.75rem, calc((100% - var(--settlehex-ui-space-4)) / 5));
+  height: var(--resource-drawer-tile-size, 2.75rem);
+}
+[data-resource-display="icons"] .resource-action-slot { width: 100%; border-radius: var(--settlehex-ui-radius-control); }
+[data-resource-display="icons"] .resource-action-slot:not([data-filled])::before { inset: 0; }
+[data-resource-display="icons"] .resource-action-selected { display: grid; place-items: center; }
+@container discard-drawer (max-width: 22rem) {
+  [data-resource-display="icons"] :is(.offer-pick, .offer-stack) { width: 2.55rem; }
+}
+
+.trade-rate-marker {
+  position: absolute;
+  /* Match the painted resource tile, which extends beyond its button on desktop. */
+  inset-inline: calc(-1 * var(--settlehex-ui-space-1)) calc(-1 * var(--resource-action-hand-edge, var(--settlehex-ui-space-4)));
+  top: calc(-1 * var(--settlehex-ui-space-2));
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  z-index: 1;
+}
+.trade-rate-marker .trade-rate-plaque {
+  position: static;
+  min-width: 1.875rem;
+  height: 1rem;
+  text-shadow: none;
+  white-space: nowrap;
+}
+.mobile-player-inventory .trade-rate-marker {
+  inset-inline: var(--settlehex-ui-space-0-5);
+  top: 0;
+}

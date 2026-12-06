@@ -174,12 +174,12 @@ describe("TimerManager", () => {
     });
   });
 
-  it("auto-places a free road during roadBuilding dev card play", () => {
+  it("uses the preset turn clock for a match first observed during Road Building", () => {
     const dispatch = vi.fn();
     const manager = new TimerManager({ dispatch });
 
     manager.onState("match-1", {
-      G: { devCardPlay: { type: "roadBuilding", playerId: "0", pendingRoads: 1 } },
+      G: { devCardPlay: { type: "roadBuilding", playerId: "0", pendingRoads: 1 }, gameSettings: { turnTimer: "fast" } },
       ctx: {
         phase: "main",
         currentPlayer: "0",
@@ -188,7 +188,9 @@ describe("TimerManager", () => {
       }
     });
 
-    vi.advanceTimersByTime(10000);
+    vi.advanceTimersByTime(34_999);
+    expect(dispatch).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
 
     expect(dispatch).toHaveBeenCalledWith({
       matchID: "match-1",
@@ -197,10 +199,11 @@ describe("TimerManager", () => {
     });
   });
 
-  it("restarts the Road Building timeout after the first road is placed", () => {
+  it("keeps the Road Building deadline after the first road is placed and a duplicate update arrives", () => {
     const dispatch = vi.fn();
     const manager = new TimerManager({ dispatch });
     const roadBuildingState = (pendingRoads) => ({
+      _stateID: 3 - pendingRoads,
       G: {
         devCardPlay: {
           type: "roadBuilding",
@@ -217,17 +220,41 @@ describe("TimerManager", () => {
     });
 
     manager.onState("match-1", roadBuildingState(2));
-    vi.advanceTimersByTime(9000);
+    vi.advanceTimersByTime(40_000);
     manager.onState("match-1", roadBuildingState(1));
 
-    vi.advanceTimersByTime(1000);
+    vi.advanceTimersByTime(14_999);
+    manager.onState("match-1", roadBuildingState(1));
     expect(dispatch).not.toHaveBeenCalled();
 
-    vi.advanceTimersByTime(9000);
+    vi.advanceTimersByTime(1);
     expect(dispatch).toHaveBeenCalledWith({
       matchID: "match-1",
       move: "autoPlaceRoadFromDevCard",
       playerID: "0"
+    });
+  });
+
+  it("waits for an expired road placement to finish before dispatching the next one", async () => {
+    const makeState = (pendingRoads) => baseState({
+      G: { devCardPlay: { type: "roadBuilding", playerId: "0", pendingRoads } },
+    });
+    let finishFirst;
+    const firstWrite = new Promise((resolve) => { finishFirst = resolve; });
+    const dispatch = vi.fn().mockImplementationOnce(() => {
+      manager.onState("match-1", makeState(1));
+      return firstWrite;
+    });
+    const manager = new TimerManager({ dispatch });
+    manager.onState("match-1", makeState(2));
+
+    await vi.advanceTimersByTimeAsync(55_010);
+    expect(dispatch).toHaveBeenCalledOnce();
+    finishFirst();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(dispatch).toHaveBeenCalledTimes(2);
+    expect(dispatch).toHaveBeenLastCalledWith({
+      matchID: "match-1", move: "autoPlaceRoadFromDevCard", playerID: "0",
     });
   });
 
@@ -245,7 +272,9 @@ describe("TimerManager", () => {
       }
     });
 
-    vi.advanceTimersByTime(20000);
+    vi.advanceTimersByTime(54_999);
+    expect(dispatch).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
 
     expect(dispatch).toHaveBeenCalledWith({
       matchID: "match-1",
@@ -502,26 +531,27 @@ describe("TimerManager", () => {
     });
   });
 
-  it("pauses turn timer while roadBuilding timeout runs", () => {
+  it.each(["roadBuilding", "monopoly", "yearOfPlenty"])("adds the full %s allowance after ordinary bonuses reach the cap", (card) => {
     const dispatch = vi.fn();
     const manager = new TimerManager({ dispatch });
 
-    manager.onState(
-      "match-1",
-      baseState({
-        ctx: {
-          phase: "main",
-          currentPlayer: "0",
-          activePlayers: { "0": "postRoll" },
-          turn: 1
-        }
-      })
-    );
+    const turn = baseState({
+      ctx: {
+        phase: "main",
+        currentPlayer: "0",
+        activePlayers: { "0": "postRoll" },
+        turn: 1
+      }
+    });
+    manager.onState("match-1", turn);
+    manager.onState("match-1", turn, Array.from({ length: 4 }, () => ({
+      action: { type: "MAKE_MOVE", payload: { type: "placeRoad" } },
+    })));
 
     vi.advanceTimersByTime(20000);
 
     manager.onState("match-1", {
-      G: { devCardPlay: { type: "roadBuilding", playerId: "0", pendingRoads: 1 } },
+      G: { devCardPlay: { type: card, playerId: "0", pendingRoads: 1 } },
       ctx: {
         phase: "main",
         currentPlayer: "0",
@@ -530,18 +560,7 @@ describe("TimerManager", () => {
       }
     });
 
-    vi.advanceTimersByTime(10000);
-
-    expect(dispatch).not.toHaveBeenCalledWith({
-      matchID: "match-1",
-      move: "autoEndTurn",
-      playerID: "0"
-    });
-    expect(dispatch).toHaveBeenCalledWith({
-      matchID: "match-1",
-      move: "autoPlaceRoadFromDevCard",
-      playerID: "0"
-    });
+    expect(manager.getTimerSnapshot("match-1")).toMatchObject({ kind: "turn", remainingMs: 65_000 });
   });
 
   it("adds time for bonus actions up to cap", () => {

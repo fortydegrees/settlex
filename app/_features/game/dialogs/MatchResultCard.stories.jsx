@@ -34,10 +34,13 @@ function ResultExample({
   scoreboard = seats,
   reason = "victoryPoints",
   closed = false,
+  ratingResult,
+  matchMetadata = metadata,
+  avatarMap = emojiMap,
   onStats,
 }) {
   const [open, setOpen] = useState(!closed);
-  const result = getMatchResult({ scoreboard, reason, viewerId, metadata, emojiMap });
+  const result = getMatchResult({ scoreboard, reason, viewerId, metadata: matchMetadata, emojiMap: avatarMap, ratingResult });
   const winner = result.rows[0];
   return (
     <div style={{ background: SETTLEHEX_TABLE_BACKGROUND, minHeight: "100vh" }}>
@@ -103,3 +106,71 @@ export const Keyboard = {
     expect(args.onStats).toHaveBeenCalled();
   },
 };
+
+const ratedScoreboard = [
+  { id: "0", name: "MerryWheatXC", color: "sky", vp: 15, isWinner: true },
+  { id: "1", name: "KnightShift", color: "magenta", vp: 11, isWinner: false },
+];
+const ratedArgs = {
+  scoreboard: ratedScoreboard,
+  matchMetadata: [],
+  avatarMap: { 0: "🤑", 1: "🐴" },
+};
+const settledChanges = [
+  { seatId: "0", change: 14, rating: "1612" },
+  { seatId: "1", change: -11, rating: "1527" },
+];
+
+export const RatedWin = {
+  args: { ...ratedArgs, ratingResult: { status: "rated", changes: settledChanges } },
+};
+export const RatedLoss = {
+  args: {
+    ...ratedArgs,
+    scoreboard: [
+      { ...ratedScoreboard[0], vp: 11, isWinner: false },
+      { ...ratedScoreboard[1], vp: 15, isWinner: true },
+    ],
+    ratingResult: { status: "rated", changes: [
+      { seatId: "0", change: -11, rating: "1601" },
+      { seatId: "1", change: 11, rating: "1538" },
+    ] },
+  },
+};
+export const RatedProvisional = {
+  args: {
+    ...ratedArgs,
+    scoreboard: ratedScoreboard.map((row, index) => ({ ...row, points: seats[index].points })),
+    ratingResult: { status: "rated", changes: [
+      { seatId: "0", change: 107, rating: "1607?", games: 1, provisional: true },
+      { seatId: "1", change: -107, rating: "1393?", games: 1, provisional: true },
+    ] },
+  },
+};
+export const RatingSettled = {
+  args: {
+    ...ratedArgs,
+    ratingResult: { status: "rated", changes: [
+      { ...settledChanges[0], settled: true },
+      settledChanges[1],
+    ] },
+  },
+};
+export const RatingUnchanged = {
+  args: {
+    ...ratedArgs,
+    ratingResult: { status: "rated", changes: [{ ...settledChanges[0], change: 0 }, settledChanges[1]] },
+  },
+};
+export const RatingPending = {
+  args: { ...ratedArgs, ratingResult: { status: "pending" } },
+};
+export const PublicMatchAborted = {
+  args: {
+    ...ratedArgs,
+    scoreboard: ratedScoreboard.map((row) => ({ ...row, vp: 0 })),
+    reason: "Resignation",
+    ratingResult: { status: "aborted" },
+  },
+};
+export const RatedSpectator = { args: { ...RatedWin.args, viewerId: null } };

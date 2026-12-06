@@ -68,7 +68,7 @@ export function useTradeDrawer({ action, core, coreTopology, log, hand, playerId
     pending,
     completed,
   });
-  const editable = active && !blocked && !pending;
+  const editable = active && !blocked && !pending && !action.cardsInFlight;
   const payload = getTradePayload({ trade, hand, rates, bank });
   const update = (next) => { if (next !== trade) setDraft({ key, trade: next }); };
 
@@ -99,7 +99,7 @@ export function useTradeDrawer({ action, core, coreTopology, log, hand, playerId
     },
     close: () => onClose?.(),
   } : null;
-  const current = active ? view : null;
+  const current = active || action?.cardsInFlight ? view : null;
   renderedAction.current = current;
   // Keep the closing drawer mounted ("Traded") while commands are disabled.
   if (current || (view && lastAction.current?.key === key)) lastAction.current = view;

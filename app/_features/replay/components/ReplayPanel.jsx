@@ -27,6 +27,7 @@ import {
 
 export function ReplayPanel({
   replaySeekRef,
+  replayTrayTriggerRef,
   timeline,
   currentEvent,
   currentEventIndex,
@@ -62,6 +63,12 @@ export function ReplayPanel({
   const isPhoneLayout = isMeasured && width < 1024;
   const eventCount = timeline.events.length;
   const preserveBoardPointerDown = useCallback((event) => {
+    // Results remembers whether to reopen the tray. Let its click own the
+    // transition before an outside press dismisses the tray.
+    if (event.target?.closest?.("[data-replay-results-trigger]")) {
+      event.preventDefault();
+      return;
+    }
     event.preventDefault = () => {};
   }, []);
   const stepProps = {
@@ -294,6 +301,7 @@ export function ReplayPanel({
                   <button
                     type="button"
                     className="settlehex-ui-button settlehex-ui-button-subtle settlehex-ui-focus grid h-11 w-11 shrink-0 place-items-center text-ink-secondary"
+                    ref={replayTrayTriggerRef}
                     aria-label="Open replay tray"
                   >
                     <ChevronUpIcon className="h-5 w-5" aria-hidden="true" />

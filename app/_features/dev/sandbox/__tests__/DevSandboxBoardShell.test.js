@@ -24,6 +24,17 @@ describe("buildSandboxActivePlayers", () => {
     });
   });
 
+  it.each([
+    ["monopoly", "devCardChoice", undefined],
+    ["yearOfPlenty", "devCardChoice", undefined],
+    ["roadBuilding", "roadBuilding", 1],
+  ])("keeps a pending %s play in its resolving stage", (type, stage, pendingRoads) => {
+    expect(buildSandboxActivePlayers({
+      core: { players: ["0", "1"], phase: "normal", turn: { currentPlayerId: "0", phase: "postRoll" } },
+      devCardPlay: { type, playerId: "0", pendingRoads },
+    })).toEqual({ 0: stage, 1: null });
+  });
+
   it("keeps robber discard scenarios on the pending discarder seats", () => {
     expect(
       buildSandboxActivePlayers({

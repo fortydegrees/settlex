@@ -4,21 +4,31 @@ const finishCopy = {
   "AFK Forfeit": ["timed out", "timeout"],
 };
 
-export function getMatchResult({ scoreboard = [], reason, viewerId, metadata = [], emojiMap = {} }) {
+export function getMatchResult({ scoreboard = [], reason, viewerId, metadata = [], emojiMap = {}, ratingResult = null }) {
   const rows = scoreboard
     .map((row) => {
       const data = metadata.find((seat) => String(seat.id) === String(row.id))?.data;
       const isBot = data?.participantType === "bot" || data?.isBot || Boolean(data?.bot);
+      const isViewer = viewerId != null && String(row.id) === String(viewerId);
+      const rated = ratingResult?.changes?.find((change) => String(change.seatId) === String(row.id));
       return {
         ...row,
         emoji: emojiMap[row.id],
-        seatLabel: row.id === viewerId ? "You" : isBot ? "Bot" : "",
+        seatLabel: isViewer ? "You" : isBot ? "Bot" : "",
+        rating: rated?.rating,
+        ratingProvisional: rated?.provisional,
+        ratingChange: rated?.change,
+        ratingPending: ratingResult?.status === "pending",
       };
     })
     .sort((a, b) => Number(Boolean(b.isWinner)) - Number(Boolean(a.isWinner)) || b.vp - a.vp);
   const winner = rows.find((row) => row.isWinner);
   if (!winner) return { rows, reason: "", caption: "Match result" };
   const ending = finishCopy[reason];
+  if (ratingResult?.status === "aborted" && rows.length === 2) {
+    const departure = `${rows[1].name} left before anyone placed a settlement`;
+    return { rows, reason: `${departure}. Not rated.`, caption: "Match ended in the opening" };
+  }
   if (ending) {
     const other = rows.length === 2 ? rows[1] : null;
     return {

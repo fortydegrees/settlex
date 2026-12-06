@@ -8,7 +8,6 @@ import {
 import { SystemAccountMenu } from "./SystemAccountMenu";
 
 const callbacks = {
-  onEditIdentity: fn(),
   onMatchAlertAction: fn(),
   onOpenAccount: fn(),
   onOpenSaveProfile: fn(),

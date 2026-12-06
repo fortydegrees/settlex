@@ -66,6 +66,16 @@ const gameColumns = (now) => [
     numeric: true,
     render: (game) => <span className="type-action-small text-ink-primary">{formatScore(game.score)}</span>,
   },
+  {
+    key: "rating", header: "Rating", width: "4.75rem", phone: "meta", align: "end",
+    render: game => {
+      const change = game.ratingChange;
+      if (change == null) return game.aborted ? "Aborted" : "Unrated";
+      return <span className={change > 0 ? "text-ink-positive" : change < 0 ? "text-ink-danger" : "text-ink-secondary"}>
+        {change > 0 ? "+" : change < 0 ? "−" : ""}{Math.abs(change)}
+      </span>;
+    },
+  },
   { key: "length", header: "Length", width: "14rem", phone: "meta", render: gameLength },
   { key: "date", header: "Date", width: "5rem", align: "end", phone: "meta", render: (game) => formatGameDate(game.finishedAt, now) },
 ];

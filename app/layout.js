@@ -1,5 +1,6 @@
 import './globals.css'
 import localFont from 'next/font/local'
+import { LobbyDepartureBanner } from './_features/matches/lobby/LobbyDepartureBanner'
 import { GlobalReconnectBanner } from './_features/matches/session/GlobalReconnectBanner'
 import { MatchAlertProvider } from './_features/matches/alerts/MatchAlertProvider'
 import { SITE_METADATA } from './metadata.js'
@@ -23,6 +24,7 @@ export default function RootLayout({ children }) {
           <MatchAlertProvider>
             {children}
             <GlobalReconnectBanner />
+            <LobbyDepartureBanner />
           </MatchAlertProvider>
         </div>
       </body>

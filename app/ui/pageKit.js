@@ -13,6 +13,7 @@ export const PAGE_WIDTHS = Object.freeze({
 export const SITE_NAV_LINKS = Object.freeze([
   Object.freeze({ label: "Play", href: "/" }),
   Object.freeze({ label: "Lobbies", href: "/lobbies" }),
+  Object.freeze({ label: "Leaderboard", href: "/leaderboard" }),
 ]);
 
 const PHONE_MODES = new Set(["show", "meta", "hide"]);

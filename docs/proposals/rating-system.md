@@ -1,9 +1,9 @@
 # Rating system decision memo
 
-Status: **decided by David on 3 December 2026** (see [Decisions](#decisions)),
-not yet built. Nothing here is wired into the game, the server or the database. A pure reference
-implementation of the recommendation lives in `lib/shared/rating/` with tests,
-so the numbers below can be checked and tuned before anything ships:
+David approved the rules on 3 December 2026. Migration
+`0014_duel_ratings.sql` and the match archive implement them. The shared
+calculation lives in `game-core/src/rating/`, with compatibility exports and
+the reference tests in `lib/shared/rating/`.
 
 - `glicko2.ts`: the rating maths, per-game duel updates, result-card previews,
   provisional status and display formatting.
@@ -43,14 +43,15 @@ Use **Glicko-2, updated after every game** (the Lichess approach), on
 | Leaderboard requires | claimed account, not provisional, a rated game in the last 30 days | Keeps the board honest while the player base is small |
 
 Show ratings as whole numbers, with a `?` while provisional (`1500?`). On the
-result card, show each player's change beside their name (`+14`, `−11`) and
-their new rating in the line under it (`You · rating 1612`).
+result card, show the new rating and signed change together beneath each
+player's name (`1607? +107`). Show provisional progress on the profile and
+in the player's place on the leaderboard.
 
 Rated games are public matchmaking duels only. Lobby games (custom games and
 Play a Friend) and bot games never count, for now. Ratings
 start fresh at launch.
 
-## What exists today
+## Before rating integration
 
 Investigated on `design/interaction-grammar@7f26e4ab`.
 
@@ -349,12 +350,14 @@ Answered by David on 3 December 2026:
 7. **Provisional display**: `?` until settled, with a progress line. ✔
 
 Changed after the answers: starting RD lowered from 350 to 250 (see above).
-The result card shows each player's change inline beside their name rather
-than in a separate rating strip (David's note on the canvas). Shipping that
-needs an optional `ratingChange` on MatchResultCard rows.
+During local review on 4 December, David asked for less text on the result
+card. Each player's row now pairs the new rating with its change on one line.
 
 Also decided the same day: leaving counts as a loss once any settlement is on
 the board; only a forfeit before the first settlement is an abort.
 
-Nothing is open. Next: after the lobbies and profiles branches merge, add the archive columns
-and `rating_changes` in one migration, then wire ratings in.
+The archive now records each change in the transaction that stores the finished
+game. Public matchmaking registers the match ID when creating the room. Only
+registered public duels can award points. Existing archives keep their original
+history. Result cards use the stored changes for their seats, including when a
+player returns to an old result.

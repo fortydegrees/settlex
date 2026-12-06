@@ -182,6 +182,7 @@ export function createTimerPubSub(
           return;
         }
         const state = getPayloadState(payload);
+        if (state?._stateID < latestStateByMatch.get(matchID)?._stateID) return;
         const deltalog = getPayloadDeltalog(payload, state);
 
         if (state) {

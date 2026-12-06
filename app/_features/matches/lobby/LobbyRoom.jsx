@@ -4,7 +4,6 @@ import { useState } from "react";
 import { AlertDialog } from "../../../ui/AlertDialog";
 import { Banner } from "../../../ui/Banner";
 import { Button } from "../../../ui/Button";
-import { Input } from "../../../ui/Input";
 import { PageFrame } from "../../../ui/PageFrame";
 import { Panel } from "../../../ui/Panel";
 import { Popover } from "../../../ui/Popover";
@@ -123,38 +122,12 @@ function SeatList({ lobby, canPickColour, pending, onPickColour }) {
   );
 }
 
-function JoinForm({ playerName, playerNameReadOnly, pending, onPlayerNameChange, onJoin }) {
-  return (
-    <form className="grid gap-ui-3 sm:grid-cols-[1fr_auto] sm:items-end" onSubmit={onJoin}>
-      <label className="grid gap-ui-2 type-label text-ink-secondary">
-        Username
-        <Input
-          value={playerName}
-          readOnly={playerNameReadOnly}
-          onChange={(event) => onPlayerNameChange?.(event.target.value)}
-          placeholder="Player"
-          autoComplete="nickname"
-          maxLength={28}
-          pattern="[A-Za-z0-9_]+"
-          title="Use English letters, numbers, and underscores only."
-          required
-        />
-      </label>
-      <Button type="submit" size="lg" pending={pending} pendingLabel="Joining…" disabled={pending || !playerName.trim()}>
-        Join game
-      </Button>
-    </form>
-  );
-}
-
 export function LobbyRoom({
   lobby,
   playerName = "",
-  playerNameReadOnly = false,
   pending = {},
   error = "",
   notice = "",
-  onPlayerNameChange,
   onJoin,
   onStart,
   onConfigure,
@@ -163,6 +136,9 @@ export function LobbyRoom({
   onLeave,
   onBack,
   onBrowse,
+  accountControl = null,
+  creation = null,
+  onRetryCreation,
 }) {
   const [confirmClose, setConfirmClose] = useState(false);
   const view = resolveLobbyView(lobby);
@@ -172,6 +148,10 @@ export function LobbyRoom({
   const you = lobby?.seats?.find((seat) => seat.isYou) ?? null;
   const guests = (lobby?.seats ?? []).filter((seat) => !seat.isHost);
   const busy = Object.values(pending).some(Boolean);
+  const blocked = Boolean(pending.join || pending.start || pending.seat || pending.close || pending.leave || lobby.starting);
+  const creationStatus = creation?.pending ? "Opening your lobby…" : "The lobby couldn’t be opened.";
+  const initialising = Boolean(creation);
+  const departing = pending.close || pending.leave;
   const eyebrow = isClosed ? "Lobby closed" : `${describeLobbyVisibility(lobby?.visibility)} lobby`;
   const title = isClosed ? "This lobby has closed" : view === "visitor" ? "Join the game" : "Game lobby";
 
@@ -183,12 +163,12 @@ export function LobbyRoom({
   return (
     // A lobby belongs to the Lobbies section, private ones included, so the
     // site header points back there and to Play.
-    <PageFrame currentPath="/lobbies">
+    <PageFrame currentPath="/lobbies" account={accountControl}>
       <Panel bodyClassName="grid gap-ui-6 p-ui-5 sm:p-ui-6">
         <header className="grid gap-ui-2">
           <div className="settlehex-ui-label">{eyebrow}</div>
           <h1 className="type-title text-ink-primary">{title}</h1>
-          <p role="status" className="type-body-small text-ink-secondary">{describeLobbyStatus(lobby)}</p>
+          <p role="status" className="type-body-small text-ink-secondary">{initialising ? creationStatus : describeLobbyStatus(lobby)}</p>
         </header>
 
         <Banner show={Boolean(notice)} variant="neutral" title={notice} />
@@ -196,62 +176,76 @@ export function LobbyRoom({
         {!isClosed && lobby ? (
           <div className="grid gap-ui-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
             <div className="grid content-start gap-ui-5">
-              <SeatList lobby={lobby} canPickColour={isSeated} pending={busy} onPickColour={(color) => onUpdateSeat?.({ color })} />
-              {isSeated ? <InviteLinkField path={`/lobby/${lobby.id}`} /> : null}
+              <SeatList lobby={lobby} canPickColour={isSeated && !initialising} pending={busy || lobby.starting} onPickColour={(color) => onUpdateSeat?.({ color })} />
+              {isSeated && lobby.id ? <InviteLinkField path={`/lobby/${lobby.id}`} /> : null}
             </div>
-            <LobbySettingsPanel lobby={lobby} canEdit={view === "host"} pending={busy} onConfigure={onConfigure} />
+            <LobbySettingsPanel lobby={lobby} canEdit={view === "host"} pending={initialising || blocked} onConfigure={onConfigure} />
           </div>
         ) : null}
 
         <Banner show={Boolean(error)} variant="danger" title="Lobby error" body={error} />
 
         {view === "visitor" && !isFull ? (
-          <JoinForm playerName={playerName} playerNameReadOnly={playerNameReadOnly} pending={pending.join}
-            onPlayerNameChange={onPlayerNameChange} onJoin={onJoin} />
+          <div className="flex flex-wrap items-center justify-between gap-ui-3">
+            <p className="type-body-small text-ink-secondary">
+              {playerName ? `Joining as ${playerName}` : "You’ll join with a generated guest profile."}
+            </p>
+            <Button size="lg" pending={Boolean(pending.join)} pendingLabel="Joining…" onClick={onJoin}>
+              Join game
+            </Button>
+          </div>
         ) : null}
 
-        <footer className="flex flex-col-reverse gap-ui-3 border-t border-edge-subtle pt-ui-5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-col-reverse gap-ui-2 sm:flex-row">
-            {view === "host" ? (
-              <>
-                <Button type="button" variant="ghost" size="md" pending={pending.close} pendingLabel="Closing…" disabled={busy || lobby.starting} onClick={requestClose}>
-                  Close lobby
-                </Button>
-                {guests.length > 0 ? (
-                  <Button type="button" variant="ghost" size="md" pending={pending.leave} pendingLabel="Leaving…" disabled={busy || lobby.starting} onClick={() => onLeave?.("/")}>
-                    Leave, {guests[0].name} hosts
+        {initialising ? (
+          creation.error ? (
+            <footer className="flex flex-wrap gap-ui-3 border-t border-edge-subtle pt-ui-5">
+              <Button variant="ghost" onClick={onBack}>Back</Button>
+              <Button onClick={onRetryCreation}>Try again</Button>
+            </footer>
+          ) : null
+        ) : (
+          <footer className="flex flex-col-reverse gap-ui-3 border-t border-edge-subtle pt-ui-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col-reverse gap-ui-2 sm:flex-row">
+              {isSeated ? (
+                <>
+                  <Button variant="ghost" pending={Boolean(pending.leave)} pendingLabel="Leaving…"
+                    disabled={blocked && !pending.leave} onClick={() => onLeave?.("/")}>
+                    Leave lobby
                   </Button>
-                ) : null}
-              </>
-            ) : view === "guest" ? (
-              <Button type="button" variant="ghost" size="md" pending={pending.leave} pendingLabel="Leaving…" disabled={busy || lobby.starting} onClick={() => onLeave?.("/")}>
-                Leave lobby
+                  {view === "host" && guests.length > 0 ? (
+                    <Button variant="ghost" pending={Boolean(pending.close)} pendingLabel="Closing…"
+                      disabled={blocked && !pending.close} onClick={requestClose}>
+                      Close lobby
+                    </Button>
+                  ) : null}
+                </>
+              ) : (
+                <Button variant="ghost" onClick={onBack}>Back to home</Button>
+              )}
+            </div>
+            {view === "host" ? (
+              <Button size="lg" pending={Boolean(pending.start || lobby.starting)} pendingLabel="Starting…"
+                disabled={departing || !pending.start && !lobby.starting && (!lobby.canStart || busy)} onClick={onStart}>
+                Start game
               </Button>
-            ) : (
-              <Button type="button" variant="ghost" size="md" onClick={onBack}>Back to home</Button>
-            )}
-          </div>
-          {view === "host" ? (
-            <Button type="button" size="lg" pending={pending.start || lobby.starting} pendingLabel="Starting…" disabled={!lobby.canStart || busy} onClick={onStart}>
-              Start game
-            </Button>
-          ) : view === "guest" ? (
-            <Button type="button" size="lg" variant={you?.ready ? "secondary" : "primary"} pending={pending.seat || lobby.starting}
-              pendingLabel={lobby.starting ? "Starting…" : "Saving…"} disabled={busy || lobby.starting}
-              onClick={() => onUpdateSeat?.({ ready: !you?.ready, settingsKey: lobby.settingsKey })}>
-              {you?.ready ? "Not ready" : "I'm ready"}
-            </Button>
-          ) : isClosed || (view === "visitor" && isFull) ? (
-            <Button type="button" size="lg" onClick={onBrowse}>Find a lobby</Button>
-          ) : null}
-        </footer>
+            ) : view === "guest" ? (
+              <Button size="lg" variant={you?.ready ? "secondary" : "primary"} pending={Boolean(pending.seat || lobby.starting)}
+                pendingLabel={lobby.starting ? "Starting…" : "Saving…"}
+                disabled={departing} onClick={() => onUpdateSeat?.({ ready: !you?.ready, settingsKey: lobby.settingsKey })}>
+                {you?.ready ? "Not ready" : "I'm ready"}
+              </Button>
+            ) : isClosed || (view === "visitor" && isFull) ? (
+              <Button size="lg" onClick={onBrowse}>Find a lobby</Button>
+            ) : null}
+          </footer>
+        )}
       </Panel>
 
       <AlertDialog
         open={confirmClose}
         onOpenChange={setConfirmClose}
         title="Close this lobby?"
-        description={`${guests.map((seat) => seat.name).join(" and ")} will lose their seat. To keep the lobby going without you, use Leave instead and they become the host.`}
+        description={`${guests.map((seat) => seat.name).join(" and ")} will lose their seat. To keep the lobby going without you, use Leave lobby and they become the host.`}
         confirmLabel="Close lobby"
         cancelLabel="Keep it open"
         onConfirm={onClose}

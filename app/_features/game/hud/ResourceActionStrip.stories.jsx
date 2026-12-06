@@ -71,7 +71,6 @@ function ResourceActionFixture({
   const [timerSnapshot] = useState(() => ({ remainingMs: 24800, receivedAtMs: Date.now() }));
   const resourceAction = ownPending || completed ? {
     key: "discard-test", kind: "discard", count: Math.floor(localHand.length / 2), completed, storageKey,
-    waitingFor: otherPending ? opponent.name : null,
     onConfirm: (cards) => {
       onSubmit(cards);
       setCompleted({ id: 1, cards });
@@ -115,6 +114,28 @@ function ResourceActionFixture({
 
 const render = (args) => <ResourceActionFixture {...args} />;
 
+async function checkDockReturn(canvasElement, close) {
+  const slide = canvasElement.querySelector(".resource-action-slide");
+  const dock = canvasElement.querySelector(".resource-action-dock");
+  await expect(dock).toHaveAttribute("inert");
+  await Promise.all(slide.getAnimations({ subtree: true }).map(animation => animation.finished));
+  const exit = [];
+  const onStart = event => {
+    if (event.target === slide && event.propertyName === "transform") exit.push(dock.inert);
+  };
+  slide.addEventListener("transitionstart", onStart);
+  try {
+    await close();
+    await waitFor(() => expect(dock).not.toHaveAttribute("inert"));
+    await expect(slide).not.toBeVisible();
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      await expect(exit).toEqual([true]);
+    }
+  } finally {
+    slide.removeEventListener("transitionstart", onStart);
+  }
+}
+
 export const BeforeTheSeven = { args: { mode: "before" }, render };
 export const Empty = { render };
 export const PartialHover = {
@@ -138,6 +159,15 @@ export const Ready = {
 };
 export const Waiting = { args: { mode: "waiting" }, render };
 export const UnderLimit = { args: { mode: "none", localHand: hand.slice(0, 7) }, render };
+export const LastDiscardReturnsDock = {
+  args: { opponentPending: false },
+  render,
+  play: async ({ canvasElement }) => {
+    within(canvasElement).getByRole("main").focus();
+    await userEvent.keyboard("1154");
+    await checkDockReturn(canvasElement, () => userEvent.click(within(canvasElement).getByRole("button", { name: "Confirm discard" })));
+  },
+};
 export const LargeHand = { args: { localHand: largeHand }, render };
 export const YearOfPlenty = { args: { mode: "dev-yop" }, render };
 export const Monopoly = { args: { mode: "dev-monopoly" }, render };
@@ -154,9 +184,9 @@ export const KeyboardAndReturn = {
     await userEvent.keyboard("1154{Backspace}3{Enter}");
     await expect(args.onSubmit).toHaveBeenCalledOnce();
     await expect(args.onSubmit).toHaveBeenCalledWith(confirmed);
-    await expect(canvas.getByTitle("Waiting for SettleGraph G23")).toBeVisible();
-    await expect(canvas.getByRole("status")).toHaveTextContent("Waiting for SettleGraph G23");
-    await expect(canvas.getByRole("button", { name: "Cards discarded" })).toBeDisabled();
+    await waitFor(() => expect(canvas.getByRole("button", { name: "Road" })).toBeVisible());
+    await expect(canvas.queryByRole("group", { name: "Discard 4 cards" })).not.toBeInTheDocument();
+    await expect(canvas.getByText("SettleGraph G23 is discarding")).toBeVisible();
   },
 };
 export const DuplicateYearOfPlenty = {
@@ -167,7 +197,8 @@ export const DuplicateYearOfPlenty = {
     args.onSubmit.mockClear();
     const wood = canvas.getByRole("button", { name: "Pick wood" });
     await userEvent.dblClick(wood);
-    await userEvent.click(canvas.getByRole("button", { name: "Clear one wood pick" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Remove one wood, 2 selected" }));
+    expect(canvas.getByRole("button", { name: "Remove one wood, 1 selected" })).toBeEnabled();
     await userEvent.click(wood);
     await userEvent.click(canvas.getByRole("button", { name: "Confirm Year of Plenty" }));
     await expect(args.onSubmit).toHaveBeenCalledWith(["Wood", "Wood"]);
@@ -311,7 +342,17 @@ export const TradeFromHandCard = {
     const canvas = getTradeCanvas(canvasElement);
     const stack = canvas.getByRole("button", { name: "Take back 4 wood" });
     await waitFor(() => expect(stack.querySelectorAll("img")).toHaveLength(4));
-    await waitFor(() => expect(canvas.queryByRole("button", { name: /get wood/i })).not.toBeInTheDocument());
+    await waitFor(() => expect(getBank(canvas, "wood")).toBeDisabled());
+  },
+};
+
+export const CloseTradeReturnsDock = {
+  render: renderTrade,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    canvas.getByRole("main").focus();
+    await checkDockReturn(canvasElement, () => userEvent.keyboard("{Escape}"));
+    await expect(canvas.getByRole("button", { name: "Trade", exact: true })).toBeEnabled();
   },
 };
 
@@ -322,7 +363,8 @@ export const TradeReady = {
     await give(canvas, "wood", 4);
     await userEvent.click(getBank(canvas, "ore"));
     await waitFor(() => expect(confirmButton(canvas)).toBeEnabled());
-    await waitFor(() => expect(canvas.getByRole("button", { name: "Unpick ore" })).toHaveAttribute("aria-pressed", "true"));
+    await waitFor(() => expect(getBank(canvas, "ore")).toHaveAttribute("aria-pressed", "true"));
+    expect(canvas.getByRole("button", { name: "Remove one ore, 1 selected" })).toBeEnabled();
     // The other bank cards dim but stay live, since a tap replaces the pick.
     await waitFor(() => expect(getBank(canvas, "brick")).toHaveAttribute("data-spare"));
     await waitFor(() => expect(getBank(canvas, "brick")).toBeEnabled());
@@ -353,7 +395,14 @@ export const TradeForTwoOfAKind = {
     await userEvent.click(getBank(canvas, "ore"));
     expect(canvas.getByRole("button", { name: "Give 4 wood" })).toBeDisabled();
     expect(canvas.getByRole("button", { name: "Give 4 ore" })).toBeDisabled();
-    await userEvent.click(await canvas.findByRole("button", { name: "Get another ore" }));
+    await userEvent.click(getBank(canvas, "ore"));
+    const remove = canvas.getByRole("button", { name: "Remove one ore, 2 selected" });
+    remove.focus();
+    await userEvent.keyboard("{Enter}");
+    expect(args.onConfirm).not.toHaveBeenCalled();
+    expect(confirmButton(canvas)).toBeDisabled();
+    expect(canvas.getByRole("button", { name: "Remove one ore, 1 selected" })).toBeEnabled();
+    await userEvent.click(getBank(canvas, "ore"));
     await userEvent.click(confirmButton(canvas));
     await waitFor(() => expect(args.onConfirm).toHaveBeenCalledOnce());
     expect(args.onConfirm.mock.calls[0][0]).toEqual({ give: Array(8).fill("Wood"), receive: ["Ore", "Ore"] });

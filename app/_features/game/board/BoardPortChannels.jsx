@@ -1,7 +1,8 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { TileTypes } from "../../theme/gameAssets";
+import { getPlayerNameHex } from "../../theme/playerColors";
 import { SQRT3, getNodeDelta, tilePixelVector } from "./coordinates";
-import { getPortRenderModel } from "./portLayout";
+import { buildPortLandingNodes, getPortRenderModel } from "./portLayout";
 
 const CONNECTOR_BAR_FILL = "#E5D08A";
 const CONNECTOR_GAP_RATIO = -0.25;
@@ -85,7 +86,8 @@ function getConnectorBarStyle({ bar }) {
   };
 }
 
-export function BoardPortChannels({ tiles = [], center, size, width, height }) {
+export function BoardPortChannels({ tiles = [], center, size, width, height, buildingsByNodeId, playerViewMap }) {
+  const landings = useMemo(() => buildPortLandingNodes(tiles), [tiles]);
   if (!size || !center || !width || !height) {
     return null;
   }
@@ -123,6 +125,9 @@ export function BoardPortChannels({ tiles = [], center, size, width, height }) {
             }}
           >
             {connectors.map((connector, index) => {
+              const nodeId = landings[tile.id][connector.nodeDirection];
+              const building = buildingsByNodeId?.[nodeId];
+              const color = playerViewMap?.[building?.ownerId]?.color;
               const bar = getConnectorBar({
                 coordinate,
                 nodeDirection: connector.nodeDirection,
@@ -136,7 +141,12 @@ export function BoardPortChannels({ tiles = [], center, size, width, height }) {
                   key={`board-port-connector-${tile.id}-${index}`}
                   data-testid="board-port-connector"
                   data-node-direction={connector.nodeDirection}
-                  style={getConnectorBarStyle({ bar })}
+                  data-landing-node={nodeId}
+                  className={color ? "portConnector portConnectorOwned" : "portConnector"}
+                  style={{
+                    ...getConnectorBarStyle({ bar }),
+                    "--port-owner": color && getPlayerNameHex(color),
+                  }}
                 />
               );
             })}

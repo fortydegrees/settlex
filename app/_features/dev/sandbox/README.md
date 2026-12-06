@@ -11,6 +11,8 @@ Use it when the change needs the real board screen, player perspective, HUD anch
 - Viewer-perspective checks. Use the viewer-seat control to compare local, opponent, and spectator-like presentation.
 - Fast value/timing/CSS tuning where a focused manual pass is more useful than adding tests.
 
+The sandbox uses the shared game camera. Open `?preset=production-eight-current` to test a payout during a glide. Add `&momentum=0` to compare the original pan on the same board.
+
 ## Before Editing
 
 - Read `docs/agent/UI_CONTEXT.md`.

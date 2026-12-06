@@ -9,12 +9,15 @@ import { loadUiCue, playUiCue } from "../../../ui/uiCues";
 import { tabAttention } from "../../../../lib/client/tabAttention.js";
 import { detectLobbyArrival } from "./lobbyPresentation";
 import { LobbyRoom } from "./LobbyRoom";
-import { ensureLobbyIdentity, loadLobbyAccount } from "./lobbyIdentity";
+import { AccountPlaceholder, SiteAccountMenu } from "../../account/SiteAccountMenu";
+import { ensurePlayAccount } from "../../account/accountSession";
+import { useSiteAccount } from "../../account/useSiteAccount";
+import { getCreatedLobby } from "./useLobbyCreation";
 import { useLobbyRoom } from "./useLobbyRoom";
 
-function LobbyMessage({ title, body, onBack, onRetry, retrying }) {
+function LobbyMessage({ accountControl, title, body, onBack, onRetry, retrying }) {
   return (
-    <PageFrame currentPath="/lobbies" width="narrow">
+    <PageFrame currentPath="/lobbies" width="narrow" account={accountControl}>
       <Panel bodyClassName="grid gap-ui-4 p-ui-6">
         <h1 className="type-title text-ink-primary">{title}</h1>
         {body ? <p className="type-body-small text-ink-secondary">{body}</p> : null}
@@ -33,28 +36,20 @@ function LobbyMessage({ title, body, onBack, onRetry, retrying }) {
 
 export function LobbyRoomClient({ lobbyId }) {
   const router = useRouter();
-  const [account, setAccount] = useState(null);
-  const [username, setUsername] = useState("");
+  const account = useSiteAccount();
+  const accountControl = account.accountReady || account.hasIdentity
+    ? <SiteAccountMenu account={account} /> : <AccountPlaceholder />;
   const [notice, setNotice] = useState("");
-
-  useEffect(() => {
-    loadLobbyAccount()
-      .then((response) => {
-        const current = response?.account ?? null;
-        setAccount(current);
-        if (current?.currentUsername) setUsername(current.currentUsername);
-      })
-      .catch(() => {});
-  }, []);
-
   const navigate = useCallback((path) => router.push(path), [router]);
-  const ensureIdentity = useCallback(async () => {
-    const identity = await ensureLobbyIdentity({ username });
-    if (identity?.account) setAccount(identity.account);
-    return identity;
-  }, [username]);
+  useEffect(() => { router.prefetch("/"); }, [router]);
 
-  const room = useLobbyRoom({ lobbyId, ensureIdentity, navigate });
+  const room = useLobbyRoom({
+    lobbyId,
+    initialLobby: getCreatedLobby(lobbyId),
+    ensureIdentity: ensurePlayAccount,
+    navigate,
+    accountId: account.account?.id,
+  });
 
   // A guest who inherits the lobby is told so once.
   const wasHostRef = useRef(null);
@@ -80,27 +75,26 @@ export function LobbyRoomClient({ lobbyId }) {
 
   if (!room.lobby) {
     if (room.loadError?.status === 404) {
-      return <LobbyMessage title="Lobby not found" body="Check the link, or ask for a new one." onBack={() => router.push("/")} />;
+      return <LobbyMessage accountControl={accountControl} title="Lobby not found" body="Check the link, or ask for a new one." onBack={() => router.push("/")} />;
     }
     if (room.loadError) {
-      return <LobbyMessage title="Couldn’t open the lobby" body="Check your connection and try again."
+      return <LobbyMessage accountControl={accountControl} title="Couldn’t open the lobby" body="Check your connection and try again."
         onRetry={room.retryLoad} retrying={Boolean(room.pending.load)} />;
     }
-    return <LobbyMessage title="Opening the lobby…" />;
+    return <LobbyMessage accountControl={accountControl} title="Opening the lobby…" />;
   }
   if (room.view === "playing" || room.view === "spectating") {
-    return <LobbyMessage title={room.view === "playing" ? "Starting your game…" : "Opening the game…"} body={room.error || null} />;
+    return <LobbyMessage accountControl={accountControl} title={room.view === "playing" ? "Starting your game…" : "Opening the game…"} body={room.error || null} />;
   }
 
   return (
     <LobbyRoom
+      accountControl={accountControl}
       lobby={room.lobby}
-      playerName={username}
-      playerNameReadOnly={Boolean(account?.currentUsername)}
+      playerName={account.identity.name}
       pending={room.pending}
       error={room.error}
       notice={notice}
-      onPlayerNameChange={setUsername}
       onJoin={room.join}
       onStart={room.start}
       onConfigure={room.configure}

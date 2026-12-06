@@ -34,8 +34,12 @@ export function getEdgeDelta(direction, width, height) {
   return [(start[0] + end[0]) * width / 4, (start[1] + end[1]) * height / 8];
 }
 
+export function getEdgeRotationDegrees(direction) {
+  return 30 + 60 * directionIndex(EDGE_DIRECTIONS, direction);
+}
+
 export function getEdgeTransform(direction, radius) {
-  const rotation = 30 + 60 * directionIndex(EDGE_DIRECTIONS, direction);
+  const rotation = getEdgeRotationDegrees(direction);
   // Preserve the road artwork's tuned inset from the tile centre.
   const inset = radius * 0.865;
   return `translateX(-50%) translateY(-50%) rotate(${rotation}deg) translateY(${-inset}px)`;

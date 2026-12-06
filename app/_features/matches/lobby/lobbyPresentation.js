@@ -2,6 +2,11 @@ import {
   LOBBY_DISCARD_LIMIT_RANGE,
   LOBBY_PRESETS,
   LOBBY_VICTORY_POINTS_RANGE,
+  applyLobbySettingsPatch,
+  closestLobbyPreset,
+  lobbySettingsEqual,
+  lobbySettingsKey,
+  matchLobbyPreset,
 } from "../../../../lib/shared/lobbySettings.js";
 import { LOBBY_STATUS, LOBBY_VISIBILITY } from "../../../../lib/shared/lobbyState.js";
 
@@ -144,4 +149,22 @@ export function describeLobbyStatus(lobby) {
     default:
       return lobby?.closedReason === "host-closed" ? "The host closed this lobby." : "Everyone left, so the lobby closed.";
   }
+}
+
+// The room renders queued host edits over the last authoritative snapshot.
+export function applyLobbyPreview(lobby, patch) {
+  if (resolveLobbyView(lobby) !== "host" || lobby.starting) return lobby;
+  const settings = patch.settings ? applyLobbySettingsPatch(lobby.settings, patch.settings) : lobby.settings;
+  const changed = !lobbySettingsEqual(settings, lobby.settings);
+  const preset = matchLobbyPreset(settings);
+  return {
+    ...lobby,
+    visibility: patch.visibility ?? lobby.visibility,
+    settings,
+    settingsKey: lobbySettingsKey(settings),
+    preset,
+    basePreset: preset === "custom" ? closestLobbyPreset(settings) : preset,
+    seats: changed ? lobby.seats.map((seat) => seat.isHost ? seat : { ...seat, ready: false }) : lobby.seats,
+    canStart: lobby.canStart && !changed,
+  };
 }

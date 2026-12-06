@@ -22,6 +22,7 @@ const hasCardDistribution = (props) =>
 export function GameEffects({
   effects = {},
   effectsBus: providedBus = null,
+  effectLayerRef,
   boardRef,
   currentPlayerId,
   playerID,
@@ -39,7 +40,8 @@ export function GameEffects({
 }) {
   const localBus = useMemo(() => createEffectBus(), []);
   const bus = providedBus ?? localBus;
-  const layerRef = useRef(null);
+  const localLayerRef = useRef(null);
+  const layerRef = effectLayerRef ?? localLayerRef;
   const presentation = useMemo(() => createGamePresentation({
     emitCue: (name) => bus.emit({ type: "cue", payload: { name } })
   }), [bus]);
@@ -86,7 +88,7 @@ export function GameEffects({
       afterPaint: presentation.afterPaint,
       emitCue: presentation.emitCue
     }),
-    [bus, boardRef, presentation]
+    [bus, boardRef, layerRef, presentation]
   );
 
   const handlers = useMemo(() => {

@@ -87,6 +87,29 @@ function getExpectedConnectorBar({
 }
 
 describe("BoardPortChannels rendering", () => {
+  it.each([
+    [0, "settlement", "NORTHWEST"],
+    [7, "city", "SOUTHWEST"]
+  ])("tints only the strip touching the building on node %s", (nodeId, type, direction) => {
+    const markup = renderToStaticMarkup(React.createElement(BoardPortChannels, {
+      tiles: [
+        { type: TileTypes.PORT, coordinate: [1, -1, 0],
+          tile: { id: 2, direction: "EAST", nodes: [7, 0] } },
+        { type: TileTypes.LAND, coordinate: [0, 0, 0],
+          tile: { id: 1, nodes: { NORTHEAST: 0, SOUTHEAST: 7 } } }
+      ],
+      center: [300, 300], size: 60, width: 600, height: 600,
+      buildingsByNodeId: { [nodeId]: { ownerId: "0", type } },
+      playerViewMap: { "0": { color: "sky" } }
+    }));
+    const strips = markup.match(/<div [^>]*data-testid="board-port-connector"[^>]*>/g);
+    expect(strips).toHaveLength(2);
+    const tinted = strips.filter((strip) => strip.includes("--port-owner:"));
+    expect(tinted).toHaveLength(1);
+    expect(tinted[0]).toContain(`data-node-direction="${direction}"`);
+    expect(tinted[0]).toContain("--port-owner:#4b92db");
+  });
+
   it("renders one channel group for each port tile only", () => {
     const markup = renderToStaticMarkup(
       React.createElement(BoardPortChannels, {

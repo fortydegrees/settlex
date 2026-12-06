@@ -34,6 +34,7 @@ import {
   getNextTurnEventIndex,
   getPreviousTurnEventIndex,
 } from "./replayTimeline";
+import { usePostgameRatingResult } from "./usePostgameRatingResult";
 import { usePostgameReplayPayload } from "./usePostgameReplayPayload";
 import { deriveProductionAnalysis } from "../../../lib/replays/deriveProductionAnalysis.js";
 import {
@@ -127,6 +128,12 @@ export function PostgameGameBoard(props) {
   });
   const hydratedPayload = initialReplayPayload ?? replayPayload.payload;
   const replay = hydratedPayload?.replay ?? null;
+  const archiveRating = payloadIdentityKey === replayIdentityKey ? replay?.ratingResult : null;
+  const liveRating = usePostgameRatingResult({
+    matchID: bgioProps.matchID,
+    enabled: !archivedMode && liveGameOver && bgioProps.isPublicMatchmaking && !archiveRating,
+  });
+  const ratingResult = archiveRating ?? liveRating;
   const isComplete = replay?.isComplete !== false;
   const safeFrames = useMemo(() => {
     const frames = hydratedPayload?.frames ?? [];
@@ -255,6 +262,7 @@ export function PostgameGameBoard(props) {
   );
   const [statsIdentity, setStatsIdentity] = useState(null);
   const replaySeekRef = useRef(null);
+  const replayTrayTriggerRef = useRef(null);
   const focusWatchedMoment = useRef(false);
   const statsOpen = statsIdentity === replayIdentityKey && isComplete;
   const replayEntry = useRef(null);
@@ -368,18 +376,23 @@ export function PostgameGameBoard(props) {
           isComplete,
         }),
         replayFinalState: isComplete ? timeline.events.at(-1)?.state : null,
+        resultViewerId: archivedMode ? initialPerspectivePlayerID : bgioProps.playerID,
+        resultEndReason: replay?.match?.endReason,
+        ratingResult,
         chatMessages,
         initialBoardCamera: entry?.camera,
         focusResultPillOnEntry: Boolean(entry?.startAtResult && entry.eventIndex == null),
         onReplayResultsOpen: () => dispatch({ type: "openResults" }),
         onReplayResultsClose: () => dispatch({ type: "closeResults" }),
         onReplayLogEntrySelect: handleReplayLogEntrySelect,
+        replayLogSeekIndexByKey: timeline.logEventIndexByKey,
         replayConsoleMobileOpen: displaySession.mobilePanelOpen,
         onReplayMobileMetaPanelOpen: () =>
           dispatch({ type: "setMobilePanelOpen", open: false }),
       }
     : {
         ...bgioProps,
+        ratingResult,
         postgameReplayStatus: replayPayloadStatus,
         onWatchReplay: handleOpenReplay,
         queuedReplayStatus: activation.intentPending && activation.identityKey === replayIdentityKey
@@ -447,7 +460,7 @@ export function PostgameGameBoard(props) {
       status: replayPayloadStatus === "idle" ? "loading" : replayPayloadStatus,
       onRetry: retryReplayPayload,
       onClose: () => setStatsIdentity(null),
-      finalFocus: () => focusWatchedMoment.current ? replaySeekRef.current ?? false : undefined,
+      finalFocus: () => focusWatchedMoment.current ? replaySeekRef.current ?? replayTrayTriggerRef.current ?? false : undefined,
       onWatchMoment: (eventIndex) => {
         focusWatchedMoment.current = true;
         setStatsIdentity(null);
@@ -458,6 +471,7 @@ export function PostgameGameBoard(props) {
     replayActive && !displaySession.resultsOpen
       ? h(ReplayPanel, {
           replaySeekRef,
+          replayTrayTriggerRef,
           timeline,
           currentEvent,
           currentEventIndex: displaySession.eventIndex,

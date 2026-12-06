@@ -1,5 +1,47 @@
 # Current integration progress
 
+## 2026-12-04 public duel rating review
+
+`/leaderboard` shows the fresh database's empty board. Development fixtures at
+`/dev/leaderboard?preset=populated`, `sparse` and `guest` exercise pinned and
+inline ranks, movement, provisional progress and guest claims. Chrome checks
+covered 1440×900 desktop and 320–390 px phones. The public profile and
+postgame result stories cover the chart, both signs and first-game progress.
+## 2026-12-04 player-coloured ports
+
+Travel is the default when a settlement claims a port. The player's colour
+travels along the occupied landing strip over 360 ms. When it reaches the
+port, the face and rim take on the player's colour and the marker and rate
+badge grow 6% and settle back over 280 ms. A city keeps its settlement's tint.
+
+A manual settlement placement at the brick port confirmed the timing. Opening
+the port ownership preset showed six ports already tinted, and reduced motion
+showed the final colours immediately on placement. Use **Replay port claim**
+at `/dev/sandbox?preset=port-claim&viewportWall=1` to repeat the placement.
+
+## 2026-12-04 shared board camera
+
+The locally approved glide and shoreline rebound now run in `GameScreen` for
+matches and replays. The sandbox follows that default and accepts `momentum=0`
+for the original pan. In an unlisted match on the local game server, a 1× flick
+went from 174 px at release to 311 px at the wall and settled back at 195 px
+in macOS WebKit (1100×760). The same flick stopped at 174 px before promotion.
+On the default camera the two-card sandbox payout interrupted a moving board,
+completed with zero camera drift, and allowed the next flick to coast.
+
+## 2026-12-04 board momentum sandbox
+
+At `/dev/sandbox?preset=production-eight-current&momentum=1` a flick at 1×
+glides and rebounds at the shoreline. Grab or pause before release to stop.
+In macOS WebKit at 1440×900 and 390×844 the moving camera stopped on the first
+payout frame. Both cards appeared on the paying tile and completed with zero
+camera drift. In these local runs median frame time was 17 ms in both versions.
+The 95th percentile was 18 ms with the regular camera and 19–20 ms with momentum.
+The robber moved with the board and the Largest Army award held its screen
+anchor. Chromium touch emulation at 375×667 and 430×932 exercised single-finger
+release, immediate catch, pinch and reduced motion. Physical Safari input
+remains a feel check for the preview.
+
 ## 2026-12-03 resource production timing audition
 
 On the 1440×900 sandbox board, `?preset=production-eight-current` and

@@ -81,6 +81,10 @@
   padding: var(--settlehex-ui-space-1);
   border-radius: var(--settlehex-ui-radius-small);
 }
+.result-source img {
+  aspect-ratio: 1;
+  object-fit: contain;
+}
 .result-score {
   flex: none;
   text-align: center;
@@ -105,6 +109,29 @@
 }
 .result-name {
   color: var(--settlehex-result-seat);
+  overflow-wrap: anywhere;
+}
+.result-rating {
+  display: flex;
+  align-items: center;
+  gap: var(--settlehex-ui-space-1);
+  font-variant-numeric: tabular-nums;
+}
+.result-rating-change {
+  flex: none;
+  padding-inline: var(--settlehex-ui-space-2);
+  border-radius: var(--settlehex-ui-radius-pill);
+  background: var(--settlehex-ui-border-subtle);
+  color: var(--settlehex-ui-text-secondary);
+  white-space: nowrap;
+}
+.result-rating-change[data-direction="up"] {
+  background: var(--settlehex-ui-surface-positive);
+  color: var(--settlehex-ui-text-positive);
+}
+.result-rating-change[data-direction="down"] {
+  background: var(--settlehex-ui-feedback-danger-face);
+  color: var(--settlehex-ui-text-danger);
 }
 
 .result-replay-status {
@@ -119,4 +146,39 @@
   background: var(--settlehex-ui-surface-selected);
   border-radius: var(--settlehex-ui-radius-pill);
   box-shadow: var(--settlehex-ui-shadow-panel);
+}
+
+@media (max-width: 40rem) {
+  .match-result-card.settlehex-ui-dialog-surface {
+    padding: var(--settlehex-ui-space-4);
+  }
+  .match-result-card .result-close {
+    width: 2.75rem;
+    height: 2.75rem;
+    top: var(--settlehex-ui-space-2);
+    right: var(--settlehex-ui-space-2);
+  }
+  .result-title { padding-inline: var(--settlehex-ui-space-5); }
+  .result-winner-portrait .result-avatar { width: 3.5rem; }
+  .result-standing {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: var(--settlehex-ui-space-2);
+    row-gap: var(--settlehex-ui-space-1);
+    min-height: 3.5rem;
+  }
+  .result-standing > .result-avatar { width: 2.5rem; }
+  .result-score { grid-column: 3; grid-row: 1; }
+  .result-points {
+    grid-column: 2 / -1;
+    grid-row: 2;
+    justify-content: flex-start;
+    max-width: none;
+  }
+  .result-points:empty { display: none; }
+}
+
+@media (max-width: 22.5rem) {
+  .result-standing > .result-avatar { width: 2rem; }
+  .result-points { grid-column: 1 / -1; }
 }

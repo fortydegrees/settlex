@@ -50,8 +50,14 @@ export function getGiveSlotIndexes(nextGive, resource, alreadyGiven) {
 }
 
 export function takeBackResource({ trade, rates, resource }) {
-  if (!trade.give.includes(resource)) return trade;
-  const give = trade.give.filter((card) => card !== resource);
+  const rate = rates[resource];
+  if (!Number.isInteger(rate) || rate < 1) return trade;
+  const give = [...trade.give];
+  for (let i = 0; i < rate; i++) {
+    const index = give.lastIndexOf(resource);
+    if (index === -1) return trade;
+    give.splice(index, 1);
+  }
   return { give, receive: trade.receive.slice(0, getTradeReceiveCapacity(give, rates)) };
 }
 

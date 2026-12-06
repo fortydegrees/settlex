@@ -17,6 +17,7 @@ import { useLocalPlayerDockModel } from "./useLocalPlayerDockModel";
 import { ResourceActionStrip, useResourceActionFlight } from "./ResourceActionStrip";
 import { useResourceAction } from "./useResourceAction";
 import { useTradeDrawer } from "./useTradeDrawer";
+import { useHandDrawerHandoff } from "./useHandDrawerHandoff";
 import { chooseStripKind, nextLastLiveKind } from "./actionStripChoice";
 import "../../theme/hudGlass.css";
 import {
@@ -132,6 +133,7 @@ export const PlayerActionContainer = ({
     captureTradeSlots,
   });
   const tradeOpen = Boolean(liveTrade);
+  const { handDrawer, motionRef } = useHandDrawerHandoff(liveResourceAction?.kind ?? liveTrade?.kind);
   const lastLiveKind = React.useRef(null);
   lastLiveKind.current = nextLastLiveKind(lastLiveKind.current, { trade: tradeOpen, resource: Boolean(liveResourceAction) });
   const stripKind = chooseStripKind({ trade: tradeOpen, resource: Boolean(liveResourceAction), lastKind: lastLiveKind.current });
@@ -265,7 +267,7 @@ export const PlayerActionContainer = ({
   }, [endTurnEnabled, moves, readOnly, setBuildPickup, setPlayerAction]);
 
   return (
-    <div className="fixed bottom-ui-4 left-0 right-0 pointer-events-none px-ui-4" data-discard-hud={liveResourceAction?.kind === "discard" || undefined} data-picker-hud={liveResourceAction?.kind === "dev-yop" || liveResourceAction?.kind === "dev-monopoly" || undefined}>
+    <div className="fixed bottom-ui-4 left-0 right-0 pointer-events-none px-ui-4" data-player-action-hud={readOnly ? "replay" : "live"} data-hand-drawer={handDrawer}>
       <div className="player-action-layout relative flex items-end">
         <div
           ref={playerHudRef}
@@ -303,7 +305,7 @@ export const PlayerActionContainer = ({
                 <div
                   ref={localResourceRailRef}
                   id={`p${player.id}-resources`}
-                  className="relative flex h-20 items-end pl-ui-4 pr-ui-3"
+                  className="player-resource-rail relative flex h-20 items-end pl-ui-4 pr-ui-3"
                 >
                   <div className="mb-ui-4 flex self-end">
                     {Object.keys(RESOURCE_ICON_FILES_BY_RESOURCE).map((resource) => {
@@ -312,7 +314,7 @@ export const PlayerActionContainer = ({
                         <CardIcon
                           resourceCount={discardSelecting
                             ? liveResourceAction.remaining(resource)
-                            : (resourceCounts[resource] ?? 0) - (tradeOpen ? tradeGiven(resource) : 0)}
+                            : (resourceCounts[resource] ?? 0) - (liveTrade?.selecting ? tradeGiven(resource) : 0)}
                           key={resource}
                           resource={resource}
                           isLast={resource === Object.keys(RESOURCE_ICON_FILES_BY_RESOURCE).at(-1)}
@@ -343,7 +345,7 @@ export const PlayerActionContainer = ({
                     </div>
                   )}
                 </div>
-                <ResizeRegion axis="width" className="player-action-dev-bay">
+                <ResizeRegion axis="width" className="player-action-dev-bay" inert={Boolean(liveResourceAction)}>
                   {showDevCardBay && (
                     <>
                       <span
@@ -377,9 +379,9 @@ export const PlayerActionContainer = ({
             style={localDockStyle}
           >
             <div
-              className="settlehex-ui-motion-presence resource-action-presence resource-action-build"
-              data-open={!liveResourceAction}
-              inert={Boolean(liveResourceAction) || undefined}
+              className="resource-action-dock resource-action-build"
+              data-open={!handDrawer}
+              inert={Boolean(handDrawer)}
             >
               <Dock>
                 {dynamicActions.map((action, index) =>
@@ -391,9 +393,16 @@ export const PlayerActionContainer = ({
                 )}
               </Dock>
             </div>
-            {!readOnly && (stripKind === "trade"
-              ? <ResourceActionStrip current={liveTrade} lastAction={lastTrade} themeId={themeId} playFlight={playFlight} />
-              : <ResourceActionStrip current={liveResourceAction} lastAction={lastAction} themeId={themeId} playFlight={playFlight} />)}
+            {!readOnly && (
+              <ResourceActionStrip
+                current={stripKind === "trade" ? liveTrade : liveResourceAction}
+                lastAction={stripKind === "trade" ? lastTrade : lastAction}
+                themeId={themeId}
+                playFlight={playFlight}
+                motionRef={motionRef}
+                dockAvailable={!handDrawer}
+              />
+            )}
           </div>
           <div ref={flightLayer} className="resource-action-flight-layer" aria-hidden="true" />
         </div>

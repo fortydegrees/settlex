@@ -48,9 +48,19 @@ export const createArchivePool = ({ failAfterArchivedMatchInsert = false } = {})
         return { rows: [] };
       }
 
+      if (normalized.startsWith("select pg_advisory_xact_lock")) return { rows: [] };
+
       if (normalized.includes("select id from archived_matches where bgio_match_id = $1 limit 1")) {
         const existing = state.archivedMatches.find((entry) => entry.bgioMatchId === params[0]);
         return { rows: existing ? [{ id: existing.id }] : [] };
+      }
+
+      if (normalized.startsWith("select candidate.id as original_id")) {
+        return { rows: params[0].map((id) => ({ original_id: id, account_id: id })) };
+      }
+
+      if (normalized.startsWith("select id from accounts")) {
+        return { rows: params[0].map((id) => ({ id })) };
       }
 
       if (normalized.startsWith("insert into archived_matches")) {

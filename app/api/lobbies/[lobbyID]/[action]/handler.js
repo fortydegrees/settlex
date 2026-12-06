@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { lobbyErrors } from "../../../../../lib/shared/lobbyState.js";
 import { readMatchRequestBody } from "../../../../../lib/server/matches/matchRequest.js";
 import { writeMatchCredentialCookie } from "../../../../../lib/server/session/matchCredentialCookie.js";
 import {
@@ -13,8 +14,8 @@ import { requireLobbyId } from "../handler.js";
 // account; the lobby service decides what that account may do.
 const ACTIONS = {
   join: { run: (service, args) => service.join(args) },
-  leave: { run: (service, args) => service.leave(args) },
-  close: { run: (service, args) => service.close(args) },
+  leave: { departure: true, run: (service, args) => service.leave(args) },
+  close: { departure: true, run: (service, args) => service.close(args) },
   settings: { body: true, run: (service, args, body) => service.configure({ ...args, patch: body }) },
   seat: { body: true, run: (service, args, body) => service.updateSeat({ ...args, patch: body }) },
   start: { run: (service, args) => service.start(args) },
@@ -31,7 +32,10 @@ export const createLobbyActionRoute =
       const lobbyId = requireLobbyId(resolved?.lobbyID);
       const account = await readSessionAccount(request, getSessionAccount);
       if (!account) return lobbyUnauthorizedResponse();
-      const body = action.body ? await readMatchRequestBody(request) : undefined;
+      const body = action.body || (action.departure && request.body !== null) ? await readMatchRequestBody(request) : undefined;
+      if (action.departure && body?.accountId != null && body.accountId !== account.id) {
+        throw lobbyErrors.accountChanged();
+      }
       const result = await action.run(getService(), { lobbyId, account, now: now() }, body);
       const response = NextResponse.json(result);
       // Starting or entering a game hands this player their seat in it.

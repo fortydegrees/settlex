@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { Banner } from "../../../ui/Banner";
 import { Button } from "../../../ui/Button";
-import { Input } from "../../../ui/Input";
 import { Panel } from "../../../ui/Panel";
 import { Select } from "../../../ui/Select";
 import { SETTLEHEX_TABLE_BACKGROUND } from "../../theme/backgrounds";
@@ -23,12 +22,10 @@ export function OpenMatchRoom({
   openSeats,
   hasTakenSeats,
   playerName,
-  playerNameReadOnly = false,
   playerID,
   isLoadingMatch,
   joinPending,
   error,
-  onPlayerNameChange,
   onSeatChange,
   onJoin,
   onSpectate,
@@ -89,30 +86,9 @@ export function OpenMatchRoom({
             <section className="min-w-0">
               <h2 className="settlehex-ui-heading mb-ui-4">Join Seat</h2>
               <form className="space-y-ui-3" onSubmit={onJoin}>
-                <div>
-                  <label
-                    htmlFor="open-match-player-name"
-                    className="block type-label text-ink-secondary"
-                  >
-                    Player name
-                  </label>
-                  <div className="mt-ui-2">
-                    <Input
-                      id="open-match-player-name"
-                      value={playerName}
-                      readOnly={playerNameReadOnly}
-                      onChange={(event) =>
-                        onPlayerNameChange(event.target.value)
-                      }
-                      placeholder="Visitor"
-                      autoComplete="nickname"
-                      maxLength={28}
-                      pattern="[A-Za-z0-9_]+"
-                      title="Use English letters, numbers, and underscores only."
-                      required
-                    />
-                  </div>
-                </div>
+                <p className="type-body-small text-ink-secondary">
+                  {playerName ? `Joining as ${playerName}` : "You’ll join with a generated guest profile."}
+                </p>
                 <div>
                   <label
                     htmlFor="open-match-seat"

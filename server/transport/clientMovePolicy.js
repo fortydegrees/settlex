@@ -18,6 +18,8 @@ export const CLIENT_CALLABLE_MOVES = Object.freeze([
   "placeCity",
   "buyDevCard",
   "playDevCardStart",
+  "setDevCardSelection",
+  "confirmDevCardSelection",
   "confirmDevCardPlay",
   "placeRoadFromDevCard",
   "moveRobber",

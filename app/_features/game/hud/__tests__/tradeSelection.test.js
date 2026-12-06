@@ -68,6 +68,15 @@ describe("trade selection", () => {
     expect(back.receive).toEqual(["Ore"]);
   });
 
+  it("returns only the last port payment and keeps the remaining trade confirmable", () => {
+    const rates = { Ore: 2, Wood: 4 };
+    const trade = { give: ["Ore", "Ore", "Wood", "Wood", "Wood", "Wood", "Ore", "Ore"], receive: ["Sheep", "Brick", "Sheep"] };
+    const reduced = takeBackResource({ trade, rates, resource: "Ore" });
+    expect(reduced).toEqual({ give: ["Ore", "Ore", "Wood", "Wood", "Wood", "Wood"], receive: ["Sheep", "Brick"] });
+    expect(getTradePayload({ trade: reduced, rates, hand: trade.give, bank: null })).toEqual(reduced);
+    expect(takeBackResource({ trade: reduced, rates, resource: "Ore" })).toEqual({ give: Array(4).fill("Wood"), receive: ["Sheep"] });
+  });
+
   it("drops gives the hand no longer covers", () => {
     const trade = pick(give(EMPTY_TRADE, "Wood"), "Ore");
     const smaller = reconcileTrade({ trade, hand: ["Wood", "Wood"], rates, bank: null });

@@ -72,8 +72,8 @@ the drawer at step 2.
    back to your hand; tap a picked bank card to put one back. If you have
    another pick available, the + on the selected card requests another of that kind.
 7. **One confirm.** The square fills green only when the trade is valid.
-   Close with the × on the drawer's corner, Esc, or Trade again; nothing
-   moves until the green square.
+   Close with the × on the drawer's corner or Esc; nothing moves until the
+   green square.
 8. **Empty bank.** With a finite bank, a resource the bank has run out of is
    greyed with "0 left" and cannot be picked.
 
@@ -87,7 +87,9 @@ equally on both sides so the rows stay centred.
 - **Desktop:** cards 56×76; the drawer is the width of the player bar.
 - **Phone:** cards 40px wide; the square is 52×50 at the right.
 
-The drawer is two card rows tall, so on desktop it covers the lower edge of
+Like discard, the drawer takes the dock's place: the dock's buttons hide while
+it is open and the drawer sits directly on the hand, at every width (David, 4
+December). The drawer is two card rows tall, so on desktop it covers the lower edge of
 the board while it is open. David accepted this on 3 December: the drawer is
 open for a few seconds, and the cards stay full size.
 

@@ -20,7 +20,6 @@ import {
 } from "./HomeTitleChrome";
 
 const callbacks = {
-  onEditIdentity: fn(),
   onMatchAlertAction: fn(),
   onOpenAccount: fn(),
   onOpenSaveProfile: fn(),
@@ -95,13 +94,6 @@ const meta = {
 export default meta;
 
 export const ClarityIdle = {};
-
-export const OutlinedTextOnly = {
-  args: { logoVariant: "none" },
-  parameters: {
-    docs: { description: { story: "Approved C treatment: white J lettering with a fine blue edge, without a settlement icon. The title moves below the account controls on phones." } },
-  },
-};
 
 export const ClarityThreeModesIdle = {
   args: { systemActions: buildSystemActions({ botEnabled: true }) },

@@ -1,49 +1,82 @@
-import { useState } from "react";
-import { fn, userEvent, within } from "@storybook/test";
-import { EmojiPicker, IdentityModal } from "./IdentityModal";
+import { expect, fn, userEvent, waitFor, within } from "@storybook/test";
+import { IdentityModal } from "./IdentityModal";
+
+// "Edit profile" from the account menu, for guests and signed-in players.
+
+const existing = {
+  initialName: "BoldTraderYM",
+  initialEmoji: "😉",
+  initialColor: "teal",
+  onSubmit: fn(),
+  onClose: fn(),
+};
 
 const meta = {
-  title: "Product Patterns/Account & Identity/Identity",
+  title: "Product Patterns/Account & Identity/Edit Profile",
   component: IdentityModal,
   parameters: { layout: "fullscreen" },
+  args: existing,
 };
 
 export default meta;
 
-export const SuggestedIdentity = {
-  args: { onSubmit: fn(), onClose: fn() },
-};
+export const ExistingProfile = {};
 
-export const ExistingIdentity = {
-  args: {
-    initialName: "BoldTraderYM",
-    initialEmoji: "😉",
-    initialColor: "teal",
-    onSubmit: fn(),
-    onClose: fn(),
+export const PickEmojiAndColour = {
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await screen.findByRole("button", { name: "Emoji 🤠" }));
+    await userEvent.click(screen.getByRole("button", { name: /Choose .*orange.* player color/i }));
+    expect(screen.getByRole("button", { name: "Emoji 🤠" })).toHaveAttribute("aria-pressed", "true");
   },
 };
 
 export const EmptyName = {
-  args: { ...ExistingIdentity.args },
   play: async ({ canvasElement }) => {
     const screen = within(canvasElement.ownerDocument.body);
-    await userEvent.clear(await screen.findByLabelText("Player name"));
+    await userEvent.clear(await screen.findByLabelText("Username"));
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(screen.getByText("Enter a username.")).toBeVisible());
+  },
+};
+
+export const InvalidName = {
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement.ownerDocument.body);
+    const field = await screen.findByLabelText("Username");
+    await userEvent.type(field, "!");
+    await waitFor(() =>
+      expect(screen.getByText("Use only letters, numbers and underscores.")).toBeVisible()
+    );
+  },
+};
+
+export const NameTaken = {
+  args: {
+    onSubmit: fn(async () => {
+      throw new Error("That username is taken. Try another.");
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await screen.findByRole("button", { name: "Save" }));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("That username is taken."));
+  },
+};
+
+export const Saving = {
+  args: { onSubmit: fn(() => new Promise(() => {})) },
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await screen.findByRole("button", { name: "Save" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Saving…" })).toBeDisabled());
   },
 };
 
 export const LongUsername = {
-  args: { ...ExistingIdentity.args, initialName: "TheLongestHarbourTraderName28" },
-};
-
-export const EmojiBrowser = {
-  render: function Render() {
-    const [value, setValue] = useState("😉");
-    return <EmojiPicker value={value} onChange={setValue} colorGradient="from-teal-300 to-teal-600" />;
-  },
+  args: { initialName: "TheLongestHarbourTraderName2" },
 };
 
 export const Mobile = {
-  ...ExistingIdentity,
   parameters: { viewport: { defaultViewport: "settlehexMobile" } },
 };

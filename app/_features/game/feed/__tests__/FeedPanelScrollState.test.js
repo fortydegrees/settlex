@@ -156,3 +156,17 @@ it("never follows the tail for a replay/history feed, including idle and forced 
   expect(scrollEl.scrollTo).not.toHaveBeenCalled();
   expect(scrollEl.scrollTop).toBe(48);
 });
+
+it("keeps a game log reader in place after leaving the panel when idle resume is disabled", () => {
+  vi.useFakeTimers();
+  const state = createFeedPanelScrollState();
+  const el = { scrollHeight: 1000, clientHeight: 200, scrollTop: 400 };
+  handleFeedPanelMouseEnter(state);
+  handleFeedPanelFocus(state);
+  handleFeedPanelScroll(state, el);
+  handleFeedPanelMouseLeave(state, null);
+  handleFeedPanelBlur(state, null);
+  vi.runAllTimers();
+  expect(runFeedPanelAutoScrollIfNeeded(state, el)).toBe(false);
+  expect(el.scrollTop).toBe(400);
+});

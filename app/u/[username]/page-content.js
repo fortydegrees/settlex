@@ -4,6 +4,7 @@ import { getPublicProfile } from "../../../lib/server/profiles/getPublicProfile.
 import { PublicProfileView } from "../../_features/profile/PublicProfileView.jsx";
 import { getViewerAccountId } from "../../_features/profile/viewerAccount.js";
 import { profileHref } from "../../_features/profile/profileFormat.js";
+import { SiteAccountControl } from "../../_features/account/SiteAccountMenu.jsx";
 
 export const createProfilePage = ({
   getPublicProfile: getPublicProfileImpl = getPublicProfile,
@@ -30,6 +31,7 @@ export const createProfilePage = ({
     return h(PublicProfileView, {
       profile,
       isOwnProfile: viewerAccountId != null && viewerAccountId === profile.account.id,
+      accountControl: h(SiteAccountControl),
     });
   };
 

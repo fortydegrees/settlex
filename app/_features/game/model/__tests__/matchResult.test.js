@@ -32,4 +32,43 @@ describe("match result", () => {
     expect(result.reason).toBe("");
     expect(result.rows.every((row) => row.seatLabel !== "You")).toBe(true);
   });
+
+  it("pairs each archived seat's new rating with its signed change", () => {
+    const result = getMatchResult({
+      scoreboard,
+      viewerId: "0",
+      ratingResult: {
+        status: "rated",
+        changes: [
+          { seatId: "1", change: -107, rating: "1393?", games: 1, provisional: true },
+          { seatId: "0", change: 107, rating: "1607?", games: 1, provisional: true },
+        ],
+      },
+    });
+    expect(result.rows.map(({ rating, ratingChange, seatLabel }) => [rating, ratingChange, seatLabel])).toEqual([
+      ["1607?", 107, "You"],
+      ["1393?", -107, ""],
+    ]);
+  });
+
+  it("preserves zero changes and distinguishes pending from unrated results", () => {
+    const result = getMatchResult({
+      scoreboard,
+      ratingResult: { status: "rated", changes: [{ seatId: "0", change: 0, rating: "1740" }] },
+    });
+    expect(result.rows[0].ratingChange).toBe(0);
+    expect(result.rows[0].rating).toBe("1740");
+    expect(getMatchResult({ scoreboard, ratingResult: { status: "pending" } }).rows[0].ratingPending).toBe(true);
+    expect(getMatchResult({ scoreboard, ratingResult: { status: "unrated" } }).rows[0].ratingChange).toBeUndefined();
+  });
+
+  it("explains confirmed early public-match aborts without giving a loss a rating change", () => {
+    const result = getMatchResult({
+      scoreboard,
+      reason: "Disconnect Forfeit",
+      ratingResult: { status: "aborted" },
+    });
+    expect(result.reason).toMatch(/Fern left before anyone placed a settlement/);
+    expect(result.rows.every((row) => row.ratingChange === undefined)).toBe(true);
+  });
 });

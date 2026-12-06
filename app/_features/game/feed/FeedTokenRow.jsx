@@ -9,19 +9,6 @@ import { getPlayerNameHex } from "../../theme/playerColors";
 import { DEV_CARD_SVGS, DEV_CARD_TEXT } from "../cards/devCardDisplayUtils";
 import { MiniDiceFace } from "../hud/MiniDiceFace";
 
-const TILE_NUMBER_PIPS = {
-  2: "•",
-  3: "••",
-  4: "•••",
-  5: "••••",
-  6: "•••••",
-  8: "•••••",
-  9: "••••",
-  10: "•••",
-  11: "••",
-  12: "•",
-};
-
 export const FeedTokenRow = ({ token, themeId }) => {
   if (!token) return null;
 
@@ -64,12 +51,14 @@ export const FeedTokenRow = ({ token, themeId }) => {
   if (token.kind === "resource") {
     const icon = getResourceIconPath(themeId, token.resource);
     const iconFallback = getClassicResourceIconPath(token.resource);
+    // Log rows cluster one resource's cards and space the next kind apart.
     return icon ? (
       <img
         src={icon}
         alt=""
         title={token.resource}
-        className="mx-ui-0.5 inline-block h-4 w-4 align-[-0.125em]"
+        className={token.cluster ? "settlehex-ui-log-resource" : "mx-ui-0.5 inline-block h-4 w-4 align-[-0.125em]"}
+        data-cluster={token.cluster}
         draggable={false}
         onError={(event) => handleThemeImageError(event, iconFallback)}
       />
@@ -84,6 +73,8 @@ export const FeedTokenRow = ({ token, themeId }) => {
       DEV_CARD_TEXT[token.cardType]?.name ??
       String(token.cardType ?? "Dev card");
     const icon = DEV_CARD_SVGS[token.cardType];
+    // The log shows the card in its icon column, so the line names it only.
+    if (token.plain) return <span className="type-action-small text-ink-primary">{label}</span>;
     return (
       <span className="mx-ui-0.5 inline-flex items-center gap-ui-1 align-[-0.3em] type-action-small text-ink-secondary">
         {icon ? (
@@ -104,18 +95,21 @@ export const FeedTokenRow = ({ token, themeId }) => {
     return (
       <MiniDiceFace
         value={token.value}
-        className="mx-ui-0.5 h-5 w-5 align-[-0.22em]"
+        className="settlehex-ui-log-die"
         withShadow={false}
         aria-label={`Die ${token.value}`}
       />
     );
   }
 
+  if (token.kind === "diceTotal") {
+    return <span className="ml-ui-1 type-action-small text-ink-primary">{token.value}</span>;
+  }
+
   if (token.kind === "tileDestination") {
     const value = Number(token.number);
     const hasNumber = token.number != null && value >= 2 && value <= 12;
     const isHot = value === 6 || value === 8;
-    const colorClassName = isHot ? "text-red-600" : "text-slate-900";
     const icon = getResourceIconPath(themeId, token.resource);
     const iconFallback = getClassicResourceIconPath(token.resource);
     const tile = getTilePath(themeId, token.resource);
@@ -124,12 +118,12 @@ export const FeedTokenRow = ({ token, themeId }) => {
       <span
         role="img"
         aria-label={`${token.resource} tile${hasNumber ? `, number ${value}` : ""}`}
-        className="relative mx-ui-0.5 inline-block h-8 w-7 shrink-0 align-[-0.7em]"
+        className="settlehex-ui-log-tile"
       >
         <img
           src={tile}
           alt=""
-          className="absolute inset-0 h-full w-full"
+          className="settlehex-ui-log-tile-art"
           draggable={false}
           onError={(event) => handleThemeImageError(event, tileFallback)}
         />
@@ -137,22 +131,16 @@ export const FeedTokenRow = ({ token, themeId }) => {
           <img
             src={icon}
             alt=""
-            className="absolute left-1/2 top-1 h-3 w-3 -translate-x-1/2"
+            className="settlehex-ui-log-tile-icon"
             draggable={false}
             onError={(event) => handleThemeImageError(event, iconFallback)}
           />
-        ) : (
-          <span aria-hidden="true" className="text-[10px]">{token.resource}</span>
-        )}
-        {hasNumber ? <span
-          aria-hidden="true"
-          className={`absolute bottom-[3px] left-1/2 inline-flex h-3.5 w-3.5 -translate-x-1/2 flex-col items-center justify-center rounded-[2px] bg-slate-100 shadow-sm ring-1 ring-slate-300/70 ${colorClassName}`}
-        >
-          <span className="text-[7px] font-black leading-[6px]">{value}</span>
-          <span className="text-[3px] font-bold leading-[3px] tracking-[-0.08em]">
-            {TILE_NUMBER_PIPS[value] ?? ""}
+        ) : null}
+        {hasNumber ? (
+          <span aria-hidden="true" className="settlehex-ui-log-tile-number" data-hot={isHot ? "true" : undefined}>
+            {value}
           </span>
-        </span> : null}
+        ) : null}
       </span>
     );
   }

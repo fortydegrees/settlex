@@ -3,27 +3,22 @@ import { PageFrame, PageHeader, PageSection } from "../../ui/PageFrame.jsx";
 import { PageState } from "../../ui/PageState.jsx";
 import { ProfileGameList } from "./ProfileGameList";
 import { ProfileAvatar, ProfileLinkButton } from "./ProfileParts";
+import { ProfileRating } from "./ProfileRating";
 import { ProfileStats } from "./ProfileStats";
 import { formatGameCount, formatJoined, historyHref, profileHref } from "./profileFormat";
 
 // The same page for everyone: the owner sees the same data, plus an account
 // link and a Play prompt when there is nothing to show yet.
-//
-// `ratingSlot` is reserved for the rating/leaderboards work. Nothing renders
-// there until that work passes a node in; no rating is derived here.
-export function PublicProfileView({ profile, isOwnProfile = false, ratingSlot = null, now = new Date() }) {
+export function PublicProfileView({ profile, isOwnProfile = false, ratingSlot = null, accountControl = null, now = new Date() }) {
   const { account, summary, recentForm = [], recentGames = [] } = profile;
   const username = account.currentUsername;
   const headerActions =
-    isOwnProfile || ratingSlot ? (
-      <>
-        {ratingSlot}
-        {isOwnProfile ? <ProfileLinkButton href="/account">Account settings</ProfileLinkButton> : null}
-      </>
+    isOwnProfile ? (
+      <ProfileLinkButton href="/account">Account settings</ProfileLinkButton>
     ) : null;
 
   return (
-    <PageFrame currentPath={profileHref(username)}>
+    <PageFrame currentPath={profileHref(username)} account={accountControl}>
       {/* The identity avatar sits on the table beside the kit's page title. */}
       <div className="flex items-center gap-ui-4 sm:items-end">
         <ProfileAvatar emoji={account.avatarEmoji} color={account.avatarColor} />
@@ -36,6 +31,8 @@ export function PublicProfileView({ profile, isOwnProfile = false, ratingSlot = 
           />
         </div>
       </div>
+
+      {ratingSlot ?? (profile.rating && <ProfileRating rating={profile.rating} records={profile.ratingRecords} />)}
 
       <ProfileStats summary={summary} recentForm={recentForm} />
 

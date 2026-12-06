@@ -6,7 +6,7 @@ import { Tile } from "./Tile";
 import { Node } from "./Node";
 import { ActionNode } from "./ActionNode";
 import { Edge } from "./Edge";
-import { Port } from "./Port";
+import { getPortOwnerColor, Port } from "./Port";
 import { BoardUnderlay } from "./BoardUnderlay";
 import { BoardPortChannels } from "./BoardPortChannels";
 import "./Board.css";
@@ -783,6 +783,8 @@ export function CatanBoard({
           size={size}
           coordinate={coordinate}
           tile={tile}
+          ownerColor={getPortOwnerColor(tile, G.core?.buildingsByNodeId, playerViewMap)}
+          animateClaims={!boardReadOnly && !prefersReducedMotion}
           themeId={themeId}
         />
       );
@@ -1104,7 +1106,9 @@ export function CatanBoard({
   return (
     <div
       ref={setBoardRefs}
+      data-live-port-tint={boardReadOnly ? undefined : ""}
       data-window-size-measured={isMeasured ? "true" : "false"}
+      data-placement-preview={isBuildPickupActive || robberPlacementPresentation.previewActive ? "active" : "idle"}
       style={{ visibility: isMeasured ? "visible" : "hidden" }}
     >
       {" "}
@@ -1112,6 +1116,8 @@ export function CatanBoard({
         <BoardUnderlay center={center} size={size} themeId={themeId} />
         <BoardPortChannels
           tiles={G.tiles}
+          buildingsByNodeId={G.core?.buildingsByNodeId}
+          playerViewMap={playerViewMap}
           center={center}
           size={size}
           width={containerWidth}
