@@ -397,9 +397,6 @@
     transform var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle),
     opacity var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle);
 }
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .resource-drawer-light .resource-drawer-tile:enabled:hover:where(:not(.selected)) { transform: translateY(var(--resource-drawer-hover-y, -2px)); }
-}
 .resource-drawer-light .resource-drawer-tile:enabled:active {
   transform: scale(var(--settlehex-ui-motion-press-scale));
   transition-duration: var(--settlehex-ui-motion-press);

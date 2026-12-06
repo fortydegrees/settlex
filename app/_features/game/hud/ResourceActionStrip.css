@@ -175,12 +175,6 @@
   to { opacity: 1; }
 }
 
-.resource-action-copy {
-  min-width: 0;
-}
-.resource-action-strip[data-kind="discard"] .resource-action-copy {
-  text-shadow: 0 1px 2px rgb(15 23 42 / .5);
-}
 
 .resource-action-slots {
   --discard-card-width: 2.75rem;
@@ -582,12 +576,6 @@
     gap: var(--settlehex-ui-space-1) var(--settlehex-ui-space-8);
     padding: var(--settlehex-ui-space-2) var(--settlehex-ui-space-5);
   }
-  .resource-action-copy {
-    grid-column: 1 / -1;
-    text-align: center;
-  }
-  .resource-action-strip[data-kind="picker"] { grid-template-columns: minmax(0, 1fr) auto; }
-  .resource-drawer-light .resource-action-copy { text-align: start; }
   .resource-action-strip:has(.resource-action-bank:not([data-single-pick])) {
     row-gap: var(--settlehex-ui-space-4);
   }
@@ -655,4 +643,46 @@
   .resource-action-slide, .resource-action-slide[data-open="false"], .resource-action-dock .dock-card-container { transition: none; }
   .resource-action-strip[data-timeout="true"] { animation-duration: 0s; }
   .resource-action-selected, .resource-action-check { transition: none; }
+}
+
+@media (min-width: 1280px) {
+  .player-action-hand .resource-action-strip-position[data-kind="trade"] { width: max(28rem, 100%); }
+}
+/* Give the instruction its own line above the five choices and Confirm. */
+.resource-action-strip:is([data-kind="picker"], [data-kind="discard"]) {
+  grid-template-columns: minmax(0, 1fr) auto;
+  row-gap: var(--settlehex-ui-space-3);
+  padding-block: var(--settlehex-ui-space-2-5);
+}
+.resource-action-heading {
+  grid-column: 1 / -1;
+}
+.resource-action-slots {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, var(--discard-card-width)));
+  justify-content: space-between;
+  gap: var(--settlehex-ui-space-1) var(--settlehex-ui-space-1-5);
+  max-height: calc(8rem + 2 * var(--settlehex-ui-space-2-5));
+  overflow-y: auto;
+}
+.resource-action-slot { max-width: 100%; }
+.resource-action-strip[data-kind="discard"] .resource-action-confirm {
+  width: var(--resource-drawer-tile-size, 2.85rem);
+  height: var(--resource-drawer-tile-size, 2.85rem);
+}
+
+/* Match the full desktop trade rail even when a dev card narrows the hand.
+   Short windows keep more of the board visible above the two trade rows. */
+@media (min-width: 1280px) and (min-height: 800px) {
+  .resource-action-strip-position {
+    --resource-drawer-tile-size: 3.5rem;
+    --resource-drawer-icon-size: 2.5rem;
+  }
+  .player-action-hand .resource-action-strip-position[data-kind] {
+    width: 30.25rem;
+  }
+  .resource-action-strip:is([data-kind="picker"], [data-kind="discard"]) {
+    padding-inline: var(--settlehex-ui-space-5);
+    column-gap: var(--settlehex-ui-space-8);
+  }
 }

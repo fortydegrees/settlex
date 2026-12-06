@@ -14,7 +14,7 @@ import { useTradeBoardDismiss } from "./useTradeBoardDismiss";
 import { DrawerResourceFace, drawerResourceFile } from "./DrawerResourceFace";
 import { ResourcePickCount } from "./ResourcePickCount";
 
-import { ResourceDisplayContext, ResourceDrawerPreview } from "./resourceDisplay";
+import { ResourceDisplayContext } from "./resourceDisplay";
 
 function settleDiscardEntrance(hud) {
   // A quick pick or Enter needs the final slot positions even during the shake.
@@ -215,6 +215,23 @@ function DiscardSlots({ action, active, themeId, icons }) {
   );
 }
 
+function ResourceActionHeading({ action }) {
+  const discard = action.kind === "discard";
+  const amount = `${action.count} resource${action.count === 1 ? "" : "s"}`;
+  const instruction = discard
+    ? action.selecting ? `Discard ${amount}` : "Discarded"
+    : action.kind === "dev-monopoly" ? "Pick a resource to claim" : `Pick ${amount}`;
+  return (
+    <header className="resource-drawer-heading resource-action-heading">
+      <h2 className="type-section">{instruction}</h2>
+      {discard && action.selecting && <span aria-hidden="true"
+        className="type-caption text-ink-hud-on-glass-muted tabular-nums">
+        {action.cards.length} of {action.count}
+      </span>}
+    </header>
+  );
+}
+
 function PickerResources({ action, active, themeId }) {
   const monopoly = action.kind === "dev-monopoly";
   return (
@@ -247,8 +264,7 @@ function PickerResources({ action, active, themeId }) {
   );
 }
 
-export function ResourceActionStrip({ current, lastAction, player, themeId, playFlight, motionRef, dockAvailable = true }) {
-  const preview = React.useContext(ResourceDrawerPreview);
+export function ResourceActionStrip({ current, lastAction, themeId, playFlight, motionRef, dockAvailable = true }) {
   const resourceDisplay = React.useContext(ResourceDisplayContext);
   const icons = resourceDisplay === "icons";
   const action = current ?? lastAction;
@@ -305,13 +321,6 @@ export function ResourceActionStrip({ current, lastAction, player, themeId, play
   const canConfirm = active && action.canConfirm;
   const confirmed = (discard || trade) && !action.selecting;
 
-  const Preview = preview?.Drawer;
-  if (trade && Preview) {
-    return <Preview action={action} active={active} themeId={themeId} positionRef={position} />;
-  }
-
-  const TradeBody = preview?.Body ?? TradeCardRows;
-  const PreviewHeading = preview?.ActionHeading;
   const confirm = (
     <button type="button"
       aria-label={trade ? (confirmed ? "Cards traded" : "Confirm trade") : confirmed ? "Cards discarded" : discard ? "Confirm discard" : `Confirm ${title}`}
@@ -340,7 +349,7 @@ export function ResourceActionStrip({ current, lastAction, player, themeId, play
           className={`resource-action-strip settlehex-hud-glass ${discard ? "text-ink-hud-on-glass" : "resource-drawer-light"}${trade ? " offer-panel" : ""}`}
           data-open={active}
           data-kind={kind}
-          data-layout={trade ? (preview?.Body ? "tray" : "rows") : undefined}
+          data-layout={trade ? "rows" : undefined}
           data-discarded={confirmed || undefined}
           data-timeout={active && action.timeout ? "true" : undefined}
           onAnimationEnd={(event) => {
@@ -350,11 +359,8 @@ export function ResourceActionStrip({ current, lastAction, player, themeId, play
           }}
           inert={!active || undefined}
         >
-          {trade ? <TradeBody action={action} themeId={themeId} confirm={confirm} icons={icons} player={player} RowMarker={preview?.TradeRowMarker} /> : <>
-            {PreviewHeading ? <PreviewHeading action={action} subtitle={subtitle} /> : <div className="resource-action-copy">
-              {discard ? <div className="type-hud-primary whitespace-nowrap">{title}</div> : <h2 className="type-section">{title}</h2>}
-              {discard && subtitle && <div className="resource-action-subtitle type-hud-card-copy truncate" title={subtitle}>{subtitle}</div>}
-            </div>}
+          {trade ? <TradeCardRows action={action} themeId={themeId} confirm={confirm} icons={icons} /> : <>
+            <ResourceActionHeading action={action} />
             {discard ? <DiscardSlots action={action} active={active} themeId={themeId} icons={icons} /> : <PickerResources action={action} active={active} themeId={themeId} />}
             {confirm}
           </>}

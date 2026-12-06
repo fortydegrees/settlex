@@ -391,7 +391,6 @@ export const PlayerActionContainer = ({
             </div>
             {!readOnly && (
               <ResourceActionStrip
-                player={player}
                 current={stripKind === "trade" ? liveTrade : liveResourceAction}
                 lastAction={stripKind === "trade" ? lastTrade : lastAction}
                 themeId={themeId}
