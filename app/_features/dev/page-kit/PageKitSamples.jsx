@@ -39,7 +39,6 @@ export function SampleAccount({ signedIn = true }) {
       accountStatus="claimed"
       hasIdentity={signedIn}
       matchAlertDisplay={matchAlertFixtures.off}
-      onEditIdentity={noop}
       onOpenAccount={noop}
       onOpenSignIn={noop}
       onOpenSaveProfile={noop}
@@ -327,14 +326,14 @@ export function samplePageNav(base = "/dev/page-kit") {
   ];
 }
 
-export function SamplePage({ page = "history", state = "content", base = "/dev/page-kit" }) {
+export function SamplePage({ page = "history", state = "content", base = "/dev/page-kit", account }) {
   const sample = SAMPLE_PAGES[page] ?? SAMPLE_PAGES.history;
   const { Component } = sample;
   return (
     <PageFrame
       currentPath={`${base}/${page}`}
       nav={samplePageNav(base)}
-      account={<SampleAccount signedIn={state !== "signedOut"} />}
+      account={account ?? <SampleAccount signedIn={state !== "signedOut"} />}
     >
       <Component state={state} />
     </PageFrame>

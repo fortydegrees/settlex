@@ -1,19 +1,41 @@
-.resource-action-presence[data-open="false"] {
-  transform: translateY(var(--settlehex-ui-space-4));
-}
-
 .resource-action-build {
   position: absolute;
   inset: 0;
   z-index: 1;
 }
 
-.resource-action-build[data-open="false"] .dock {
-  pointer-events: none;
+/* Scale the wrapper so the button spring still owns hover and press. Fading
+   the wrapper would isolate the glass from the board until opacity reached 1. */
+.resource-action-dock .dock-card-container {
+  transform-origin: center bottom;
+  transform: scale(1);
+  transition: transform var(--settlehex-ui-motion-selection) var(--settlehex-ui-motion-settle),
+    visibility 0s;
+}
+.resource-action-dock[data-open="false"] { pointer-events: none; }
+.resource-action-dock[data-open="false"] .dock { pointer-events: none; }
+.resource-action-dock[data-open="false"] .dock-card-container {
+  transform: scale(0);
+  visibility: hidden;
+  transition-duration: var(--settlehex-ui-motion-feedback), 0s;
+  transition-delay: 0s, var(--settlehex-ui-motion-feedback);
 }
 
-.resource-action-build[data-open="false"] {
-  clip-path: inset(-100% -100% 4.625rem);
+.resource-action-slide {
+  --drawer-open-delay: var(--settlehex-ui-motion-feedback);
+  transform: translateY(0);
+  visibility: visible;
+  transition: transform 174ms cubic-bezier(.19, .7, .31, 1) var(--drawer-open-delay);
+}
+[data-discard-selecting] .resource-action-slide {
+  --drawer-open-delay: var(--settlehex-ui-motion-selection);
+}
+.resource-action-slide[data-open="false"] {
+  transform: translateY(100%);
+  visibility: hidden;
+  pointer-events: none;
+  transition: transform var(--settlehex-ui-motion-reveal) var(--settlehex-ui-motion-exit-ease),
+    visibility 0s var(--settlehex-ui-motion-reveal);
 }
 
 .resource-action-strip-position {
@@ -21,13 +43,14 @@
   pointer-events: none;
   bottom: calc(100% + var(--settlehex-ui-space-1));
   left: 50%;
-  width: 29.5rem;
+  --resource-drawer-width: 26rem;
+  width: var(--resource-drawer-width);
   max-width: calc(100vw - var(--settlehex-ui-space-8));
   transform: translateX(-50%);
   z-index: 3;
 }
 
-.resource-action-strip-position[data-kind="discard"] {
+.resource-action-strip-position:is([data-kind="discard"], [data-kind="picker"], [data-kind="trade"]) {
   container: discard-drawer / inline-size;
   bottom: 100%;
   /* The lower part of the drawer stays behind the holder as it moves. */
@@ -50,6 +73,29 @@
   border-color: var(--settlehex-ui-decoration-edge);
 }
 
+.resource-action-strip[data-kind="discard"].settlehex-hud-glass {
+  background: linear-gradient(120deg, rgb(152 86 104 / .96), rgb(127 71 96 / .96));
+}
+
+.resource-action-strip.resource-drawer-light {
+  color: var(--settlehex-ui-text-primary);
+  text-align: start;
+  text-shadow: none;
+  border: 1px solid var(--settlehex-ui-surface-pane);
+  border-bottom: 0;
+  border-radius: var(--settlehex-ui-radius-panel) var(--settlehex-ui-radius-panel) 0 0;
+  background: linear-gradient(145deg, rgb(234 248 255 / .95), rgb(210 235 252 / .91));
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .resource-action-strip.resource-drawer-light {
+    background: var(--settlehex-ui-surface-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
 .resource-action-strip[data-kind="discard"] {
   border-bottom-width: 0;
   border-bottom-left-radius: 0;
@@ -57,7 +103,9 @@
 }
 
 .resource-action-strip[data-kind="picker"] {
-  grid-template-columns: 8.5rem minmax(0, 1fr) 3.75rem;
+  grid-template-columns: max-content minmax(0, 1fr) auto;
+  min-height: 4.5rem;
+  padding: var(--settlehex-ui-space-3) var(--settlehex-ui-space-4);
 }
 
 .resource-action-strip[data-open="false"] {
@@ -65,9 +113,8 @@
 }
 
 @starting-style {
-  .resource-action-strip[data-open="true"] {
-    opacity: 0;
-    transform: translateY(var(--settlehex-ui-space-4));
+  .resource-action-slide[data-open="true"] {
+    transform: translateY(100%);
   }
 }
 
@@ -87,10 +134,14 @@
     --discard-shake-offset: 4px;
   }
 
-  [data-discard-selecting] .resource-action-strip[data-open="true"] {
+  .resource-action-strip[data-open="true"]:not([data-timeout="true"]) {
     transform-origin: bottom center;
-    transition: none;
-    animation: discard-intro-reveal 300ms var(--discard-warning-duration) backwards;
+    animation: discard-intro-reveal 300ms var(--drawer-open-delay) backwards;
+  }
+
+  /* The taller card rows need less stretch for the same few pixels of overshoot. */
+  .resource-action-strip[data-kind="trade"] {
+    --drawer-reveal-stretch: 1.015;
   }
 
   .resource-action-hand::before {
@@ -110,8 +161,8 @@
 }
 
 @keyframes discard-intro-reveal {
-  0% { transform: translateY(100%); animation-timing-function: cubic-bezier(.19, .7, .31, 1); }
-  58% { transform: scaleY(1.055); animation-timing-function: ease-in-out; }
+  0% { transform: none; animation-timing-function: cubic-bezier(.19, .7, .31, 1); }
+  58% { transform: scaleY(var(--drawer-reveal-stretch, 1.055)); animation-timing-function: ease-in-out; }
   100% { transform: none; }
 }
 
@@ -124,13 +175,12 @@
   to { opacity: 1; }
 }
 
-.resource-action-copy {
-  min-width: 0;
-  text-shadow: 0 1px 2px rgb(15 23 42 / .5);
-}
 
 .resource-action-slots {
   --discard-card-width: 2.75rem;
+  /* Give focus rings and corner controls room inside the scrollport. */
+  @apply py-ui-2.5 px-ui-1.5 -my-ui-2.5 -mx-ui-1.5;
+  overflow-x: hidden;
   display: flex;
   justify-content: center;
   align-items: center;
@@ -187,7 +237,6 @@
   width: 100%;
   height: 100%;
   padding: 0;
-  transition: transform var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle);
 }
 
 .resource-action-strip[data-discarded="true"] .resource-action-selected img,
@@ -199,32 +248,19 @@
   visibility: hidden;
 }
 
-.resource-action-selected:not(:disabled):is(:hover, :focus-visible) {
-  transform: translateY(calc(-1 * var(--settlehex-ui-motion-travel)));
+@media (hover: hover) {
+  .resource-action-selected:enabled:hover { background-color: var(--settlehex-ui-decoration-ring); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .resource-action-strip .resource-action-selected {
+    transition: background-color var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle);
+  }
 }
 
 .resource-action-selected img {
   width: 100%;
   height: 100%;
   object-fit: fill;
-}
-
-.resource-action-remove {
-  position: absolute;
-  top: calc(-1 * var(--settlehex-ui-space-1-5));
-  right: calc(-1 * var(--settlehex-ui-space-1-5));
-  display: grid;
-  place-items: center;
-  width: 1.15rem;
-  height: 1.15rem;
-  opacity: 0;
-  color: var(--settlehex-ui-text-primary);
-  background: var(--settlehex-ui-surface-selected);
-  transition: opacity var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle);
-}
-
-.resource-action-selected:not(:disabled):is(:hover, :focus-visible) .resource-action-remove {
-  opacity: 1;
 }
 
 .resource-action-confirm {
@@ -234,10 +270,21 @@
   height: 3.75rem;
   place-items: center;
 }
+.resource-action-confirm:disabled { box-shadow: none; }
+/* The two faces stay mounted so a quick undo reverses the fade in place. */
+.resource-action-confirm > :is(.resource-confirm-idle, .resource-confirm-ready) {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.resource-confirm-ready { opacity: 0; }
+.resource-action-confirm:enabled .resource-confirm-ready { opacity: 1; }
+.resource-action-confirm:enabled .resource-confirm-idle { opacity: 0; }
 
 .resource-action-confirm:enabled,
 .resource-action-bank-pick:enabled,
-.resource-action-bank-count:enabled,
+.resource-minus:enabled,
 .resource-action-selected:enabled {
   cursor: pointer;
 }
@@ -245,31 +292,23 @@
 .resource-action-check {
   position: relative;
   opacity: .55;
-  transition: opacity var(--settlehex-ui-motion-selection) var(--settlehex-ui-motion-settle);
+  color: var(--settlehex-ui-text-hud-on-glass);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .resource-action-confirm > :is(.resource-confirm-idle, .resource-confirm-ready),
+  .resource-action-confirm .resource-action-check {
+    transition: opacity var(--settlehex-ui-motion-update) linear, color var(--settlehex-ui-motion-update) linear;
+  }
 }
 
 .resource-action-confirm:is([data-ready="true"], [data-confirmed="true"]) .resource-action-check {
   opacity: 1;
 }
 
-.resource-action-confirm-fill {
-  position: absolute;
-  inset: -1px;
-  border: 1px solid;
-  opacity: 0;
-  transform: scale(var(--settlehex-ui-motion-reveal-scale));
-  transition: opacity var(--settlehex-ui-motion-selection) var(--settlehex-ui-motion-settle),
-    transform var(--settlehex-ui-motion-selection) var(--settlehex-ui-motion-settle);
-}
-
-.resource-action-confirm[data-ready="true"] .resource-action-confirm-fill {
-  opacity: 1;
-  transform: scale(1);
-}
-
 .resource-action-bank {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, var(--resource-drawer-tile-size, 2.75rem)));
+  justify-content: space-between;
   gap: var(--settlehex-ui-space-1-5);
 }
 
@@ -286,21 +325,111 @@
 }
 
 .resource-action-bank-pick img {
-  width: 2rem;
-  height: 2rem;
+  width: var(--resource-drawer-icon-size, 2rem);
+  height: var(--resource-drawer-icon-size, 2rem);
   object-fit: contain;
 }
 
-.resource-action-bank-pick:disabled:not(.selected) img {
-  opacity: .48;
+/* Paint the glass separately so the bank can shed its tile and keep the resource. */
+.resource-drawer-light .resource-drawer-tile {
+  position: relative;
+  isolation: isolate;
+  width: var(--resource-drawer-tile-size, 2.75rem);
+  max-width: 100%;
+  height: var(--resource-drawer-tile-size, 2.75rem);
+  border: 1px solid var(--settlehex-ui-decoration-edge);
+  border-radius: var(--settlehex-ui-radius-control);
+  background: transparent;
 }
-
-.resource-action-bank-count {
+.resource-drawer-light .resource-drawer-tile::before {
+  content: "";
   position: absolute;
-  top: calc(-1 * var(--settlehex-ui-space-1));
-  right: calc(-1 * var(--settlehex-ui-space-1));
-  min-width: 1.125rem;
-  min-height: 1.125rem;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image: var(--settlehex-hud-dock-card-glass);
+}
+@media (hover: hover) {
+  .resource-drawer-light .resource-drawer-tile:enabled:hover {
+    background-color: var(--settlehex-ui-decoration-ring);
+  }
+}
+.resource-drawer-light .resource-drawer-tile.selected {
+  background-color: var(--settlehex-ui-surface-hud);
+  border-color: var(--settlehex-ui-surface-pane);
+}
+.resource-action-bank-pick:disabled:not(.selected) { opacity: .36; }
+.resource-drawer-light .resource-action-confirm { width: var(--resource-drawer-tile-size, 2.85rem); height: var(--resource-drawer-tile-size, 2.85rem); }
+.resource-drawer-light .resource-confirm-idle {
+  background: var(--settlehex-ui-surface-inset);
+  border: 1px solid var(--settlehex-ui-border-subtle);
+  box-shadow: none;
+}
+.resource-drawer-light .resource-action-confirm:disabled .resource-action-check { color: var(--settlehex-ui-text-secondary); }
+
+.resource-count-layer, .offer-flow-layer {
+  --settlehex-ui-motion-travel: var(--settlehex-ui-space-0-5);
+  --settlehex-ui-motion-reveal: var(--settlehex-ui-motion-feedback);
+}
+.resource-count-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+.resource-quantity.settlehex-hud-piece-count-badge {
+  width: calc(var(--quantity-digits) + .72rem + 2px);
+  transition: width var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle);
+}
+.resource-count-layer label.resource-quantity {
+  cursor: pointer;
+  min-height: 1.5rem;
+  transform: translate(var(--settlehex-ui-space-2), -46%);
+  pointer-events: auto;
+}
+.resource-minus {
+  position: absolute;
+  bottom: calc(-1 * var(--settlehex-ui-space-1-5));
+  left: calc(-1 * var(--settlehex-ui-space-1-5));
+  display: grid;
+  place-items: center;
+  /* Only the badge moves. Its larger pointer target stays anchored. */
+  width: 1.5rem;
+  height: 1.5rem;
+  pointer-events: auto;
+}
+.resource-minus > * {
+  grid-area: 1 / 1;
+  width: 1rem;
+  height: 1rem;
+  pointer-events: none;
+}
+.resource-minus .resource-minus-disc {
+  background-color: var(--settlehex-ui-feedback-danger-marker);
+  opacity: var(--minus-strength, .62);
+}
+.resource-minus svg { color: var(--settlehex-ui-text-hud-on-glass); }
+.resource-minus:is(:focus-visible, :active),
+:is(.offer-stack, .resource-action-selected):focus-visible .resource-minus { --minus-strength: 1; }
+@media (hover: hover) and (pointer: fine) {
+  .resource-minus:hover { --minus-strength: 1; }
+  :is(.offer-stack, .offer-pick-wrap, .resource-action-bank-item, .resource-action-selected):not(:hover, :focus-visible, :has(:focus-visible)) .resource-minus {
+    opacity: 0;
+    --minus-offset: var(--settlehex-ui-space-0-5);
+    pointer-events: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .resource-minus { transition: opacity var(--settlehex-ui-motion-feedback) linear; }
+  .resource-minus > * {
+    transform: translateY(var(--minus-offset, 0px));
+    transition: transform var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle),
+      opacity var(--settlehex-ui-motion-update) linear;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .resource-quantity.settlehex-hud-piece-count-badge { transition: none; }
 }
 
 .resource-action-bank-stock {
@@ -324,21 +453,16 @@
 }
 
 .mobile-player-inventory > .resource-action-strip-position {
-  width: calc(100% - var(--settlehex-ui-space-6));
+  width: min(var(--resource-drawer-width), calc(100% - var(--settlehex-ui-space-3)));
   bottom: calc(100% + 1px);
 }
 
-.mobile-player-inventory .resource-action-strip[data-discarded] .resource-action-subtitle {
+[data-mobile-player-cockpit][data-hand-drawer] .mobile-player-awards,
+[data-mobile-player-cockpit][data-hand-drawer] .mobile-player-divider {
   display: none;
 }
 
-[data-mobile-player-cockpit][data-discard-active] [data-mobile-action-dock],
-[data-mobile-player-cockpit][data-discard-active] .mobile-player-awards,
-[data-mobile-player-cockpit][data-discard-active] .mobile-player-divider {
-  display: none;
-}
-
-[data-mobile-player-cockpit][data-discard-active] .mobile-player-inventory {
+[data-mobile-player-cockpit][data-hand-drawer] .mobile-player-inventory {
   padding-block: var(--settlehex-ui-space-2);
 }
 
@@ -354,50 +478,112 @@
 }
 
 @media (max-width: 23.75rem) {
-  [data-mobile-player-cockpit][data-discard-active] .mobile-player-avatar {
+  [data-mobile-player-cockpit][data-hand-drawer] .mobile-player-avatar {
     width: 2.75rem;
     height: 2.75rem;
   }
 }
 
-/* Give the hand its own row when the desktop dice and clock would cover it. */
+/* Reserve the turn column at rest, so opening a drawer only replaces the
+   build buttons above the resource rail. The hand stays centered when it fits. */
 @media (640px <= width < 1280px) {
-  [data-discard-hud] { z-index: 40; }
-  [data-discard-hud] .player-action-layout {
-    flex-direction: column;
-    align-items: center;
-    gap: var(--settlehex-ui-space-1);
+  [data-player-action-hud="live"] .player-action-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);
+    column-gap: var(--settlehex-ui-space-2);
   }
-  [data-discard-hud] .player-action-hand {
+  [data-player-action-hud="live"] .player-action-hand {
+    grid-area: 1 / 2;
     position: relative;
     left: auto;
     transform: none;
-    max-width: 100%;
+    width: max-content;
   }
-  [data-discard-hud] .player-action-dev-bay,
-  [data-discard-hud] .turn-control-cluster__control-row {
-    display: none;
+  [data-player-action-hud="live"] .player-action-turn-controls { grid-area: 1 / 3; justify-self: end; }
+  [data-player-action-hud="live"] .turn-control-strip { max-width: 16.5rem; }
+  [data-player-action-hud="live"] .player-action-dev-bay {
+    max-width: clamp(4.5rem, calc(100vw - 54rem), 20rem);
+    overflow-x: auto;
+    scrollbar-width: thin;
   }
-  [data-discard-hud] .player-action-turn-controls { align-self: center; }
-  [data-discard-hud] .turn-control-strip { min-height: 2rem; }
-  [data-discard-hud] .resource-action-strip-position { width: min(100%, 29.5rem); }
+  /* Leave the magnified card room to lift inside the scrollable hand. */
+  [data-player-action-hud="live"] .player-action-dev-bay:has(.devcard-card) {
+    @apply -mt-ui-10 pt-ui-10;
+  }
+  [data-player-action-hud="live"][data-hand-drawer] { z-index: 40; }
+  [data-player-action-hud="live"] .player-action-hand .resource-action-strip-position[data-kind] {
+    left: auto;
+    right: 0;
+    transform: none;
+    /* The rail shares this breakpoint with the avatar and turn controls. */
+    max-width: 54vw;
+  }
+}
+
+/* Give every resource the same footprint in both its resting and button states. */
+@media (1024px <= width < 1280px) {
+  [data-player-action-hud="live"] .player-resource-rail [data-resource-action-hand] {
+    flex: none;
+    width: 3.25rem;
+    --resource-action-hand-edge: var(--settlehex-ui-space-1);
+  }
+  [data-player-action-hud="live"] .player-resource-rail [data-resource-action-hand]:not(:last-child) { margin-right: var(--settlehex-ui-space-2); }
+  [data-player-action-hud="live"] .player-resource-rail [data-resource-action-hand] > span:first-child { @apply type-hud-resource-wide; width: 1.25rem; }
+  [data-player-action-hud="live"] .player-resource-rail [data-resource-action-hand] > img { width: 1.75rem; height: 1.75rem; }
+}
+
+@media (640px <= width < 1024px) {
+  [data-player-action-hud="live"] .player-action-hand .player-avatar-stats__panel { min-width: 0; padding-inline: var(--settlehex-ui-space-6) var(--settlehex-ui-space-2); }
+  [data-player-action-hud="live"] .player-action-hand .settlehex-hud-divider { margin-inline: var(--settlehex-ui-space-2); }
+  [data-player-action-hud="live"] .player-action-hand .player-resource-rail { padding-inline: var(--settlehex-ui-space-1); }
+  [data-player-action-hud="live"] .player-action-hand [data-resource-action-hand] {
+    --resource-action-hand-edge: var(--settlehex-ui-space-1);
+    flex-direction: column-reverse;
+    justify-content: center;
+    width: 2.75rem;
+    gap: var(--settlehex-ui-space-1);
+  }
+  [data-player-action-hud="live"] .player-action-hand [data-resource-action-hand]:not(:last-child) { margin-right: var(--settlehex-ui-space-1); }
+  [data-player-action-hud="live"] .player-action-hand [data-resource-action-hand] > img { width: 1.5rem; height: 1.5rem; }
+  [data-player-action-hud="live"] .player-action-hand [data-resource-action-hand] > span:first-child { @apply type-hud-resource-wide; margin: 0; }
+  [data-player-action-hud="live"] .player-action-hand .player-action-dev-bay {
+    max-width: clamp(4.5rem, calc(100vw - 40rem), 19rem);
+  }
+  [data-player-action-hud="live"] .turn-control-strip { min-width: 0; max-width: 10.5rem; min-height: 2.75rem; }
+  [data-player-action-hud="live"] .player-action-turn-controls .turn-control-cluster__control-row { gap: var(--settlehex-ui-space-2); }
+  [data-player-action-hud="live"] .player-action-turn-controls .turn-control-cluster__dice {
+    min-width: 5.75rem; height: 3.5rem; padding: 0;
+  }
+  [data-player-action-hud="live"] .player-action-turn-controls .turn-control-cluster__dice-content { zoom: .72; }
+  [data-player-action-hud="live"] .player-action-turn-controls .turn-control-cluster__button-rail,
+  [data-player-action-hud="live"] .player-action-turn-controls .turn-control-cluster__button-shell { width: 3.5rem; height: 3.5rem; }
+}
+
+@media (640px <= width < 720px) {
+  [data-player-action-hud="live"] { padding-inline: var(--settlehex-ui-space-2); }
+  [data-player-action-hud="live"] .turn-control-strip { max-width: 9.75rem; }
+  [data-player-action-hud="live"] .player-avatar-stats__avatar,
+  [data-player-action-hud="live"] .player-avatar-stats__avatar .settlehex-hud-avatar { width: 3.5rem; height: 3.5rem; }
+  [data-player-action-hud="live"] .player-avatar-stats__awards > div > div,
+  [data-player-action-hud="live"] .player-avatar-stats__awards img { width: 1.25rem; height: 1.25rem; }
+  [data-player-action-hud="live"] .player-avatar-stats__awards > div > span { @apply type-hud-award; width: 1.25rem; }
+  [data-player-action-hud="live"] .player-action-hand .player-avatar-stats__panel { padding-inline: var(--settlehex-ui-space-4) var(--settlehex-ui-space-1); }
 }
 
 @container discard-drawer (max-width: 27.5rem) {
-  .resource-action-strip[data-kind="discard"] {
+  .resource-action-strip:is([data-kind="discard"], [data-kind="picker"]) {
     grid-template-columns: minmax(0, 1fr) 2.75rem;
-    gap: var(--settlehex-ui-space-1) var(--settlehex-ui-space-2);
-    padding: var(--settlehex-ui-space-2);
+    gap: var(--settlehex-ui-space-1) var(--settlehex-ui-space-8);
+    padding: var(--settlehex-ui-space-2) var(--settlehex-ui-space-5);
   }
-  .resource-action-copy {
-    grid-column: 1 / -1;
-    text-align: center;
+  .resource-action-strip:has(.resource-action-bank:not([data-single-pick])) {
+    row-gap: var(--settlehex-ui-space-4);
   }
   .resource-action-confirm { width: 2.75rem; height: 2.75rem; }
   .resource-action-slots {
     flex-wrap: wrap;
     row-gap: var(--settlehex-ui-space-1);
-    max-height: 6.5rem;
+    max-height: calc(6.5rem + 2 * var(--settlehex-ui-space-2-5));
     overflow-y: auto;
     overscroll-behavior: contain;
   }
@@ -409,8 +595,19 @@
   .resource-action-slot { width: 100%; grid-template-rows: minmax(0, 1fr); }
   .resource-action-slot:not([data-filled])::before { inset: 2px max(2px, calc((100% - 2rem) / 2)); }
   .resource-action-selected img { object-fit: contain; }
-  .resource-action-selected:not(:disabled):hover { transform: none; }
-  .resource-action-selected:not(:disabled):hover .resource-action-remove { opacity: 0; }
+}
+
+@container discard-drawer (max-width: 22rem) {
+  .resource-action-strip:is([data-kind="discard"], [data-kind="picker"]) {
+    padding-inline: var(--settlehex-ui-space-3);
+    column-gap: var(--settlehex-ui-space-5);
+  }
+}
+@container discard-drawer (max-width: 19.5rem) {
+  .resource-action-strip:is([data-kind="discard"], [data-kind="picker"]) {
+    padding-inline: var(--settlehex-ui-space-2);
+    column-gap: var(--settlehex-ui-space-3);
+  }
 }
 
 .resource-action-hand {
@@ -438,12 +635,54 @@
   opacity: 0;
 }
 
+[data-trade-selecting] .resource-action-hand:not([data-trade-lit])::before {
+  opacity: .35;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .resource-action-presence[data-open="false"],
-  .resource-action-selected:not(:disabled):is(:hover, :focus-visible),
-  .resource-action-confirm-fill {
-    transform: none;
-  }
+  .resource-action-slide, .resource-action-slide[data-open="false"], .resource-action-dock .dock-card-container { transition: none; }
   .resource-action-strip[data-timeout="true"] { animation-duration: 0s; }
-  .resource-action-selected, .resource-action-remove, .resource-action-confirm-fill, .resource-action-check { transition: none; }
+  .resource-action-selected, .resource-action-check { transition: none; }
+}
+
+@media (min-width: 1280px) {
+  .player-action-hand .resource-action-strip-position[data-kind="trade"] { width: max(28rem, 100%); }
+}
+/* Give the instruction its own line above the five choices and Confirm. */
+.resource-action-strip:is([data-kind="picker"], [data-kind="discard"]) {
+  grid-template-columns: minmax(0, 1fr) auto;
+  row-gap: var(--settlehex-ui-space-3);
+  padding-block: var(--settlehex-ui-space-2-5);
+}
+.resource-action-heading {
+  grid-column: 1 / -1;
+}
+.resource-action-slots {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, var(--discard-card-width)));
+  justify-content: space-between;
+  gap: var(--settlehex-ui-space-1) var(--settlehex-ui-space-1-5);
+  max-height: calc(8rem + 2 * var(--settlehex-ui-space-2-5));
+  overflow-y: auto;
+}
+.resource-action-slot { max-width: 100%; }
+.resource-action-strip[data-kind="discard"] .resource-action-confirm {
+  width: var(--resource-drawer-tile-size, 2.85rem);
+  height: var(--resource-drawer-tile-size, 2.85rem);
+}
+
+/* Match the full desktop trade rail even when a dev card narrows the hand.
+   Short windows keep more of the board visible above the two trade rows. */
+@media (min-width: 1280px) and (min-height: 800px) {
+  .resource-action-strip-position {
+    --resource-drawer-tile-size: 3.5rem;
+    --resource-drawer-icon-size: 2.5rem;
+  }
+  .player-action-hand .resource-action-strip-position[data-kind] {
+    width: 30.25rem;
+  }
+  .resource-action-strip:is([data-kind="picker"], [data-kind="discard"]) {
+    padding-inline: var(--settlehex-ui-space-5);
+    column-gap: var(--settlehex-ui-space-8);
+  }
 }

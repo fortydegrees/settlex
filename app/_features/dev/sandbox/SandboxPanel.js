@@ -39,6 +39,15 @@ export function SandboxPanel({
       <div className="settlehex-ui-pane overflow-hidden">
         <div className="type-caption flex items-center justify-between gap-ui-3 border-b border-edge-subtle bg-surface-hover px-ui-4 py-ui-3 uppercase text-ink-secondary">
           <span>Dev Sandbox</span>
+          {isCollapsed && presetId.startsWith("production-eight") && (
+            <button
+              type="button"
+              onClick={onReset}
+              className="settlehex-ui-button settlehex-ui-button-utility settlehex-ui-focus type-action-small px-ui-3 py-ui-1"
+            >
+              Reset roll
+            </button>
+          )}
           <button
             type="button"
             onClick={onToggleCollapsed}
@@ -89,7 +98,7 @@ export function SandboxPanel({
               onClick={onReset}
               className="settlehex-ui-button settlehex-ui-button-primary settlehex-ui-focus type-action-small px-ui-4 py-ui-2"
             >
-              Reset
+              {presetId.startsWith("production-eight") ? "Reset roll" : "Reset"}
             </button>
 
             <div className="flex flex-col gap-ui-2">
@@ -169,10 +178,17 @@ export function SandboxPanel({
               </div>
               <button
                 type="button"
-                onClick={onRemoteRobberMoveReplay}
+                onClick={() => onRemoteRobberMoveReplay("viewer")}
                 className="settlehex-ui-button settlehex-ui-button-secondary settlehex-ui-focus type-action-small px-ui-3 py-ui-2 text-left"
               >
-                Replay Remote Robber Move
+                Opponent Robber onto You
+              </button>
+              <button
+                type="button"
+                onClick={() => onRemoteRobberMoveReplay("away")}
+                className="settlehex-ui-button settlehex-ui-button-secondary settlehex-ui-focus type-action-small px-ui-3 py-ui-2 text-left"
+              >
+                Opponent Robber Elsewhere
               </button>
               <button
                 type="button"

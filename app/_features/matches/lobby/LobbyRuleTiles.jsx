@@ -80,12 +80,14 @@ function Stepper({ label, value, range, unit, disabled, onChange }) {
   return (
     <div role="group" aria-label={label} className="settlehex-ui-inset flex w-fit items-center gap-ui-1 rounded-pill p-ui-1">
       <Button type="button" size="sm" variant="ghost" aria-label={`Fewer ${unit}`}
-        disabled={disabled || value <= range.min} onClick={() => onChange(value - 1)}>
+        disabled={disabled} aria-disabled={value <= range.min || undefined}
+        onClick={() => { if (value > range.min) onChange(value - 1); }}>
         −
       </Button>
       <output aria-live="polite" className="min-w-ui-10 text-center type-title text-ink-primary">{value}</output>
       <Button type="button" size="sm" variant="ghost" aria-label={`More ${unit}`}
-        disabled={disabled || value >= range.max} onClick={() => onChange(value + 1)}>
+        disabled={disabled} aria-disabled={value >= range.max || undefined}
+        onClick={() => { if (value < range.max) onChange(value + 1); }}>
         +
       </Button>
     </div>

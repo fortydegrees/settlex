@@ -1,9 +1,28 @@
+import { gsap } from "gsap";
 import {
+  DEV_CARD_3D_FLIP_OVERSHOOT,
+  getDevCardFaceShowsAfter,
   getDevCardRevealDurations,
   getVisibleDevCardsDuringReveal,
 } from "../devCardPurchaseRevealModel";
 
 describe("devCardPurchaseReveal helpers", () => {
+  it("times the reveal chime to the moment the 3D card's face turns into view", () => {
+    for (const durations of [getDevCardRevealDurations(), getDevCardRevealDurations(true)]) {
+      const faceAt = getDevCardFaceShowsAfter({ durations });
+      const flipEase = gsap.parseEase(`back.out(${DEV_CARD_3D_FLIP_OVERSHOOT})`);
+      // Edge-on is 90 of the flip's 180 degrees.
+      expect(flipEase(faceAt / durations.flip)).toBeCloseTo(0.5, 4);
+      expect(faceAt).toBeGreaterThan(0);
+      expect(faceAt).toBeLessThan(durations.flip / 2);
+    }
+  });
+
+  it("times the reveal chime to the face swap in the midpoint flip", () => {
+    const durations = getDevCardRevealDurations();
+    expect(getDevCardFaceShowsAfter({ durations, flipVariant: "midpoint" })).toBe(durations.flip / 2);
+  });
+
   it("uses the slower staged reveal timings for normal motion", () => {
     expect(getDevCardRevealDurations()).toEqual({
       releasePop: 0.16,

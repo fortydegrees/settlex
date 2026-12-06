@@ -30,7 +30,7 @@ const lobby = ({ viewer = "a1", seats = [hostSeat], settings = resolveLobbyPrese
 const custom = applyLobbySettingsPatch(resolveLobbyPreset("duel"), { victoryPoints: 12, timer: "fast", firstPlayer: "host" });
 
 const callbacks = {
-  onJoin: fn((event) => event?.preventDefault?.()),
+  onJoin: fn(),
   onStart: fn(),
   onConfigure: fn(),
   onUpdateSeat: fn(),
@@ -38,7 +38,6 @@ const callbacks = {
   onLeave: fn(),
   onBack: fn(),
   onBrowse: fn(),
-  onPlayerNameChange: fn(),
 };
 
 const meta = {
@@ -78,7 +77,6 @@ export const InvitedVisitor = { args: { lobby: lobby({ viewer: null }) } };
 export const SignedInVisitorPublic = {
   args: {
     playerName: "Linus_T",
-    playerNameReadOnly: true,
     lobby: lobby({ viewer: null, visibility: "public", settings: resolveLobbyPreset("standard") }),
   },
 };

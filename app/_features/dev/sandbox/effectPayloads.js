@@ -1,3 +1,5 @@
+import { TileTypes } from "../../theme/gameAssets";
+
 const SANDBOX_DEV_CARD_TYPES = new Set([
   "roadBuilding",
   "yearOfPlenty",
@@ -105,3 +107,49 @@ export function buildSandboxAwardClaimPayload({
     debugReplay: true
   };
 }
+
+const getTileDistance = (a, b) => {
+  if (!Array.isArray(a?.coordinate) || !Array.isArray(b?.coordinate)) {
+    return 0;
+  }
+  const [aq = 0, ar = 0] = a.coordinate;
+  const [bq = 0, br = 0] = b.coordinate;
+  return Math.abs(aq - bq) + Math.abs(ar - br);
+};
+
+const tileTouchesPlayer = (G, entry, playerId) =>
+  Object.values(entry?.tile?.nodes ?? {}).some(
+    (nodeId) =>
+      String(G?.core?.buildingsByNodeId?.[nodeId]?.ownerId) === String(playerId)
+  );
+
+// target "viewer": land on a tile touching the viewer's buildings (the
+// misfortune-glyph landing); "away": a tile that touches none of them.
+export const buildRobberMoveReplayPayload = ({ G, actorId, viewerId, target }) => {
+  const landTiles = (G?.tiles ?? []).filter(
+    (entry) => entry?.type === TileTypes.LAND && entry?.tile?.id != null
+  );
+  if (landTiles.length < 2) return null;
+
+  const currentRobberTileId = G?.core?.robberTileId ?? landTiles[0].tile.id;
+  const sourceTile =
+    landTiles.find(
+      (entry) => String(entry.tile.id) === String(currentRobberTileId)
+    ) ?? landTiles[0];
+  const destinationTile = landTiles
+    .filter((entry) => String(entry.tile.id) !== String(sourceTile.tile.id))
+    .filter((entry) => {
+      if (target === "viewer") return tileTouchesPlayer(G, entry, viewerId);
+      if (target === "away") return !tileTouchesPlayer(G, entry, viewerId);
+      return true;
+    })
+    .sort((a, b) => getTileDistance(b, sourceTile) - getTileDistance(a, sourceTile))[0];
+
+  if (!destinationTile) return null;
+
+  return {
+    actorId,
+    fromTileId: sourceTile.tile.id,
+    toTileId: destinationTile.tile.id
+  };
+};

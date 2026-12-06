@@ -5,8 +5,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Client } from "boardgame.io/react";
 import { SocketIO } from "boardgame.io/multiplayer";
-import { authClient } from "../../../../lib/client/authClient";
-import { isFriendChallengeMatch } from "../../../../lib/server/matches/matchSetupData.js";
+import { getMatchSetupData, isFriendChallengeMatch } from "../../../../lib/server/matches/matchSetupData.js";
 import { Catan } from "../../../../lib/game-runtime/Game";
 import { PostgameGameBoard } from "../../replay/PostgameGameBoard";
 import { InterruptedDuelRecovery } from "./InterruptedDuelRecovery";
@@ -14,8 +13,9 @@ import { LiveMatchLoadingShell } from "./LiveMatchLoadingShell";
 import { OpenMatchRoom } from "./OpenMatchRoom";
 import { Button } from "../../../ui/Button";
 import { PageFrame } from "../../../ui/PageFrame";
+import { SiteAccountControl } from "../../account/SiteAccountMenu";
 import { PageState } from "../../../ui/PageState";
-import { provisionGuestIdentity } from "../session/provisionGuestIdentity";
+import { ensurePlayAccount, loadCurrentAccount } from "../../account/accountSession";
 import {
   clearLastActiveMatch,
   getCredentialsStorageKey,
@@ -36,8 +36,6 @@ import {
 } from "./matchRoomState";
 
 const PLAYER_NAME_STORAGE_KEY = "settlehex:lobby:playerName";
-const PLAYER_EMOJI_STORAGE_KEY = "settlehex:lobby:playerEmoji";
-const PLAYER_COLOR_STORAGE_KEY = "settlehex:lobby:playerColor";
 
 const safeJson = async (res) => {
   try {
@@ -61,7 +59,6 @@ const apiRequest = async ({ baseUrl, route, init }) => {
 };
 
 const appRequest = ({ route, init }) => apiRequest({ baseUrl: "", route, init });
-const loadCurrentAccount = () => appRequest({ route: "/api/account/me" });
 
 function normalizeMatch(raw) {
   if (!raw) return null;
@@ -85,7 +82,6 @@ export function MatchPageClient({
   const router = useRouter();
 
   const [playerName, setPlayerName] = useState("");
-  const [playerNameReadOnly, setPlayerNameReadOnly] = useState(false);
   const [match, setMatch] = useState(() => normalizeMatch(initialLiveMatch));
   const [isLoadingMatch, setIsLoadingMatch] = useState(false);
   const [error, setError] = useState("");
@@ -117,79 +113,12 @@ export function MatchPageClient({
   [matchID]);
   useEffect(() => cancelMatchRefresh, [cancelMatchRefresh]);
 
-  const ensureBetterAuthSession = useCallback(async () => {
-    const current = await authClient.getSession();
-    if (current?.data?.user?.id) {
-      return current.data;
-    }
-
-    const created = await authClient.signIn.anonymous();
-    if (created?.error) {
-      throw new Error(created.error.message || "Failed to start guest session.");
-    }
-
-    if (!created?.data?.user?.id) {
-      throw new Error("Failed to start guest session.");
-    }
-
-    return created.data;
-  }, []);
-
-  const upsertGuestIdentity = useCallback(async () => {
-    const nextName = playerName.trim();
-    if (!nextName) {
-      throw new Error("Pick a player name first.");
-    }
-
-    return provisionGuestIdentity({
-      loadCurrentAccount,
-      ensureAnonymousSession: ensureBetterAuthSession,
-      upsertGuestIdentity: () =>
-        appRequest({
-          route: "/api/account/guest",
-          init: {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              username: nextName,
-              avatarEmoji: (() => {
-                try {
-                  return (
-                    readBrowserStorage(window.localStorage, PLAYER_EMOJI_STORAGE_KEY) || "😀"
-                  );
-                } catch (err) {
-                  return "😀";
-                }
-              })(),
-              avatarColor: (() => {
-                try {
-                  return (
-                    readBrowserStorage(window.localStorage, PLAYER_COLOR_STORAGE_KEY) ||
-                    "royal"
-                  );
-                } catch (err) {
-                  return "royal";
-                }
-              })(),
-            }),
-          },
-        }),
-    });
-  }, [ensureBetterAuthSession, playerName]);
-
   useEffect(() => {
-    try {
-      const stored = readBrowserStorage(window.localStorage, PLAYER_NAME_STORAGE_KEY);
-      if (stored) setPlayerName(stored);
-    } catch (err) {
-      // ignore
-    }
     let active = true;
     loadCurrentAccount()
       .then((response) => {
         if (active && response?.account?.currentUsername) {
           setPlayerName(response.account.currentUsername);
-          setPlayerNameReadOnly(true);
         }
       })
       .catch(() => {
@@ -272,10 +201,6 @@ export function MatchPageClient({
   const joinSeat = async (event) => {
     event.preventDefault();
     setSpectatorMode(false);
-    if (!playerName || !playerName.trim()) {
-      setError("Pick a player name first.");
-      return;
-    }
     if (!playerID && playerID !== "0") {
       setError("Pick an open seat.");
       return;
@@ -284,7 +209,7 @@ export function MatchPageClient({
     setJoinPending(true);
     setError("");
     try {
-      const account = await upsertGuestIdentity();
+      const { account } = await ensurePlayAccount();
       const joined = await appRequest({
         route: "/api/matches/join",
         init: {
@@ -301,7 +226,7 @@ export function MatchPageClient({
       if (!nextCreds) throw new Error("Join succeeded but returned no credentials.");
 
       try {
-        writeBrowserStorage(window.localStorage, PLAYER_NAME_STORAGE_KEY, account?.account?.currentUsername || playerName.trim());
+        writeBrowserStorage(window.localStorage, PLAYER_NAME_STORAGE_KEY, account.currentUsername);
         writeBrowserStorage(window.localStorage,
           getCredentialsStorageKey({ matchID, playerID }),
           nextCreds
@@ -311,9 +236,7 @@ export function MatchPageClient({
       }
 
       setCredentials(nextCreds);
-      if (account?.account?.currentUsername) {
-        setPlayerName(account.account.currentUsername);
-      }
+      setPlayerName(account.currentUsername);
       router.replace(`/g/${matchID}`);
       await refreshMatch();
     } catch (err) {
@@ -391,7 +314,7 @@ export function MatchPageClient({
 
   if (isEndedInvite) {
     return (
-      <PageFrame width="narrow">
+      <PageFrame width="narrow" account={<SiteAccountControl />}>
         <h1 className="sr-only">Friend invite</h1>
         <PageState
           headingLevel={2}
@@ -410,6 +333,7 @@ export function MatchPageClient({
         playerID={playerID}
         credentials={credentials}
         matchMetadata={match?.players ?? []}
+        isPublicMatchmaking={getMatchSetupData(match)?.matchKind === "public"}
       />
     );
   }
@@ -420,6 +344,7 @@ export function MatchPageClient({
         matchID={matchID}
         playerID={null}
         matchMetadata={match?.players ?? []}
+        isPublicMatchmaking={getMatchSetupData(match)?.matchKind === "public"}
       />
     );
   }
@@ -432,12 +357,10 @@ export function MatchPageClient({
       openSeats={openSeats}
       hasTakenSeats={hasTakenSeats}
       playerName={playerName}
-      playerNameReadOnly={playerNameReadOnly}
       playerID={playerID}
       isLoadingMatch={isLoadingMatch}
       joinPending={joinPending}
       error={error || matchError}
-      onPlayerNameChange={setPlayerName}
       onSeatChange={(nextPlayerID) => {
         setSpectatorMode(false);
         setPlayerID(nextPlayerID);

@@ -14,6 +14,7 @@ import { dispatchMatchUpdate } from "./dispatch/dispatchMatchUpdate.js"
 import { getPool } from "../lib/server/db/getPool.js"
 import { ArchiveManager } from "./archive/ArchiveManager.js"
 import { archiveFinishedMatch } from "./archive/archiveFinishedMatch.js"
+import { createGameAnalysisRunnerFromEnv } from "./archive/analysis/createGameAnalysisRunner.js"
 import { installMatchWipeCleanup } from "./archive/cleanupArchivedMatch.js"
 import { MatchChatStore } from "./chat/MatchChatStore.js"
 import { FinishedMatchRetentionManager } from "./lifecycle/FinishedMatchRetentionManager.js"
@@ -44,7 +45,7 @@ const applyCors = (ctx) => {
 }
 
 const dispatch = async ({ matchID, move, playerID }) => {
-  await dispatchMatchUpdate({
+  const apply = () => dispatchMatchUpdate({
     serverInstance,
     botManager,
     move,
@@ -52,6 +53,10 @@ const dispatch = async ({ matchID, move, playerID }) => {
     matchID,
     game: ServerCatan
   })
+  // Resolve against all edits already received for this match. A later edit
+  // will reach a closed picker and cannot overwrite the timeout result.
+  if (move === "autoResolveDevCard") return transport.getMatchQueue(matchID).add(apply)
+  return apply()
 }
 
 const parsedBotDelay = Number(readEnvironment(process.env, "SETTLEHEX_BOT_MOVE_DELAY_MS"))
@@ -85,17 +90,21 @@ const finishedMatchRetentionManager = new FinishedMatchRetentionManager({
   cleanupArchivedMatch: ({ matchID }) => serverInstance.db.wipe(matchID),
   graceMs: finishedMatchCleanupGraceMs
 })
+// Post-game SettleGraph analysis, after archiving and off the live path.
+const gameAnalysisRunner = createGameAnalysisRunnerFromEnv({ getPool })
 const archiveManager = new ArchiveManager({
-  archiveFinishedMatch: async ({ matchID }) => {
+  archiveFinishedMatch: async ({ matchID, playStartedAt }) => {
     const result = await archiveFinishedMatch({
       pool: getPool(),
       serverDb: serverInstance?.db,
       matchID,
+      playStartedAt,
       chatMessages: matchChatStore.getMessages(matchID)
     })
     if (result?.archivedMatchId) {
       finishedMatchRetentionManager.onArchived(matchID)
     }
+    if (result?.archived) gameAnalysisRunner?.enqueue(result.archivedMatchId)
     return result
   }
 })
@@ -142,6 +151,11 @@ installMatchWipeCleanup(server.db, (matchID) => {
   botManager.deleteMatch(matchID)
   finishedMatchRetentionManager.deleteMatch(matchID)
   pubSub.deleteMatch(matchID)
+  // Finished archives consume their registration transactionally. A seeker
+  // who cancels before another player joins is wiped without an archive.
+  void Promise.resolve()
+    .then(() => getPool().query("DELETE FROM public_matchmaking_matches WHERE match_id = $1", [matchID]))
+    .catch((error) => console.error("Failed to clear public matchmaking registration", { matchID, error }))
 })
 
 // Every socket packet is validated here before boardgame.io handles it.

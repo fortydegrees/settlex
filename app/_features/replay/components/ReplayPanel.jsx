@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback } from "react";
+import React, { useCallback, useState } from "react";
 import { ChevronDownIcon, ChevronUpIcon } from "@heroicons/react/24/outline";
 import { Drawer } from "vaul";
 import {
@@ -14,7 +14,9 @@ import { Disclosure } from "../../../ui/Disclosure";
 import { SegmentedControl } from "../../../ui/SegmentedControl";
 import { Switch } from "../../../ui/Switch";
 import { Select } from "../../../ui/Select";
+import { ReplayAnalysisChart } from "./ReplayAnalysisChart";
 import { ReplayScoreChart } from "./ReplayScoreChart";
+import { ReplaySettleGraphSection } from "./ReplaySettleGraphSection";
 import { ReplayStepControls } from "./ReplayStepControls";
 import {
   getReplayDiagnosticLines,
@@ -25,6 +27,7 @@ import {
 
 export function ReplayPanel({
   replaySeekRef,
+  replayTrayTriggerRef,
   timeline,
   currentEvent,
   currentEventIndex,
@@ -34,6 +37,12 @@ export function ReplayPanel({
   victoryTarget,
   replayMetadata = null,
   showDiagnostics = false,
+  // Prototype: post-game production analysis (deriveProductionAnalysis).
+  // Only dev surfaces pass it today; without it the panel is unchanged.
+  analysis = null,
+  // Stored SettleGraph analysis for the shown position: { view, enabled,
+  // onEnabledChange, selectedRank, onSelectRank }. Absent without analysis.
+  settleGraph = null,
   open,
   mobileOpen,
   chartOpen = false,
@@ -49,10 +58,17 @@ export function ReplayPanel({
   onSeek,
 }) {
   const { width, isMeasured } = useWindowSize();
+  const [chartMode, setChartMode] = useState("score");
   // Match the game screen's compact replay HUD below its reserved lg side lane.
   const isPhoneLayout = isMeasured && width < 1024;
   const eventCount = timeline.events.length;
   const preserveBoardPointerDown = useCallback((event) => {
+    // Results remembers whether to reopen the tray. Let its click own the
+    // transition before an outside press dismisses the tray.
+    if (event.target?.closest?.("[data-replay-results-trigger]")) {
+      event.preventDefault();
+      return;
+    }
     event.preventDefault = () => {};
   }, []);
   const stepProps = {
@@ -135,11 +151,14 @@ export function ReplayPanel({
       ))}
     </div>
   );
+  const settleGraphSection = settleGraph ? (
+    <ReplaySettleGraphSection players={timeline.players} {...settleGraph} />
+  ) : null;
   const displayTurnStarts = timeline.turnStarts.map(({ turn, eventIndex }) => ({
     turn: timeline.events[eventIndex]?.displayTurn ?? turn,
     eventIndex,
   })).filter(({ turn }, index) => turn > 0 || index === 0);
-  const scoreChart = (
+  const scoreOnlyChart = (
     <ReplayScoreChart
       players={timeline.players}
       scoreSeries={timeline.scoreSeries}
@@ -151,6 +170,18 @@ export function ReplayPanel({
       onSeek={onSeek}
     />
   );
+  const chartTitle = analysis ? "Match charts" : "Score over time";
+  const scoreChart = analysis ? (
+    <div className="space-y-ui-3">
+      <SegmentedControl label="Chart" density="compact" value={chartMode} onValueChange={setChartMode}
+        options={[{ value: "score", label: "Score" }, { value: "luck", label: "Dice luck" }, { value: "production", label: "Production" }]} />
+      {chartMode === "score" ? scoreOnlyChart : (
+        <ReplayAnalysisChart players={timeline.players} analysis={analysis} mode={chartMode}
+          turnStarts={displayTurnStarts} currentEventIndex={currentEventIndex} eventCount={eventCount}
+          perspectiveId={perspectiveId} onSeek={onSeek} />
+      )}
+    </div>
+  ) : scoreOnlyChart;
   // The compact dock hides the rail, so this thin bar is the only cue to how
   // far through the match the collapsed dock is sitting.
   const progressPercent =
@@ -197,6 +228,7 @@ export function ReplayPanel({
                 >
                   <ReplayStepControls {...stepProps} />
                 </div>
+                {settleGraphSection}
               </div>
               <Disclosure open={chartOpen} onOpenChange={onChartOpenChange}
                 className="relative z-10" contentClassName="border-t border-edge-subtle bg-decoration-fill px-ui-3.5 pb-ui-3.5 pt-ui-3"
@@ -207,7 +239,7 @@ export function ReplayPanel({
                 }`}
               >
                 <span className="type-action-small text-ink-primary">
-                  Score over time
+                  {chartTitle}
                 </span>
                 <span
                   className={`grid h-[1.625rem] w-[1.625rem] place-items-center rounded-small bg-surface-hover text-ink-secondary settlehex-ui-disclosure-indicator ${
@@ -269,6 +301,7 @@ export function ReplayPanel({
                   <button
                     type="button"
                     className="settlehex-ui-button settlehex-ui-button-subtle settlehex-ui-focus grid h-11 w-11 shrink-0 place-items-center text-ink-secondary"
+                    ref={replayTrayTriggerRef}
                     aria-label="Open replay tray"
                   >
                     <ChevronUpIcon className="h-5 w-5" aria-hidden="true" />
@@ -318,13 +351,14 @@ export function ReplayPanel({
                 >
                   <ReplayStepControls {...stepProps} touchLabels />
                 </div>
+                {settleGraphSection}
                 <Disclosure open={chartOpen} onOpenChange={onChartOpenChange}
                   contentClassName="mt-ui-3" trigger={<button
                   type="button"
                   className="settlehex-ui-button settlehex-ui-button-secondary settlehex-ui-focus mt-ui-3 flex min-h-[2.75rem] w-full items-center justify-between gap-ui-2 px-ui-3.5 text-left"
                 >
                   <span className="type-action-small text-ink-primary">
-                    Score over time
+                    {chartTitle}
                   </span>
                   <span className="type-caption text-ink-muted">{chartOpen ? "Hide" : "Show"}</span>
                 </button>}>

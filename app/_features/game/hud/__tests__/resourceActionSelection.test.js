@@ -6,6 +6,7 @@ import {
   getResourceActionState,
   getResourceActionPayload,
   getResourceActionShortcut,
+  getTradeShortcut,
   reconcileResourceSelection,
   selectResource,
 } from "../resourceActionSelection";
@@ -77,5 +78,32 @@ describe("resource action selection", () => {
     expect(getResourceActionShortcut({ key: "Enter", target: { closest: () => true } })).toBeNull();
     expect(getResourceActionShortcut({ key: "1", ctrlKey: true })).toBeNull();
     expect(getResourceActionShortcut({ key: "1", repeat: true })).toBeNull();
+  });
+
+  it("maps trade shortcuts: numbers give, Backspace returns, Enter confirms, Escape closes", () => {
+    expect(getTradeShortcut({ key: "1" })).toBe("Wood");
+    expect(getTradeShortcut({ key: "Backspace" })).toBe("return");
+    expect(getTradeShortcut({ key: "Enter" })).toBe("confirm");
+    expect(getTradeShortcut({ key: "Escape" })).toBe("close");
+    expect(getTradeShortcut({ key: "Escape", repeat: true })).toBeNull();
+    expect(getTradeShortcut({ key: "Escape", target: { closest: () => true } })).toBeNull();
+  });
+
+  it("confirms a ready trade with Enter from a focused card, but not from the close button or a text field", () => {
+    // A stand-in target that sits inside whichever element `selector` names.
+    const inside = (selector) => ({ closest: (query) => (query.split(",").map((part) => part.trim()).includes(selector) ? {} : null) });
+    const ready = { canConfirm: true };
+    expect(getTradeShortcut({ key: "Enter", target: inside("button") }, ready)).toBe("confirm");
+    expect(getTradeShortcut({ key: "Enter", target: inside("[data-trade-close]") }, ready)).toBeNull();
+    expect(getTradeShortcut({ key: "Enter", target: inside("[data-resource-pick-count]") }, ready)).toBeNull();
+    for (const field of ["input", "textarea", "select", "[contenteditable]"]) {
+      expect(getTradeShortcut({ key: "Enter", target: inside(field) }, ready)).toBeNull();
+    }
+    expect(getTradeShortcut({ key: "Enter", repeat: true }, ready)).toBeNull();
+    expect(getTradeShortcut({ key: "Enter", shiftKey: true }, ready)).toBeNull();
+    // Not ready: a focused button keeps its own Enter, as discard and the dev pickers do.
+    expect(getTradeShortcut({ key: "Enter", target: inside("button") }, { canConfirm: false })).toBeNull();
+    expect(getTradeShortcut({ key: "Enter", target: inside("button") })).toBeNull();
+    expect(getResourceActionShortcut({ key: "Enter", target: inside("button") })).toBeNull();
   });
 });

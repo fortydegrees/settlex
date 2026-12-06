@@ -3,7 +3,6 @@
 /* eslint-disable @next/next/no-img-element -- shipped game-piece SVGs are already sized. */
 import { useState } from "react";
 import { CheckIcon, PlusIcon } from "@heroicons/react/20/solid";
-import { Input } from "../../../ui/Input";
 import { Popover } from "../../../ui/Popover";
 import { SwatchPicker } from "../../../ui/SwatchPicker";
 import { getPieceSvgPath } from "../../theme/pieceAssets";
@@ -11,8 +10,6 @@ import { PLAYER_COLOR_OPTIONS, getPlayerColorOption } from "../../theme/playerCo
 import { colorsConflict } from "../../theme/playerColorsInGame";
 import { CopyInviteButton } from "./CopyInviteButton";
 import styles from "./LobbyRoom.module.css";
-
-export const LOBBY_JOIN_FORM_ID = "lobby-join-form";
 
 const colourName = (id) => (id ? `${id.charAt(0).toUpperCase()}${id.slice(1)}` : "Colour");
 
@@ -68,7 +65,7 @@ function SeatCard({ seat, seats, canPickColour, pending, onPickColour }) {
         <img className={styles.avatarPiece} src={getPieceSvgPath("settlement", seat.color)} alt="" />
       </span>
       <div className="grid min-w-0 flex-1 content-center gap-ui-2">
-        <div className="truncate type-title text-ink-primary">{seat.name}</div>
+        <div className="[overflow-wrap:anywhere] type-title text-ink-primary">{seat.name}</div>
         <div className="flex flex-wrap items-center gap-ui-1">
           {seat.isHost ? <Tag>Host</Tag> : null}
           {seat.isYou ? <Tag>You</Tag> : null}
@@ -87,29 +84,8 @@ function SeatCard({ seat, seats, canPickColour, pending, onPickColour }) {
   );
 }
 
-function JoinField({ playerName, playerNameReadOnly, onPlayerNameChange, onJoin }) {
-  return (
-    <form id={LOBBY_JOIN_FORM_ID} className="grid gap-ui-1" onSubmit={onJoin}>
-      <label className="grid gap-ui-1 type-label text-ink-secondary">
-        Your name
-        <Input
-          value={playerName}
-          readOnly={playerNameReadOnly}
-          onChange={(event) => onPlayerNameChange?.(event.target.value)}
-          placeholder="Player"
-          autoComplete="nickname"
-          maxLength={28}
-          pattern="[A-Za-z0-9_]+"
-          title="Use English letters, numbers, and underscores only."
-          required
-        />
-      </label>
-    </form>
-  );
-}
-
 // An empty seat: seated players get the invite link, a visitor takes it.
-function OpenSeat({ lobby, mode, join }) {
+function OpenSeat({ lobby, mode, playerName }) {
   return (
     <div className={`${styles.seat} ${styles.seatOpen}`}>
       <span aria-hidden="true" className={styles.avatar}>
@@ -117,7 +93,7 @@ function OpenSeat({ lobby, mode, join }) {
       </span>
       <div className="grid min-w-0 flex-1 content-center gap-ui-2">
         <div className="type-title text-ink-secondary">Open seat</div>
-        {mode === "invite" ? (
+        {mode === "invite" && lobby.id ? (
           <>
             <CopyInviteButton path={`/lobby/${lobby.id}`} />
             <p className="type-caption text-ink-secondary">
@@ -125,7 +101,11 @@ function OpenSeat({ lobby, mode, join }) {
             </p>
           </>
         ) : null}
-        {mode === "join" ? <JoinField {...join} /> : null}
+        {mode === "join" ? (
+          <p className="type-body-small text-ink-secondary">
+            {playerName ? `Joining as ${playerName}` : "You’ll join with a generated guest profile."}
+          </p>
+        ) : null}
       </div>
     </div>
   );
@@ -133,18 +113,18 @@ function OpenSeat({ lobby, mode, join }) {
 
 // The players face each other across the table. Seat count stays general:
 // two seats get the VS badge, more seats sit in a grid.
-export function LobbyFaceOff({ lobby, view, pending, onPickColour, join }) {
+export function LobbyFaceOff({ lobby, view, pending, onPickColour, playerName }) {
   const canPickColour = view === "host" || view === "guest";
   const isSeated = canPickColour;
   const slots = Array.from({ length: lobby.seatCount }, (_, index) => lobby.seats[index] ?? null);
-  // Only the first open seat takes the join form, so a visitor has one name field.
+  // Show the visitor which open seat they will take.
   const firstOpen = slots.indexOf(null);
   const seatFor = (seat, index) => (seat ? (
     <SeatCard key={`seat-${index}`} seat={seat} seats={lobby.seats} canPickColour={canPickColour}
       pending={pending} onPickColour={onPickColour} />
   ) : (
     <OpenSeat key={`open-${index}`} lobby={lobby}
-      mode={isSeated ? "invite" : view === "visitor" && index === firstOpen ? "join" : "none"} join={join} />
+      mode={isSeated ? "invite" : view === "visitor" && index === firstOpen ? "join" : "none"} playerName={playerName} />
   ));
   return (
     <section aria-labelledby="lobby-seats-heading" className={styles.stage} data-seats={lobby.seatCount}>

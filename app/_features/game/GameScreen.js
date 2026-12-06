@@ -1,6 +1,7 @@
 "use client";
 import { readBrowserStorage, writeBrowserStorage } from "../../../lib/client/browserStorage.js";
 import { MemoizedCatanBoard } from "./board/Board";
+import { createBoardMomentum } from "./board/boardMomentum";
 import {
   TransformWrapper,
   TransformComponent,
@@ -36,6 +37,7 @@ import {
   buildDevCardBuyTransfer,
   buildDiscardTransfers,
   buildMaritimeTradeTransfers,
+  getMaritimeTradeEffectId,
   buildRobberStealTransfers
 } from "./effects/cardTransferPayloads";
 import {
@@ -46,14 +48,16 @@ import {
 } from "./model/gameScreenCommandState";
 import {
   canRenderDevPlayModal,
-  shouldResetTradeModal
+  shouldCloseTradeDrawer
 } from "./hud/turnUiState";
 
 import { EffectsBoardWrapper, useLatestPropsOnEffect } from "bgio-effects/react";
 
 import { PlayerActionContainer } from "./hud/PlayerActionContainer";
 import { getResourceActionState } from "./hud/resourceActionSelection";
-import { useResourceActionDraft } from "./hud/useResourceAction";
+import { getMaritimeTradeResult } from "./hud/tradeSelection";
+import { useTradeDrawerDraft } from "./hud/useTradeDrawer";
+import { useDevCardSelection, useResourceActionDraft } from "./hud/useResourceAction";
 import { MobileMetaFeedTrigger, MobilePlayerCockpit } from "./hud/MobilePlayerCockpit";
 import { MobileMatchMenu } from "./hud/MobileMatchMenu";
 import { OpponentPlayerBox } from "./hud/OpponentPlayerBox";
@@ -61,6 +65,7 @@ import { GlassPillButton } from "../../ui/GlassPillButton";
 import { LeftMetaRail } from "./feed/LeftMetaRail";
 import { StatusBanner } from "../../ui/StatusBanner";
 import { IdlePromptModal } from "./dialogs/IdlePromptModal";
+import { readResourceDisplay, ResourceDisplayContext, ResourceDrawerPreview, saveResourceDisplay } from "./hud/resourceDisplay";
 import { GameRulesDialog, GameSettingsDialog } from "./dialogs/GameInfoDialogs";
 import { LazyDialog } from "../../ui/LazyDialog";
 import {
@@ -74,12 +79,16 @@ import { createEffectBus } from "./effects/EffectBus";
 import { createResourceDistributionRunner } from "./effects/resourceDistribution";
 import { createPiecePlacementRunner } from "./effects/placePiece";
 import { createDevCardPlayRunner } from "./effects/devCardPlay";
+import { getChatMessageCueDecision } from "./effects/chatMessageCue";
 import {
   advancePlayerResourceSnapshots,
   createCardTransferRunner,
   getRobberStealVisibleResource
 } from "./effects/cardTransfer";
 import { createRobberMoveRunner } from "./effects/robberMove";
+import { resolveRobberLandingCue } from "./effects/robberLandingCue";
+import { createRobberStealGate } from "./effects/robberStealGate";
+import { resolveAwardCue } from "./effects/awardCue";
 import { createAwardClaimRunner } from "./effects/awardClaim";
 import {
   getDevCardPlayMotionPolicy,
@@ -127,15 +136,6 @@ import { getGamePageTitle } from "./model/gamePageTitle";
 import { useMatchClockAndPresence } from "../matches/presence/useMatchClockAndPresence";
 import { useIdleAcknowledgement } from "../matches/presence/useIdleAcknowledgement";
 
-let tradeDiscardModalPromise;
-const loadTradeDiscardModal = () =>
-  (tradeDiscardModalPromise ??= import("./dialogs/TradeDiscardModal"));
-const LazyTradeDiscardModal = React.lazy(() =>
-  loadTradeDiscardModal().then((module) => ({
-    default: module.TradeDiscardModal
-  }))
-);
-
 let resignConfirmDialogPromise;
 const loadResignConfirmDialog = () =>
   (resignConfirmDialogPromise ??= import("./dialogs/ResignConfirmDialog"));
@@ -172,7 +172,6 @@ const LazyDevCardPurchaseReveal = React.lazy(() =>
 
 const loadDeferredGameSurfaces = () =>
   Promise.all([
-    loadTradeDiscardModal(),
     loadResignConfirmDialog(),
     loadGameOverModal(),
     loadPostgameOverlay(),
@@ -203,6 +202,17 @@ const readStoredThemeId = () => {
   }
 };
 
+function capturePlentyOrigins(effectId) {
+  const origins = new Map();
+  const picker = document.querySelector("[data-plenty-effect]");
+  if (!picker || picker.dataset.plentyEffect !== effectId || getComputedStyle(picker).visibility === "hidden") return origins;
+  for (const button of picker.querySelectorAll("[data-plenty-resource]")) {
+    const rect = button.getBoundingClientRect();
+    if (rect.width && rect.height) origins.set(button.dataset.plentyResource, rect);
+  }
+  return origins;
+}
+
 const copyRect = (rect) => {
   if (!rect) return null;
   return {
@@ -227,11 +237,23 @@ export function GameScreen(bgioProps) {
   const [buildPickup, setBuildPickup] = useState(null);
   const [pendingDevCardReveal, setPendingDevCardReveal] = useState(null);
   const [activeDevCardReveal, setActiveDevCardReveal] = useState(null);
-  const [showTradeModal, setShowTradeModal] = useState(false);
-  const [tradePresetResource, setTradePresetResource] = useState(null);
+  const [tradeDrawer, setTradeDrawer] = useState(null); // { key, preset, openedAfterLogId }
+  const tradeOpenCount = useRef(0);
+  const closeTradeDrawer = useCallback(() => setTradeDrawer(null), []);
   const [readySent, setReadySent] = useState(false);
   const [isMuted, setIsMuted] = useState(readStoredMute);
   const [themeId] = useState(readStoredThemeId);
+  const [savedResourceDisplay, setSavedResourceDisplay] = useState(readResourceDisplay);
+  const drawerPreview = React.useContext(ResourceDrawerPreview);
+  const resourceDisplay = drawerPreview?.resourceDisplay ?? savedResourceDisplay;
+  const handleResourceDisplayChange = (display) => {
+    if (drawerPreview?.onResourceDisplayChange) {
+      drawerPreview.onResourceDisplayChange(display);
+    } else {
+      setSavedResourceDisplay(display);
+      saveResourceDisplay(display);
+    }
+  };
   const [showGameOverModal, setShowGameOverModal] = useState(false);
   const [showPostgame, setShowPostgame] = useState(false);
   const [matchAlertResumeChecked, setMatchAlertResumeChecked] = useState(true);
@@ -245,6 +267,7 @@ export function GameScreen(bgioProps) {
   const [knightDisplayOverrideByPlayerId, setKnightDisplayOverrideByPlayerId] =
     useState({});
   const [boardViewportScale, setBoardViewportScale] = useState(1);
+  const lastReportedBoardScale = useRef(1);
   const robberPlacementMotionMode = DEFAULT_ROBBER_PLACEMENT_MOTION_MODE;
   const gameOverSeenRef = useRef(false);
   const resultPillButtonRef = useRef(null);
@@ -253,7 +276,14 @@ export function GameScreen(bgioProps) {
   const winnerConfettiSeenRef = useRef(false);
   const hasSeenTransportConnectionRef = useRef(false);
   const boardRef = useRef(null);
+  const effectLayerRef = useRef(null);
   const boardTransformRef = useRef(null);
+  const momentumEnabled = bgioProps.boardMomentumEnabled !== false;
+  const boardMomentum = useMemo(
+    () => momentumEnabled ? createBoardMomentum({ boardRef, effectLayerRef }) : null,
+    [momentumEnabled]
+  );
+  useEffect(() => boardMomentum?.attach(), [boardMomentum]);
   const settledBoardViewportRef = useRef(null);
   const placementLayerRef = useRef(null);
   const placementRoadLayerRef = useRef(null);
@@ -265,12 +295,13 @@ export function GameScreen(bgioProps) {
   const latestGRef = useRef(bgioProps.G);
   latestGRef.current = bgioProps.G;
   const previousResourcesByPlayerIdRef = useRef(new Map());
+  const robberStealGateRef = useRef(null);
+  if (!robberStealGateRef.current) robberStealGateRef.current = createRobberStealGate();
   const currentResourcesByPlayerIdRef = useRef(new Map());
   const effectsBus = useMemo(() => createEffectBus(), []);
   const { width, height, isMeasured } = useWindowSize();
   // Replay's side panel only has a reserved HUD lane from lg upwards.
   const isPhoneLayout = width > 0 && width < (bgioProps.isReplay === true ? 1024 : 640);
-  const useDesktopResult = width >= 1024;
   const boardLayoutReservedHeight = isPhoneLayout ? 0 : undefined;
   const leftMetaRailLayoutInset = 0;
 
@@ -341,6 +372,41 @@ export function GameScreen(bgioProps) {
   //can be null for spectator?
   //TODO: handle null/spectator
   const playerID = bgioProps.playerID;
+  const chatMessages = bgioProps.chatMessages;
+  const chatCueStateRef = useRef(null);
+  useEffect(() => {
+    if (isReplay) return;
+    const { play, nextState } = getChatMessageCueDecision({
+      chatMessages: chatMessages ?? [],
+      playerID,
+      now: Date.now(),
+      prevState: chatCueStateRef.current
+    });
+    chatCueStateRef.current = nextState;
+    if (play) effectsBus.emit({ type: "cue", payload: { name: "chat:message" } });
+  }, [chatMessages, effectsBus, isReplay, playerID]);
+  const resolveLandingCueForViewer = useCallback(
+    ({ tileId, actorId }) =>
+      resolveRobberLandingCue({
+        core: latestGRef.current?.core,
+        topology: latestGRef.current?.coreTopology,
+        tileId,
+        viewerPlayerId: playerID ?? null,
+        actorId: actorId ?? null
+      }),
+    [playerID]
+  );
+  const handleLocalRobberLanded = useCallback(
+    (tileId) => {
+      effectsBus.emit({
+        type: "cue",
+        payload: {
+          name: resolveLandingCueForViewer({ tileId, actorId: playerID })
+        }
+      });
+    },
+    [effectsBus, playerID, resolveLandingCueForViewer]
+  );
   const matchID = bgioProps.matchID ?? "default";
 
   const core = bgioProps.G.core;
@@ -355,14 +421,15 @@ export function GameScreen(bgioProps) {
       : devPlay?.type === "monopoly"
       ? "dev-monopoly"
       : null;
-  const shouldCloseTradeModal = shouldResetTradeModal({
-    showTradeModal,
+  const shouldCloseTradeDrawerNow = shouldCloseTradeDrawer({
+    tradeOpen: Boolean(tradeDrawer),
     playerID,
     ctx: bgioProps.ctx,
     corePhase: core?.phase,
-    isGameOver
+    isGameOver,
+    playerAction
   });
-  const tradeModalVisible = showTradeModal && !shouldCloseTradeModal;
+  const tradeDrawerVisible = Boolean(tradeDrawer) && !shouldCloseTradeDrawerNow;
   const devPlayModalVisible =
     Boolean(devPlayMode) &&
     canRenderDevPlayModal({
@@ -399,10 +466,13 @@ export function GameScreen(bgioProps) {
     matchData: bgioProps.matchData, matchMetadata: bgioProps.matchMetadata,
   }), [core, resultCore, displayModel, playerID, resultGameOver, bgioProps.matchData, bgioProps.matchMetadata]);
   const { winnerId, winnerName, winnerVP, scoreboard, gameOverReasonText, postgameSummary } = resultModel;
-  const matchResult = useMemo(() => resultGameOver && useDesktopResult ? getMatchResult({
-    scoreboard, reason: resultGameOver.reason, viewerId: isReplay ? null : playerID,
+  const resultViewerId = isReplay ? bgioProps.resultViewerId : playerID;
+  const resultEndReason = bgioProps.resultEndReason ?? resultGameOver?.reason;
+  const ratingResult = bgioProps.ratingResult;
+  const matchResult = useMemo(() => resultGameOver ? getMatchResult({
+    scoreboard, reason: resultEndReason, viewerId: resultViewerId, ratingResult,
     metadata: resultModel.mergedMatchData, emojiMap: resultModel.emojiMap,
-  }) : null, [resultGameOver, useDesktopResult, scoreboard, isReplay, playerID, resultModel]);
+  }) : null, [resultGameOver, scoreboard, resultEndReason, resultViewerId, resultModel, ratingResult]);
   const resultTitle = getGameOverTitle({ isWinner: isWinner && !isReplay, winnerId, winnerName });
   const pageTitle = getGamePageTitle({ playerID, nameMap, isReplay });
   useEffect(() => tabAttention.setPageTitle(pageTitle), [pageTitle]);
@@ -622,7 +692,7 @@ export function GameScreen(bgioProps) {
       replayEntryFocused.current = true;
       button.focus({ preventScroll: true });
     }
-  }, [bgioProps.focusResultPillOnEntry, useDesktopResult, showResultsButton]);
+  }, [bgioProps.focusResultPillOnEntry, showResultsButton]);
 
   const handleWatchReplay = useCallback(() => {
     onWatchReplay?.();
@@ -639,7 +709,7 @@ export function GameScreen(bgioProps) {
   const closeResult = () => {
     if (isReplay) bgioProps.onReplayResultsClose?.();
     else {
-      openReplayAfterClose.current = useDesktopResult;
+      openReplayAfterClose.current = true;
       setShowGameOverModal(false);
     }
   };
@@ -773,19 +843,18 @@ export function GameScreen(bgioProps) {
       setPendingDevCardReveal(null);
       setActiveDevCardReveal(null);
       clearDevCardPlayActors();
-      setShowTradeModal(false);
-      setTradePresetResource(null);
+      closeTradeDrawer();
       const reveal = () => {
         gameOverSeenRef.current = true;
         setShowGameOverModal(true);
       };
-      if (useDesktopResult && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
         const hold = window.setTimeout(reveal, 600);
         return () => window.clearTimeout(hold);
       }
       reveal();
     }
-  }, [clearBuildPickup, clearDevCardPlayActors, isGameOver, isMeasured, isReplay, useDesktopResult]);
+  }, [clearBuildPickup, clearDevCardPlayActors, closeTradeDrawer, isGameOver, isMeasured, isReplay]);
 
   useEffect(() => {
     if (!isGameOver || !matchID || typeof window === "undefined") return;
@@ -958,13 +1027,18 @@ export function GameScreen(bgioProps) {
   }, [buildPickup, clearBuildPickup, playerAction]);
 
   useEffect(() => {
-    if (!shouldCloseTradeModal) {
+    if (!shouldCloseTradeDrawerNow) {
       return;
     }
 
-    setShowTradeModal(false);
-    setTradePresetResource(null);
-  }, [shouldCloseTradeModal]);
+    closeTradeDrawer();
+  }, [closeTradeDrawer, shouldCloseTradeDrawerNow]);
+
+  useEffect(() => {
+    if (tradeDrawer && !tradeDrawer.cardsInFlight && getMaritimeTradeResult(bgioProps.G.gameLog ?? [], playerID, tradeDrawer.openedAfterLogId)) {
+      setTradeDrawer(current => current === tradeDrawer ? null : current);
+    }
+  }, [bgioProps.G.gameLog, playerID, tradeDrawer]);
 
   useEffect(() => {
     if (!pendingDevCardReveal) return undefined;
@@ -1025,7 +1099,7 @@ export function GameScreen(bgioProps) {
   const discardLog = bgioProps.G.gameLog;
   const turnNumber = bgioProps.ctx?.turn;
   const localResourceActionsEnabled = !isReplay && !isGameOver && Boolean(player);
-  const activeDevPicker = !isPhoneLayout && devPlayModalVisible ? devPlayMode : null;
+  const activeDevPicker = devPlayModalVisible ? devPlayMode : null;
   const resourceActionState = useMemo(() => {
     if (!localResourceActionsEnabled) return null;
     return getResourceActionState({
@@ -1041,14 +1115,16 @@ export function GameScreen(bgioProps) {
     : null;
 
   const submittedDiscard = useRef(null);
+  const discardActionKey = `settlehex:discard:${matchID}:${playerID}:${turnNumber}`;
+  const [discardFlightKey, setDiscardFlightKey] = useState(null);
+  const submittedPlenty = useRef(null);
   useEffect(() => {
     submittedDiscard.current = null;
+    submittedPlenty.current = null;
   }, [matchID, playerID, turnNumber]);
 
   const handleDiscardConfirm = (resourcesToDiscard, slots) => {
-    if (slots?.length) {
-      submittedDiscard.current = { effectId: `discard:${playerID}:turn-${turnNumber}`, slots };
-    }
+    submittedDiscard.current = { effectId: `discard:${playerID}:turn-${turnNumber}`, key: discardActionKey, slots };
     bgioProps.moves.discardResources(resourcesToDiscard);
   };
 
@@ -1062,22 +1138,43 @@ export function GameScreen(bgioProps) {
     discardCueActiveRef.current = active;
   }, [effectsBus, isGameOver, isReplay, needsToDiscard, player]);
 
-  const handleTradeConfirm = (tradeData) => {
-    // console.log("Trade:", tradeData);
-    // Connect to actual move:
-    bgioProps.moves.maritimeTrade(tradeData);
-    // For now just close
-    setShowTradeModal(false);
-    setTradePresetResource(null);
+  const submittedTrade = useRef(null);
+  const handleTradeConfirm = (payload, slots) => {
+    submittedTrade.current = slots?.length ? {
+      effectId: getMaritimeTradeEffectId({ playerId: playerID, turn: turnNumber, gameLogSeq: bgioProps.G.gameLogSeq }),
+      drawerKey: tradeDrawer.key,
+      slots,
+    } : null;
+    bgioProps.moves.maritimeTrade(payload);
   };
 
   const handleDevPlayConfirm = (payload) => {
-    bgioProps.moves.confirmDevCardPlay(payload);
+    if (devPlay?.type === "yearOfPlenty") {
+      // The authoritative resolve can arrive after the picker has slid away.
+      submittedPlenty.current = { effectId: devPlay.effectId, origins: capturePlentyOrigins(devPlay.effectId) };
+    }
+    bgioProps.moves.confirmDevCardSelection(turnNumber, payload);
   };
 
   const handleTradeOpen = (resource) => {
-    setTradePresetResource(resource ?? null);
-    setShowTradeModal(true);
+    if (isReplay) return;
+    // The dock hides while the drawer is open, so a second dock call only closes it.
+    // A hand card always opens it.
+    if (tradeDrawer && resource == null) {
+      closeTradeDrawer();
+      return;
+    }
+    // Tapping a hand card with the drawer open is handled inside the drawer.
+    if (tradeDrawer) return;
+    // Building and trading are mutually exclusive: Trade can be tapped mid-build, so cancel it first.
+    setPlayerAction(null);
+    clearBuildPickup();
+    tradeOpenCount.current += 1;
+    setTradeDrawer({
+      key: `${matchID}:${playerID}:${turnNumber}:trade:${tradeOpenCount.current}`,
+      preset: resource ?? null,
+      openedAfterLogId: bgioProps.G.gameLogSeq ?? 0
+    });
   };
 
   const handleDevCardRevealComplete = useCallback(() => {
@@ -1095,16 +1192,38 @@ export function GameScreen(bgioProps) {
     moves.resign();
   };
 
-  const { canRoll, canEnd } = getTurnCommandState({
+  const { canRoll: turnAllowsRoll, canEnd } = getTurnCommandState({
     isGameOver,
     playerID,
     ctx: bgioProps.ctx,
+    liveCtx: isReplay ? bgioProps.ctx : latestLogProps.ctx,
     core,
     coreTurn
   });
 
+  const [rollPending, setRollPending] = useState(false);
+  const rollRetryTimer = useRef(null);
+  useEffect(() => {
+    setRollPending(false);
+    return () => {
+      window.clearTimeout(rollRetryTimer.current);
+      rollRetryTimer.current = null;
+    };
+  }, [matchID, playerID, turnNumber, turnAllowsRoll]);
+  const canRoll = turnAllowsRoll && !rollPending;
+  const requestRoll = useCallback(() => {
+    if (!turnAllowsRoll || rollRetryTimer.current != null) return;
+    setRollPending(true);
+    // A dropped request can be retried if the server still expects a roll.
+    rollRetryTimer.current = window.setTimeout(() => {
+      rollRetryTimer.current = null;
+      setRollPending(false);
+    }, 3000);
+    moves.rollDice();
+  }, [moves, turnAllowsRoll]);
+
   const hasModalOpen = getHasBlockingModal({
-    tradeModalVisible,
+    tradeDrawerVisible,
     needsToDiscard: !isReplay && needsToDiscard,
     devPlayModalVisible: !isReplay && devPlayModalVisible,
     showGameOverModal,
@@ -1152,17 +1271,18 @@ export function GameScreen(bgioProps) {
     disconnectStateByPlayerId[playerID] == null &&
     localIdlePresence != null;
 
-  const pendingDiscarders = coreTurn?.pendingDiscards ?? [];
-  const waitingFor = pendingDiscarders.length === 1
-    ? nameMap[pendingDiscarders[0]] ?? `Player ${pendingDiscarders[0]}`
-    : pendingDiscarders.length > 1 ? `${pendingDiscarders.length} players` : null;
   const resourceActionBlocked = bgioProps.isConnected === false || showIdlePrompt || Boolean(mobileMetaPanel) ||
     showGameSettings || showGameRules || showResignConfirm;
-  const discardActionKey = `settlehex:discard:${matchID}:${playerID}:${turnNumber}`;
   const discardDraft = useResourceActionDraft(
     discardActionKey,
     player && !isReplay && bgioProps.isMultiplayer !== false ? discardActionKey : null,
     !needsToDiscard,
+  );
+  const devPickerKey = activeDevPicker ? `${matchID}:${playerID}:${turnNumber}:${activeDevPicker}` : null;
+  const devPickerDraft = useDevCardSelection(
+    bgioProps.isConnected === false ? null : devPickerKey,
+    devPlay?.selection,
+    (cards) => bgioProps.moves.setDevCardSelection(turnNumber, cards),
   );
   const { kind: actionKind, completed: completedDiscard } = resourceActionState ?? {};
   const resourceAction = actionKind === "discard" ? {
@@ -1171,18 +1291,30 @@ export function GameScreen(bgioProps) {
     kind: actionKind,
     count: completedDiscard?.cards.length ?? discardCount,
     completed: completedDiscard,
-    waitingFor,
+    cardsInFlight: discardFlightKey === discardActionKey,
     revision: bgioProps._stateID,
     onConfirm: handleDiscardConfirm,
     blocked: resourceActionBlocked,
   } : actionKind ? {
-    key: `${matchID}:${playerID}:${turnNumber}:${actionKind}`,
+    key: devPickerKey,
+    effectId: devPlay?.effectId,
+    draft: devPickerDraft,
     kind: actionKind,
     count: actionKind === "dev-yop" ? getYearOfPlentyResourceCount(core) : 1,
     revision: bgioProps._stateID,
     onConfirm: handleDevPlayConfirm,
     blocked: resourceActionBlocked,
     showBankCounts: bgioProps.G.gameSettings?.showYearOfPlentyBankCounts === true,
+  } : null;
+
+  const tradeDraft = useTradeDrawerDraft();
+  const tradeAction = tradeDrawer && tradeDrawerVisible && !isReplay ? {
+    ...tradeDrawer,
+    draftState: tradeDraft,
+    revision: bgioProps._stateID,
+    blocked: resourceActionBlocked,
+    onConfirm: handleTradeConfirm,
+    onClose: closeTradeDrawer,
   } : null;
 
   //const otherPlayerCards = bgioProps.G.players[opponentID].resourceCards; //TODO: horrible, clean up. might need to check if playerID exists (e.g. what about spectator)
@@ -1240,7 +1372,7 @@ export function GameScreen(bgioProps) {
       event.preventDefault();
 
       if (canRoll) {
-        moves.rollDice();
+        requestRoll();
         return;
       }
       if (canEnd) {
@@ -1255,6 +1387,7 @@ export function GameScreen(bgioProps) {
   }, [
     canRoll,
     canEnd,
+    requestRoll,
     clearBuildPickup,
     hasModalOpen,
     isReplay,
@@ -1350,20 +1483,33 @@ export function GameScreen(bgioProps) {
           if (!payload) return;
 
           if (event.type === "resource:maritime-trade") {
+            const selection = submittedTrade.current;
+            const ownTrade = selection && selection.effectId === payload.effectId;
+            const setCardsInFlight = (cardsInFlight) => setTradeDrawer(current =>
+              current?.key === selection.drawerKey ? { ...current, cardsInFlight } : current
+            );
+            if (ownTrade) {
+              submittedTrade.current = null;
+              setCardsInFlight(true);
+            }
             runner({
               ...payload,
-              transfers: buildMaritimeTradeTransfers(payload)
-            });
+              transfers: buildMaritimeTradeTransfers(payload, selection)
+            }, ownTrade ? () => setCardsInFlight(false) : undefined);
             return;
           }
 
           if (event.type === "resource:discard") {
             const selection = submittedDiscard.current;
-            if (selection?.effectId === payload.effectId) submittedDiscard.current = null;
+            const ownDiscard = selection && selection.effectId === payload.effectId;
+            if (ownDiscard) {
+              submittedDiscard.current = null;
+              setDiscardFlightKey(selection.key);
+            }
             runner({
               ...payload,
               transfers: buildDiscardTransfers(payload, selection)
-            });
+            }, ownDiscard ? () => setDiscardFlightKey(key => key === selection.key ? null : key) : undefined);
             return;
           }
 
@@ -1375,10 +1521,11 @@ export function GameScreen(bgioProps) {
                 previousResourcesByPlayerId: previousResourcesByPlayerIdRef.current,
                 currentPlayerViewMap: latestPlayerViewMapRef.current
               });
-              runner({
-                ...payload,
-                transfers: buildRobberStealTransfers({ payload, visibleResource })
-              });
+              // Read the hands now; the card itself waits for the robber.
+              const transfers = buildRobberStealTransfers({ payload, visibleResource });
+              robberStealGateRef.current.afterLanding(() =>
+                runner({ ...payload, transfers })
+              );
             });
           }
         };
@@ -1399,11 +1546,20 @@ export function GameScreen(bgioProps) {
           getTiles: () => latestGRef.current?.tiles ?? [],
           viewerPlayerId: playerID,
           emitCue,
+          getLandingCueName: (payload) =>
+            resolveLandingCueForViewer({
+              tileId: payload?.toTileId,
+              actorId: payload?.actorId
+            }),
+          onLanded: () => robberStealGateRef.current.land(),
           playWhileHidden: true,
           themeId
         });
 
-        return (event) => runner(event?.payload);
+        return (event) => {
+          robberStealGateRef.current.arm();
+          runner(event?.payload);
+        };
       },
       awardClaim: ({ layerRef, emitCue, afterPaint }) => {
         const runner = createAwardClaimRunner({
@@ -1418,13 +1574,14 @@ export function GameScreen(bgioProps) {
 
         return (event) => runner(event?.payload);
       },
-      devCardPlay: ({ layerRef, emitCue }) => {
+      devCardPlay: ({ layerRef, emitCue, afterPaint }) => {
         const runner = createDevCardPlayRunner({
           getLayerEl: () => layerRef.current,
+          afterPaint,
           getSourceEl: (payload, id) => {
             const sourceEl = document.getElementById(id);
             if (sourceEl) return sourceEl;
-            if (String(payload?.playerId) !== String(playerID)) return null;
+            if (String(payload?.playerId) !== String(playerID) || id !== `p${playerID}-devcards`) return null;
             // Prefer a live measurement; fall back to the cached rect when
             // the dev card display is unmounted at effect time.
             const liveRect = copyRect(
@@ -1460,7 +1617,18 @@ export function GameScreen(bgioProps) {
           themeId
         });
 
-        return (event) => runner(event);
+        return (event) => {
+          const payload = event.payload;
+          if (payload?.phase === "resolve" && payload.cardType === "yearOfPlenty" && String(payload.playerId) === String(playerID)) {
+            const selection = submittedPlenty.current;
+            submittedPlenty.current = null;
+            // A timeout has no local Confirm click. Use the matching picker if it is still visible.
+            const origins = selection?.effectId === payload.effectId && selection?.origins.size
+              ? selection.origins : capturePlentyOrigins(payload.effectId);
+            return runner({ ...event, plentyOrigins: origins });
+          }
+          return runner(event);
+        };
       }
     };
   }, [
@@ -1472,6 +1640,7 @@ export function GameScreen(bgioProps) {
     freezeKnightDisplayFromPayload,
     leftMetaRailLayoutInset,
     playerID,
+    resolveLandingCueForViewer,
     startDevCardRevealFromEffect,
     themeId
   ]);
@@ -1502,24 +1671,35 @@ export function GameScreen(bgioProps) {
     };
     const handleDevSandboxRobberMove = (event) => {
       const detail = event?.detail ?? {};
-      effectsBus.emit({
-        type: "robber:move",
-        payload: buildSandboxRobberMovePayload({
-          detail,
-          fallbackActorId: opponents[0]?.id,
-          viewerPlayerId: playerID
-        })
+      const payload = buildSandboxRobberMovePayload({
+        detail,
+        fallbackActorId: opponents[0]?.id,
+        viewerPlayerId: playerID
       });
+      effectsBus.emit({ type: "robber:move", payload });
+      // The engine emits the steal alongside the move; the steal gate holds
+      // the card until the hop lands, exactly as in a live game.
+      if (detail.victimId != null) {
+        effectsBus.emit({
+          type: "resource:robber-steal",
+          payload: {
+            effectId: `${payload.effectId}:steal`,
+            thiefId: payload.actorId,
+            victimId: detail.victimId
+          }
+        });
+      }
     };
     const handleDevSandboxAwardClaim = (event) => {
       const detail = event?.detail ?? {};
-      effectsBus.emit({
-        type: "award:claim",
-        payload: buildSandboxAwardClaimPayload({
-          detail,
-          effectiveColorByPlayerId
-        })
+      const payload = buildSandboxAwardClaimPayload({
+        detail,
+        effectiveColorByPlayerId
       });
+      effectsBus.emit({ type: "award:claim", payload });
+      // The same per-viewer award sound the live game plays (see GameEffects).
+      const cueName = resolveAwardCue({ ...payload, viewerPlayerId: playerID });
+      if (cueName) effectsBus.emit({ type: "cue", payload: { name: cueName } });
     };
 
     window.addEventListener(
@@ -1567,9 +1747,10 @@ export function GameScreen(bgioProps) {
     const nextScale =
       Number.isFinite(state?.scale) && state.scale > 0 ? state.scale : 1;
 
-    setBoardViewportScale((currentScale) =>
-      Math.abs(currentScale - nextScale) < 0.001 ? currentScale : nextScale
-    );
+    // Translation only moves the camera layer. React needs updates for zoom.
+    if (Math.abs(lastReportedBoardScale.current - nextScale) < 0.001) return;
+    lastReportedBoardScale.current = nextScale;
+    setBoardViewportScale(nextScale);
   }, []);
   const friendlyRobberRule = ruleset.friendlyRobber?.enabled
     ? `On up to ${ruleset.friendlyRobber.vpThreshold ?? 2} VP`
@@ -1613,6 +1794,7 @@ export function GameScreen(bgioProps) {
         minScale={0.3}
         disablePadding={true}
         doubleClick={{ mode: "toggle" }}
+        {...boardMomentum?.transformProps}
         onTransformed={handleBoardTransformed}
       >
         <TransformComponent>
@@ -1628,6 +1810,7 @@ export function GameScreen(bgioProps) {
             playerColorMap={effectiveColorByPlayerId}
             playerNames={nameMap}
             robberPlacementMotionMode={robberPlacementMotionMode}
+            onRobberLanded={handleLocalRobberLanded}
             boardLayoutLeftInset={leftMetaRailLayoutInset}
             boardLayoutReservedHeight={boardLayoutReservedHeight}
             themeId={themeId}
@@ -1740,6 +1923,7 @@ export function GameScreen(bgioProps) {
         onEntrySelect={
           isReplay ? bgioProps.onReplayLogEntrySelect : null
         }
+        seekIndexByKey={isReplay ? bgioProps.replayLogSeekIndexByKey : undefined}
         logPlayerMap={logPlayerMap}
         themeId={themeId}
         playerID={playerID}
@@ -1763,6 +1947,8 @@ export function GameScreen(bgioProps) {
         onOpenChange={setShowGameSettings}
         isMuted={isMuted}
         onToggleMute={handleToggleMute}
+        resourceDisplay={resourceDisplay}
+        onResourceDisplayChange={handleResourceDisplayChange}
         themeId={themeId}
       />
 
@@ -1774,6 +1960,7 @@ export function GameScreen(bgioProps) {
 
       {!isReplay && (
         <GameEffects
+          effectLayerRef={effectLayerRef}
           effectsBus={effectsBus}
           boardRef={boardRef}
           effects={effects}
@@ -1786,6 +1973,7 @@ export function GameScreen(bgioProps) {
           onReleaseLogRows={releaseLogRows}
           isWinner={isWinner}
           gameStartMatchID={matchID}
+          presentRollDistribution={bgioProps.presentRollDistribution}
           preloadSounds
         />
       )}
@@ -1809,6 +1997,7 @@ export function GameScreen(bgioProps) {
 TODO: accurately colour it
 */}
       <div>
+      <ResourceDisplayContext.Provider value={resourceDisplay}>
       {!!player &&
         (isPhoneLayout ? (
           <MobilePlayerCockpit
@@ -1835,10 +2024,12 @@ TODO: accurately colour it
             gameStatus={gameStatus}
             activePlayerName={activePlayerName}
             canRoll={canRoll}
+            onRollDice={requestRoll}
             canEnd={canEnd}
             timerSnapshot={visibleTimerSnapshot}
             themeId={themeId}
             resourceAction={resourceAction}
+            tradeAction={tradeAction}
             activeMobileMetaPanel={mobileMetaPanel}
             onMobileMetaPanelOpen={handleMobileMetaPanelChange}
             showTurnControls={isReplay || !isGameOver}
@@ -1871,17 +2062,20 @@ TODO: accurately colour it
             statusType={gameStatus.statusType}
             gameStatus={gameStatus}
             canRoll={canRoll}
+            onRollDice={requestRoll}
             canEnd={canEnd}
             timerSnapshot={visibleTimerSnapshot}
             themeId={themeId}
             layoutOffsetX={playfieldCenterOffsetX}
             resourceAction={resourceAction}
+            tradeAction={tradeAction}
             discardTimer={discardTurnTimer}
             showTurnControls={isReplay || !isGameOver}
             readOnly={isReplay}
             replayStatusText={replayStatusText}
           />
         ))}
+      </ResourceDisplayContext.Provider>
 
       {bottomOpponent ? (
         <div
@@ -1931,37 +2125,6 @@ TODO: accurately colour it
       </div>
 
       {/* MODALS */}
-      {/* Manual trade */}
-      {!!player && (
-        <LazyDialog
-          component={LazyTradeDiscardModal}
-          open={tradeModalVisible && !needsToDiscard && !isGameOver}
-          mode="trade"
-          player={player}
-          onConfirm={handleTradeConfirm}
-          onCancel={() => {
-            setShowTradeModal(false);
-            setTradePresetResource(null);
-            clearBuildPickup();
-          }}
-          G={bgioProps.G}
-          tradePresetResource={tradePresetResource}
-          themeId={themeId}
-        />
-      )}
-
-      {!!player && (
-        <LazyDialog
-          component={LazyTradeDiscardModal}
-          open={isPhoneLayout && !isReplay && devPlayModalVisible && !needsToDiscard && !isGameOver}
-          mode={devPlayMode}
-          player={player}
-          onConfirm={handleDevPlayConfirm}
-          G={bgioProps.G}
-          themeId={themeId}
-        />
-      )}
-
       <IdlePromptModal
           open={showIdlePrompt}
           remainingMs={localIdlePresence?.remainingMs ?? null}
@@ -2062,14 +2225,7 @@ TODO: accurately colour it
           isReplay ? bgioProps.onReplayResultsClose : handleWatchReplay
         }
         replayStatus={bgioProps.postgameReplayStatus}
-        onViewSummary={
-          useDesktopResult ? openStats : isReplay
-            ? undefined
-            : () => {
-                setShowPostgame(true);
-                setShowGameOverModal(false);
-              }
-        }
+        onViewSummary={openStats}
         onLobby={handleReturnToLobby}
         onClose={closeResult}
         showMatchAlertResume={canOfferAlertResume}

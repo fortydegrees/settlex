@@ -1,5 +1,6 @@
-import { canPlaceRobber, getRobberVictims } from "@settlehex/game-core";
+import { canPlaceRobber, getRobberVictims, TileTypes } from "@settlehex/game-core";
 import { describe, expect, it } from "vitest";
+import { buildSandboxActivePlayers } from "../activePlayers";
 import {
   SANDBOX_PRESETS,
   buildSandboxMatchMetadata,
@@ -12,6 +13,10 @@ describe("Dev sandbox presets", () => {
     expect(SANDBOX_PRESETS.map((preset) => preset.id)).toEqual([
       "default",
       "pre-roll",
+      "port-ownership",
+      "port-claim",
+      "production-eight",
+      "production-eight-current",
       "post-roll",
       "settlement-placement",
       "road-placement",
@@ -19,8 +24,41 @@ describe("Dev sandbox presets", () => {
       "robber-move",
       "trade-ready",
       "dev-card-ready",
+      "monopoly",
+      "year-of-plenty",
       "game-over"
     ]);
+  });
+
+  it.each([["monopoly", "monopoly"], ["year-of-plenty", "yearOfPlenty"]])(
+    "opens the %s resource picker for the current seat",
+    (preset, type) => {
+      const { devScenarioState: G } = getSandboxPreset(preset);
+      const playerId = G.core.turn.currentPlayerId;
+      expect(G.devCardPlay).toMatchObject({ type, playerId, startedFromStage: "postRoll" });
+      expect(buildSandboxActivePlayers(G)[playerId]).toBe("devCardChoice");
+    }
+  );
+  it("starts with a port for each player and unoccupied ports for comparison", () => {
+    const { devScenarioState: G, playerIds } = getSandboxPreset("port-ownership");
+    const owners = G.tiles.filter(({ type }) => type === TileTypes.PORT).map(({ tile }) =>
+      Object.values(tile.nodes).map((id) => G.core.buildingsByNodeId[id]?.ownerId).find(Boolean)
+    );
+    expect(new Set(owners)).toEqual(new Set([...playerIds, undefined]));
+  });
+
+  it("replays the brick port claim from a legal empty landing", async () => {
+    const { Client } = await import("boardgame.io/client");
+    const { createSandboxGame } = await import("../createSandboxGame");
+    const preset = getSandboxPreset("port-claim");
+    const client = Client({ game: createSandboxGame(preset), numPlayers: 2, playerID: "0" });
+    const { G } = client.getState();
+    const brick = G.tiles.find(({ type, tile }) => type === TileTypes.PORT && tile.resource === "Brick");
+    const [nodeId] = brick.tile.nodes;
+    expect(G.valids.nodes).toContain(nodeId);
+    expect(G.core.buildingsByNodeId[nodeId]).toBeUndefined();
+    client.moves.placeSettlement(nodeId);
+    expect(client.getState().G.core.buildingsByNodeId[nodeId]).toMatchObject({ ownerId: "0", type: "settlement" });
   });
 
   it("coerces an invalid viewer seat to the first legal seat", () => {
@@ -59,4 +97,18 @@ it("provides a legal robber target with a nonempty victim hand for feed checks",
       G.core.playerStateById[victimId].resources.length > 0
     )
   )).toBe(true);
+});
+
+it.each(["production-eight", "production-eight-current"])("runs the mixed payout through the real roll move in %s", async (id) => {
+  const { Client } = await import("boardgame.io/client");
+  const { createSandboxGame } = await import("../createSandboxGame");
+  const preset = getSandboxPreset(id);
+  const client = Client({ game: createSandboxGame(preset), numPlayers: 2, playerID: "0" });
+  client.moves.rollDice();
+  const { G, plugins } = client.getState();
+  expect(G.diceRoll).toEqual([3, 5]);
+  const { payload } = plugins.effects.data.queue.find(event => event.type === "distributeCardsFromTile");
+  expect(payload.blockedTileIds).toEqual([G.core.robberTileId]);
+  expect(payload.cards).toHaveLength(2);
+  expect(payload.cards.every(card => card.playerID === "0" && card.tileId !== G.core.robberTileId)).toBe(true);
 });

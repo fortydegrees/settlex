@@ -28,6 +28,6 @@ describe("GameScreen dev card play animation wiring", () => {
     expect(source).toContain("clearDevCardPlayActors");
   });
 
-  // Forced dismissal is exercised by TradeDiscardModal production stories.
+  // Forced dismissal of the phone Year of Plenty and Monopoly picks is exercised by TradeDiscardModal production stories.
 
 });

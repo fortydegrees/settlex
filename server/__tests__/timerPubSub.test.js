@@ -28,6 +28,21 @@ it("forwards publish payloads to TimerManager", () => {
   expect(manager.getTimerSnapshot).toHaveBeenCalledWith("1", payload.args[1]);
 });
 
+it("rebroadcasts the latest state on reconnect despite a delayed update", () => {
+  const manager = { onState: vi.fn(), getTimerSnapshot: () => null };
+  const pubSub = createTimerPubSub(manager);
+  const received = vi.fn();
+  const channel = "MATCH-1";
+  pubSub.subscribe(channel, received);
+  for (const _stateID of [2, 1]) {
+    pubSub.publish(channel, { type: "update", args: ["1", { _stateID, ctx: {} }] });
+  }
+  pubSub.publish(channel, { type: "matchData", args: ["1", []] });
+
+  const updates = received.mock.calls.map(([payload]) => payload).filter(({ type }) => type === "update");
+  expect(updates.map(({ args }) => args[1]._stateID)).toEqual([2, 2]);
+});
+
 it("deleteMatch drops cached match state and subscribers", () => {
   const manager = {
     onState: vi.fn(),

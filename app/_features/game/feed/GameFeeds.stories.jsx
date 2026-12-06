@@ -238,11 +238,11 @@ const winningTurnEntries = [
   { id: 'win', type: 'game:over', actorId: '0', turn: 13, data: { winnerId: '0' } },
   { id: 'trailing-end', type: 'turn:end', actorId: '0', turn: 13 },
 ];
-function TurnLogFixture({ phone = false, entries = winningTurnEntries, initialActive = 'last-buy' }) {
+function TurnLogFixture({ phone = false, entries = winningTurnEntries, initialActive = 'last-buy', boardTiles, seekIndexByKey }) {
   const [active, setActive] = useState(initialActive);
   return <div className="settlehex-game-screen select-none mx-auto p-ui-4" style={{ maxWidth: phone ? 390 : 480 }}>
-    <GameLogPanel entries={entries} playerMap={playerMap} themeId="classic"
-      activeEntryKey={active} onEntrySelect={setActive} rootClassName="w-full"
+    <GameLogPanel entries={entries} playerMap={playerMap} themeId="classic" boardTiles={boardTiles}
+      activeEntryKey={active} onEntrySelect={setActive} seekIndexByKey={seekIndexByKey} rootClassName="w-full"
       panelClassName={frameClassName} />
     <p role="status" className="mt-ui-3 type-caption text-ink-secondary">Selected event: {active}</p>
   </div>;
@@ -254,7 +254,7 @@ const verifyTurnLog = async ({ canvasElement }) => {
   expect(headers).toHaveLength(2);
   headers.forEach((header) => expect(header.closest('[role="button"]')).toBeNull());
   expect(getComputedStyle(headers[0]).userSelect).toBe('none');
-  const win = screen.getByRole('button', { name: /wins!/ });
+  const win = screen.getByRole('button', { name: /wins/ });
   const trade = screen.getByRole('button', { name: /traded/ });
   expect(getComputedStyle(trade).cursor).toBe('text');
   expect(getComputedStyle(trade).userSelect).toBe('text');
@@ -297,16 +297,21 @@ export const LongTurnLog = {
 };
 
 const placementTiles = [
-  { type: 'Land', tile: { id: 1, resource: 'Wheat', number: 6, nodes: { N: 10, S: 11, E: 12 } } },
+  { type: 'Land', tile: { id: 1, resource: 'Wheat', number: 6, nodes: { N: 10, S: 11, E: 12 },
+    edges: { NORTHEAST: [10, 11], EAST: [11, 12], SOUTHEAST: [12, 13] } } },
   { type: 'Land', tile: { id: 2, resource: 'Ore', number: 9, nodes: { N: 10, S: 11 } } },
   { type: 'Land', tile: { id: 3, resource: 'Desert', number: null, nodes: { N: 10 } } },
 ];
 const placementEntries = [
   { id: 'setup-three', type: 'build:settlement', actorId: '0', turn: 1, data: { nodeId: 10, initialPlacement: true } },
+  { id: 'setup-road-one', type: 'build:road', actorId: '0', turn: 1, data: { edgeId: '10,11', initialPlacement: true } },
   { id: 'setup-end-one', type: 'turn:end' },
   { id: 'setup-two', type: 'build:settlement', actorId: '1', turn: 2, data: { nodeId: 11, initialPlacement: true } },
+  { id: 'setup-road-two', type: 'build:road', actorId: '1', turn: 2, data: { edgeId: '11,12', initialPlacement: true } },
   { id: 'setup-end-two', type: 'turn:end' },
   { id: 'setup-one', type: 'build:settlement', actorId: '1', turn: 3, data: { nodeId: 12, initialPlacement: true } },
+  { id: 'setup-gain', type: 'resource:gain', actorId: '1', turn: 3, data: { resources: { Wheat: 1, Ore: 1, Sheep: 1 } } },
+  { id: 'setup-road-three', type: 'build:road', actorId: '1', turn: 3, data: { edgeId: '12,13', initialPlacement: true } },
   { id: 'main-phase', type: 'phase:main' },
   { id: 'main-roll', type: 'roll', actorId: '0', turn: 4, data: { dice: [2, 4] } },
 ];
@@ -317,10 +322,27 @@ export const PlacementPhases = {
   </div>,
   play: async ({ canvasElement }) => {
     const screen = within(canvasElement);
-    expect(screen.getByText('Placement phase')).toBeVisible();
+    expect(screen.getByText('Placement')).toBeVisible();
     expect(screen.getByText('Main game')).toBeVisible();
     expect(screen.getAllByRole('img', { name: /tile/ })).toHaveLength(6);
     expect(screen.getByRole('img', { name: 'Desert tile' })).toBeVisible();
+    const roadAngles = Array.from(canvasElement.querySelectorAll('img[data-shape="road"]'),
+      art => getComputedStyle(art).rotate);
+    expect(roadAngles).toEqual(['30deg', '90deg', '150deg']);
+    const resourceLabel = screen.getByText('Received', { exact: true });
+    const roadLabel = screen.getAllByText('Placed a road', { exact: true }).at(-1);
+    await canvasElement.ownerDocument.fonts.ready;
+    const firstSettlement = screen.getAllByText('placed a settlement', { exact: true })[0];
+    const placement = within(firstSettlement.closest('.settlehex-ui-log-text'));
+    const nameX = placement.getByText('HarbourFox', { exact: true }).getBoundingClientRect().left;
+    expect(resourceLabel.getBoundingClientRect().left).toBeCloseTo(nameX);
+    expect(roadLabel.getBoundingClientRect().left).toBeCloseTo(nameX);
+    const wrappedTiles = placement.getAllByRole('img', { name: /tile/ }).map(tile => tile.getBoundingClientRect());
+    const on = placement.getByText('on', { exact: true }).getBoundingClientRect();
+    expect(wrappedTiles[0].top).toBeGreaterThan(firstSettlement.getBoundingClientRect().top);
+    const continuationX = on.top >= wrappedTiles[0].top && on.top < wrappedTiles[0].bottom ? on.left : wrappedTiles[0].left;
+    expect(continuationX).toBeCloseTo(nameX);
+    for (const tile of wrappedTiles) expect(tile.top).toBeCloseTo(wrappedTiles[0].top);
     for (const marker of canvasElement.querySelectorAll('.game-log-phase')) {
       expect(marker.closest('[role="button"]')).toBeNull();
       expect(getComputedStyle(marker).userSelect).toBe('none');
@@ -328,6 +350,38 @@ export const PlacementPhases = {
     canvasElement.dataset.phaseContract = 'passed';
   },
 };
+const wrappingPlayers = {
+  '0': { ...playerMap['0'], name: 'Ash' },
+  '1': { ...playerMap['1'], name: 'Visitor 1' },
+  '2': { name: 'MountainBuilder', color: 'green' },
+};
+const wrappingTiles = placementTiles.map((land, index) => index === 2
+  ? { ...land, tile: { ...land.tile, resource: 'Wood', number: 5 } }
+  : land);
+const wrappingEntries = Object.keys(wrappingPlayers).flatMap((actorId, index) => {
+  const turn = index + 1;
+  return [
+    { id: `settlement-${turn}`, type: 'build:settlement', actorId, turn, data: { nodeId: 10, initialPlacement: true } },
+    { id: `gain-${turn}`, type: 'resource:gain', actorId, turn, data: { resources: { Wheat: 1, Ore: 1, Wood: 1 } } },
+    { id: `road-${turn}`, type: 'build:road', actorId, turn, data: { edgeId: '10,11', initialPlacement: true } },
+    { id: `end-${turn}`, type: 'turn:end', actorId, turn },
+  ];
+});
+
+export const PlacementWrapping = {
+  render: () => (
+    <div className="settlehex-game-screen flex w-fit max-w-full flex-wrap items-start justify-center gap-ui-4 p-ui-4 mx-auto">
+      {[220, 320, 384].map(width => (
+        <section aria-label={`${width} px log`} className="max-w-full" key={width} style={{ width }}>
+          <h2 className="mb-ui-2 text-center type-action-small text-ink-secondary">{width} px</h2>
+          <GameLogPanel entries={wrappingEntries} boardTiles={wrappingTiles} playerMap={wrappingPlayers} themeId="emoji"
+            rootClassName="w-full" panelClassName="settlehex-ui-hud flex h-[30rem] flex-col overflow-hidden select-text" />
+        </section>
+      ))}
+    </div>
+  ),
+};
+
 export const PlacementBeforeFirstMove = {
   render: () => stage(<GameLogPanel phase="placement" themeId="emoji" rootClassName="w-full" panelClassName={frameClassName} />),
 };
@@ -363,12 +417,15 @@ export const TurnBeforeRoll = {
 };
 
 function FollowTailFixture() {
-  const [count, setCount] = useState(25);
+  const [entries, setEntries] = useState(() => Array.from({ length: 25 }, (_, i) => ({
+    id: `follow-${i}`, type: 'roll', actorId: '0', turn: 1, data: { dice: [1, 4] },
+  })));
   return stage(<>
-    <Button onClick={() => setCount(value => value + 1)}>Receive event</Button>
-    <GameLogPanel entries={Array.from({ length: count }, (_, i) => ({
-      id: `follow-${i}`, type: 'roll', actorId: '0', turn: 1, data: { dice: [1, 4] },
-    }))} playerMap={playerMap} themeId="emoji" rootClassName="mt-ui-3 w-full" panelClassName={frameClassName} />
+    <Button onClick={() => setEntries(rows => [...rows, ...[0, 1].map(actorId => ({
+      id: `payout-${rows.length}-${actorId}`,
+      type: 'resource:gain', actorId: String(actorId), turn: 1, data: { resources: { Wheat: 1 } },
+    }))])}>Receive roll outcomes</Button>
+    <GameLogPanel entries={entries} playerMap={playerMap} themeId="emoji" rootClassName="mt-ui-3 w-full" panelClassName={frameClassName} />
   </>);
 }
 export const ScrollBackToBottom = {
@@ -381,14 +438,15 @@ export const ScrollBackToBottom = {
     fireEvent.wheel(viewport, { deltaY: -500 });
     viewport.scrollTo({ top: 0, behavior: 'instant' });
     fireEvent.scroll(viewport);
-    fireEvent.click(screen.getByRole('button', { name: 'Receive event' }));
-    await waitFor(() => expect(canvasElement.querySelectorAll('.game-log-entry')).toHaveLength(26));
+    fireEvent.click(screen.getByRole('button', { name: 'Receive roll outcomes' }));
+    await waitFor(() => expect(canvasElement.querySelectorAll('.game-log-entry')).toHaveLength(27));
     expect(viewport.scrollTop).toBe(0);
     await userEvent.hover(viewport);
     viewport.scrollTo({ top: viewport.scrollHeight, behavior: 'instant' });
     fireEvent.scroll(viewport);
-    fireEvent.click(screen.getByRole('button', { name: 'Receive event' }));
-    await waitFor(() => expect(canvasElement.querySelectorAll('.game-log-entry')).toHaveLength(27));
+    fireEvent.click(screen.getByRole('button', { name: 'Receive roll outcomes' }));
+    await waitFor(() => expect(canvasElement.querySelectorAll('.game-log-entry')).toHaveLength(29));
+    expect(viewport.querySelectorAll('[data-feed-arrival="true"]')).toHaveLength(2);
     await waitFor(() => expect(atBottom()).toBe(true));
     canvasElement.dataset.scrollContract = 'passed';
   },
@@ -415,17 +473,116 @@ export const CleanLogCopy = {
     };
     range.setStartBefore(rows[0]);
     range.setEndAfter(rows[2]);
-    expect(copy()).toBe('HarbourFox placed a settlement on 6wheat 9ore desert\nHarbourFox rolled 5 (1)(4)\nMountainBuilder received brick');
+    expect(copy()).toBe('HarbourFox placed a settlement on 6wheat 9ore desert\nHarbourFox rolled 5 (1)(4)\nMountainBuilder got brick');
     // Preserve partial text selection and turn a selected pip into its hex label.
     const name = rows[0].querySelector('[style]').firstChild;
     range.setStart(name, 0);
     range.setEnd(name, 7);
     expect(copy()).toBe('Harbour');
-    const pip = rows[0].querySelector('[role="img"] [aria-hidden="true"] span:last-child').firstChild;
+    const pip = rows[0].querySelector('[role="img"] .settlehex-ui-log-tile-number').firstChild;
     range.setStart(pip, 0);
     range.setEnd(pip, 1);
     expect(copy()).toBe('6wheat');
     selection.removeAllRanges();
     canvasElement.dataset.copyContract = 'passed';
+  },
+};
+
+// Beats: an event's consequences sit under it, in engine order, in one group.
+const mainEntry = (id, type, actorId, turn, data, extra = {}) => ({ id, type, actorId, turn, phase: 'main', data, ...extra });
+const busyEntries = [
+  mainEntry('t5-roll', 'roll', '0', 5, { dice: [2, 3] }),
+  mainEntry('t5-gain', 'resource:gain', '0', 5, { resources: { Wood: 1 } }),
+  mainEntry('t5-end', 'turn:end', '0', 5),
+  mainEntry('seven', 'roll', '1', 21, { dice: [3, 4] }),
+  mainEntry('discard-fox', 'discard', '0', 21, { resources: { Wheat: 2, Ore: 2 } }, { forced: true }),
+  mainEntry('robber', 'robber:move', '1', 21, { tileResource: 'Wheat', tileNumber: 6 }),
+  mainEntry('steal', 'robber:steal', '1', 21, { victimId: '0', resource: 'Ore' }),
+  mainEntry('trade', 'trade:maritime', '1', 21, { give: { Brick: 2 }, receive: { Wood: 1 } }),
+  mainEntry('road', 'build:road', '1', 21, {}),
+  mainEntry('longest', 'award:longestRoad', '1', 21, { previousOwnerId: '0' }),
+  mainEntry('talk', 'table:talk', '1', 21, { text: 'That road was a long time coming.' }),
+  mainEntry('t21-end', 'turn:end', '1', 21),
+  mainEntry('knight', 'dev:play', '0', 22, { cardType: 'knight' }),
+  mainEntry('army', 'award:largestArmy', '0', 22, {}),
+  mainEntry('knight-robber', 'robber:move', '0', 22, { tileResource: 'Ore', tileNumber: 9 }),
+  mainEntry('knight-steal', 'robber:steal', '0', 22, { victimId: '1', resource: 'Brick' }),
+  mainEntry('roll-8', 'roll', '0', 22, { dice: [6, 2] }),
+  mainEntry('gain-fox', 'resource:gain', '0', 22, { resources: { Wheat: 2 } }),
+  mainEntry('gain-bear', 'resource:gain', '1', 22, { resources: { Wheat: 1, Ore: 1 } }),
+  mainEntry('city', 'build:city', '0', 22, { nodeId: 10 }),
+  mainEntry('buy', 'dev:buy', '0', 22, { cardType: 'victoryPoint' }),
+  mainEntry('t22-end', 'turn:end', '0', 22),
+  mainEntry('auto-roll', 'roll', '1', 23, { dice: [1, 2] }, { forced: true }),
+  mainEntry('auto-end', 'turn:end', '1', 23, undefined, { forced: true }),
+  mainEntry('roll-11', 'roll', '0', 24, { dice: [5, 6] }),
+  mainEntry('gain-11', 'resource:gain', '0', 24, { resources: { Sheep: 1 } }),
+];
+const beatOf = (canvasElement, text) => [...canvasElement.querySelectorAll('.settlehex-ui-log-beat')]
+  .find((beat) => beat.textContent.includes(text));
+
+export const BeatsLiveTurn = {
+  render: () => stage(<GameLogPanel entries={busyEntries} boardTiles={placementTiles} playerMap={playerMap} themeId="classic"
+    phase="main" currentPlayerId="0" currentTurn={24} rootClassName="w-full"
+    panelClassName="settlehex-ui-hud flex h-[38rem] min-h-0 flex-col overflow-hidden select-text" />),
+  play: async ({ canvasElement }) => {
+    const lines = (text) => beatOf(canvasElement, text).querySelectorAll('.game-log-entry');
+    expect(lines('rolled 8')).toHaveLength(3);
+    expect(beatOf(canvasElement, 'rolled 8').querySelectorAll('.settlehex-ui-log-line-nested')).toHaveLength(2);
+    expect(lines('Knight')).toHaveLength(4);
+    expect(beatOf(canvasElement, 'Knight')).toHaveTextContent(/Moved the robber/);
+    expect(lines('rolled 7')).toHaveLength(2);
+    expect(lines('moved the robber')).toHaveLength(2);
+    expect(lines('built a road')).toHaveLength(2);
+    // Table talk follows the beat it interrupted instead of splitting it.
+    expect(beatOf(canvasElement, 'built a road').nextElementSibling ?? beatOf(canvasElement, 'built a road').parentElement.nextElementSibling)
+      .toHaveTextContent(/long time coming/);
+    expect(within(canvasElement).getByText('timed out')).toBeVisible();
+    expect(within(canvasElement).getAllByRole('img', { name: /tile/ })).toHaveLength(3 + 2);
+    canvasElement.dataset.beatsContract = 'passed';
+  },
+};
+
+const verifyBeatsReplay = async ({ canvasElement }) => {
+  const screen = within(canvasElement);
+  const knight = beatOf(canvasElement, 'Knight');
+  expect(knight).toHaveAttribute('data-current', 'true');
+  expect(screen.getByRole('button', { name: /Stole.*MountainBuilder/ })).toHaveAttribute('aria-current', 'step');
+  const roll = screen.getByRole('button', { name: /rolled.*MountainBuilder\s*got/ });
+  expect(roll.querySelectorAll('.game-log-entry')).toHaveLength(3);
+  await userEvent.click(within(roll).getByText('MountainBuilder'));
+  expect(screen.getByRole('status')).toHaveTextContent('Selected event: roll-8');
+  expect(roll).toHaveAttribute('aria-current', 'step');
+  expect(knight).not.toHaveAttribute('data-current');
+  const city = screen.getByRole('button', { name: /built a city/ });
+  city.focus();
+  await userEvent.keyboard('{Enter}');
+  expect(screen.getByRole('status')).toHaveTextContent('Selected event: city');
+  canvasElement.dataset.replayContract = 'passed';
+};
+export const BeatsReplay = {
+  render: () => <TurnLogFixture entries={busyEntries} boardTiles={placementTiles} initialActive="knight-steal"
+    seekIndexByKey={{ 'roll-8': 14, 'gain-fox': 14, 'gain-bear': 14 }} />,
+  play: verifyBeatsReplay,
+};
+export const BeatsReplayPhone = {
+  render: () => <TurnLogFixture phone entries={busyEntries} boardTiles={placementTiles} initialActive="knight-steal"
+    seekIndexByKey={{ 'roll-8': 14, 'gain-fox': 14, 'gain-bear': 14 }} />,
+  play: verifyBeatsReplay,
+};
+
+export const ResignationResult = {
+  render: () => <TurnLogFixture initialActive={null} entries={[
+    mainEntry('last-roll', 'roll', '1', 40, { dice: [4, 5] }),
+    mainEntry('last-gain', 'resource:gain', '1', 40, { resources: { Ore: 2 } }),
+    mainEntry('last-end', 'turn:end', '1', 40),
+    { id: 'resign', type: 'server:resign', actorId: 'system', data: { playerId: '1', winnerId: '0' } },
+    { id: 'over', type: 'game:over', actorId: '0', data: { winnerId: '0', reason: 'Resignation' } },
+  ]} />,
+  play: async ({ canvasElement }) => {
+    const win = within(canvasElement).getByRole('button', { name: /HarbourFox\s*wins/ });
+    expect(win).toHaveTextContent('MountainBuilder resigned');
+    expect(canvasElement.querySelectorAll('.game-log-entry')).toHaveLength(3);
+    canvasElement.dataset.resultContract = 'passed';
   },
 };

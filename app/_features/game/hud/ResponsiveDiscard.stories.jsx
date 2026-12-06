@@ -1,5 +1,5 @@
 import { Client } from "boardgame.io/react";
-import { expect, userEvent, within } from "@storybook/test";
+import { expect, userEvent, waitFor, within } from "@storybook/test";
 import { createSandboxGame } from "../../dev/sandbox/createSandboxGame";
 import { cloneSandboxPreset } from "../../dev/sandbox/presets";
 import { SandboxBoardShell } from "../../dev/sandbox/SandboxBoardShell";
@@ -44,7 +44,7 @@ export const ResizeDuringSelection = {
         await userEvent.click(screen.getByRole("button", { name: new RegExp(`^Discard ${resource},`, "i") }));
       }
       await userEvent.click(await screen.findByRole("button", { name: "Confirm discard" }));
-      await expect(await screen.findByRole("button", { name: "Cards discarded" })).toBeVisible();
+      await waitFor(() => expect(screen.queryByRole("group", { name: "Discard 5 cards" })).not.toBeInTheDocument(), { timeout: 3000 });
       await expect(screen.getByText("Discarding 5", { exact: true })).toBeVisible();
     } finally {
       if (width) Object.defineProperty(win, "innerWidth", width);

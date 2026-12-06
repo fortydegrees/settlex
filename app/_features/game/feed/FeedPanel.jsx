@@ -41,14 +41,15 @@ const FeedPanelComponent = ({
   contentClassName = "space-y-ui-2 type-body-small pt-ui-2",
   trackPanelInteraction = false,
   activeRowKey = null,
+  animateRows = true,
   arrivalMode = "live",
   followTail = arrivalMode === "live",
 }) => {
   // Keep the last rendered identity list, not row contents or a second history.
   // Adjusting during render avoids a paint before the arrival classification;
   // unchanged keys retain the cue without restarting it on unrelated rerenders.
-  const keys = rows.filter((row) => row?.animateArrival !== false)
-    .map((row, index) => String(row?.key ?? row?.id ?? index));
+  const keys = animateRows ? rows.filter((row) => row?.animateArrival !== false)
+    .map((row, index) => String(row?.key ?? row?.id ?? index)) : [];
   const [arrival, setArrival] = useState(() => ({ keys, mode: arrivalMode, key: null }));
   if (arrival.mode !== arrivalMode || keys.length !== arrival.keys.length ||
       keys.some((key, index) => key !== arrival.keys[index])) {
@@ -105,8 +106,8 @@ const FeedPanelComponent = ({
 
   const hasRows = rows.length > 0;
   const idleTimerConfig =
-    autoScrollIdleMs == null
-      ? undefined
+    autoScrollIdleMs === null
+      ? null
       : {
           idleMs: autoScrollIdleMs,
           onIdleResume: forceScrollToBottom,

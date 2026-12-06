@@ -11,7 +11,6 @@ import "../../../theme/hudGlass.css";
 import { handleThemeImageError } from "../../../theme/themes";
 import { AnimatedCount } from "../../cards/AnimatedCount";
 
-const INITIAL_WIDTH = 48;
 const HOVER_LIFT_PX = -5;
 const PRESS_LIFT_PX = -1;
 const SELECTED_LIFT_PX = -2;
@@ -230,6 +229,7 @@ export const DockCard = ({ action }) => {
       <animated.button
         ref={cardRef}
         type="button"
+        data-dock-action={action.name}
         aria-label={action.name.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (first) => first.toUpperCase())}
         className={`settlehex-hud-dock-card dock-card settlehex-ui-focus ${
           action.enabled ? "enabled" : ""
@@ -245,7 +245,7 @@ export const DockCard = ({ action }) => {
         // Press on pointer down, for touch as well as mouse.
         onPointerDown={(event) => {
           if (!action.enabled || (event.pointerType === "mouse" && event.button !== 0)) return;
-          go(scale, 
+          go(scale,
             getPressedCardScale({ isHovered, isSelected: action.selected })
           );
           go(y, PRESS_LIFT_PX);
@@ -255,8 +255,6 @@ export const DockCard = ({ action }) => {
         onClick={handleClick}
         onContextMenu={handleContextMenu}
         style={{
-          width: INITIAL_WIDTH,
-          height: INITIAL_WIDTH,
           y,
           scale,
         }}

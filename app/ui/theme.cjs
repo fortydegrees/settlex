@@ -41,6 +41,7 @@ const colours = {
   'decoration-ring': 'rgb(255 255 255 / .28)', 'decoration-edge': 'rgb(255 255 255 / .38)',
   'border-default': '#cbd5e1', 'border-subtle': 'rgb(203 213 225 / .6)',
   'feedback-neutral-face': '#eff6ff', 'feedback-neutral-border': '#dbeafe', 'feedback-neutral-marker': '#0284c7',
+  'feedback-positive-marker': '#168a42',
   'feedback-danger-face': '#fff1f2', 'feedback-danger-border': '#fecdd3', 'feedback-danger-marker': '#e11d48',
   'feedback-danger-ink': '#be123c', 'feedback-danger-body': '#9f1239',
   focus: '#2563eb',

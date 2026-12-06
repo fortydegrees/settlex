@@ -115,10 +115,23 @@ describe("gameScreenCommandState", () => {
     ).toBe(false);
   });
 
+  it("disables commands when an animation still shows the previous turn stage", () => {
+    const preRoll = { ...mainCtx, activePlayers: { "0": "preRoll" } };
+    const postRoll = { ...mainCtx, activePlayers: { "0": "postRoll" } };
+    const state = { playerID: "0", core: normalCore };
+    expect(getTurnCommandState({
+      ...state, ctx: preRoll, liveCtx: postRoll, coreTurn: { phase: "preRoll" }
+    }).canRoll).toBe(false);
+    expect(getTurnCommandState({
+      ...state, ctx: postRoll, liveCtx: { ...preRoll, currentPlayer: "1" },
+      coreTurn: { phase: "postRoll", hasRolled: true }
+    }).canEnd).toBe(false);
+  });
+
   it("summarizes blocking modal state for keyboard shortcuts", () => {
     expect(
       getHasBlockingModal({
-        tradeModalVisible: false,
+        tradeDrawerVisible: false,
         needsToDiscard: false,
         devPlayModalVisible: false,
         showGameOverModal: false,
@@ -130,7 +143,7 @@ describe("gameScreenCommandState", () => {
 
     expect(
       getHasBlockingModal({
-        tradeModalVisible: false,
+        tradeDrawerVisible: false,
         needsToDiscard: true,
         devPlayModalVisible: false,
         showGameOverModal: false,

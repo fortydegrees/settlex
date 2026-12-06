@@ -168,29 +168,40 @@ function PointsCard({ players }) {
   return (
     <StatsCard title="Points" className={pointsStyles.pointsCard}>
       <ul className={pointsStyles.scoreRows}>
-        {players.map((player, playerIndex) => (
-          <li key={player.id} data-seat={normalizePlayerColorId(player.color)}
-            style={{ "--settlehex-stats-seat": getSeatInk(player.color) }}>
-            <p className={`type-action-small ${styles.seatName}`}>{player.name} · {showValue(player.score)}</p>
-            {totals[playerIndex] > 0 && (
-              <div className={pointsStyles.scoreBar} style={{ width: `${totals[playerIndex] * 100 / scale}%` }}>
-                {POINT_SOURCES.filter(({ key }) => player.points[key] > 0).map((source) => {
-                  const value = player.points[source.key];
-                  const title = `${source.label}: ${value}`;
-                  return (
-                    <span key={source.key} className={`type-action-small ${pointsStyles.scoreSegment}`}
-                      data-tone={source.tone} title={title} style={{ flexGrow: value }}
-                    >
-                      <Image src={source.icon ?? getPieceIcon(source.piece, player.color)} alt="" width={18} height={18} />
-                      <span aria-hidden="true" style={source.tone === "award" ? { color: "var(--settlehex-stats-bright-ink)" } : undefined}>{value}</span>
-                      <span className="sr-only">{title}</span>
-                    </span>
-                  );
-                })}
-              </div>
-            )}
-          </li>
-        ))}
+        {players.map((player, playerIndex) => {
+          const sources = POINT_SOURCES.filter(({ key }) => player.points[key] > 0);
+          return (
+            <li key={player.id} data-seat={normalizePlayerColorId(player.color)}
+              style={{ "--settlehex-stats-seat": getSeatInk(player.color), "--score-width": `${totals[playerIndex] * 100 / scale}%` }}>
+              <p className={`type-action-small ${styles.seatName}`}>{player.name} · {showValue(player.score)}</p>
+              {totals[playerIndex] > 0 && (
+                <>
+                  <div className={`${pointsStyles.scoreBar} ${pointsStyles.phoneBar}`} aria-hidden="true">
+                    {sources.map((source) => (
+                      <span key={source.key} className={pointsStyles.scoreSegment}
+                        data-tone={source.tone} style={{ "--source-points": player.points[source.key] }} />
+                    ))}
+                  </div>
+                  <div className={pointsStyles.scoreBar}>
+                    {sources.map((source) => {
+                      const value = player.points[source.key];
+                      const title = `${source.label}: ${value}`;
+                      return (
+                        <span key={source.key} className={`type-action-small ${pointsStyles.scoreSegment}`}
+                          data-tone={source.tone} title={title} style={{ "--source-points": value }}
+                        >
+                          <Image src={source.icon ?? getPieceIcon(source.piece, player.color)} alt="" width={18} height={18} />
+                          <span aria-hidden="true" style={source.tone === "award" ? { color: "var(--settlehex-stats-bright-ink)" } : undefined}>{value}</span>
+                          <span className="sr-only">{title}</span>
+                        </span>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+            </li>
+          );
+        })}
       </ul>
     </StatsCard>
   );
@@ -504,7 +515,7 @@ function KeyMomentsCard({ players, moments, onWatchMoment }) {
                   ) : moment.title}
                 </span>
                 {actionable && (
-                  <span className="inline-flex items-center type-chart-tick text-ink-secondary">
+                  <span className={`${styles.watch} inline-flex items-center type-chart-tick text-ink-secondary`}>
                     Watch T{moment.turn} <ChevronRightIcon className="size-3" aria-hidden="true" />
                   </span>
                 )}

@@ -1,3 +1,4 @@
+import { MockRandom } from "boardgame.io/dist/cjs/testing.js";
 import { createCatanGame } from "../../../../lib/game-runtime/Game";
 
 export function createSandboxGame(preset) {
@@ -8,6 +9,9 @@ export function createSandboxGame(preset) {
 
   return {
     ...baseGame,
+    plugins: preset?.fixedDice
+      ? [...baseGame.plugins, MockRandom({ D6: () => [...preset.fixedDice] })]
+      : baseGame.plugins,
     setup: (ctxBundle) => baseGame.setup(ctxBundle, setupData)
   };
 }

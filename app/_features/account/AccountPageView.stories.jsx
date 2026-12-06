@@ -1,10 +1,17 @@
 import { expect, fn, userEvent, waitFor, within } from "@storybook/test";
 import { AccountPageView } from "./AccountPageView";
+import { SampleAccount } from "../dev/page-kit/PageKitSamples.jsx";
+
+// The /account page in each account state. The header carries the sample
+// account control; the real page wires both to one useSiteAccount state.
 
 const callbacks = {
+  onEditProfile: fn(),
+  onSignOut: fn(),
   onEmailSignIn: fn(),
   onEmailSignUp: fn(),
   onSignInProvider: fn(),
+  onUseExistingAccount: fn(),
 };
 
 const authOptions = {
@@ -15,11 +22,15 @@ const authOptions = {
 const guestAccount = {
   status: "guest",
   currentUsername: "BoldTraderYM",
+  avatarEmoji: "😉",
+  avatarColor: "teal",
 };
 
 const claimedAccount = {
   status: "claimed",
   currentUsername: "HarbourFox",
+  avatarEmoji: "🦊",
+  avatarColor: "orange",
 };
 
 const meta = {
@@ -27,68 +38,66 @@ const meta = {
   component: AccountPageView,
   parameters: { layout: "fullscreen" },
   args: {
+    ready: true,
     account: null,
+    email: null,
     authOptions,
+    accountControl: <SampleAccount signedIn={false} />,
     ...callbacks,
   },
   argTypes: {
     account: { control: false },
     authOptions: { control: false },
+    accountControl: { control: false },
   },
 };
 
 export default meta;
 
-export const NoProfile = {};
+export const SignedOut = {};
 
-export const GuestProfile = { args: { account: guestAccount } };
+export const Loading = { args: { ready: false } };
+
+export const Guest = { args: { account: guestAccount, accountControl: <SampleAccount /> } };
+
+export const SignedIn = {
+  args: { account: claimedAccount, email: "harbour.fox@example.com", accountControl: <SampleAccount /> },
+};
 
 export const LongUsername = {
-  args: { account: { ...guestAccount, currentUsername: "TheLongestHarbourTraderName28" } },
+  args: {
+    account: { ...claimedAccount, currentUsername: "TheLongestHarbourTraderName2" },
+    email: "a.very.long.address.for.a.harbour.trader@example.com",
+  },
 };
 
-export const ClaimedProfile = { args: { account: claimedAccount } };
+export const GuestSignup = {
+  args: { account: guestAccount },
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement.ownerDocument.body);
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Sign up" })).toBeVisible()
+    );
+  },
+};
 
 export const MissingCredentials = {
-  args: { account: guestAccount },
   play: async ({ canvasElement }) => {
     const screen = within(canvasElement.ownerDocument.body);
-    const signInButtons = await screen.findAllByRole("button", {
-      name: "Sign in",
-    });
+    const signInButtons = await screen.findAllByRole("button", { name: "Sign in" });
     await userEvent.click(signInButtons.at(-1));
     await waitFor(() =>
-      expect(screen.getByText("Enter an email and password.")).toBeVisible()
+      expect(screen.getByText("Enter your email and a password.")).toBeVisible()
     );
   },
 };
 
-export const EmailSubmitting = {
-  args: {
-    account: guestAccount,
-    onEmailSignIn: fn(() => new Promise(() => {})),
-  },
-  play: async ({ canvasElement }) => {
-    const screen = within(canvasElement.ownerDocument.body);
-    await userEvent.type(
-      await screen.findByLabelText("Email"),
-      "player@example.com"
-    );
-    await userEvent.type(
-      await screen.findByLabelText("Password"),
-      "storybook-password"
-    );
-    const signInButtons = await screen.findAllByRole("button", {
-      name: "Sign in",
-    });
-    await userEvent.click(signInButtons.at(-1));
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Working…" })).toBeDisabled()
-    );
-  },
+export const SignedInPhone = {
+  args: SignedIn.args,
+  parameters: { viewport: { defaultViewport: "settlehexMobile" } },
 };
 
-export const Mobile = {
-  args: { account: guestAccount },
+export const GuestPhone = {
+  args: Guest.args,
   parameters: { viewport: { defaultViewport: "settlehexMobile" } },
 };

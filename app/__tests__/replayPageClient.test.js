@@ -145,8 +145,8 @@ describe("replay client state", () => {
     expect(timeline.events.map((event) => event.label)).toEqual([
       "Initial setup",
       "Ada rolled 7",
-      "Ada received Wood",
-      "Bren placed a settlement",
+      "Ada got Wood",
+      "Bren built a settlement",
     ]);
     expect(timeline.events[1].frameIndex).toBe(1);
     expect(timeline.events[1].visibleLogEntries).toEqual([roll]);

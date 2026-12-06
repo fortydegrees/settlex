@@ -17,11 +17,17 @@ export function SwatchPicker({
   className = "",
   swatchClassName = "",
   disabled = false,
+  compact = false,
 }) {
+  // `compact` sets the twelve colours in two rows of six across the full width,
+  // with smaller swatches, for forms that also hold other fields (the profile
+  // editor, where they line up with the emoji grid above).
   return (
     <div
       className={cn(
-        "mx-auto grid w-fit grid-cols-4 place-items-center gap-x-ui-6 gap-y-ui-5 py-ui-3",
+        compact
+          ? "grid w-full grid-cols-6 place-items-center gap-ui-2"
+          : "mx-auto grid w-fit grid-cols-4 place-items-center gap-x-ui-6 gap-y-ui-5 py-ui-3",
         className
       )}
     >
@@ -37,7 +43,7 @@ export function SwatchPicker({
             disabled={disabled || option.disabled || !onChange}
             onPressedChange={() => onChange?.(option.id)}
             className={cn(
-              "h-11 w-11 rounded-pill",
+              compact ? "h-9 w-9 rounded-pill" : "h-11 w-11 rounded-pill",
               option.swatch,
               swatchClassName
             )}

@@ -305,4 +305,54 @@ describe("SettleGraphV2Client", () => {
       client.close();
     }
   });
+
+  describe("analyse", () => {
+    const analysisWorker = ({ modes = ["health", "decide", "analyse"], analysis = {} } = {}) =>
+      createWorkerStub((request) => request.mode === "health"
+        ? { ...health005Response(request.id), modes }
+        : {
+            id: request.id, ok: true, stateId: request.state._stateID,
+            modelSha256: SETTLEGRAPH_005_MODEL_SHA256,
+            value: 0.2, legalActionCount: 2,
+            actions: [
+              { actionId: 24, probability: 0.7, plannedMoves: [{ move: "placeSettlement", args: ["12"] }] },
+              { actionId: 3, probability: 0.3, plannedMoves: [{ move: "placeSettlement", args: ["4"] }] }
+            ],
+            ...analysis
+          });
+    const clientFor = (proc) => new SettleGraphV2Client({
+      workerPath: "/tmp/worker", modelPath: "/tmp/incumbent-005.ctnn", spawnImpl: () => proc
+    });
+
+    it("returns the value and every legal action ranked by the policy", async () => {
+      const client = clientFor(analysisWorker());
+      try {
+        await expect(client.analyse({ playerId: "1", state: { _stateID: 9 } })).resolves.toMatchObject({
+          value: 0.2,
+          legalActionCount: 2,
+          actions: [{ actionId: 24, probability: 0.7 }, { actionId: 3, probability: 0.3 }]
+        });
+      } finally { client.close(); }
+    });
+
+    it("refuses a worker built before the analyse mode", async () => {
+      const client = clientFor(analysisWorker({ modes: null }));
+      try {
+        await expect(client.analyse({ playerId: "1", state: { _stateID: 9 } })).rejects.toThrow("cannot analyse");
+      } finally { client.close(); }
+    });
+
+    it.each([
+      ["a stale state", { stateId: 8 }, "stale state"],
+      ["another model", { modelSha256: SETTLEGRAPH_V2_MODEL_SHA256 }, "unexpected model identity"],
+      ["no actions", { actions: [] }, "malformed analysis"],
+      ["a probability above one", { actions: [{ actionId: 1, probability: 1.5, plannedMoves: null }] }, "malformed analysis"],
+      ["no value", { value: null }, "malformed analysis"]
+    ])("rejects an analysis with %s", async (_name, analysis, message) => {
+      const client = clientFor(analysisWorker({ analysis }));
+      try {
+        await expect(client.analyse({ playerId: "1", state: { _stateID: 9 } })).rejects.toThrow(message);
+      } finally { client.close(); }
+    });
+  });
 });

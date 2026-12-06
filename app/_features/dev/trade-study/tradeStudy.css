@@ -1,0 +1,22 @@
+.trade-study-controls {
+  position: fixed;
+  z-index: 45;
+  top: max(9rem, env(safe-area-inset-top));
+  right: max(1rem, env(safe-area-inset-right));
+  width: max-content;
+  display: flex;
+  align-items: center;
+  gap: var(--settlehex-ui-space-1-5);
+  padding: var(--settlehex-ui-space-1);
+  border-radius: var(--settlehex-ui-radius-pill);
+  background: var(--settlehex-ui-surface-pane);
+  box-shadow: var(--settlehex-ui-shadow-panel);
+}
+
+.trade-study-controls .settlehex-ui-segment { min-height: 2.1rem; padding-inline: var(--settlehex-ui-space-3); }
+.trade-study-controls select.settlehex-ui-field { width: auto; min-height: 2.1rem; border-radius: var(--settlehex-ui-radius-pill); }
+.trade-study-controls > button { border-radius: var(--settlehex-ui-radius-pill); min-width: 2.1rem; min-height: 2.1rem; padding: var(--settlehex-ui-space-2); }
+@media (max-width: 639px) {
+  .trade-study-controls { top: max(8rem, env(safe-area-inset-top)); right: .75rem; }
+  .trade-study-controls { max-width: calc(100% - var(--settlehex-ui-space-6)); }
+}

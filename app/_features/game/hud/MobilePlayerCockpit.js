@@ -20,6 +20,9 @@ import { useLocalPlayerDockModel } from "./useLocalPlayerDockModel";
 import { useLocalPlayerCommands } from "./useLocalPlayerCommands";
 import { ResourceActionStrip, useResourceActionFlight } from "./ResourceActionStrip";
 import { useResourceAction } from "./useResourceAction";
+import { useTradeDrawer } from "./useTradeDrawer";
+import { useHandDrawerHandoff } from "./useHandDrawerHandoff";
+import { chooseStripKind, nextLastLiveKind } from "./actionStripChoice";
 import { getPlayerColorOption } from "../../theme/playerColors";
 import {
   RESOURCE_ICON_FILES_BY_RESOURCE,
@@ -181,6 +184,7 @@ export function MobilePlayerCockpit({
   gameStatus,
   activePlayerName,
   canRoll,
+  onRollDice = bgioProps.moves.rollDice,
   canEnd,
   timerSnapshot,
   themeId,
@@ -191,6 +195,7 @@ export function MobilePlayerCockpit({
   readOnly = false,
   replayStatusText = "Replay",
   resourceAction = null,
+  tradeAction = null,
 }) {
   const { G, ctx, moves } = bgioProps;
   const clientPlayerID = bgioProps.playerID;
@@ -299,13 +304,30 @@ export function MobilePlayerCockpit({
   );
   const isSeatWarning =
     presence?.status === "disconnected" || presence?.status === "idle";
-  const { flightLayer, playFlight, captureDiscardSlots } = useResourceActionFlight(themeId);
-  const { current: discard, lastAction } = useResourceAction({
-    action: readOnly || resourceAction?.kind !== "discard" ? null : resourceAction,
+  const { flightLayer, playFlight, captureDiscardSlots, captureTradeSlots } = useResourceActionFlight(themeId);
+  const { current: liveResourceAction, lastAction } = useResourceAction({
+    action: readOnly ? null : resourceAction,
     core: G.core, hand: player.resources, playFlight, captureDiscardSlots,
   });
+  const discard = liveResourceAction?.kind === "discard" ? liveResourceAction : null;
+  const { current: liveTrade, lastAction: lastTrade } = useTradeDrawer({
+    action: readOnly || liveResourceAction ? null : tradeAction,
+    core: G.core,
+    coreTopology: G.coreTopology,
+    log: G.gameLog,
+    hand: player.resources,
+    playerId: player.id,
+    playFlight,
+    captureTradeSlots,
+  });
+  const tradeOpen = Boolean(liveTrade);
+  const { handDrawer, motionRef } = useHandDrawerHandoff(liveResourceAction?.kind ?? liveTrade?.kind);
+  const lastLiveKind = useRef(null);
+  lastLiveKind.current = nextLastLiveKind(lastLiveKind.current, { trade: tradeOpen, resource: Boolean(liveResourceAction) });
+  const stripKind = chooseStripKind({ trade: tradeOpen, resource: Boolean(liveResourceAction), lastKind: lastLiveKind.current });
+  const tradeGiven = (resource) => liveTrade.trade.give.filter((card) => card === resource).length;
   const danger = isOverLimit && (!discard || discard.selecting);
-  const canOpenDevTray = hasVisibleDevCards && !discard;
+  const canOpenDevTray = hasVisibleDevCards && !liveResourceAction && !tradeOpen;
   const { discardCount } = getDiscardRequirement({ coreTurn: G.core?.turn, playerID: player.id, player });
 
   useEffect(() => {
@@ -315,10 +337,11 @@ export function MobilePlayerCockpit({
   }, [canOpenDevTray]);
 
   const handleDevTrayToggle = useCallback(() => {
-    if (!hasVisibleDevCards) return;
+    // A resource drawer keeps the development-card tray shut.
+    if (!canOpenDevTray) return;
     emitHaptic({ name: "ui:tray:toggle" });
     setIsDevTrayOpen((current) => !current);
-  }, [emitHaptic, hasVisibleDevCards]);
+  }, [canOpenDevTray, emitHaptic]);
 
   const handleDevTrayClose = useCallback(() => {
     devCardButtonRef.current?.focus();
@@ -339,9 +362,10 @@ export function MobilePlayerCockpit({
     (resource) => {
       emitHaptic({ name: "ui:action:press" });
       if (discard) discard.pick(resource);
+      else if (liveTrade) liveTrade.give(resource);
       else handleResourceClick(resource);
     },
-    [emitHaptic, handleResourceClick, discard]
+    [emitHaptic, handleResourceClick, discard, liveTrade]
   );
 
   return (
@@ -351,12 +375,13 @@ export function MobilePlayerCockpit({
         <div
           className="mobile-player-cockpit flex flex-col"
           data-mobile-player-cockpit="true"
-          data-discard-active={Boolean(discard) || undefined}
+          data-hand-drawer={handDrawer}
           data-allow-interaction="true"
         >
           <div
-            inert={Boolean(discard)}
-            className={`relative flex h-[3.15rem] items-end justify-center gap-ui-4 overflow-visible ${
+            inert={Boolean(handDrawer)}
+            data-open={!handDrawer}
+            className={`resource-action-dock relative flex h-[3.15rem] items-end justify-center gap-ui-4 overflow-visible ${
               isDevTrayOpen
                 ? "z-[70] -mb-ui-5"
                 : "z-20 -mb-ui-5"
@@ -376,8 +401,18 @@ export function MobilePlayerCockpit({
             } ${isActive ? "mobile-player-inventory--active" : ""}`}
             data-mobile-inventory-tone={danger ? "danger" : "default"}
             data-discard-selecting={discard?.selecting || undefined}
+            data-trade-selecting={tradeOpen || undefined}
           >
-            {!readOnly && <ResourceActionStrip current={discard} lastAction={lastAction} themeId={themeId} playFlight={playFlight} />}
+            {!readOnly && (
+              <ResourceActionStrip
+                current={stripKind === "trade" ? liveTrade : liveResourceAction}
+                lastAction={stripKind === "trade" ? lastTrade : lastAction}
+                themeId={themeId}
+                playFlight={playFlight}
+                motionRef={motionRef}
+                dockAvailable={!handDrawer}
+              />
+            )}
             <div ref={flightLayer} className="resource-action-flight-layer" aria-hidden="true" />
             {isActive ? <MobileInventoryBorderGlide /> : null}
 
@@ -457,16 +492,23 @@ export function MobilePlayerCockpit({
                   key={resource}
                   playerId={player.id}
                   resource={resource}
-                  count={discard?.selecting ? discard.remaining(resource) : resourceCounts[resource] ?? 0}
+                  count={discard?.selecting
+                    ? discard.remaining(resource)
+                    : (resourceCounts[resource] ?? 0) - (liveTrade?.selecting ? tradeGiven(resource) : 0)}
                   discardControl={discard?.selecting ? { enabled: discard.canPick(resource) } : undefined}
-                  canQuickTrade={!discard && canQuickTradeResource(resource)}
+                  canQuickTrade={!liveResourceAction && !tradeOpen && canQuickTradeResource(resource)}
+                  tradeControl={tradeOpen ? {
+                    enabled: liveTrade.canGive(resource),
+                    rate: liveTrade.rates[resource],
+                    delta: liveTrade.deltas[resource] ?? 0,
+                  } : undefined}
                   onResourceClick={handleMobileResourceClick}
                   themeId={themeId}
                 />
               ))}
             </div>
 
-            <ResizeRegion axis="width">
+            <ResizeRegion axis="width" inert={Boolean(liveResourceAction)}>
             {showMobileDevCardButton && !discard ? (
               <MobileDevCardButton
                 cards={visibleDevCards}
@@ -501,7 +543,7 @@ export function MobilePlayerCockpit({
                 canEnd={endTurnEnabled}
                 onHaptic={emitHaptic}
                 onRoll={
-                  !readOnly && rollEnabled ? () => moves.rollDice() : undefined
+                  !readOnly && rollEnabled ? onRollDice : undefined
                 }
                 onEndTurn={
                   !readOnly && endTurnEnabled

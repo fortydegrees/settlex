@@ -120,9 +120,9 @@ kit owns frame, material, row feel and page states.
 
 - **Frame** (`app/ui/PageFrame.jsx`): the table background, a site header with
   the wordmark (links home), section navigation and the account slot in the
-  homepage's top-right position. The nav lists public sections only (Play,
-  Lobbies, Leaderboard), the same signed in or out; personal pages such as your
-  profile and your games go in the account menu. The nav is a second scrolling
+  homepage's top-right position. The nav lists available public sections (Play,
+  Lobbies and Leaderboard), the same signed in or out. Personal pages such as
+  your profile and your games go in the account menu. The nav is a second scrolling
   row below 768px.
   Content is one centred column: `width` `narrow` (672px, forms), `default`
   (1024px, lists) or `wide` (1280px); gutters 12px phone, 24px from 640px;
@@ -163,7 +163,9 @@ kit owns frame, material, row feel and page states.
   draws skeleton rows in the real column grid (`aria-busy`); `Skeleton` covers
   custom layouts. Skeletons pulse slowly and stay still with reduced motion.
   Its title is an h3 for a titled section; pass `headingLevel={2}` when it sits
-  straight under the page's h1.
+  straight under the page's h1, and `headingLevel={1}` when the state is the
+  whole page. `notFound` is the site 404 (`SiteStatusPage`, used by
+  `app/not-found.jsx`; `app/error.jsx` uses `error`).
 - **More** (`LoadMore`): progress copy and a solid Load more that waits in
   place; appended rows stay still (bulk loads do not Arrive). With `error` it
   becomes Try again with the message beside it. No numbered pagination.
@@ -221,8 +223,6 @@ above product overlays. Effects continue behind an open dialog.
   It does not redefine existing Tailwind defaults or globally restyle headings.
 - `app/globals.css`: owned material and interaction recipes, font registration,
   focus treatment, motion and reduced-motion/transparency behavior.
-- `app/_features/home/HomeBrand.module.css`: deliberate wordmark-fitting and
-  responsive logo-layout exception, owned by the wordmark integration task.
 - `app/_features/home/HomeSkyText.module.css`: title-screen ambient copy over the
   blue field, using semantic home-chrome ink tokens; it does not set the
   wordmark, action-button or popover-panel colours.
@@ -576,7 +576,9 @@ exclusive selection by ignoring the requested false value and selecting an ID.
 Cockpit Log/Chat do exactly that, preserving existing GameScreen behavior; Vaul
 owns closing. Use Switch for a labelled boolean setting. SwatchPicker composes
 ToggleButton with the swatch material, preserving player colours and selection
-rings, and supports both group and option disabled states.
+rings, and supports both group and option disabled states. `compact` sets the
+twelve colours in two rows of six across the field's width with smaller
+swatches, for the profile editor where they line up with the emoji grid.
 
 Shared `settlehex-ui-choice` CSS owns feedback/selection durations, disabled state
 and reduced motion. The canonical press-scale token is .97; no local animation

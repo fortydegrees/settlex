@@ -110,3 +110,21 @@ it("keeps a partial capture's transcript browsable without exposing results", ()
   expect(props.replayLogEntries).toEqual(entries);
   expect(props.replayCanShowResults).toBe(false);
 });
+
+it("keeps the native seek targets of legacy rows without IDs when future speech is hidden", () => {
+  const roll = { type: "roll", actorId: "0", turn: 1, data: { dice: [2, 3] } };
+  const gain = { type: "resource:gain", actorId: "1", turn: 1, data: { resources: { Ore: 1 } } };
+  const talk = { type: "table:talk", actorId: "0", turn: 1, data: { text: "Nice." } };
+  const road = { type: "build:road", actorId: "0", turn: 1 };
+  const frames = [[], [roll, gain], [roll, gain, talk], [roll, gain, talk, road]]
+    .map((gameLog, index) => ({ index, state: { G: { gameLog }, ctx: { turn: 1, phase: "main" } } }));
+  const timeline = buildReplayTimeline({ frames });
+  const logEntries = timeline.events.at(-1).visibleLogEntries;
+  const props = buildReplayGameScreenProps({ event: timeline.events[0], logEntries });
+  const [rollRow, gainRow, roadRow] = props.replayLogEntries;
+  expect(props.replayLogEntries).toHaveLength(3);
+  expect(timeline.logEventIndexByKey[rollRow.id]).toBe(1);
+  expect(timeline.logEventIndexByKey[gainRow.id]).toBe(2);
+  expect(timeline.events[timeline.logEventIndexByKey[roadRow.id]].logEntry).toBe(road);
+  expect(road.id).toBeUndefined();
+});

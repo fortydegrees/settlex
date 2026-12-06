@@ -1,0 +1,6 @@
+[data-production-preview] [data-production-sweep] {
+  visibility: hidden;
+}
+[data-production-preview] [data-settlehex-robber-tile-id] img {
+  animation: none !important;
+}

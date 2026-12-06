@@ -19,6 +19,8 @@
   }
 
   .dock-card {
+    width: var(--dock-action-size, 3rem);
+    height: var(--dock-action-size, 3rem);
     appearance: none;
     -webkit-appearance: none;
     border-radius: var(--settlehex-ui-radius-control);
@@ -37,6 +39,10 @@
 
   .dock-card.enabled {
     cursor: pointer;
+  }
+
+  @media (min-width: 1280px) and (min-height: 800px) {
+    .player-action-hand .resource-action-dock { --dock-action-size: 3.5rem; }
   }
   
   .dock-card-container {

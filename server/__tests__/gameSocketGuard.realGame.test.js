@@ -113,6 +113,7 @@ describe("game socket guard with the real game", () => {
 
     seats["0"].moves.readyUp();
     await waitFor(() => stored().G.preGame?.readyByPlayerId?.["0"], "seat 0 ready");
+    await waitFor(() => seats["1"].getState()?._stateID === stored()._stateID, "seat 1 to receive the ready move");
     seats["1"].moves.readyUp();
     await waitFor(() => stored().ctx.phase === "placement", "placement phase");
 
@@ -127,6 +128,7 @@ describe("game socket guard with the real game", () => {
     await waitFor(() => Object.keys(stored().G.core.roadsByEdgeId ?? {}).length === 1, "the road");
 
     const resigningId = moverId === "0" ? "1" : "0";
+    await waitFor(() => seats[resigningId].getState()?._stateID === stored()._stateID, "the opponent to receive the road");
     seats[resigningId].moves.resign();
     await waitFor(() => stored().G.core.gameOver, "the resignation");
 

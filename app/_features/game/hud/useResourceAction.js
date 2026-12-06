@@ -47,8 +47,27 @@ export function useResourceActionDraft(key, storageKey, completed) {
   return { cards, update };
 }
 
+// Keep taps responsive while the server records each choice. After an
+// acknowledgement or reconnect, both HUDs read the owner's server copy.
+export function useDevCardSelection(key, selection = EMPTY_CARDS, setSelection) {
+  const [pending, setPending] = useState(null);
+  const matches = pending?.cards.length === selection.length &&
+    selection.every((card, index) => card === pending.cards[index]);
+  const showPending = key && pending?.key === key && !matches;
+  useEffect(() => {
+    if (pending && !showPending) setPending(null);
+  }, [pending, showPending]);
+  return {
+    cards: showPending ? pending.cards : selection,
+    update(cards) {
+      setPending({ key, cards });
+      setSelection(cards);
+    },
+  };
+}
+
 export function useResourceAction({ action, core, hand, playFlight, captureDiscardSlots }) {
-  const { key, kind, count, completed, waitingFor, onConfirm, blocked } = action ?? {};
+  const { key, kind, count, completed, cardsInFlight, onConfirm, blocked } = action ?? {};
   const localDraft = useResourceActionDraft(key, action?.storageKey, completed);
   const { cards: draft, update } = action?.draft ?? localDraft;
   const [seenDiscard, setSeenDiscard] = useState(null);
@@ -63,8 +82,8 @@ export function useResourceAction({ action, core, hand, playFlight, captureDisca
   const completedCards = !completed?.forced && sameSelection ? draft : committed;
   const timeout = Boolean(completed?.forced && seenDiscard === key &&
     (playedTimeout?.key !== key || playedTimeout?.id !== completed.id));
-  const active = Boolean(action && (!completed || waitingFor || timeout));
-  const selecting = active && !completed;
+  const active = Boolean(action && (!completed || cardsInFlight || timeout));
+  const selecting = active && !completed && !cardsInFlight;
   const pending = Boolean(selecting && submission && submission.key === key && submission.revision === action.revision);
   const editable = selecting && !blocked && !pending;
   const cards = completed ? completedCards : chosen;
@@ -107,7 +126,7 @@ export function useResourceAction({ action, core, hand, playFlight, captureDisca
   const finishTimeout = useCallback(() => setPlayedTimeout({ key, id: completed?.id }), [key, completed?.id]);
 
   const view = action ? {
-    key, kind, count, selecting, cards, waitingFor, timeout,
+    key, kind, count, selecting, cards, timeout, effectId: action.effectId,
     editable, pending, pick, putBack, confirm, finishTimeout,
     bankCount: (resource) => action.showBankCounts && Number.isFinite(capacity[resource] ?? 0)
       ? capacity[resource] ?? 0 : null,

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import {
   ChevronDownIcon,
@@ -24,8 +25,8 @@ export function SystemAccountMenu({
   open,
   defaultOpen = false,
   onOpenChange,
-  onEditIdentity,
   onOpenAccount,
+  onOpenGames = (username) => window.location.assign(`/u/${encodeURIComponent(username)}/games`),
   onOpenSignIn,
   onOpenSaveProfile,
   onSignOut,
@@ -50,8 +51,26 @@ export function SystemAccountMenu({
     </span>
   );
 
+  const profileHref = `/u/${encodeURIComponent(displayName)}`;
+  const profileRowClassName = "flex min-h-[2.75rem] min-w-0 items-center gap-ui-2 rounded-small px-ui-2 py-ui-1";
+  const profileRow = (
+    <>
+      <span aria-hidden="true"
+        className={`settlehex-ui-avatar grid h-8 w-8 shrink-0 place-items-center rounded-pill bg-gradient-to-br ${colorOption.gradient}`}
+      >
+        {displayEmoji}
+      </span>
+      <span className="min-w-0 break-words type-action-small text-ink-primary">{displayName}</span>
+    </>
+  );
+
   const handleMenuItem = (action) => {
     setIsOpen(false);
+
+    if (action === "games") {
+      onOpenGames(displayName);
+      return;
+    }
 
     if (action === "account" && hasIdentity) {
       onOpenAccount();
@@ -65,10 +84,8 @@ export function SystemAccountMenu({
 
     if (action === "signOut") {
       void onSignOut();
-      return;
     }
 
-    onEditIdentity();
   };
 
   if (!hasIdentity) {
@@ -99,7 +116,7 @@ export function SystemAccountMenu({
       align="end"
       sideOffset={8}
       triggerAriaLabel="Open account menu"
-      triggerClassName="settlehex-ui-button settlehex-ui-button-secondary settlehex-ui-button-utility settlehex-ui-focus min-h-[2.75rem] max-w-[3rem] gap-ui-2 p-ui-1 text-left select-none sm:w-auto sm:max-w-[13rem] sm:pr-ui-3"
+      triggerClassName={`${styles.accountTrigger} settlehex-ui-button settlehex-ui-button-secondary settlehex-ui-button-utility settlehex-ui-focus min-h-[2.75rem] max-w-[3rem] gap-ui-2 p-ui-1 text-left select-none sm:w-auto sm:max-w-[13rem] sm:pr-ui-3`}
       triggerContent={
         <>
           {avatar}
@@ -116,32 +133,29 @@ export function SystemAccountMenu({
       }
       className="w-64 p-ui-3"
     >
-      <div
-        className="mb-ui-2 border-b border-edge-subtle px-ui-2 pb-ui-3"
-        role="none"
-      >
-        <div className="type-caption text-ink-secondary">
-          {isGuestProfile ? "Playing as guest" : "Signed in as"}
-        </div>
-        <div className="mt-ui-1 flex min-w-0 items-center gap-ui-2">
-          <span
-            className={`settlehex-ui-avatar grid h-8 w-8 shrink-0 place-items-center rounded-pill bg-gradient-to-br ${colorOption.gradient}`}
+      <div className="mb-ui-2 border-b border-edge-subtle pb-ui-2">
+        {isGuestProfile ? (
+          <>
+            <div className="px-ui-2 type-caption text-ink-secondary">Playing as guest</div>
+            <div className={profileRowClassName}>{profileRow}</div>
+          </>
+        ) : (
+          <Link
+            href={profileHref}
+            className={`${profileRowClassName} settlehex-ui-focus hover:bg-surface-inset`}
+            onClick={() => setIsOpen(false)}
           >
-            {displayEmoji}
-          </span>
-          <span className="min-w-0 break-words type-action-small text-ink-primary">
-            {displayName}
-          </span>
-        </div>
+            {profileRow}
+          </Link>
+        )}
       </div>
-      <div className="grid gap-ui-0.5" role="menu" aria-label="Account menu">
+      <div className="grid gap-ui-0.5">
         {accountMenuItems.map((item) => {
           const Icon = item.icon;
           return (
             <button
               key={item.action}
               type="button"
-              role="menuitem"
               className="settlehex-ui-focus flex min-h-[2.75rem] items-center gap-ui-3 rounded-small px-ui-2 text-left hover:bg-surface-inset"
               onClick={() => handleMenuItem(item.action)}
             >

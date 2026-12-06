@@ -1,3 +1,6 @@
+import duel from '../_features/dev/fixtures/analysedBotDuel.json';
+import { buildGameLogRows } from '../_features/game/feed/gameLogRows.js';
+import { groupGameLogRows } from '../_features/game/feed/gameLogGroups.js';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseLocalReplayFile } from '../_features/replay/localReplayFile.js';
@@ -120,4 +123,22 @@ describe('direct saved-record post-game consumer',()=>{
     expect(()=>open({...prefix,actions:['BR']})).toThrow();
     expect(()=>open({...prefix,rules:'unknown'})).toThrow();
   });
+});
+
+it('keeps the analysed duel transcript on the same turn as the replay through victory', () => {
+  const { frames } = buildNotationReplayFile(duel.record);
+  const timeline = buildReplayTimeline({ frames });
+  const final = timeline.events.at(-1);
+  const entries = final.visibleLogEntries;
+  expect(entries.find(row => row.type === 'build:road').phase).toBe('placement');
+  const lastPlacement = timeline.events.find(event => event.logEntry?.type === 'build:road' && event.turn === 1);
+  expect(lastPlacement.logEntryKey).toBe(String(lastPlacement.logEntry.id));
+  expect(timeline.logEventIndexByKey[lastPlacement.logEntryKey]).toBe(lastPlacement.eventIndex);
+  expect(entries.find(row => row.type === 'roll')).toMatchObject({ phase: 'main', turn: 1 });
+  expect(entries.find(row => row.type === 'turn:end' && row.phase === 'main').turn).toBe(1);
+  expect(entries.at(-1)).toMatchObject({ type: 'game:over', phase: 'main', turn: final.displayTurn });
+  const tail = groupGameLogRows(buildGameLogRows(entries), { entries, currentTurn: final.turn })
+    .filter(row => row.turnNumber != null).map(row => row.turnNumber);
+  expect(tail.slice(-7)).toEqual([54, 55, 56, 57, 58, 59, 59]);
+  expect(timeline.logEventIndexByKey[entries.at(-1).id]).toBe(final.eventIndex);
 });

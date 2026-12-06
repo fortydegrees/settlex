@@ -1,5 +1,6 @@
+import { TileTypes } from "@settlehex/game-core";
 import { createCatanGame } from "../../../../lib/game-runtime/Game";
-import { placeRoad, placeSettlement, updateValids } from "../../../../lib/game-runtime/Moves";
+import { placeRoad, placeSettlement, playDevCardStart, updateValids } from "../../../../lib/game-runtime/Moves";
 
 const SANDBOX_COLORS = ["sky", "rose", "amber", "lime"];
 const SANDBOX_EMOJIS = ["😀", "😎", "🤖", "🦊"];
@@ -73,29 +74,33 @@ const createPlacementMoveContext = (G, ctx, playerID) => ({
   }
 });
 
-const simulatePlacementSettlement = (G, ctx, playerID) => {
+const simulatePlacementSettlement = (G, ctx, playerID, preferredNodes = []) => {
   ctx.currentPlayer = playerID;
   G.core.turn.currentPlayerId = playerID;
   ctx.activePlayers = { [playerID]: "settlement" };
 
   updateValids({ G, ctx, playerID }, "settlement");
-  const nodeId = G.valids.nodes[0];
+  const nodeId = preferredNodes.find((id) => G.valids.nodes.includes(id)) ?? G.valids.nodes[0];
   const moveContext = createPlacementMoveContext(G, ctx, playerID);
   placeSettlement.move(moveContext, nodeId);
 };
 
-const simulatePlacementTurn = (G, ctx, playerID) => {
-  simulatePlacementSettlement(G, ctx, playerID);
+const simulatePlacementTurn = (G, ctx, playerID, preferredNodes) => {
+  simulatePlacementSettlement(G, ctx, playerID, preferredNodes);
   const moveContext = createPlacementMoveContext(G, ctx, playerID);
   const edgeId = G.valids.edges[0];
   placeRoad.move(moveContext, edgeId);
 };
 
-const createStartedGame = (numPlayers) => {
+const createStartedGame = (numPlayers, openingPortResources = []) => {
   const { G, ctx } = createPlacementGame(numPlayers);
 
-  G.placementOrder.forEach((playerID) => {
-    simulatePlacementTurn(G, ctx, String(playerID));
+  G.placementOrder.forEach((playerID, index) => {
+    const resource = openingPortResources[index];
+    const port = resource && G.tiles.find(
+      ({ type, tile }) => type === TileTypes.PORT && tile.resource === resource
+    );
+    simulatePlacementTurn(G, ctx, String(playerID), Object.values(port?.tile.nodes ?? {}));
   });
 
   setNormalTurnState(G, { playerId: "0", turnPhase: "preRoll", hasRolled: false });
@@ -134,6 +139,23 @@ const createGeneralScenario = () => {
 const createPreRollScenario = () => {
   const G = createStartedGame(4);
   setNormalTurnState(G, { playerId: "0", turnPhase: "preRoll", hasRolled: false });
+  return G;
+};
+
+const createProductionEightScenario = () => {
+  const { G } = createPlacementGame(2);
+  setNormalTurnState(G);
+  const [paying, blocked] = G.tiles.filter(({ tile }) => tile.number === 8);
+  const payingNode = Object.values(paying.tile.nodes)[0];
+  const blockedNode = Object.values(blocked.tile.nodes)[0];
+  G.core.buildingsByNodeId = {
+    [payingNode]: { type: "city", ownerId: "0" },
+    [blockedNode]: { type: "settlement", ownerId: "1" }
+  };
+  G.core.playerStateById["0"].citiesRemaining--;
+  G.core.playerStateById["1"].settlementsRemaining--;
+  G.core.robberTileId = blocked.tile.id;
+  G.core.ruleset.diceMode = "random";
   return G;
 };
 
@@ -206,6 +228,14 @@ const createDevCardReadyScenario = () => {
   return G;
 };
 
+const createDevCardChoiceScenario = (cardType) => {
+  const G = createDevCardReadyScenario();
+  const playerID = G.core.turn.currentPlayerId;
+  const ctx = { currentPlayer: playerID, turn: 1, activePlayers: { [playerID]: "postRoll" } };
+  playDevCardStart.move({ G, playerID, ctx }, cardType);
+  return G;
+};
+
 const createGameOverScenario = () => {
   const G = createStartedGame(4);
   setNormalTurnState(G, { playerId: "0", turnPhase: "postRoll" });
@@ -226,6 +256,26 @@ const PRESET_DEFINITIONS = [
     numPlayers: 4,
     createScenarioState: createPreRollScenario
   },
+  {
+    id: "port-ownership",
+    label: "Player-coloured ports",
+    numPlayers: 4,
+    createScenarioState: () => createStartedGame(4, ["Brick", "Any", "Wood", "Wheat"])
+  },
+  {
+    id: "port-claim",
+    label: "Port claim animation",
+    numPlayers: 2,
+    colors: ["red", "sky"],
+    createScenarioState: () => createPlacementGame(2).G
+  },
+  ...[
+    ["production-eight", "Production 8 · after payout"],
+    ["production-eight-current", "Production 8 · current timing"]
+  ].map(([id, label]) => ({
+    id, label, numPlayers: 2, fixedDice: [3, 5],
+    createScenarioState: createProductionEightScenario
+  })),
   {
     id: "post-roll",
     label: "Post-roll",
@@ -269,6 +319,18 @@ const PRESET_DEFINITIONS = [
     createScenarioState: createDevCardReadyScenario
   },
   {
+    id: "monopoly",
+    label: "Monopoly resource choice",
+    numPlayers: 4,
+    createScenarioState: () => createDevCardChoiceScenario("monopoly")
+  },
+  {
+    id: "year-of-plenty",
+    label: "Year of Plenty resource choice",
+    numPlayers: 4,
+    createScenarioState: () => createDevCardChoiceScenario("yearOfPlenty")
+  },
+  {
     id: "game-over",
     label: "Game over",
     numPlayers: 4,
@@ -307,7 +369,7 @@ export function buildSandboxMatchMetadata(preset) {
     name: `Visitor ${index + 1}`,
     data: {
       emoji: SANDBOX_EMOJIS[index % SANDBOX_EMOJIS.length],
-      color: SANDBOX_COLORS[index % SANDBOX_COLORS.length]
+      color: preset?.colors?.[index] ?? SANDBOX_COLORS[index % SANDBOX_COLORS.length]
     }
   }));
 }

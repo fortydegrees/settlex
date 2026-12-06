@@ -2,6 +2,7 @@
 import React from "react";
 import { AnimatedCount } from "./AnimatedCount";
 import { getResourceIconPath, getClassicResourceIconPath, handleThemeImageError } from "../../theme/themes";
+import { TradeTag } from "./tradeTag";
 
 export const StackedResourceCount = ({
   playerId,
@@ -9,6 +10,7 @@ export const StackedResourceCount = ({
   count,
   canQuickTrade,
   discardControl,
+  tradeControl,
   onResourceClick,
   themeId,
 }) => {
@@ -30,19 +32,21 @@ export const StackedResourceCount = ({
           ariaLabel={`${count} ${resource}`}
         />
       </span>
+      <TradeTag tradeControl={tradeControl} />
     </>
   );
 
-  if (canQuickTrade || discardControl) {
+  if (canQuickTrade || discardControl || tradeControl) {
     return (
       <button
         type="button"
         id={`p${playerId}-${resource}`}
-        className={`mobile-resource-count-trigger flex min-w-[1.9rem] flex-col items-center justify-end gap-ui-0.5 rounded-small px-ui-0.5 py-ui-1 min-[400px]:min-w-[2.2rem] ${discardControl ? "resource-action-hand settlehex-ui-focus" : "settlehex-hud-resource-trigger"}`}
+        className={`mobile-resource-count-trigger flex min-w-[1.9rem] flex-col items-center justify-end gap-ui-0.5 rounded-small px-ui-0.5 py-ui-1 min-[400px]:min-w-[2.2rem] ${discardControl || tradeControl ? "resource-action-hand settlehex-ui-focus" : "settlehex-hud-resource-trigger"}`}
         onClick={() => onResourceClick(resource)}
-        disabled={discardControl && !discardControl.enabled}
-        aria-label={discardControl ? `Discard ${resource.toLowerCase()}, ${count} available` : `Trade ${resource}`}
-        data-resource-action-hand={discardControl ? resource : undefined}
+        disabled={discardControl ? !discardControl.enabled : tradeControl ? !tradeControl.enabled : undefined}
+        aria-label={tradeControl ? `Give ${tradeControl.rate} ${resource.toLowerCase()}` : discardControl ? `Discard ${resource.toLowerCase()}, ${count} available` : `Trade ${resource}`}
+        data-resource-action-hand={discardControl || tradeControl ? resource : undefined}
+        data-trade-lit={tradeControl?.enabled || undefined}
         data-empty={discardControl && count === 0 ? "true" : undefined}
         data-allow-interaction="true"
       >

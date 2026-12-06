@@ -36,3 +36,6 @@ export type {
 export { projectHANLog } from "./notation/log";
 export type { HANLogEntry } from "./notation/log";
 export type { HANReplayStep, HANReplayTrace } from "./notation/reader";
+
+export * from "./rating/glicko2";
+export * from "./rating/ratedGames";

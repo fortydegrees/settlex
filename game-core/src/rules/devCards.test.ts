@@ -8,6 +8,7 @@ import {
   canPlayDevCard,
   getPlayableDevCardCounts,
   applyYearOfPlenty,
+  validateYearOfPlentySelection,
   applyMonopoly,
   applyKnight,
   applyRoadBuilding
@@ -22,6 +23,18 @@ describe("dev cards - deck", () => {
     expect(deck.filter((c) => c === "roadBuilding")).toHaveLength(2);
     expect(deck.filter((c) => c === "yearOfPlenty")).toHaveLength(2);
     expect(deck.filter((c) => c === "monopoly")).toHaveLength(2);
+  });
+});
+
+describe("Year of Plenty selections", () => {
+  it("accepts a partial pick, reserves each copy once, and spends nothing until confirmation", () => {
+    const state = createEmptyState(["0"]);
+    state.bank.resources = [ResourceType.ORE, ResourceType.WOOD];
+    expect(validateYearOfPlentySelection(state, [])).toEqual({ ok: true });
+    expect(validateYearOfPlentySelection(state, [ResourceType.ORE])).toEqual({ ok: true });
+    expect(validateYearOfPlentySelection(state, [ResourceType.ORE, ResourceType.ORE]).ok).toBe(false);
+    expect(applyYearOfPlenty(state, "0", [ResourceType.ORE]).ok).toBe(false);
+    expect(state.bank.resources).toEqual([ResourceType.ORE, ResourceType.WOOD]);
   });
 });
 

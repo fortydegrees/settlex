@@ -1,3 +1,9 @@
+import {
+  DEV_CARD_CHOICE_STAGE,
+  ROAD_BUILDING_STAGE,
+  isChoiceDevCardType,
+} from "../../../../lib/game-runtime/moves/devCardFlow";
+
 const buildResignableActivePlayers = (playerIds, stageAssignments) => {
   const entries = Object.entries(stageAssignments ?? {});
   if (entries.length === 0) {
@@ -65,6 +71,16 @@ export const buildSandboxActivePlayers = (G) => {
     return buildResignableActivePlayers(playerIds, {
       [currentPlayerId]: "moveRobber"
     });
+  }
+
+  const devPlay = G.devCardPlay;
+  if (devPlay && String(devPlay.playerId) === currentPlayerId) {
+    if (isChoiceDevCardType(devPlay.type)) {
+      return buildResignableActivePlayers(playerIds, { [currentPlayerId]: DEV_CARD_CHOICE_STAGE });
+    }
+    if (devPlay.type === "roadBuilding" && devPlay.pendingRoads > 0) {
+      return buildResignableActivePlayers(playerIds, { [currentPlayerId]: ROAD_BUILDING_STAGE });
+    }
   }
 
   return buildResignableActivePlayers(playerIds, {

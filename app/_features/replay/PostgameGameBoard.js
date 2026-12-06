@@ -34,7 +34,13 @@ import {
   getNextTurnEventIndex,
   getPreviousTurnEventIndex,
 } from "./replayTimeline";
+import { usePostgameRatingResult } from "./usePostgameRatingResult";
 import { usePostgameReplayPayload } from "./usePostgameReplayPayload";
+import { deriveProductionAnalysis } from "../../../lib/replays/deriveProductionAnalysis.js";
+import {
+  buildSettleGraphAnalysisView,
+  indexSettleGraphAnalysis,
+} from "./settleGraphAnalysisView";
 
 import { LazyDialog } from "../../ui/LazyDialog";
 
@@ -77,6 +83,7 @@ export function PostgameGameBoard(props) {
     initialFrameIndex = 0,
     onReplayLibraryOpen = null,
     showReplayDiagnostics = false,
+    showReplayAnalysis = false,
   } = props;
   const archivedMode = initialReplayPayload != null;
   const initialPayloadIdentityRef = useRef({
@@ -121,6 +128,12 @@ export function PostgameGameBoard(props) {
   });
   const hydratedPayload = initialReplayPayload ?? replayPayload.payload;
   const replay = hydratedPayload?.replay ?? null;
+  const archiveRating = payloadIdentityKey === replayIdentityKey ? replay?.ratingResult : null;
+  const liveRating = usePostgameRatingResult({
+    matchID: bgioProps.matchID,
+    enabled: !archivedMode && liveGameOver && bgioProps.isPublicMatchmaking && !archiveRating,
+  });
+  const ratingResult = archiveRating ?? liveRating;
   const isComplete = replay?.isComplete !== false;
   const safeFrames = useMemo(() => {
     const frames = hydratedPayload?.frames ?? [];
@@ -136,6 +149,21 @@ export function PostgameGameBoard(props) {
       }),
     [replay?.participants, safeFrames]
   );
+  // Prototype analysis: engine-priced dice luck and production. Dev surfaces
+  // opt in; computed once per archive (about half a millisecond per roll).
+  const productionAnalysis = useMemo(
+    () => (showReplayAnalysis && safeFrames.length ? deriveProductionAnalysis({ frames: safeFrames, timeline }) : null),
+    [showReplayAnalysis, safeFrames, timeline]
+  );
+  // Stored SettleGraph analysis (precomputed after archiving), shown as a
+  // panel section and as marks on the existing board.
+  const settleGraphAnalysisByFrame = useMemo(
+    () => indexSettleGraphAnalysis(hydratedPayload?.analysis),
+    [hydratedPayload?.analysis]
+  );
+  const hasSettleGraphAnalysis = settleGraphAnalysisByFrame.size > 0;
+  const [settleGraphEnabled, setSettleGraphEnabled] = useState(showReplayAnalysis);
+  const [settleGraphSelection, setSettleGraphSelection] = useState(null);
   const replayMatchData = useMemo(
     () => buildReplayMatchData(replay?.participants ?? []),
     [replay?.participants]
@@ -234,6 +262,7 @@ export function PostgameGameBoard(props) {
   );
   const [statsIdentity, setStatsIdentity] = useState(null);
   const replaySeekRef = useRef(null);
+  const replayTrayTriggerRef = useRef(null);
   const focusWatchedMoment = useRef(false);
   const statsOpen = statsIdentity === replayIdentityKey && isComplete;
   const replayEntry = useRef(null);
@@ -347,18 +376,23 @@ export function PostgameGameBoard(props) {
           isComplete,
         }),
         replayFinalState: isComplete ? timeline.events.at(-1)?.state : null,
+        resultViewerId: archivedMode ? initialPerspectivePlayerID : bgioProps.playerID,
+        resultEndReason: replay?.match?.endReason,
+        ratingResult,
         chatMessages,
         initialBoardCamera: entry?.camera,
         focusResultPillOnEntry: Boolean(entry?.startAtResult && entry.eventIndex == null),
         onReplayResultsOpen: () => dispatch({ type: "openResults" }),
         onReplayResultsClose: () => dispatch({ type: "closeResults" }),
         onReplayLogEntrySelect: handleReplayLogEntrySelect,
+        replayLogSeekIndexByKey: timeline.logEventIndexByKey,
         replayConsoleMobileOpen: displaySession.mobilePanelOpen,
         onReplayMobileMetaPanelOpen: () =>
           dispatch({ type: "setMobilePanelOpen", open: false }),
       }
     : {
         ...bgioProps,
+        ratingResult,
         postgameReplayStatus: replayPayloadStatus,
         onWatchReplay: handleOpenReplay,
         queuedReplayStatus: activation.intentPending && activation.identityKey === replayIdentityKey
@@ -367,6 +401,24 @@ export function PostgameGameBoard(props) {
       };
   const victoryTarget =
     currentEvent?.state?.G?.core?.ruleset?.victoryPointsToWin ?? 10;
+  const analysisFrameIndex = currentEvent?.frameIndex ?? null;
+  const settleGraphView = useMemo(() => {
+    if (!hasSettleGraphAnalysis || !settleGraphEnabled || analysisFrameIndex == null) return null;
+    return buildSettleGraphAnalysisView({
+      position: settleGraphAnalysisByFrame.get(analysisFrameIndex) ?? null,
+      state: safeFrames[analysisFrameIndex]?.state ?? currentEvent?.state,
+      nextState: safeFrames[analysisFrameIndex + 1]?.state ?? null,
+      players: timeline.players,
+    });
+  }, [analysisFrameIndex, currentEvent?.state, hasSettleGraphAnalysis, safeFrames,
+    settleGraphAnalysisByFrame, settleGraphEnabled, timeline.players]);
+  // A chosen line belongs to its position; moving on clears it.
+  const selectedSettleGraphRank = settleGraphSelection?.frameIndex === analysisFrameIndex
+    ? settleGraphSelection.rank : null;
+  const replayAnalysisOverlay = useMemo(
+    () => (settleGraphView ? { ...settleGraphView.board, selectedRank: selectedSettleGraphRank } : null),
+    [selectedSettleGraphRank, settleGraphView]
+  );
 
   if (archivedMode && !replayActive) {
     return h(
@@ -393,6 +445,7 @@ export function PostgameGameBoard(props) {
     null,
     h(GameScreenWithEffects, {
       ...displayProps,
+      ...(replayActive ? { replayAnalysisOverlay } : {}),
       matchStatsOpen: statsOpen,
       onMatchStatsOpen: openMatchStats,
       onCancelQueuedReplay: cancelQueuedReplay,
@@ -407,7 +460,7 @@ export function PostgameGameBoard(props) {
       status: replayPayloadStatus === "idle" ? "loading" : replayPayloadStatus,
       onRetry: retryReplayPayload,
       onClose: () => setStatsIdentity(null),
-      finalFocus: () => focusWatchedMoment.current ? replaySeekRef.current ?? false : undefined,
+      finalFocus: () => focusWatchedMoment.current ? replaySeekRef.current ?? replayTrayTriggerRef.current ?? false : undefined,
       onWatchMoment: (eventIndex) => {
         focusWatchedMoment.current = true;
         setStatsIdentity(null);
@@ -418,6 +471,7 @@ export function PostgameGameBoard(props) {
     replayActive && !displaySession.resultsOpen
       ? h(ReplayPanel, {
           replaySeekRef,
+          replayTrayTriggerRef,
           timeline,
           currentEvent,
           currentEventIndex: displaySession.eventIndex,
@@ -427,6 +481,18 @@ export function PostgameGameBoard(props) {
           onLibraryOpen: onReplayLibraryOpen,
           replayMetadata: replay?.metadata,
           showDiagnostics: showReplayDiagnostics,
+          analysis: productionAnalysis,
+          settleGraph: hasSettleGraphAnalysis
+            ? {
+                view: settleGraphView,
+                enabled: settleGraphEnabled,
+                onEnabledChange: setSettleGraphEnabled,
+                selectedRank: selectedSettleGraphRank,
+                onSelectRank: (rank) => setSettleGraphSelection(
+                  rank == null ? null : { frameIndex: analysisFrameIndex, rank }
+                ),
+              }
+            : null,
           open: displaySession.panelOpen,
           mobileOpen: displaySession.mobilePanelOpen,
           chartOpen: displaySession.chartOpen,

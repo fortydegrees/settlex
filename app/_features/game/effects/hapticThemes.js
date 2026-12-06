@@ -25,7 +25,8 @@ export const DEFAULT_HAPTIC_THEME = {
   "devcard:monopoly:play": { pattern: 10, minIntervalMs: 160 },
   "devcard:monopoly:resolve": { pattern: [12, 32, 20], minIntervalMs: 240 },
 
-  "robber:move": { pattern: [10, 34, 18], minIntervalMs: 280 },
+  "robber:land": { pattern: [10, 34, 18], minIntervalMs: 280 },
+  "robber:land:you": { pattern: [10, 34, 18], minIntervalMs: 280 },
   "award:longest-road": { pattern: [10, 34, 16, 34, 22], minIntervalMs: 600 },
   "award:largest-army": { pattern: [10, 34, 16, 34, 22], minIntervalMs: 600 },
   "game:win": { pattern: [12, 42, 18, 42, 28], minIntervalMs: 1200 },

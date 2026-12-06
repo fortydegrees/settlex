@@ -23,6 +23,10 @@ const DEV_CARD_HEIGHT = 72;
 const TRANSFER_STAGGER = 0.045;
 const TRANSFER_DURATION = 0.52;
 const FADE_DURATION = 0.08;
+const POP_IN_DURATION = 0.12;
+// Gap between one wave of cards landing and the next setting off (a port
+// trade's given cards, then its received cards).
+export const TRANSFER_WAVE_PAUSE = 0.04;
 const HIDDEN_CARD = "hidden";
 
 const getCardSize = (kind) =>
@@ -114,6 +118,9 @@ const createCardElement = ({ transfer, size, themeId }) => {
 
   if (transfer.kind === "dev") {
     img.src = DEV_CARD_BACK_SRC;
+  } else if (RESOURCE_CARD_FILES_BY_RESOURCE[transfer.resource] && !transfer.hidden && transfer.discardSlot?.src) {
+    // Continue the visible face from the local drawer through its flight.
+    img.src = transfer.discardSlot.src;
   } else {
     const fileName =
       transfer.hidden || !transfer.resource || transfer.resource === HIDDEN_CARD
@@ -187,6 +194,31 @@ export const getRobberStealVisibleResource = ({
   });
 };
 
+const landingTime = (transfer, start) =>
+  start + (transfer.discardSlot ? 0 : POP_IN_DURATION) + (transfer.duration ?? TRANSFER_DURATION);
+
+// Start time, in seconds, of each transfer. Cards in a wave set off a stagger
+// apart (a transfer's own `stagger`, else the default); a transfer with a
+// higher `wave` waits until every card of the earlier waves has landed, plus a
+// short pause.
+export function scheduleTransferStarts(transfers = []) {
+  const starts = new Array(transfers.length);
+  const waves = [...new Set(transfers.map((transfer) => transfer?.wave ?? 0))].sort((a, b) => a - b);
+  let waveStart = 0;
+  waves.forEach((wave, waveIndex) => {
+    let landed = waveStart;
+    let slot = 0;
+    transfers.forEach((transfer, index) => {
+      if ((transfer?.wave ?? 0) !== wave) return;
+      starts[index] = waveStart + slot * (transfer?.stagger ?? TRANSFER_STAGGER);
+      landed = Math.max(landed, landingTime(transfer, starts[index]));
+      slot += 1;
+    });
+    if (waveIndex < waves.length - 1) waveStart = landed + TRANSFER_WAVE_PAUSE;
+  });
+  return starts;
+}
+
 export function createCardTransferRunner({
   getLayerEl,
   getEndpointEl,
@@ -195,22 +227,25 @@ export function createCardTransferRunner({
   emitCue,
   themeId
 } = {}) {
-  return function run(eventOrPayload) {
+  return function run(eventOrPayload, onAllLanded) {
     const payload = eventOrPayload?.payload ?? eventOrPayload;
-    if (!payload || (isDocumentHidden() && !playWhileHidden) || typeof document === "undefined") return;
+    if (!payload || (isDocumentHidden() && !playWhileHidden) || typeof document === "undefined") return onAllLanded?.();
 
     const layer = getLayerEl?.();
-    if (!layer) return;
+    if (!layer) return onAllLanded?.();
 
     const transfers = resolveTransfers?.(payload) ?? payload.transfers ?? [];
-    if (!Array.isArray(transfers) || transfers.length === 0) return;
+    if (!Array.isArray(transfers) || transfers.length === 0) return onAllLanded?.();
+    const starts = scheduleTransferStarts(transfers);
+    let remaining = transfers.length;
+    const settleCard = () => { if (--remaining === 0) onAllLanded?.(); };
 
     transfers.forEach((transfer, index) => {
       const slot = transfer.discardSlot;
       const cue = transfer.cueName ?? "resource:travel:start";
       if (slot && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
         if (index === 0) emitCue?.(cue);
-        return;
+        return settleCard();
       }
       const size = slot?.rect ?? getCardSize(transfer.kind);
       const from = slot ? { x: slot.rect.left, y: slot.rect.top } : getEndpointPoint({
@@ -225,35 +260,47 @@ export function createCardTransferRunner({
         size,
         getEndpointEl
       });
-      if (!from || !to) return;
+      if (!from || !to) return settleCard();
       const el = createCardElement({ transfer, size, themeId });
       layer.appendChild(el);
-      if (slot) slot.face.dataset.discardDeparting = payload.effectId;
+      // The bank keeps its displayed resource. Its flying copy appears when
+      // the receive wave starts, after the offered resources have landed.
+      const copyFromBank = slot && transfer.fromKind === "bank";
+      const departingFace = copyFromBank ? null : slot?.face;
+      if (departingFace) departingFace.dataset.discardDeparting = payload.effectId;
+      let landed = false;
+      const land = () => {
+        if (landed) return;
+        landed = true;
+        settleCard();
+      };
       const finish = () => {
         el.remove();
-        if (slot && slot.face.dataset.discardDeparting === payload.effectId) {
-          delete slot.face.dataset.discardDeparting;
+        if (departingFace && departingFace.dataset.discardDeparting === payload.effectId) {
+          delete departingFace.dataset.discardDeparting;
         }
+        land(); // An interrupted flight also releases its drawer.
       };
 
       gsap.set(el, {
         x: from.x,
         y: from.y,
-        opacity: slot ? 1 : 0,
+        opacity: departingFace ? 1 : 0,
         scale: slot ? 1 : transfer.startScale ?? 0.82,
         rotation: slot ? 0 : index % 2 === 0 ? -2 : 2
       });
 
       const timeline = gsap.timeline({
-        delay: index * TRANSFER_STAGGER,
+        delay: starts[index],
         onComplete: finish,
         onInterrupt: finish,
       });
+      if (copyFromBank) timeline.set(el, { opacity: 1 });
       if (!slot) {
         timeline.to(el, {
           opacity: 1,
           scale: 1.04,
-          duration: 0.12,
+          duration: POP_IN_DURATION,
           ease: "back.out(1.8)"
         });
       }
@@ -264,7 +311,8 @@ export function createCardTransferRunner({
           scale: transfer.endScale ?? 0.88,
           rotation: 0,
           duration: transfer.duration ?? TRANSFER_DURATION,
-          ease: "power2.inOut"
+          ease: "power2.inOut",
+          onComplete: land
         })
         .to(el, {
           opacity: 0,

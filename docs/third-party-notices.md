@@ -77,13 +77,17 @@ Copyright (c) 2026-present Josh Comeau, under the MIT License; the complete
 itself is not a dependency: `app/ui/pressSounds.js` plays the files with the
 project's existing Howler, using the package's sprite layout.
 
+`public/sounds/chat-message.mp3` is a modified excerpt of the same package's
+`mx-master-3.mp3`: the first 7 ms of its first press sample, low-passed at
+2 kHz, given a rounded 2 ms start, faded out and lowered in level (3 December
+2026). The same copyright and MIT notice apply.
+
 ## Other source and assets
 
 David Pratt created the current settlement, city and road artwork in Inkscape.
 He also confirmed on 10 November 2026 that he created all currently shipped
 sounds in `public/sounds/`, apart from the Button Sounds samples in
-`public/sounds/button-sounds/` listed above. This supersedes the earlier
-uncertainty about the
+`public/sounds/button-sounds/` and the `chat-message.mp3` excerpt listed above. This supersedes the earlier uncertainty about the
 authorship of the older effects; the private synthesis kit is not the source
 of every clip.
 

@@ -6,6 +6,7 @@ import { GlassPillButton } from "../../../ui/GlassPillButton";
 import { SegmentedControl } from "../../../ui/SegmentedControl";
 import { StatusBanner } from "../../../ui/StatusBanner";
 import { getReconnectStatusBannerProps } from "../../matches/session/GlobalReconnectBanner";
+import { SiteAccountControl } from "../../account/SiteAccountMenu";
 import { SAMPLE_PAGES, SAMPLE_STATES, SamplePage } from "./PageKitSamples";
 
 // Dev-only harness: a sample page plus a floating state switcher. The switcher
@@ -17,7 +18,7 @@ export function PageKitDemoClient({ page, initialState = "content" }) {
   const [showBanner, setShowBanner] = useState(false);
   return (
     <>
-      <SamplePage key={`${page}-${state}`} page={SAMPLE_PAGES[page] ? page : "history"} state={state} />
+      <SamplePage key={`${page}-${state}`} page={SAMPLE_PAGES[page] ? page : "history"} state={state} account={<SiteAccountControl />} />
       {/* The global rejoin banner, as an overlay StatusBanner: on kit pages it
           lands in PageFrame's status slot under the header. */}
       <StatusBanner

@@ -71,7 +71,7 @@ export const handleFeedPanelMouseLeave = (
   timers = {}
 ) => {
   state.isHoveringRef.current = false;
-  if (state.isFocusedRef.current) return;
+  if (timers === null || state.isFocusedRef.current) return;
   scheduleFeedPanelAutoScrollResume(state, timers);
 };
 
@@ -88,7 +88,7 @@ export const handleFeedPanelBlur = (
   timers = {}
 ) => {
   state.isFocusedRef.current = false;
-  if (state.isHoveringRef.current) return;
+  if (timers === null || state.isHoveringRef.current) return;
   scheduleFeedPanelAutoScrollResume(state, timers);
 };
 

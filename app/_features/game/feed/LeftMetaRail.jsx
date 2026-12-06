@@ -88,6 +88,7 @@ const buildMetaPanels = ({
   currentTurn,
   activeEntryKey,
   onEntrySelect,
+  seekIndexByKey,
   logArrivalMode,
   logPlayerMap,
   themeId,
@@ -115,6 +116,7 @@ const buildMetaPanels = ({
         currentTurn={currentTurn}
         activeEntryKey={activeEntryKey}
         onEntrySelect={onEntrySelect}
+        seekIndexByKey={seekIndexByKey}
         playerMap={logPlayerMap}
         themeId={themeId}
         rootClassName="h-full w-full"
@@ -132,6 +134,7 @@ const buildMetaPanels = ({
         currentTurn={currentTurn}
         activeEntryKey={activeEntryKey}
         onEntrySelect={onEntrySelect}
+        seekIndexByKey={seekIndexByKey}
         playerMap={logPlayerMap}
         themeId={themeId}
         rootClassName="h-full w-full"
@@ -227,6 +230,7 @@ const DesktopMetaDockComponent = ({
   entries = [],
   activeEntryKey = null,
   onEntrySelect,
+  seekIndexByKey,
   logArrivalMode,
   logPlayerMap = {},
   themeId,
@@ -305,6 +309,7 @@ const DesktopMetaDockComponent = ({
         currentTurn: logContext?.turn,
         activeEntryKey,
         onEntrySelect,
+        seekIndexByKey,
         logArrivalMode,
         logPlayerMap,
         themeId,
@@ -323,6 +328,7 @@ const DesktopMetaDockComponent = ({
       logContext?.gameover,
       activeEntryKey,
       onEntrySelect,
+      seekIndexByKey,
       logArrivalMode,
       logPlayerMap,
       themeId,
@@ -395,6 +401,7 @@ const MobileMetaRailComponent = ({
   entries = [],
   activeEntryKey = null,
   onEntrySelect,
+  seekIndexByKey,
   logArrivalMode,
   logPlayerMap = {},
   themeId,
@@ -479,6 +486,7 @@ const MobileMetaRailComponent = ({
         currentTurn: logContext?.turn,
         activeEntryKey,
         onEntrySelect,
+        seekIndexByKey,
         logArrivalMode,
         logPlayerMap,
         themeId,
@@ -497,6 +505,7 @@ const MobileMetaRailComponent = ({
       logContext?.gameover,
       activeEntryKey,
       onEntrySelect,
+      seekIndexByKey,
       logArrivalMode,
       logPlayerMap,
       themeId,

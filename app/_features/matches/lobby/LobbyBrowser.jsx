@@ -77,6 +77,7 @@ export function LobbyBrowser({
   onCreate,
   onRetry,
   onOpenLobby,
+  accountControl = null,
 }) {
   const failed = Boolean(listError) && !listsLoaded;
   const openColumns = [
@@ -91,7 +92,7 @@ export function LobbyBrowser({
   ];
 
   return (
-    <PageFrame currentPath="/lobbies">
+    <PageFrame currentPath="/lobbies" account={accountControl}>
       <PageHeader
         title="Lobbies"
         description="Join a waiting player, watch a live game, or open a lobby and set the rules yourself."

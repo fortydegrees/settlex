@@ -9,8 +9,7 @@ export const PAGE_WIDTHS = Object.freeze({
 
 // Default site navigation for standalone pages: public sections only, so the
 // nav reads the same signed in or out. Your own pages (profile, your games)
-// live in the account menu. Routes other than "/" are the planned
-// destinations; pages pass their own `nav` until those routes exist.
+// live in the account menu. Add a section when its public route is available.
 export const SITE_NAV_LINKS = Object.freeze([
   Object.freeze({ label: "Play", href: "/" }),
   Object.freeze({ label: "Lobbies", href: "/lobbies" }),

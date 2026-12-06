@@ -20,8 +20,12 @@ agent/UI_CATALOG.md - SettleHex Standard UI Catalog
 agent/UI_CONTEXT.md - SettleHex UI Context
 agent/UI_STYLE_EXCEPTIONS.md - Owned artwork and geometry contracts
 architecture/overview.md - Architecture and source reading path
+architecture/postgame-analysis.md - Post-game analysis: options and first version
 customization/themes-and-sounds.md - Customize board art and game sounds
 deploy/oci-mvp.md - OCI MVP Deployment
+design/maritime-trade-build-plan.md - Bank trade drawer: implementation plan
+design/maritime-trade.md - Bank and port trades (design proposal)
+design/multiplayer-trading.md - Trading in 3–4 player games (design proposal)
 getting-started.md - Getting started
 notation/CGN-DIRECTION.md - CGN direction
 notation/examples/cgn-log-proof/comparison-semantic.md - Saved-record log comparison
@@ -31,6 +35,7 @@ notation/IMPLEMENTERS.md - Implementing a game recorder or replay viewer
 notation/LOG-PROOF.md - Saved-record post-game log proof
 notation/README.md - SettleHex game records
 notation/REPLAY-CONSUMER.md - Open a saved record in the replay viewer
+proposals/rating-system.md - Rating system decision memo
 README.md - Documentation
 third-party-notices.md - Third-party notices
 VERIFICATION.md - Verification record and limits

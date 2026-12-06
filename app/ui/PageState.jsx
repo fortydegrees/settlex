@@ -2,6 +2,7 @@ import React from "react";
 import {
   ExclamationTriangleIcon,
   InboxIcon,
+  MapIcon,
   UserCircleIcon,
 } from "@heroicons/react/24/outline";
 import { cn } from "./cn";
@@ -23,6 +24,11 @@ const VARIANTS = {
     title: "Sign in to see this",
     body: "Your games and stats are kept with your account.",
   },
+  notFound: {
+    Icon: MapIcon,
+    title: "We couldn't find that page",
+    body: "The link may be old, or the page may have moved.",
+  },
 };
 
 // What a page section shows instead of its content: nothing yet (empty), a
@@ -30,7 +36,8 @@ const VARIANTS = {
 // (signedOut). Errors while older content is still on screen use Banner instead.
 // Its title is an h3, right inside a titled PageSection (h2); set
 // `headingLevel={2}` where it sits straight under the PageHeader's h1 (an
-// untitled section or no section).
+// untitled section or no section), and `headingLevel={1}` when the state is
+// the whole page (not found, page error).
 export function PageState({
   variant = "empty",
   title,
@@ -42,7 +49,7 @@ export function PageState({
   headingLevel = 3,
   className = "",
 }) {
-  const Heading = `h${Math.min(6, Math.max(2, Number(headingLevel) || 3))}`;
+  const Heading = `h${Math.min(6, Math.max(1, Number(headingLevel) || 3))}`;
   const preset = VARIANTS[variant] ?? VARIANTS.empty;
   const { Icon } = preset;
   const resolvedBody = body === undefined ? preset.body : body;

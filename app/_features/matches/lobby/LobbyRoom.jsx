@@ -8,7 +8,7 @@ import { Button } from "../../../ui/Button";
 import { PageFrame } from "../../../ui/PageFrame";
 import { Panel } from "../../../ui/Panel";
 import { SegmentedControl } from "../../../ui/SegmentedControl";
-import { LOBBY_JOIN_FORM_ID, LobbyFaceOff } from "./LobbyFaceOff";
+import { LobbyFaceOff } from "./LobbyFaceOff";
 import { LobbyRuleTiles } from "./LobbyRuleTiles";
 import { describeLobbyHeadline, resolveLobbyView } from "./lobbyPresentation";
 import styles from "./LobbyRoom.module.css";
@@ -44,11 +44,9 @@ function HeavyButton({ children, ...props }) {
 export function LobbyRoom({
   lobby,
   playerName = "",
-  playerNameReadOnly = false,
   pending = {},
   error = "",
   notice = "",
-  onPlayerNameChange,
   onJoin,
   onStart,
   onConfigure,
@@ -57,6 +55,9 @@ export function LobbyRoom({
   onLeave,
   onBack,
   onBrowse,
+  accountControl = null,
+  creation = null,
+  onRetryCreation,
 }) {
   const [confirmClose, setConfirmClose] = useState(false);
   const view = resolveLobbyView(lobby);
@@ -66,6 +67,11 @@ export function LobbyRoom({
   const guests = (lobby?.seats ?? []).filter((seat) => !seat.isHost);
   const busy = Object.values(pending).some(Boolean);
   const starting = Boolean(lobby?.starting);
+  const isSeated = view === "host" || view === "guest";
+  const departing = pending.leave || pending.close;
+  const blocked = Boolean(pending.join || pending.start || pending.seat || departing || starting);
+  const settingsBlocked = Boolean(creation) || blocked;
+  const creationStatus = creation?.pending ? "Opening your lobby…" : "The lobby couldn’t be opened.";
   const { title, hint } = describeLobbyHeadline(lobby);
 
   const requestClose = () => {
@@ -78,7 +84,7 @@ export function LobbyRoom({
       case "host":
         return (
           <HeavyButton pending={Boolean(pending.start) || starting} pendingLabel="Starting…"
-            disabled={!lobby.canStart || busy} onClick={onStart}>
+            disabled={departing || (!pending.start && !starting && (!lobby.canStart || busy))} onClick={onStart}>
             <PlayIcon aria-hidden="true" className="h-6 w-6" />Start game
           </HeavyButton>
         );
@@ -87,22 +93,21 @@ export function LobbyRoom({
           return (
             <Button type="button" variant="secondary" size="xl" className="w-full sm:w-auto"
               pending={Boolean(pending.seat) || starting} pendingLabel={starting ? "Starting…" : "Saving…"}
-              disabled={busy || starting} onClick={() => onUpdateSeat?.({ ready: false, settingsKey: lobby.settingsKey })}>
+              disabled={departing} onClick={() => onUpdateSeat?.({ ready: false, settingsKey: lobby.settingsKey })}>
               Not ready
             </Button>
           );
         }
         return (
           <HeavyButton pending={Boolean(pending.seat) || starting} pendingLabel={starting ? "Starting…" : "Saving…"}
-            disabled={busy || starting} onClick={() => onUpdateSeat?.({ ready: true, settingsKey: lobby.settingsKey })}>
+            disabled={departing} onClick={() => onUpdateSeat?.({ ready: true, settingsKey: lobby.settingsKey })}>
             <CheckIcon aria-hidden="true" className="h-6 w-6" />I&apos;m ready
           </HeavyButton>
         );
       case "visitor":
         if (!isFull) {
           return (
-            <HeavyButton type="submit" form={LOBBY_JOIN_FORM_ID} pending={Boolean(pending.join)} pendingLabel="Joining…"
-              disabled={busy || !playerName.trim()}>
+            <HeavyButton type="button" pending={Boolean(pending.join)} pendingLabel="Joining…" onClick={onJoin}>
               Join game
             </HeavyButton>
           );
@@ -116,67 +121,71 @@ export function LobbyRoom({
   return (
     // A lobby belongs to the Lobbies section, private ones included, so the
     // site header points back there and to Play.
-    <PageFrame currentPath="/lobbies">
+    <PageFrame currentPath="/lobbies" account={accountControl}>
       <Panel bodyClassName="grid gap-ui-5 p-ui-4 sm:p-ui-6">
         <header className="flex flex-wrap items-center justify-between gap-x-ui-4 gap-y-ui-3">
           <h1 className="type-page text-ink-primary">{title}</h1>
           <div className="flex flex-wrap items-center gap-ui-2">
             {view === "host" ? (
               <SegmentedControl label="Who can join" options={VISIBILITY_OPTIONS} value={lobby.visibility}
-                disabled={busy || starting} onValueChange={(visibility) => onConfigure?.({ visibility })} />
+                disabled={settingsBlocked} onValueChange={(visibility) => onConfigure?.({ visibility })} />
             ) : !isClosed && lobby ? <VisibilityTag visibility={lobby.visibility} /> : null}
-            {view === "host" && guests.length > 0 ? (
-              <Button type="button" variant="ghost" size="sm" pending={pending.leave} pendingLabel="Leaving…"
-                disabled={busy || starting} onClick={() => onLeave?.("/")}>
-                <ArrowLeftStartOnRectangleIcon aria-hidden="true" className="h-5 w-5" />Leave, {guests[0].name} hosts
-              </Button>
-            ) : null}
-            {view === "host" ? (
-              <Button type="button" variant="ghost" size="sm" pending={pending.close} pendingLabel="Closing…"
-                disabled={busy || starting} onClick={requestClose}>
-                <XMarkIcon aria-hidden="true" className="h-5 w-5" />Close lobby
-              </Button>
-            ) : null}
-            {view === "guest" ? (
-              <Button type="button" variant="ghost" size="sm" pending={pending.leave} pendingLabel="Leaving…"
-                disabled={busy || starting} onClick={() => onLeave?.("/")}>
+            {isSeated && !creation ? (
+              <Button type="button" variant="ghost" size="sm" pending={Boolean(pending.leave)} pendingLabel="Leaving…"
+                disabled={blocked && !pending.leave} onClick={() => onLeave?.("/")}>
                 <ArrowLeftStartOnRectangleIcon aria-hidden="true" className="h-5 w-5" />Leave lobby
+              </Button>
+            ) : null}
+            {view === "host" && guests.length > 0 && !creation ? (
+              <Button type="button" variant="ghost" size="sm" pending={Boolean(pending.close)} pendingLabel="Closing…"
+                disabled={blocked && !pending.close} onClick={requestClose}>
+                <XMarkIcon aria-hidden="true" className="h-5 w-5" />Close lobby
               </Button>
             ) : null}
           </div>
         </header>
         {/* The headline and hint change as people join and ready up. */}
-        <p role="status" className="sr-only">{[title, hint].filter(Boolean).join(". ")}</p>
+        <p role="status" className={creation ? "type-body-small text-ink-secondary" : "sr-only"}>
+          {creation ? creationStatus : [title, hint].filter(Boolean).join(". ")}
+        </p>
 
         <Banner show={Boolean(notice)} variant="neutral" title={notice} />
 
         {!isClosed && lobby ? (
           <>
-            <LobbyFaceOff lobby={lobby} view={view} pending={busy}
-              onPickColour={(color) => onUpdateSeat?.({ color })}
-              join={{ playerName, playerNameReadOnly, onPlayerNameChange, onJoin }} />
-            <LobbyRuleTiles lobby={lobby} canEdit={view === "host" && !starting} pending={busy} onConfigure={onConfigure} />
+            <LobbyFaceOff lobby={lobby} view={view} playerName={playerName} pending={busy || starting || Boolean(creation)}
+              onPickColour={(color) => onUpdateSeat?.({ color })} />
+            <LobbyRuleTiles lobby={lobby} canEdit={view === "host" && !starting} pending={settingsBlocked} onConfigure={onConfigure} />
           </>
         ) : null}
 
         <Banner show={Boolean(error)} variant="danger" title="Lobby error" body={error} />
 
-        <footer className="flex flex-col gap-ui-3 border-t border-edge-subtle pt-ui-5 sm:flex-row sm:items-center sm:justify-end">
-          {hint ? (
-            <p aria-hidden="true" className="type-body-small text-ink-secondary sm:text-right">{hint}</p>
-          ) : null}
-          {mainAction}
-          {view === "visitor" ? (
-            <Button type="button" variant="ghost" size="md" className="sm:order-first sm:mr-auto" onClick={onBack}>Back to home</Button>
-          ) : null}
-        </footer>
+        {creation ? (
+          creation.error ? (
+            <footer className="flex flex-wrap gap-ui-3 border-t border-edge-subtle pt-ui-5">
+              <Button variant="ghost" onClick={onBack}>Back</Button>
+              <Button onClick={onRetryCreation}>Try again</Button>
+            </footer>
+          ) : null
+        ) : (
+          <footer className="flex flex-col gap-ui-3 border-t border-edge-subtle pt-ui-5 sm:flex-row sm:items-center sm:justify-end">
+            {hint ? (
+              <p aria-hidden="true" className="type-body-small text-ink-secondary sm:text-right">{hint}</p>
+            ) : null}
+            {mainAction}
+            {view === "visitor" ? (
+              <Button type="button" variant="ghost" size="md" className="sm:order-first sm:mr-auto" onClick={onBack}>Back to home</Button>
+            ) : null}
+          </footer>
+        )}
       </Panel>
 
       <AlertDialog
         open={confirmClose}
         onOpenChange={setConfirmClose}
         title="Close this lobby?"
-        description={`${guests.map((seat) => seat.name).join(" and ")} will lose their seat. To keep the lobby going without you, use Leave instead and they become the host.`}
+        description={`${guests.map((seat) => seat.name).join(" and ")} will lose their seat. To keep the lobby going without you, use Leave lobby and they become the host.`}
         confirmLabel="Close lobby"
         cancelLabel="Keep it open"
         onConfirm={onClose}

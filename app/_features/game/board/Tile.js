@@ -58,6 +58,7 @@ export function NumberToken({ number, style, size }) {
   }
   return (
     <div
+      data-number-token=""
       className={`drop-shadow-md bg-slate-100 ${
         size >= 60 ? "rounded-md" : "rounded-sm"
       }`}
@@ -196,13 +197,14 @@ function TileImpl({
   return (
     <>
       <div
-        //key={coordinate}
+        data-board-tile={id}
         style={style}
       >
         {/* {coordinate.join(', ')} */}
         <div style={tileVisualStyle}>
           {(isFlashing || isBlockedFlashing) && (
             <div
+              data-production-sweep=""
               style={{
                 content: "",
                 display: "block",

@@ -76,8 +76,7 @@ export function createAudioManager({ bus, theme = DEFAULT_THEME, soundOverrides,
     const resolved = {
       rate: 1,
       volume: entry.volume ?? 1,
-      hasRate: false,
-      hasVolume: false
+      hasRate: false
     };
     if (!randomize) return resolved;
 
@@ -93,7 +92,6 @@ export function createAudioManager({ bus, theme = DEFAULT_THEME, soundOverrides,
       const multiplier = minVolume + Math.random() * (maxVolume - minVolume);
       const baseVolume = entry.volume ?? 1;
       resolved.volume = baseVolume * multiplier;
-      resolved.hasVolume = true;
     }
 
     return resolved;
@@ -104,7 +102,8 @@ export function createAudioManager({ bus, theme = DEFAULT_THEME, soundOverrides,
     if (resolved.hasRate) {
       howl.rate(resolved.rate, soundId);
     }
-    if (resolved.hasVolume) {
+    // A recording can serve several cues, each mixed at its own level.
+    if (resolved.volume != null) {
       howl.volume(resolved.volume, soundId);
     }
   };

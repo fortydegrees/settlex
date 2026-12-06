@@ -163,22 +163,42 @@ export function createRobberMoveRunner({
   playWhileHidden = false,
   afterPaint = (callback) => window.requestAnimationFrame(callback),
   emitCue,
+  getLandingCueName,
+  onLanded,
   themeId
 } = {}) {
   return function run(payload) {
-    if (typeof document === "undefined") return;
-    if (isDocumentHidden() && !playWhileHidden) return;
-    if (shouldReduceMotion()) return;
-    if (payload?.fromTileId == null || payload?.toTileId == null) return;
-    if (String(payload.fromTileId) === String(payload.toTileId)) return;
-    if (shouldSkipForViewer({ payload, viewerPlayerId })) return;
+    // onLanded fires once per run, including when there is no hop to watch,
+    // so anything waiting on the landing (the steal) is never stranded.
+    const landed = () => onLanded?.(payload);
+    if (typeof document === "undefined") return landed();
+    if (payload?.fromTileId == null || payload?.toTileId == null) return landed();
+    if (String(payload.fromTileId) === String(payload.toTileId)) return landed();
+    // The mover already watched their own robber settle; the board plays
+    // their landing sound at that moment instead.
+    if (shouldSkipForViewer({ payload, viewerPlayerId })) return landed();
+
+    const landingCue = getLandingCueName?.(payload) ?? "robber:land";
+    const emitLanding = () => {
+      emitCue?.(landingCue);
+      landed();
+    };
+    // Without the hop there's no landing frame to sync to, but the robber
+    // still moved: play the sound straight away.
+    if ((isDocumentHidden() && !playWhileHidden) || shouldReduceMotion()) {
+      emitLanding();
+      return;
+    }
 
     afterPaint(() => {
       const layerEl =
         typeof getLayerEl === "function" ? getLayerEl(payload) : getLayerEl;
       const layout = getLayout?.();
       const tiles = getTiles?.();
-      if (!layerEl || !layout || !Array.isArray(tiles)) return;
+      if (!layerEl || !layout || !Array.isArray(tiles)) {
+        emitLanding();
+        return;
+      }
 
       const { size, center } = layout;
       const pieceSize = size * ROBBER_SCALE;
@@ -218,7 +238,10 @@ export function createRobberMoveRunner({
         pieceSize,
         fallbackOffset: restingOffset
       });
-      if (!fromCenter || !toCenter) return;
+      if (!fromCenter || !toCenter) {
+        emitLanding();
+        return;
+      }
 
       const liftPx = Math.max(18, size * 0.42);
       const travelX = toCenter.x - fromCenter.x;
@@ -233,7 +256,6 @@ export function createRobberMoveRunner({
       });
 
       layerEl.appendChild(wrapper);
-      emitCue?.("robber:move");
 
       gsap.set(image, { transformOrigin: "50% 92%" });
       gsap.set(shadow, { transformOrigin: "50% 50%" });
@@ -310,6 +332,8 @@ export function createRobberMoveRunner({
           },
           "<"
         )
+        // Impact: the squash peaks here, so the thud lands with it.
+        .call(emitLanding)
         .to(image, {
           scaleX: 1,
           scaleY: 1,

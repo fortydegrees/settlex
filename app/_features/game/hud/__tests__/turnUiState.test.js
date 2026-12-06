@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   canRenderDevPlayModal,
-  shouldResetTradeModal
+  shouldCloseTradeDrawer
 } from "../turnUiState";
 
 const baseCtx = {
@@ -11,11 +11,11 @@ const baseCtx = {
 };
 
 describe("turnUiState", () => {
-  describe("shouldResetTradeModal", () => {
-    it("keeps the trade modal open while the viewer still owns postRoll", () => {
+  describe("shouldCloseTradeDrawer", () => {
+    it("keeps the trade drawer open while the viewer still owns postRoll", () => {
       expect(
-        shouldResetTradeModal({
-          showTradeModal: true,
+        shouldCloseTradeDrawer({
+          tradeOpen: true,
           playerID: "0",
           ctx: baseCtx,
           corePhase: "normal",
@@ -24,10 +24,10 @@ describe("turnUiState", () => {
       ).toBe(false);
     });
 
-    it("closes the trade modal when the turn passes to another player", () => {
+    it("closes the trade drawer when the turn passes to another player", () => {
       expect(
-        shouldResetTradeModal({
-          showTradeModal: true,
+        shouldCloseTradeDrawer({
+          tradeOpen: true,
           playerID: "0",
           ctx: {
             phase: "main",
@@ -40,10 +40,10 @@ describe("turnUiState", () => {
       ).toBe(true);
     });
 
-    it("closes the trade modal when the viewer leaves postRoll", () => {
+    it("closes the trade drawer when the viewer leaves postRoll", () => {
       expect(
-        shouldResetTradeModal({
-          showTradeModal: true,
+        shouldCloseTradeDrawer({
+          tradeOpen: true,
           playerID: "0",
           ctx: {
             phase: "main",
@@ -55,6 +55,31 @@ describe("turnUiState", () => {
         })
       ).toBe(true);
     });
+  });
+
+  describe("shouldCloseTradeDrawer with a build action", () => {
+    const args = (playerAction) => ({
+      tradeOpen: true,
+      playerID: "0",
+      ctx: baseCtx,
+      corePhase: "normal",
+      isGameOver: false,
+      playerAction
+    });
+
+    it.each(["placeRoad", "placeSettlement", "placeCity"])(
+      "closes the trade drawer when %s starts",
+      (action) => {
+        expect(shouldCloseTradeDrawer(args(action))).toBe(true);
+      }
+    );
+
+    it.each([null, "roadBuilding"])(
+      "keeps the trade drawer open for %s",
+      (action) => {
+        expect(shouldCloseTradeDrawer(args(action))).toBe(false);
+      }
+    );
   });
 
   describe("canRenderDevPlayModal", () => {

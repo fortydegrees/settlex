@@ -1,5 +1,45 @@
 # Project record and provenance
 
+## 4 December 2026 — development-card choice timing
+
+Road Building, Year of Plenty and Monopoly each add ten seconds to the turn clock when played. Choosing resources or placing roads spends that same time. A match with its clock off leaves these decisions untimed.
+
+The resource picker sends each edit privately to the server. At expiry Monopoly uses the latest selected type, or draws a random type from all five. Year of Plenty keeps selected cards and draws any missing cards from the available supply. A player who reconnects sees their latest accepted picks. Only the final choice appears in the game feed and public replay.
+
+## 4 December 2026 — public duel ratings
+
+Public matchmaking registers each new room. Archiving consumes that registration
+and applies Glicko-2 to eligible human duels under ordered account locks. Each
+seat's before and after values live with its archived result. If an older game
+arrives late, the next transaction applies it to the current rating and
+preserves the latest activity date and all previously published results. The public board,
+profiles and result cards read those values. Guest claims carry the account
+history and resolve old IDs on live seats. Migration `0014_duel_ratings.sql`
+starts with an empty ledger. See [the rating decisions](../proposals/rating-system.md).
+
+## 4 December 2026 — the trade drawer sits on the hand
+
+David asked for the trade drawer to join the hand the way discard does. While
+it is open the dock's buttons hide and go inert, and the drawer sits directly on
+the hand strip at every width. Both hosts mark the open drawer with
+`data-hand-drawer="discard|trade"`, which drives the shared layout. Closing is
+the drawer's × (a 2rem button with a 2.75rem target) and Esc. For keyboard
+users, focus moves to the first card they can give when the drawer opens from
+the dock, and back to Trade (`data-dock-action="trade"`) when it closes. This
+replaces the 3 December choice to keep the dock visible.
+
+## 3 December 2026 — bank trade drawer
+
+Bank and port trades moved from `TradeDiscardModal` to a trade mode of the
+resource-action drawer. `useTradeDrawer` owns the open state and the give and
+receive picks, `tradeSelection.js` holds the pure selection rules and
+`actionStripChoice.js` chooses what the strip shows. The old dialog keeps the
+discard and the phone Year of Plenty and Monopoly picks. The dock stays visible
+while trading so Trade can close the drawer, and the drawer sits above the dock
+on desktop and phone. Card flights start from the drawer's cards. The move is
+unchanged: `maritimeTrade({ give, receive })`, with no engine, runtime or
+server change.
+
 ## 1 December 2026 — desktop discard and postgame
 
 The game screen owns one discard draft per match, seat and turn. The phone and desktop
@@ -398,7 +438,7 @@ presses Start.
   - `setupData.gameSettings.turnTimer`, which the TimerManager reads through
     `TURN_TIMER_PRESETS` in `server/stagePolicy.js`. "Off" keeps only the
     pre-game auto start.
-  
+
   First player decides which lobby seat becomes game seat 0. Player trading
   is not offered: nothing in the game plays domestic trades yet.
 - **Who may do what.** Every action is authorised by the signed-in account,
@@ -467,6 +507,54 @@ discard 7), fell back to the legacy replay.
 The homepage's top link row leads with the site pages from `SITE_NAV_LINKS`
 (Lobbies, Leaderboard) ahead of the outside links. The full shared site header
 on the homepage still waits for the homepage rethink.
+## 2026-12-03: player profiles and game history read the archive
+
+`/u/[username]` and `/u/[username]/games` (with `GET /api/profiles/[username]/games`)
+derive everything from `archived_matches`, `archived_match_players` and the
+archived final state; no profile tables were added. Scores use the engine's
+`getVictoryPoints` on the archived final core, and length is main-play turns,
+matching the replay's "Turn N". The archiver works these out once and stores
+them as `summary_json.gameFacts` (`lib/server/profiles/archivedGameFacts.js`),
+so a history page never reads `final_state_json`; archives from before that
+are read from the replay row for the page's games only. Migration 0011 adds
+the indexes for a player's seats and case-insensitive name lookups. Opponents show their current username,
+falling back to the archived name. Public data is identity, joined month and
+finished games; never email, provider, last seen, chat or live games. The
+rating slot (`ratingSlot` prop) is reserved for the leaderboards work and
+renders nothing today.
+
+David's decisions: only claimed accounts have a public profile. A guest's
+`/u/<name>` is a 404, guest opponents are named but not linked, and the
+account menu offers "Your profile" to claimed accounts only. There is no
+option to hide game history.
+
+Duration: `ArchiveManager` records when play first leaves `preGame` and
+`archiveFinishedMatch` stores it as `started_at` and
+`summary_json.playStartedAt`. Before this, `started_at` was the match's
+creation time, lobby waiting included, so profiles show a duration only
+where `playStartedAt` exists; games archived earlier show none. The match
+stats sheet's duration (`deriveMatchStats`) reads `started_at` and becomes
+play time for new games too.
+
+Game rows are kit `DataList` rows: `rowLabel` makes the replay link an
+aria-labelled stretched target beside the opponent cell, so the opponent's
+name can be its own profile link, and history uses `groupBy` for month
+headings.
+
+On the page kit: both pages use `PageFrame`, `PageHeader`, `PageSection` and
+`PageState`, and history pages with `LoadMore autoLoad` (next page on scroll, button as the
+keyboard and error path) through the public games API
+(the `?page` URL parameter is gone; the filter stays in the URL). The API
+pages by keyset: `?cursor=` is the previous page's `nextCursor`, the
+(`finished_at`, `id`) of its last game, and `hasMore` comes from reading one
+game past the page. A game that finishes while the list is open doesn't
+shift later pages, and the count shown is only a label.
+
+Profile URLs are canonical: other casing, and a name the player gave up
+that nobody holds now, redirect to the current name (`username_history`).
+A forfeit before both players were ready shows "Before the start" with no
+score or turns, and the win rate leaves out games without a winner.
+"Your profile" and "Your games" are in the account menu for claimed accounts.
 
 Lobby room redesign, "Face-off" (4 Dec 2026). David found the room heavy: a
 form of seven settings with a sentence under each, and Start greyed out with
@@ -501,6 +589,66 @@ fold secondary columns into a caption line. The current row uses the inset
 wash, because the white `surface-current` wash disappears on the light pane.
 Paging is "load more" only. The kit does no fetching; pages own data and
 routes.
-The site nav lists public sections only (Play, Lobbies, Leaderboard) so it
-reads the same signed in or out; your own profile and games live in the
-account menu.
+The site nav lists public sections only (Play, Lobbies; Leaderboard joins
+when its page exists) so it reads the same signed in or out; your own profile
+and games live in the account menu.
+
+## 2026-12-04: one account control in the site header
+
+Every site page, the homepage included, shows the same `SiteHeader`
+(wordmark, public nav, account control). The account state and the sign-in
+and profile dialogs moved out of the homepage's play hook into
+`useSiteAccount` (`app/_features/account/`), so any page can sign people in.
+PageFrame pages mount `SiteAccountControl`, which owns its own state and
+refreshes the server render after sign-in or sign-out. The homepage shares one
+state between the header and its play buttons, because Play Online and Play a
+Friend open the same username dialog. Code that creates a guest on the spot
+(joining a lobby) announces it on a window event, `settlehex:account-changed`,
+and the header reloads the account, so header and page never disagree. The
+homepage's large title and tagline gave way to the shared header with a
+visually hidden `h1`; the older logo variants and `SystemTopChrome` were
+removed.
+## 2026-12-03: post-game SettleGraph analysis is precomputed after archiving
+
+The replay's analysis board reads SettleGraph's view of every decision from
+data stored with the archive, not from a per-move server request. David chose
+this over on-demand analysis: a whole duel takes about 2.5 seconds, the result
+compresses to about 7 KB, and the board stays a front-end feature of the replay.
+
+After a match is archived, the game server queues it
+(`server/archive/analysis/createGameAnalysisRunner.js`, one game at a time). A
+worker thread rebuilds the native frames, runs the worker's `analyse` mode at
+each player decision in its own SettleGraph process, and stores the result in
+`archived_match_replays.analysis_json` (migration 0012). Each position records
+both its native frame and its notation frame (from the notation exporter's
+checkpoints), so compact and legacy replays can both show it. The replay
+payload carries it keyed to the frames it shows (`selectReplayAnalysis`).
+`SETTLEHEX_POSTGAME_ANALYSIS_ENABLED` is off by default and not yet set in any
+deployment. A failed or skipped analysis leaves the archive and replay unchanged.
+
+The replay shows it on the existing board and replay panel, not a separate
+analysis board. Compact (notation) replays number board nodes by sorted vertex
+name, unlike the game, so the stored analysis carries a node and tile id map
+(`notationBoard`, matched by board geometry) and the payload rewrites ids with
+it; a compact replay never receives analysis without that map.
+
+## 2026-12-04: one profile editor, an account page on the kit, and a site 404
+
+"Edit profile" (guests) and "Preferences" (signed-in players) opened an
+October-era "Pick a username" dialog that still spoke of joining a match; the
+play-username step in the sign-in dialog was a second, different editor of the
+same data. Both now build on `ProfileFields.jsx`: the round profile avatar as a
+live preview, an 8×2 emoji grid, the colours in two rows of six, and a username
+field that states the server's rules and shows a broken one inline. Edit profile
+shows everything; the quick play-username step keeps emoji and colour behind
+the avatar. The signed-in menu item is "Edit profile" too. Save errors stay in
+the form instead of raising the page's account banner.
+
+The sign-in dialog puts providers first, then email; saving a guest profile
+opens on Create account; errors show inline. `/account` moved onto PageFrame
+with the site header and shares one account state with it. It showed a sign-in
+form even to signed-in players; it now shows the profile (edit, public profile
+link) and the sign-in email (`/api/account/me` returns `email` for non-anonymous
+sessions only), offers guests Save your profile, and is a sign-in page when
+signed out. Unknown addresses and page errors now get `app/not-found.jsx` and
+`app/error.jsx` on the kit instead of Next's defaults.

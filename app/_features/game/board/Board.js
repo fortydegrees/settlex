@@ -6,7 +6,7 @@ import { Tile } from "./Tile";
 import { Node } from "./Node";
 import { ActionNode } from "./ActionNode";
 import { Edge } from "./Edge";
-import { Port } from "./Port";
+import { getPortOwnerColor, Port } from "./Port";
 import { BoardUnderlay } from "./BoardUnderlay";
 import { BoardPortChannels } from "./BoardPortChannels";
 import "./Board.css";
@@ -19,6 +19,7 @@ import {
 } from "bgio-effects/react";
 import { TileTypes } from "../../theme/gameAssets";
 import { buildRenderMaps } from "./renderMaps";
+import { ReplayAnalysisOverlay } from "./ReplayAnalysisOverlay";
 import { buildPlayerViewMap } from "../model/playerView";
 import {
   getRobberPlacementPresentationState,
@@ -99,6 +100,7 @@ export function CatanBoard({
   buildPickup,
   setBuildPickup,
   robberPlacementMotionMode,
+  onRobberLanded,
   boardViewportScale = 1,
   boardLayoutLeftInset = 0,
   boardLayoutReservedHeight,
@@ -115,6 +117,8 @@ export function CatanBoard({
   boardRef,
   placementLayerRef,
   placementRoadLayerRef,
+  // Replays only: SettleGraph's read of the shown position (ReplayAnalysisOverlay).
+  replayAnalysisOverlay = null,
 }) {
 
   //surely gotta be state...
@@ -151,6 +155,8 @@ export function CatanBoard({
   const [suppressBuildHighlights, setSuppressBuildHighlights] = useState(false);
   const [localPendingCityNodeId, setLocalPendingCityNodeId] = useState(null);
   const [pendingRobberPlacement, setPendingRobberPlacement] = useState(null);
+  // Tile whose landing sound is waiting on the dragged robber coming to rest.
+  const awaitingRobberLandingTileIdRef = useRef(null);
   const [robberChoiceTileId, setRobberChoiceTileId] = useState(null);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const [hasCoarsePointer, setHasCoarsePointer] = useState(false);
@@ -598,13 +604,25 @@ export function CatanBoard({
       setRobberChoiceTileId(null);
       if (resolvedRobberPlacementMotionMode === "playful") {
         setPendingRobberPlacement({ tileId, settled: false });
+        awaitingRobberLandingTileIdRef.current = tileId;
       }
       moves.moveRobber(...args);
+      // Minimal motion has no settle animation: the robber is down on click.
+      if (resolvedRobberPlacementMotionMode !== "playful") {
+        onRobberLanded?.(tileId);
+      }
     },
-    [G.core, G.coreTopology, isRobberPlacementActive, moves, playerID, resolvedRobberPlacementMotionMode]
+    [G.core, G.coreTopology, isRobberPlacementActive, moves, onRobberLanded, playerID, resolvedRobberPlacementMotionMode]
   );
 
   const handleRobberPreviewSettled = useCallback((tileId) => {
+    if (
+      awaitingRobberLandingTileIdRef.current != null &&
+      String(awaitingRobberLandingTileIdRef.current) === String(tileId)
+    ) {
+      awaitingRobberLandingTileIdRef.current = null;
+      onRobberLanded?.(tileId);
+    }
     setPendingRobberPlacement((currentPlacement) => {
       if (
         currentPlacement == null ||
@@ -616,7 +634,7 @@ export function CatanBoard({
 
       return { ...currentPlacement, settled: true };
     });
-  }, []);
+  }, [onRobberLanded]);
 
   const handleRobberTargetRegister = useCallback(({ tileId, element }) => {
     setRobberTargetElementsByTileId((currentTargets) => {
@@ -765,6 +783,8 @@ export function CatanBoard({
           size={size}
           coordinate={coordinate}
           tile={tile}
+          ownerColor={getPortOwnerColor(tile, G.core?.buildingsByNodeId, playerViewMap)}
+          animateClaims={!boardReadOnly && !prefersReducedMotion}
           themeId={themeId}
         />
       );
@@ -1086,7 +1106,9 @@ export function CatanBoard({
   return (
     <div
       ref={setBoardRefs}
+      data-live-port-tint={boardReadOnly ? undefined : ""}
       data-window-size-measured={isMeasured ? "true" : "false"}
+      data-placement-preview={isBuildPickupActive || robberPlacementPresentation.previewActive ? "active" : "idle"}
       style={{ visibility: isMeasured ? "visible" : "hidden" }}
     >
       {" "}
@@ -1094,6 +1116,8 @@ export function CatanBoard({
         <BoardUnderlay center={center} size={size} themeId={themeId} />
         <BoardPortChannels
           tiles={G.tiles}
+          buildingsByNodeId={G.core?.buildingsByNodeId}
+          playerViewMap={playerViewMap}
           center={center}
           size={size}
           width={containerWidth}
@@ -1149,6 +1173,15 @@ export function CatanBoard({
 
         {buildings}
         {actions}
+        {isReplay && replayAnalysisOverlay ? (
+          <ReplayAnalysisOverlay
+            overlay={replayAnalysisOverlay}
+            tiles={G.tiles}
+            nodeRenderById={nodeRenderById}
+            center={center}
+            size={size}
+          />
+        ) : null}
         <LazyDialog
           component={RobberVictimDialog}
           open={robberChoiceOpen}

@@ -19,11 +19,9 @@ import { SETTLEGRAPH_BOT_KEY, useLobbyHomeActions } from "../matches/lobby/useLo
 import { useMatchAlerts } from "../matches/alerts/useMatchAlerts.js";
 import { consumePlayOnlineIntent } from "../matches/matchmaking/matchmakingRescue.js";
 import { SETTLEHEX_TABLE_BACKGROUND } from "../theme/backgrounds";
-import {
-  HomeTitleChrome,
-  buildSystemActions,
-  useHomeBrandLogoOptions,
-} from "./HomeTitleChrome";
+import { HomeTitleChrome, buildSystemActions } from "./HomeTitleChrome";
+import { SiteAccountMenu, preloadAccountDialogs } from "../account/SiteAccountMenu";
+import { OpeningLobbyRoom } from "../matches/lobby/OpeningLobbyRoom";
 import { HomeErrorBanner } from "./HomeErrorBanner";
 import { SearchingModal } from "./SearchingModal";
 import "../theme/hudGlass.css";
@@ -42,22 +40,6 @@ const LazyHomeDemoEffectBridge = React.lazy(() =>
   loadHomeDemoEffectBridge().then((module) => ({
     default: module.HomeDemoEffectBridge,
   }))
-);
-
-let accountEntryModalPromise;
-const loadAccountEntryModal = () =>
-  (accountEntryModalPromise ??= import("../account/AccountEntryModal"));
-const LazyAccountEntryModal = React.lazy(() =>
-  loadAccountEntryModal().then((module) => ({
-    default: module.AccountEntryModal,
-  }))
-);
-
-let identityModalPromise;
-const loadIdentityModal = () =>
-  (identityModalPromise ??= import("../account/IdentityModal"));
-const LazyIdentityModal = React.lazy(() =>
-  loadIdentityModal().then((module) => ({ default: module.IdentityModal }))
 );
 
 const LazyBotOpponentDialog = React.lazy(() =>
@@ -145,18 +127,9 @@ function HomeTableSurface({
   isBusy,
   activeActionId,
   systemActions,
-  identity,
-  accountStatus,
-  hasIdentity,
-  matchAlertDisplay,
-  matchAlertLoading,
-  matchAlertError,
-  onMatchAlertAction,
+  account,
   isBoardLayoutReady,
   isHomeDemoReady,
-  actions,
-  logoVariant,
-  logoTone,
 }) {
   return (
     <>
@@ -172,20 +145,7 @@ function HomeTableSurface({
         />
       ) : null}
       <HomeTitleChrome
-        identity={identity}
-        accountStatus={accountStatus}
-        hasIdentity={hasIdentity}
-        matchAlertDisplay={matchAlertDisplay}
-        matchAlertLoading={matchAlertLoading}
-        matchAlertError={matchAlertError}
-        onMatchAlertAction={onMatchAlertAction}
-        onEditIdentity={actions.openIdentity}
-        onOpenAccount={actions.goToAccount}
-        onOpenSignIn={actions.openSignIn}
-        onOpenSaveProfile={actions.openSaveProfile}
-        onSignOut={actions.signOut}
-        logoVariant={logoVariant}
-        logoTone={logoTone}
+        account={account}
         isBusy={isBusy}
         activeActionId={activeActionId}
         systemActions={systemActions}
@@ -199,7 +159,6 @@ function HomeTableBoard({ initialAccount, initialBotOpponents }) {
   const router = useRouter();
   const gameStartSound = useGameStartSound();
   const viewportWidth = useViewportWidth();
-  const { variant: logoVariant, tone: logoTone } = useHomeBrandLogoOptions();
   const isBoardLayoutReady = viewportWidth > 0;
   const boardLayout = getHomeDemoLayoutOptions(viewportWidth);
   const [pieceState, setPieceState] = useState(() => createHomeDemoPieceState());
@@ -300,8 +259,7 @@ function HomeTableBoard({ initialAccount, initialBotOpponents }) {
       void Promise.all([
         loadHomeDemoBoard(),
         loadHomeDemoEffectBridge(),
-        loadAccountEntryModal(),
-        loadIdentityModal(),
+        preloadAccountDialogs(),
       ]).finally(() => {
         if (!cancelled) setIsHomeDemoReady(true);
       });
@@ -324,6 +282,12 @@ function HomeTableBoard({ initialAccount, initialBotOpponents }) {
     };
   }, []);
 
+  if (lobby.friendLobby.creation) {
+    return <OpeningLobbyRoom creation={lobby.friendLobby.creation} visibility="private"
+      account={lobby.account} accountControl={<SiteAccountMenu account={lobby.siteAccount} />}
+      onRetry={lobby.friendLobby.open} onBack={lobby.friendLobby.back} />;
+  }
+
   return (
     <main
       className="fixed inset-0 overflow-hidden text-ink-primary"
@@ -337,21 +301,12 @@ function HomeTableBoard({ initialAccount, initialBotOpponents }) {
         placementRoadLayerRef={placementRoadLayerRef}
         isBoardMeasured={isBoardMeasured}
         onBoardMeasuredChange={setIsBoardMeasured}
-        logoVariant={logoVariant}
-        logoTone={logoTone}
         isBusy={lobby.isBusy}
         activeActionId={lobby.activeActionId}
         systemActions={buildSystemActions({ botEnabled: botOpponents.length > 0 })}
-        identity={lobby.identity}
-        accountStatus={lobby.account?.status}
-        hasIdentity={lobby.hasIdentity}
-        matchAlertDisplay={matchAlerts.display}
-        matchAlertLoading={matchAlerts.loading}
-        matchAlertError={matchAlerts.error}
-        onMatchAlertAction={handleMatchAlertAction}
+        account={<SiteAccountMenu account={lobby.siteAccount} showErrors={false} />}
         isBoardLayoutReady={isBoardLayoutReady}
         isHomeDemoReady={isHomeDemoReady}
-        actions={lobby.actions}
         onSelectMode={handleSelectMode}
       />
       <HomeErrorBanner
@@ -367,21 +322,6 @@ function HomeTableBoard({ initialAccount, initialBotOpponents }) {
         opponents={botOpponents}
       />
 
-      <LazyDialog
-        component={LazyAccountEntryModal}
-        open={lobby.entryModal.open}
-        mode={lobby.entryModal.mode}
-        intent={lobby.entryModal.intent}
-        identity={lobby.identity}
-        authOptions={lobby.authOptions}
-        onClose={lobby.overlays.closeEntryModal}
-        onSwitchToAuth={lobby.actions.switchEntryToAuth}
-        onPlayUsernameSubmit={lobby.overlays.handlePlayUsernameSubmit}
-        onEmailSignIn={lobby.overlays.handleAuthEmailSignIn}
-        onEmailSignUp={lobby.overlays.handleAuthEmailSignUp}
-        onSignInProvider={lobby.actions.signInWithProvider}
-        onContinueAsGuest={lobby.actions.continueAsGuest}
-      />
 
       {isBoardLayoutReady && isHomeDemoReady ? (
         <React.Suspense fallback={null}>
@@ -394,15 +334,6 @@ function HomeTableBoard({ initialAccount, initialBotOpponents }) {
         </React.Suspense>
       ) : null}
 
-      <LazyDialog
-        component={LazyIdentityModal}
-        open={lobby.showIdentity}
-        onSubmit={lobby.overlays.handleIdentitySubmit}
-        onClose={lobby.overlays.closeIdentity}
-        initialName={lobby.identity.name}
-        initialEmoji={lobby.identity.emoji}
-        initialColor={lobby.identity.color}
-      />
 
       <SearchingModal
         searchState={lobby.searchState}

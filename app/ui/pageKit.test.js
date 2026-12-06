@@ -76,8 +76,8 @@ describe("groupRows", () => {
 });
 
 describe("SITE_NAV_LINKS", () => {
-  it("lists only public sections, the same for signed-in and signed-out players", () => {
-    expect(SITE_NAV_LINKS.map((link) => link.label)).toEqual(["Play", "Lobbies", "Leaderboard"]);
+  it("links only to available public sections", () => {
+    expect(SITE_NAV_LINKS.map((link) => link.href)).toEqual(["/", "/lobbies", "/leaderboard"]);
   });
 });
 

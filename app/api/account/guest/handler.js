@@ -6,56 +6,72 @@ import { getCurrentPlayer } from "../../../../lib/server/players/getCurrentPlaye
 
 const toErrorResponse = (error) => {
   const status = error?.status ?? 500;
-  const message = status >= 500 ? "Failed to persist guest account" : error.message;
+  const message = status >= 500 ? "Failed to persist account profile." : error.message;
   return NextResponse.json({ error: message }, { status });
 };
+
+const unauthorized = () => NextResponse.json(
+  { error: "Sign in or start a guest session first." },
+  { status: 401 }
+);
 
 export const createAccountGuestRoute =
   ({ pool, generateUsername, auth } = {}) =>
   async (request) => {
     try {
       const resolvedPool = pool ?? getPool();
-      const payload = await request.json();
-      const currentSession = await getCurrentPlayer({
-        auth,
-        pool: resolvedPool,
-        headers: request.headers,
-      });
+      const loadCurrent = () => getCurrentPlayer({ auth, pool: resolvedPool, headers: request.headers });
+      const current = await loadCurrent();
+      if (!current?.user?.id) return unauthorized();
+      if (current.account) return NextResponse.json({ account: current.account });
 
-      if (!currentSession?.user?.id) {
-        return NextResponse.json(
-          { error: "Sign in or start a guest session first." },
-          { status: 401 }
-        );
+      try {
+        const { account } = await createGuestAccount({
+          pool: resolvedPool,
+          accountId: current.user.id,
+          status: current.user.isAnonymous ? "guest" : "claimed",
+          usernameSource: "generated",
+          generateUsername,
+          avatarEmoji: "😀",
+          avatarColor: "royal",
+        });
+        return NextResponse.json({ account });
+      } catch (error) {
+        // A second request for the same session may have created the profile.
+        if (error?.code === "23505" && error.constraint === "accounts_pkey") {
+          const existing = await loadCurrent();
+          if (existing?.account) return NextResponse.json({ account: existing.account });
+        }
+        throw error;
       }
+    } catch (error) {
+      return toErrorResponse(error);
+    }
+  };
 
-      const result =
-        currentSession?.account?.id
-          ? await updateGuestIdentity({
-              pool: resolvedPool,
-              accountId: currentSession.account.id,
-              username: payload?.username,
-              usernameSource: payload?.usernameSource,
-              generateUsername,
-              avatarEmoji: payload?.avatarEmoji,
-              avatarColor: payload?.avatarColor,
-            })
-          : await createGuestAccount({
-              pool: resolvedPool,
-              accountId: currentSession.user.id,
-              status: currentSession.user.isAnonymous ? "guest" : "claimed",
-              username: payload?.username,
-              usernameSource: payload?.usernameSource,
-              generateUsername,
-              avatarEmoji: payload?.avatarEmoji,
-              avatarColor: payload?.avatarColor,
-            });
-
-      const response = NextResponse.json({ account: result.account });
-      return response;
+export const createAccountProfileUpdateRoute =
+  ({ pool, auth } = {}) =>
+  async (request) => {
+    try {
+      const resolvedPool = pool ?? getPool();
+      const current = await getCurrentPlayer({ auth, pool: resolvedPool, headers: request.headers });
+      if (!current?.user?.id) return unauthorized();
+      if (current.user.isAnonymous || current.account?.status !== "claimed") {
+        return NextResponse.json({ error: "Sign up to edit your profile." }, { status: 403 });
+      }
+      const { username, avatarEmoji, avatarColor } = await request.json();
+      const { account } = await updateGuestIdentity({
+        pool: resolvedPool,
+        accountId: current.account.id,
+        username,
+        avatarEmoji,
+        avatarColor,
+      });
+      return NextResponse.json({ account });
     } catch (error) {
       return toErrorResponse(error);
     }
   };
 
 export const POST = createAccountGuestRoute();
+export const PATCH = createAccountProfileUpdateRoute();

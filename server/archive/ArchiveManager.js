@@ -5,7 +5,9 @@ export class ArchiveManager {
     cleanupEnabled = false,
     graceMs = 5_000,
     logger = console,
+    now = () => Date.now(),
   } = {}) {
+    this.now = now;
     this.archiveFinishedMatch = archiveFinishedMatch;
     this.cleanupArchivedMatch = cleanupArchivedMatch;
     this.cleanupEnabled = cleanupEnabled;
@@ -16,13 +18,25 @@ export class ArchiveManager {
     this.archivedMatchIDs = new Set();
     this.cleanupTimers = new Map();
     this.matchDataByMatch = new Map();
+    this.playStartedAtByMatch = new Map();
   }
 
   onMatchData(matchID, matchData) {
     this.matchDataByMatch.set(matchID, matchData);
   }
 
+  // Play starts when the match leaves its pre-game waiting phase (both
+  // players ready). The match record's createdAt includes lobby waiting, so
+  // this is the start time a game's duration is measured from.
+  notePlayStart(matchID, state) {
+    const phase = state?.ctx?.phase;
+    const key = String(matchID);
+    if (!phase || phase === "preGame" || this.playStartedAtByMatch.has(key)) return;
+    this.playStartedAtByMatch.set(key, this.now());
+  }
+
   async onState(matchID, state) {
+    this.notePlayStart(matchID, state);
     if (!state?.ctx?.gameover) {
       return;
     }
@@ -41,6 +55,7 @@ export class ArchiveManager {
         matchID,
         state,
         matchData: this.matchDataByMatch.get(matchID) ?? [],
+        playStartedAt: this.playStartedAtByMatch.get(String(matchID)) ?? null,
       });
 
       if (this.archivingMatchIDs.get(matchID) !== attempt) return;
@@ -93,5 +108,6 @@ export class ArchiveManager {
     this.archivingMatchIDs.delete(key);
     this.archivedMatchIDs.delete(key);
     this.matchDataByMatch.delete(key);
+    this.playStartedAtByMatch.delete(key);
   }
 }
