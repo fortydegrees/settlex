@@ -12,10 +12,12 @@ export default meta;
 function SettingsFixture({ initialMuted = false, onToggleMute, ...args }) {
   const [open, setOpen] = useState(false);
   const [muted, setMuted] = useState(initialMuted);
+  const [resourceDisplay, setResourceDisplay] = useState("icons");
   return (
     <div className="p-ui-4">
       <Button variant="utility" onClick={() => setOpen(true)}>Open game settings</Button>
       <GameSettingsDialog {...args} open={open} onOpenChange={setOpen} isMuted={muted}
+        resourceDisplay={resourceDisplay} onResourceDisplayChange={setResourceDisplay}
         onToggleMute={() => {
           setMuted((value) => !value);
           onToggleMute();
@@ -52,7 +54,10 @@ async function checkSettings({ canvasElement, args }) {
   expect(audio).toHaveAttribute("aria-checked", off);
   await userEvent.click(audio);
   expect(args.onToggleMute).toHaveBeenCalledTimes(2);
+  expect(screen.getByRole("button", { name: "Icons" })).toHaveAttribute("aria-pressed", "true");
+  await userEvent.click(screen.getByRole("button", { name: "Cards" }));
   await checkDismissal(screen, "Game settings", trigger);
+  expect(screen.getByRole("button", { name: "Cards" })).toHaveAttribute("aria-pressed", "true");
   expect(screen.getByRole("switch", { name: "Audio" })).toHaveAttribute("aria-checked", on);
   // Only fixture state changes: no Howler, storage, provider or live match calls.
   expect(args.onToggleMute).toHaveBeenCalledTimes(2);

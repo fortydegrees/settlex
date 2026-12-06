@@ -63,8 +63,9 @@ export function ReplayPanel({
   const isPhoneLayout = isMeasured && width < 1024;
   const eventCount = timeline.events.length;
   const preserveBoardPointerDown = useCallback((event) => {
-    // Let the postgame action capture the tray state before handling the outside press.
-    if (event.target?.closest?.("[data-postgame-trigger]")) {
+    // Results remembers whether to reopen the tray. Let its click own the
+    // transition before an outside press dismisses the tray.
+    if (event.target?.closest?.("[data-replay-results-trigger]")) {
       event.preventDefault();
       return;
     }
@@ -91,11 +92,7 @@ export function ReplayPanel({
     useSegmentedPerspective ? (
       <SegmentedControl label="Replay perspective" density="compact"
         value={perspectiveId ?? null} onValueChange={onPerspectiveChange}
-        options={segmentedPerspectiveOptions.map(option => ({
-          value: option.id,
-          label: option.name,
-          title: option.id == null ? undefined : option.name,
-        }))} />
+        options={segmentedPerspectiveOptions.map(option => ({ value: option.id ?? null, label: option.name }))} />
     ) : (
       <label className="block">
         <span className="sr-only">Replay perspective</span>

@@ -41,28 +41,6 @@ describe("replay session state", () => {
     });
   });
 
-  it("switches between Stats and Overview without moving the cursor or losing the return tray", () => {
-    const start = {
-      ...createReplaySessionState({ eventCount: 8, perspectiveId: "1" }),
-      eventIndex: 3,
-      mobilePanelOpen: true,
-      chartOpen: true,
-    };
-    const stats = replaySessionReducer(start, { type: "openResults", view: "stats" });
-    expect(stats).toMatchObject({ eventIndex: 3, resultsOpen: true, resultView: "stats", mobilePanelOpen: false });
-    const overview = replaySessionReducer(stats, { type: "openResults" });
-    expect(overview).toMatchObject({ eventIndex: 3, resultsOpen: true, resultView: "overview" });
-    const closed = replaySessionReducer(overview, { type: "closeResults" });
-    expect(closed).toMatchObject({
-      eventIndex: 3,
-      perspectiveId: "1",
-      panelOpen: true,
-      mobilePanelOpen: true,
-      chartOpen: true,
-      resultsOpen: false,
-    });
-  });
-
   it("keeps an intentionally minimized panel minimized after Results", () => {
     const start = {
       ...createReplaySessionState({ eventCount: 4, perspectiveId: null }),

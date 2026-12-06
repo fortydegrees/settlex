@@ -160,26 +160,6 @@ export const DesktopHandsHidden = {
   args: { ...DesktopPanelOpen.args, initialRevealAllHands: false },
 };
 
-const longDuelPlayers = replayTimeline.players.map((player, index) => ({
-  ...player, name: ["LifeMask", "SettleGraph G23"][index],
-}));
-
-export const LongNamedDuel = {
-  args: DesktopPanelOpen.args,
-  render: (args) => <ReplayPanelHarness {...args} timeline={{
-    ...replayTimeline,
-    players: longDuelPlayers,
-    playerMap: Object.fromEntries(longDuelPlayers.map((player) => [player.id, player])),
-  }} />,
-  play: async ({ canvasElement }) => {
-    const perspectives = within(await within(canvasElement).findByRole("group", { name: "Replay perspective" }));
-    await userEvent.click(perspectives.getByRole("button", { name: "SettleGraph G23" }));
-    expect(perspectives.getByRole("button", { name: "SettleGraph G23", pressed: true })).toBeVisible();
-    await userEvent.click(perspectives.getByRole("button", { name: "Board" }));
-    expect(perspectives.getByRole("button", { name: "Board", pressed: true })).toBeVisible();
-  },
-};
-
 export const DesktopFourPlayersLongNames = {
   args: {
     ...DesktopPanelOpen.args,

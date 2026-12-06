@@ -86,10 +86,26 @@ export function getGameOverTitle({ isWinner, winnerId, winnerName } = {}) {
   return isWinner ? "You win!" : `${winnerName} wins!`;
 }
 
+export function buildPostgameSummary({
+  isGameOver,
+  winnerName,
+  gameOverReasonText,
+  winnerVP
+} = {}) {
+  if (!isGameOver) return [];
+
+  return [
+    { label: "Winner", value: winnerName },
+    { label: "Reason", value: gameOverReasonText },
+    { label: "Final VP", value: winnerVP != null ? `${winnerVP}` : "—" }
+  ];
+}
+
 export function buildGameScreenDisplayModel({
   core,
   playerID,
   gameOverState,
+  isGameOver,
   matchData = [],
   matchMetadata = []
 } = {}) {
@@ -136,6 +152,12 @@ export function buildGameScreenDisplayModel({
     effectiveColorByPlayerId
   });
   const gameOverReasonText = getGameOverReasonCopy(gameOverState?.reason);
+  const postgameSummary = buildPostgameSummary({
+    isGameOver,
+    winnerName,
+    gameOverReasonText,
+    winnerVP
+  });
 
   return {
     mergedMatchData,
@@ -152,6 +174,7 @@ export function buildGameScreenDisplayModel({
     winnerVP,
     scoreboard,
     logPlayerMap,
-    gameOverReasonText
+    gameOverReasonText,
+    postgameSummary
   };
 }

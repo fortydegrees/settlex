@@ -87,6 +87,12 @@ const RESOURCE_FLOW_CONFIG_BY_CARD = Object.freeze({
     simultaneousTravel: true
   }
 });
+// A local pick travels only from the open drawer to the hand just below it.
+const PICKER_PAYOUT = {
+  ...RESOURCE_FLOW_DEFAULT_CONFIG, stagger: 0.1, popFromScale: 0.3,
+  popScale: 0.88, popDuration: 0.14, holdDuration: 0.06,
+  hoverOffsetY: -8, travelDuration: 0.32,
+};
 const MONOPOLY_SELECTION_PREVIEW_CONFIG = Object.freeze({
   popFromScale: 0.2,
   popScale: 1.16,
@@ -202,6 +208,18 @@ const getHoverPosition = ({ start, index, count, config }) => ({
   y: start.y + config.hoverOffsetY
 });
 
+// Closing the picker can reflow the hand during the flight. Follow the live
+// tile all the way to landing, including when both picks share a destination.
+function followHandTile(el, from, destination, fallback) {
+  const setX = gsap.quickSetter(el, "x", "px");
+  const setY = gsap.quickSetter(el, "y", "px");
+  return function updateFlight() {
+    const to = destination() ?? fallback;
+    setX(from.x + (to.x - from.x) * this.ratio);
+    setY(from.y + (to.y - from.y) * this.ratio);
+  };
+}
+
 const runSpentCardExit = ({ el, delay = 0, onComplete }) => {
   gsap
     .timeline({
@@ -281,6 +299,7 @@ const runDevCardResourceFlow = ({
   actorEl,
   layer,
   getSourceEl,
+  plentyOrigins,
   themeId,
   emitCue,
   delayOffset = 0,
@@ -289,8 +308,9 @@ const runDevCardResourceFlow = ({
   const flowCards = getResourceFlowCards(payload);
   if (flowCards.length === 0) return 0;
   const neutralStart = getActorCenter(actorEl);
-  const config =
-    RESOURCE_FLOW_CONFIG_BY_CARD[payload.cardType] ?? RESOURCE_FLOW_DEFAULT_CONFIG;
+  const config = plentyOrigins?.size ? PICKER_PAYOUT
+    : RESOURCE_FLOW_CONFIG_BY_CARD[payload.cardType] ?? RESOURCE_FLOW_DEFAULT_CONFIG;
+  const delay = delayOffset + (plentyOrigins?.size ? 0 : RESOURCE_FLOW_DELAY);
   const finalPopStart = config.stagger * Math.max(0, flowCards.length - 1);
   let animatedCount = 0;
   let activeAnimations = 0;
@@ -304,14 +324,16 @@ const runDevCardResourceFlow = ({
           payload
         })
       : null;
-    const targetEl = getResourceEndpointEl({
+    const destination = () => getActorCenter(getResourceEndpointEl({
       playerId: card.toPlayerId,
       resource: card.resource,
       getSourceEl,
       payload
-    });
-    const start = getActorCenter(sourceEl) ?? neutralStart;
-    const end = getActorCenter(targetEl);
+    }));
+    const pickerRect = plentyOrigins?.get(card.resource);
+    const start = pickerRect ? getCenterPosition(pickerRect, RESOURCE_CARD_WIDTH, RESOURCE_CARD_HEIGHT)
+      : getActorCenter(sourceEl) ?? neutralStart;
+    const end = destination();
     if (!start || !end) return;
     const hover = getHoverPosition({
       start,
@@ -336,7 +358,7 @@ const runDevCardResourceFlow = ({
     });
     gsap
       .timeline({
-        delay: delayOffset + RESOURCE_FLOW_DELAY + index * config.stagger,
+        delay: delay + index * config.stagger,
         onComplete: () => {
           el.remove();
           activeAnimations -= 1;
@@ -371,8 +393,7 @@ const runDevCardResourceFlow = ({
         }
       })
       .to(el, {
-        x: end.x,
-        y: end.y,
+        ...(pickerRect ? { onUpdate: followHandTile(el, hover, destination, end) } : end),
         scale: config.travelScale,
         rotation: 0,
         duration: config.travelDuration,
@@ -387,8 +408,7 @@ const runDevCardResourceFlow = ({
 
   if (animatedCount === 0) return 0;
   return (
-    delayOffset +
-    RESOURCE_FLOW_DELAY +
+    delay +
     config.stagger * Math.max(0, animatedCount - 1) +
     config.popDuration +
     config.holdDuration +
@@ -604,22 +624,27 @@ export function createDevCardPlayRunner({
     const el = actor?.el ?? createDevCardElement(payload.cardType);
 
     if (payload.cardType !== "knight") {
+      const plentyOrigins = payload.cardType === "yearOfPlenty" && getPerspective?.(payload) === "local"
+        ? eventOrPayload.plentyOrigins : null;
+      let showSpentCard = Boolean(actor?.el);
       if (!actor?.el) {
         const fallbackSource = getSourceEl?.(payload, `p${payload.playerId}-devcards`);
         const fallbackRect = fallbackSource?.getBoundingClientRect?.();
-        if (!fallbackRect) {
+        if (fallbackRect) {
+          const from = getPlayedActorPosition(fallbackRect);
+          gsap.set(el, {
+            x: from.x,
+            y: from.y,
+            opacity: 1,
+            scale: 1 / PLAYED_CARD_RENDER_MULTIPLIER
+          });
+          layer.appendChild(el);
+          store.current?.set?.(key, { el, payload, resolving: true });
+          showSpentCard = true;
+        } else if (!plentyOrigins?.size) {
           finishResolve();
           return;
         }
-        const from = getPlayedActorPosition(fallbackRect);
-        gsap.set(el, {
-          x: from.x,
-          y: from.y,
-          opacity: 1,
-          scale: 1 / PLAYED_CARD_RENDER_MULTIPLIER
-        });
-        layer.appendChild(el);
-        store.current?.set?.(key, { el, payload, perspective: "opponent" });
       }
 
       if (payload.cardType === "roadBuilding") {
@@ -642,11 +667,16 @@ export function createDevCardPlayRunner({
         actorEl: el,
         layer,
         getSourceEl,
+        plentyOrigins,
         themeId,
         emitCue,
         delayOffset: previewDuration,
-        onResourcesComplete: completePayout
+        onResourcesComplete: showSpentCard ? completePayout : finishResolve
       });
+      if (!showSpentCard) {
+        if (!flowDuration) finishResolve();
+        return;
+      }
       runSpentCardExit({
         el,
         delay: Math.max(previewDuration, flowDuration),

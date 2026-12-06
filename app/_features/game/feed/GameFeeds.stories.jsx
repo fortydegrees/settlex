@@ -310,6 +310,7 @@ const placementEntries = [
   { id: 'setup-road-two', type: 'build:road', actorId: '1', turn: 2, data: { edgeId: '11,12', initialPlacement: true } },
   { id: 'setup-end-two', type: 'turn:end' },
   { id: 'setup-one', type: 'build:settlement', actorId: '1', turn: 3, data: { nodeId: 12, initialPlacement: true } },
+  { id: 'setup-gain', type: 'resource:gain', actorId: '1', turn: 3, data: { resources: { Wheat: 1, Ore: 1, Sheep: 1 } } },
   { id: 'setup-road-three', type: 'build:road', actorId: '1', turn: 3, data: { edgeId: '12,13', initialPlacement: true } },
   { id: 'main-phase', type: 'phase:main' },
   { id: 'main-roll', type: 'roll', actorId: '0', turn: 4, data: { dice: [2, 4] } },
@@ -328,6 +329,20 @@ export const PlacementPhases = {
     const roadAngles = Array.from(canvasElement.querySelectorAll('img[data-shape="road"]'),
       art => getComputedStyle(art).rotate);
     expect(roadAngles).toEqual(['30deg', '90deg', '150deg']);
+    const resourceLabel = screen.getByText('Received', { exact: true });
+    const roadLabel = screen.getAllByText('Placed a road', { exact: true }).at(-1);
+    await canvasElement.ownerDocument.fonts.ready;
+    const firstSettlement = screen.getAllByText('placed a settlement', { exact: true })[0];
+    const placement = within(firstSettlement.closest('.settlehex-ui-log-text'));
+    const nameX = placement.getByText('HarbourFox', { exact: true }).getBoundingClientRect().left;
+    expect(resourceLabel.getBoundingClientRect().left).toBeCloseTo(nameX);
+    expect(roadLabel.getBoundingClientRect().left).toBeCloseTo(nameX);
+    const wrappedTiles = placement.getAllByRole('img', { name: /tile/ }).map(tile => tile.getBoundingClientRect());
+    const on = placement.getByText('on', { exact: true }).getBoundingClientRect();
+    expect(wrappedTiles[0].top).toBeGreaterThan(firstSettlement.getBoundingClientRect().top);
+    const continuationX = on.top >= wrappedTiles[0].top && on.top < wrappedTiles[0].bottom ? on.left : wrappedTiles[0].left;
+    expect(continuationX).toBeCloseTo(nameX);
+    for (const tile of wrappedTiles) expect(tile.top).toBeCloseTo(wrappedTiles[0].top);
     for (const marker of canvasElement.querySelectorAll('.game-log-phase')) {
       expect(marker.closest('[role="button"]')).toBeNull();
       expect(getComputedStyle(marker).userSelect).toBe('none');
@@ -335,6 +350,38 @@ export const PlacementPhases = {
     canvasElement.dataset.phaseContract = 'passed';
   },
 };
+const wrappingPlayers = {
+  '0': { ...playerMap['0'], name: 'Ash' },
+  '1': { ...playerMap['1'], name: 'Visitor 1' },
+  '2': { name: 'MountainBuilder', color: 'green' },
+};
+const wrappingTiles = placementTiles.map((land, index) => index === 2
+  ? { ...land, tile: { ...land.tile, resource: 'Wood', number: 5 } }
+  : land);
+const wrappingEntries = Object.keys(wrappingPlayers).flatMap((actorId, index) => {
+  const turn = index + 1;
+  return [
+    { id: `settlement-${turn}`, type: 'build:settlement', actorId, turn, data: { nodeId: 10, initialPlacement: true } },
+    { id: `gain-${turn}`, type: 'resource:gain', actorId, turn, data: { resources: { Wheat: 1, Ore: 1, Wood: 1 } } },
+    { id: `road-${turn}`, type: 'build:road', actorId, turn, data: { edgeId: '10,11', initialPlacement: true } },
+    { id: `end-${turn}`, type: 'turn:end', actorId, turn },
+  ];
+});
+
+export const PlacementWrapping = {
+  render: () => (
+    <div className="settlehex-game-screen flex w-fit max-w-full flex-wrap items-start justify-center gap-ui-4 p-ui-4 mx-auto">
+      {[220, 320, 384].map(width => (
+        <section aria-label={`${width} px log`} className="max-w-full" key={width} style={{ width }}>
+          <h2 className="mb-ui-2 text-center type-action-small text-ink-secondary">{width} px</h2>
+          <GameLogPanel entries={wrappingEntries} boardTiles={wrappingTiles} playerMap={wrappingPlayers} themeId="emoji"
+            rootClassName="w-full" panelClassName="settlehex-ui-hud flex h-[30rem] flex-col overflow-hidden select-text" />
+        </section>
+      ))}
+    </div>
+  ),
+};
+
 export const PlacementBeforeFirstMove = {
   render: () => stage(<GameLogPanel phase="placement" themeId="emoji" rootClassName="w-full" panelClassName={frameClassName} />),
 };

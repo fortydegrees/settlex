@@ -13,7 +13,6 @@ export function SegmentedControl({ label, options, value, onValueChange, disable
           key={option.value}
           type="button"
           aria-pressed={value === option.value}
-          title={option.title}
           disabled={disabled || option.disabled}
           className={`settlehex-ui-segment settlehex-ui-focus min-h-[2.75rem] min-w-0 truncate rounded-pill py-ui-2 ${density === "compact" ? "px-ui-1 type-caption" : "px-ui-3 type-action-small"}`}
           onClick={() => onValueChange(option.value)}

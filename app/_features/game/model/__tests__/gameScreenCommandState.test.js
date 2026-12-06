@@ -135,6 +135,7 @@ describe("gameScreenCommandState", () => {
         needsToDiscard: false,
         devPlayModalVisible: false,
         showGameOverModal: false,
+        showPostgame: false,
         showGameSettings: false,
         showGameRules: false
       })
@@ -146,6 +147,7 @@ describe("gameScreenCommandState", () => {
         needsToDiscard: true,
         devPlayModalVisible: false,
         showGameOverModal: false,
+        showPostgame: false,
         showGameSettings: false,
         showGameRules: false
       })

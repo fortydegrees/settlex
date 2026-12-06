@@ -224,7 +224,6 @@ export function SandboxBoardShell({
         idlePresence={null}
         matchData={matchMetadata}
         matchMetadata={matchMetadata}
-        matchStats={preset?.matchStats}
       />
 
       {!isViewportWall ? (

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { ChevronRightIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { Button } from "../../../ui/Button";
@@ -12,7 +12,6 @@ import { getPlayerNameHex, normalizePlayerColorId } from "../../theme/playerColo
 import { getPieceSvgPath } from "../../theme/pieceAssets";
 import { DEFAULT_THEME_ID, getResourceIconPath, RESOURCE_ICON_FILES_BY_RESOURCE } from "../../theme/themes";
 import { DEV_CARD_SVGS, DEV_CARD_TEXT } from "../cards/devCardDisplayUtils";
-import { deriveMatchStats } from "../../../../lib/replays/deriveMatchStats";
 import { getMatchResult } from "../model/matchResult";
 import styles from "./MatchStatsSheet.module.css";
 import pointsStyles from "./MatchPointsCard.module.css";
@@ -538,15 +537,7 @@ function KeyMomentsCard({ players, moments, onWatchMoment }) {
   );
 }
 
-export function MatchStatsSheet({
-  embedded = false, finalFocus, open, stats: suppliedStats, replay, frames, timeline,
-  status = "unavailable", onRetry, onClose, onWatchMoment, themeId = DEFAULT_THEME_ID,
-}) {
-  const stats = useMemo(() => {
-    if (suppliedStats) return suppliedStats;
-    if (status !== "ready" || !replay || replay.isComplete === false || !frames?.at(-1)?.state?.G?.core) return null;
-    return deriveMatchStats({ match: replay.match, participants: replay.participants, frames, timeline });
-  }, [suppliedStats, status, replay, frames, timeline]);
+export function MatchStatsSheet({ finalFocus, open, stats, status, onRetry, onClose, onWatchMoment, themeId = DEFAULT_THEME_ID }) {
   const scrollRef = useRef(null);
   const [canScroll, setCanScroll] = useState(true);
   const ready = status === "ready" && Boolean(stats);
@@ -593,16 +584,18 @@ export function MatchStatsSheet({
     };
   }, [open, ready, stats]);
 
-  const content = (
-    <>
+  return (
+    <Dialog open={open} finalFocus={finalFocus} onOpenChange={(nextOpen) => { if (!nextOpen) onClose?.(); }}
+      title="Match stats" titleClassName="sr-only" maxWidthClassName=""
+      className={styles.sheet} bodyClassName={`!mt-0 ${styles.sheetBody}`}>
       <header className={styles.header}>
         <div className="min-w-0">
           {ready && <p className={`type-caption ${styles.eyebrow}`}>{header}</p>}
           <h2 className={`type-page ${styles.headline}`}>{ready ? result : "Match stats"}</h2>
         </div>
-        {!embedded && <IconButton className={styles.close} aria-label="Close match stats" onClick={onClose}>
+        <IconButton className={styles.close} aria-label="Close match stats" onClick={onClose}>
           <XMarkIcon aria-hidden="true" />
-        </IconButton>}
+        </IconButton>
       </header>
       {ready ? (
         <div className={styles.scrollFrame} data-can-scroll={canScroll}>
@@ -622,28 +615,19 @@ export function MatchStatsSheet({
         </div>
       ) : (
         <div className={`type-body-small ${styles.state}`}>
-          {status === "loading" ? (
-            <p role="status" className="inline-flex items-center gap-ui-2">
-              <span aria-hidden="true" className="settlehex-ui-spinner" />
-              Loading match stats…
-            </p>
-          ) : status === "error" ? (
+          {status === "error" || status === "ready" ? (
             <>
               <p role="alert">Match stats couldn’t be loaded.</p>
               {onRetry && <Button variant="secondary" size="sm" onClick={onRetry}>Retry</Button>}
             </>
-          ) : <p>Detailed stats are unavailable for this match.</p>}
+          ) : (
+            <p role="status" className="inline-flex items-center gap-ui-2">
+              <span aria-hidden="true" className="settlehex-ui-spinner" />
+              Loading match stats…
+            </p>
+          )}
         </div>
       )}
-    </>
-  );
-  if (embedded) return content;
-
-  return (
-    <Dialog open={open} finalFocus={finalFocus} onOpenChange={(nextOpen) => { if (!nextOpen) onClose?.(); }}
-      title="Match stats" titleClassName="sr-only" maxWidthClassName=""
-      className={styles.sheet} bodyClassName={`!mt-0 ${styles.sheetBody}`}>
-      {content}
     </Dialog>
   );
 }

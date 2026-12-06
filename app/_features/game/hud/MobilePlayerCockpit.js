@@ -21,6 +21,7 @@ import { useLocalPlayerCommands } from "./useLocalPlayerCommands";
 import { ResourceActionStrip, useResourceActionFlight } from "./ResourceActionStrip";
 import { useResourceAction } from "./useResourceAction";
 import { useTradeDrawer } from "./useTradeDrawer";
+import { useHandDrawerHandoff } from "./useHandDrawerHandoff";
 import { chooseStripKind, nextLastLiveKind } from "./actionStripChoice";
 import { getPlayerColorOption } from "../../theme/playerColors";
 import {
@@ -320,6 +321,7 @@ export function MobilePlayerCockpit({
     captureTradeSlots,
   });
   const tradeOpen = Boolean(liveTrade);
+  const { handDrawer, motionRef } = useHandDrawerHandoff(liveResourceAction?.kind ?? liveTrade?.kind);
   const lastLiveKind = useRef(null);
   lastLiveKind.current = nextLastLiveKind(lastLiveKind.current, { trade: tradeOpen, resource: Boolean(liveResourceAction) });
   const stripKind = chooseStripKind({ trade: tradeOpen, resource: Boolean(liveResourceAction), lastKind: lastLiveKind.current });
@@ -373,12 +375,13 @@ export function MobilePlayerCockpit({
         <div
           className="mobile-player-cockpit flex flex-col"
           data-mobile-player-cockpit="true"
-          data-hand-drawer={liveResourceAction?.kind ?? (tradeOpen ? "trade" : undefined)}
+          data-hand-drawer={handDrawer}
           data-allow-interaction="true"
         >
           <div
-            inert={Boolean(liveResourceAction) || tradeOpen}
-            className={`relative flex h-[3.15rem] items-end justify-center gap-ui-4 overflow-visible ${
+            inert={Boolean(handDrawer)}
+            data-open={!handDrawer}
+            className={`resource-action-dock relative flex h-[3.15rem] items-end justify-center gap-ui-4 overflow-visible ${
               isDevTrayOpen
                 ? "z-[70] -mb-ui-5"
                 : "z-20 -mb-ui-5"
@@ -400,9 +403,17 @@ export function MobilePlayerCockpit({
             data-discard-selecting={discard?.selecting || undefined}
             data-trade-selecting={tradeOpen || undefined}
           >
-            {!readOnly && (stripKind === "trade"
-              ? <ResourceActionStrip current={liveTrade} lastAction={lastTrade} themeId={themeId} playFlight={playFlight} />
-              : <ResourceActionStrip current={liveResourceAction} lastAction={lastAction} themeId={themeId} playFlight={playFlight} />)}
+            {!readOnly && (
+              <ResourceActionStrip
+                player={player}
+                current={stripKind === "trade" ? liveTrade : liveResourceAction}
+                lastAction={stripKind === "trade" ? lastTrade : lastAction}
+                themeId={themeId}
+                playFlight={playFlight}
+                motionRef={motionRef}
+                dockAvailable={!handDrawer}
+              />
+            )}
             <div ref={flightLayer} className="resource-action-flight-layer" aria-hidden="true" />
             {isActive ? <MobileInventoryBorderGlide /> : null}
 
@@ -484,7 +495,7 @@ export function MobilePlayerCockpit({
                   resource={resource}
                   count={discard?.selecting
                     ? discard.remaining(resource)
-                    : (resourceCounts[resource] ?? 0) - (tradeOpen ? tradeGiven(resource) : 0)}
+                    : (resourceCounts[resource] ?? 0) - (liveTrade?.selecting ? tradeGiven(resource) : 0)}
                   discardControl={discard?.selecting ? { enabled: discard.canPick(resource) } : undefined}
                   canQuickTrade={!liveResourceAction && !tradeOpen && canQuickTradeResource(resource)}
                   tradeControl={tradeOpen ? {

@@ -163,7 +163,10 @@ describe('game log turns and results', () => {
 });
 
 it('groups a real engine setup into one beat per settlement with its road and starting cards', () => {
-  const game = createCatanGame({ includeDebugMoves: false, includeEffects: false });
+  const game = {
+    ...createCatanGame({ includeDebugMoves: false, includeEffects: false }),
+    seed: 'game-log-placement',
+  };
   const reducer = CreateGameReducer({ game, isClient: false });
   let state = InitializeGame({ game, numPlayers: 2 });
   const move = (type, ...args) => {

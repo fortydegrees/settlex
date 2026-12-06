@@ -8,6 +8,7 @@ import {
   useMemo,
   useReducer,
   useState,
+  lazy,
   useRef,
 } from "react";
 import { GameScreenWithEffects } from "../game/GameScreen";
@@ -40,6 +41,10 @@ import {
   buildSettleGraphAnalysisView,
   indexSettleGraphAnalysis,
 } from "./settleGraphAnalysisView";
+
+import { LazyDialog } from "../../ui/LazyDialog";
+
+const ReplayMatchStats = lazy(() => import("./ReplayMatchStats"));
 
 const buildReplayMatchData = (participants = []) =>
   participants.map((participant) => ({
@@ -130,9 +135,6 @@ export function PostgameGameBoard(props) {
   });
   const ratingResult = archiveRating ?? liveRating;
   const isComplete = replay?.isComplete !== false;
-  const replayGameOver = useMemo(() => (
-    replay && isComplete ? { winnerId: replay.match?.winnerSeatId, reason: replay.match?.endReason } : null
-  ), [replay, isComplete]);
   const safeFrames = useMemo(() => {
     const frames = hydratedPayload?.frames ?? [];
     if (frames.length > 0) return frames;
@@ -258,10 +260,19 @@ export function PostgameGameBoard(props) {
     },
     [seekReplayEvent, timeline.logEventIndexByKey]
   );
+  const [statsIdentity, setStatsIdentity] = useState(null);
   const replaySeekRef = useRef(null);
   const replayTrayTriggerRef = useRef(null);
   const focusWatchedMoment = useRef(false);
+  const statsOpen = statsIdentity === replayIdentityKey && isComplete;
   const replayEntry = useRef(null);
+  const cancelQueuedReplay = () => dispatchActivation({ type: "cancelRequest", identityKey: replayIdentityKey });
+  const openMatchStats = (camera, themeId) => {
+    cancelQueuedReplay();
+    focusWatchedMoment.current = false;
+    replayEntry.current = { identityKey: replayIdentityKey, camera, themeId };
+    setStatsIdentity(replayIdentityKey);
+  };
   const handleOpenReplay = useCallback((options = {}) => {
     replayEntry.current = { ...options, identityKey: replayIdentityKey };
     dispatchActivation({
@@ -324,7 +335,7 @@ export function PostgameGameBoard(props) {
   ]);
 
   useEffect(() => {
-    if (!replayActive || displaySession.resultsOpen) return undefined;
+    if (!replayActive || displaySession.resultsOpen || statsOpen) return undefined;
     const handleKeyDown = (event) => {
       const target = event.target;
       if (
@@ -345,7 +356,7 @@ export function PostgameGameBoard(props) {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [nextEvent, nextTurn, previousEvent, previousTurn, replayActive, displaySession.resultsOpen]);
+  }, [nextEvent, nextTurn, previousEvent, previousTurn, replayActive, displaySession.resultsOpen, statsOpen]);
 
   const currentEvent =
     timeline.events[displaySession.eventIndex] ?? timeline.events[0] ?? null;
@@ -365,15 +376,13 @@ export function PostgameGameBoard(props) {
           isComplete,
         }),
         replayFinalState: isComplete ? timeline.events.at(-1)?.state : null,
-        replayGameOver,
         resultViewerId: archivedMode ? initialPerspectivePlayerID : bgioProps.playerID,
         resultEndReason: replay?.match?.endReason,
         ratingResult,
         chatMessages,
         initialBoardCamera: entry?.camera,
         focusResultPillOnEntry: Boolean(entry?.startAtResult && entry.eventIndex == null),
-        replayResultView: displaySession.resultView,
-        onReplayResultsOpen: (view) => dispatch({ type: "openResults", view }),
+        onReplayResultsOpen: () => dispatch({ type: "openResults" }),
         onReplayResultsClose: () => dispatch({ type: "closeResults" }),
         onReplayLogEntrySelect: handleReplayLogEntrySelect,
         replayLogSeekIndexByKey: timeline.logEventIndexByKey,
@@ -437,24 +446,26 @@ export function PostgameGameBoard(props) {
     h(GameScreenWithEffects, {
       ...displayProps,
       ...(replayActive ? { replayAnalysisOverlay } : {}),
-      onCancelQueuedReplay: () => {
-        focusWatchedMoment.current = false;
-        dispatchActivation({ type: "cancelRequest", identityKey: replayIdentityKey });
-      },
-      getWatchedMomentFocus: () => focusWatchedMoment.current
-        ? replaySeekRef.current ?? replayTrayTriggerRef.current
-        : null,
-      matchStats: {
-        replay: payloadReadyForIdentity ? replay : null,
-        frames: hydratedPayload?.frames,
-        timeline,
-        status: replayPayloadStatus === "idle" ? "loading" : replayPayloadStatus,
-        onRetry: retryReplayPayload,
-        onWatchMoment: (eventIndex, camera) => {
-          focusWatchedMoment.current = true;
-          if (replayActive) dispatch({ type: "watchMoment", eventIndex });
-          else handleOpenReplay({ startAtResult: true, eventIndex, camera });
-        },
+      matchStatsOpen: statsOpen,
+      onMatchStatsOpen: openMatchStats,
+      onCancelQueuedReplay: cancelQueuedReplay,
+    }),
+    h(LazyDialog, {
+      component: ReplayMatchStats,
+      open: statsOpen,
+      replay: payloadReadyForIdentity ? replay : null,
+      frames: safeFrames,
+      timeline,
+      themeId: entry?.themeId,
+      status: replayPayloadStatus === "idle" ? "loading" : replayPayloadStatus,
+      onRetry: retryReplayPayload,
+      onClose: () => setStatsIdentity(null),
+      finalFocus: () => focusWatchedMoment.current ? replaySeekRef.current ?? replayTrayTriggerRef.current ?? false : undefined,
+      onWatchMoment: (eventIndex) => {
+        focusWatchedMoment.current = true;
+        setStatsIdentity(null);
+        if (replayActive) dispatch({ type: "watchMoment", eventIndex });
+        else handleOpenReplay({ startAtResult: true, eventIndex, camera: replayEntry.current?.camera });
       },
     }),
     replayActive && !displaySession.resultsOpen

@@ -87,9 +87,9 @@ export function getTradeShortcut(event, { canConfirm = false } = {}) {
   if (event.key === "Enter" && canConfirm) {
     // Every trade starts from a button, so focus usually sits on a card or the
     // Trade dock card. A ready trade confirms from there instead of re-activating
-    // it; only the close button and text fields keep their own Enter.
+    // it. Quantity badges keep their native Enter to remove one pick.
     if (event.defaultPrevented || event.repeat || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return null;
-    if (event.target?.closest?.('input, textarea, select, [contenteditable], [role="dialog"], [role="alertdialog"], [data-trade-close]')) return null;
+    if (event.target?.closest?.('input, textarea, select, [contenteditable], [role="dialog"], [role="alertdialog"], [data-trade-close], [data-resource-pick-count]')) return null;
     return "confirm";
   }
   return getResourceActionShortcut(event);

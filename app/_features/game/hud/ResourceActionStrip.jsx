@@ -1,32 +1,27 @@
 /* eslint-disable @next/next/no-img-element */
-import { ArrowDownIcon, ArrowUpIcon, CheckIcon, PlusIcon, XMarkIcon } from "@heroicons/react/24/solid";
+import { CheckIcon } from "@heroicons/react/20/solid";
 import React, { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { STANDARD_RESOURCES } from "../../theme/gameAssets";
 import {
-  getClassicResourceIconPath,
   getClassicSvgPath,
-  getResourceIconPath,
   getThemedSvgPath,
   handleThemeImageError,
 } from "../../theme/themes";
-import { tradeGiveCaption, tradeHint } from "./tradeCopy";
+import { tradeHint } from "./tradeCopy";
 import "./ResourceActionStrip.css";
+import { TradeCardRows } from "./TradeCardRows";
+import { useTradeBoardDismiss } from "./useTradeBoardDismiss";
+import { DrawerResourceFace, drawerResourceFile } from "./DrawerResourceFace";
+import { ResourcePickCount } from "./ResourcePickCount";
 
-const CARD_ART = {
-  Wood: "card_wood.svg",
-  Brick: "card_brick.svg",
-  Sheep: "card_sheep.svg",
-  Wheat: "card_wheat.svg",
-  Ore: "card_ore.svg",
-};
-const cardPath = (resource) => `cards/resource/${CARD_ART[resource]}`;
-const presenceClass = "settlehex-ui-motion-presence resource-action-presence";
+import { ResourceDisplayContext, ResourceDrawerPreview } from "./resourceDisplay";
 
 function settleDiscardEntrance(hud) {
   // A quick pick or Enter needs the final slot positions even during the shake.
   if (!hud?.hasAttribute("data-discard-selecting")) return;
   for (const animation of hud.getAnimations?.({ subtree: true }) ?? []) {
-    if (animation.animationName?.startsWith("discard-intro-")) animation.finish();
+    const drawerSlide = animation.transitionProperty === "transform" && animation.effect?.target?.matches(".resource-action-slide");
+    if (drawerSlide || animation.animationName?.startsWith("discard-intro-")) animation.finish();
   }
 }
 
@@ -38,6 +33,7 @@ function isTradeDrawerRising(hud) {
 }
 
 export function useResourceActionFlight(themeId) {
+  const icons = React.useContext(ResourceDisplayContext) === "icons";
   const flightLayer = useRef(null);
   const flights = useRef(new Map());
   const pendingShift = useRef(null);
@@ -45,10 +41,14 @@ export function useResourceActionFlight(themeId) {
   useEffect(() => {
     const activeFlights = flights.current;
     return () => {
-      for (const { animation } of activeFlights.values()) animation.cancel();
+      for (const { animation, ghost, slot } of activeFlights.values()) {
+        animation.cancel();
+        ghost.remove();
+        delete slot.dataset.cardInFlight;
+      }
       activeFlights.clear();
     };
-  }, [themeId]);
+  }, [themeId, icons]);
 
   useLayoutEffect(() => {
     if (!pendingShift.current) return;
@@ -93,10 +93,11 @@ export function useResourceActionFlight(themeId) {
     prior?.animation.cancel();
 
     const ghost = document.createElement("img");
-    const path = cardPath(resource);
+    const path = drawerResourceFile(resource, icons);
     ghost.src = getThemedSvgPath(themeId, path);
     ghost.onerror = (event) => handleThemeImageError(event, getClassicSvgPath(path));
-    ghost.className = "resource-action-flight-card";
+    const discardIcon = icons && !slot.matches("img");
+    ghost.className = discardIcon ? "resource-action-flight-card discard-icon-flight" : "resource-action-flight-card";
     ghost.alt = "";
     layer.append(ghost);
     if (typeof ghost.animate !== "function") {
@@ -121,7 +122,7 @@ export function useResourceActionFlight(themeId) {
         timing: { duration: Number.parseFloat(sheetStyle.getPropertyValue("--settlehex-ui-motion-resize")), easing },
       };
     }
-    const { width, height } = slot.getBoundingClientRect();
+    const { width, height } = (discardIcon ? ghost : slot).getBoundingClientRect();
     ghost.style.width = `${width}px`;
     ghost.style.height = `${height}px`;
     const startScale = prior ? start.width / width : reverse ? 1 : 0.65;
@@ -139,7 +140,7 @@ export function useResourceActionFlight(themeId) {
         easing,
       },
     );
-    flights.current.set(index, { animation, ghost });
+    flights.current.set(index, { animation, ghost, slot });
     const finish = () => {
       ghost.remove();
       if (flights.current.get(index)?.animation !== animation) return;
@@ -149,7 +150,7 @@ export function useResourceActionFlight(themeId) {
     animation.onfinish = finish;
     animation.oncancel = finish;
     if (reverse) delete slot.dataset.cardInFlight;
-  }, [themeId]);
+  }, [themeId, icons]);
 
   const captureDiscardSlots = () => {
     // Enter can confirm while the last pick is still travelling into the tray.
@@ -165,7 +166,7 @@ export function useResourceActionFlight(themeId) {
       const rect = face.getBoundingClientRect();
       // Cards in scrolled-away rows leave from the closest edge of the drawer.
       const top = visible ? Math.max(visible.top, Math.min(rect.top, visible.bottom - rect.height)) : rect.top;
-      return { resource: face.dataset.discardResource, face, rect: { left: rect.left, top, width: rect.width, height: rect.height } };
+      return { resource: face.dataset.discardResource, face, src: icons ? face.src : undefined, rect: { left: rect.left, top, width: rect.width, height: rect.height } };
     });
   };
 
@@ -178,6 +179,7 @@ export function useResourceActionFlight(themeId) {
       resource: face.dataset.tradeResource,
       side: face.dataset.tradeSide,
       face,
+      src: icons ? face.src : undefined,
       rect: (({ left, top, width, height }) => ({ left, top, width, height }))(face.getBoundingClientRect()),
     }));
   };
@@ -185,12 +187,11 @@ export function useResourceActionFlight(themeId) {
   return { flightLayer, playFlight, captureDiscardSlots, captureTradeSlots };
 }
 
-function DiscardSlots({ action, active, themeId }) {
+function DiscardSlots({ action, active, themeId, icons }) {
   return (
     <div className="resource-action-slots">
       {Array.from({ length: action.count }, (_, index) => {
         const resource = action.cards[index];
-        const path = resource ? cardPath(resource) : null;
         return (
           <span className="resource-action-slot-rail" key={index}>
             <span data-resource-action-slot={index} className="resource-action-slot rounded-small" data-filled={resource ? "true" : undefined}>
@@ -198,16 +199,12 @@ function DiscardSlots({ action, active, themeId }) {
                 <button
                   type="button"
                   aria-label={`Put back ${resource.toLowerCase()}`}
-                  className="resource-action-selected settlehex-ui-focus rounded-small"
+                  className={`resource-action-selected settlehex-ui-focus ${icons ? "settlehex-hud-dock-card rounded-control" : "rounded-small"}`}
                   disabled={!active || !action.editable}
                   onClick={() => action.putBack(index)}
                 >
-                  <img
-                    data-discard-resource={resource}
-                    src={getThemedSvgPath(themeId, path)} alt="" draggable={false}
-                    onError={(event) => handleThemeImageError(event, getClassicSvgPath(path))}
-                  />
-                  {action.editable && <span className="resource-action-remove rounded-pill" aria-hidden="true"><XMarkIcon className="h-4 w-4" /></span>}
+                  <DrawerResourceFace resource={resource} themeId={themeId} icons={icons} data-discard-resource={resource} />
+                  {action.editable && <ResourcePickCount count={1} showCount={false} showRemove />}
                 </button>
               )}
             </span>
@@ -233,28 +230,16 @@ function PickerResources({ action, active, themeId }) {
               type="button"
               aria-label={`Pick ${resource.toLowerCase()}${bankCount == null ? "" : `, ${bankCount} in the bank`}`}
               aria-pressed={Boolean(selected)}
-              className={`resource-action-bank-pick settlehex-hud-dock-card settlehex-ui-focus rounded-control ${canPick ? "enabled" : ""} ${selected ? "selected" : ""}`}
+              data-plenty-resource={!monopoly ? resource : undefined}
+              className={`resource-action-bank-pick resource-drawer-tile settlehex-hud-dock-card settlehex-ui-focus ${selected ? "selected" : ""}`}
               disabled={!canPick}
               onClick={() => action.pick(resource)}
             >
-              <img
-                src={getResourceIconPath(themeId, resource)} alt="" draggable={false}
-                onError={(event) => handleThemeImageError(event, getClassicResourceIconPath(resource))}
-              />
+              <DrawerResourceFace resource={resource} themeId={themeId} icons />
               {bankCount != null && <span aria-hidden="true" className="resource-action-bank-stock type-hud-card-copy">{bankCount}</span>}
             </button>
-            {!monopoly && selected > 0 && (
-              canUndo ? (
-                <button
-                  type="button"
-                  className="resource-action-bank-count settlehex-hud-piece-count-badge settlehex-ui-focus rounded-pill"
-                  aria-label={`Clear one ${resource.toLowerCase()} pick`}
-                  onClick={() => action.putBack(action.cards.lastIndexOf(resource))}
-                >
-                  {selected}
-                </button>
-              ) : <span className="resource-action-bank-count settlehex-hud-piece-count-badge rounded-pill" aria-hidden="true">{selected}</span>
-            )}
+            {!monopoly && <ResourcePickCount count={selected} resource={resource}
+              onRemove={canUndo ? () => action.putBack(action.cards.lastIndexOf(resource)) : undefined} />}
           </span>
         );
       })}
@@ -262,87 +247,10 @@ function PickerResources({ action, active, themeId }) {
   );
 }
 
-function TradeCard({ resource, themeId, side, slot }) {
-  const path = cardPath(resource);
-  return (
-    <img
-      data-trade-resource={resource} data-trade-side={side}
-      data-resource-action-slot={slot}
-      src={getThemedSvgPath(themeId, path)} alt="" draggable={false}
-      onError={(event) => handleThemeImageError(event, getClassicSvgPath(path))}
-    />
-  );
-}
-
-function TradeLanes({ action, active, themeId }) {
-  const given = STANDARD_RESOURCES.filter((resource) => action.trade.give.includes(resource));
-  const bankKinds = STANDARD_RESOURCES.filter((resource) => !given.includes(resource));
-  // Once every pick is used the other bank cards dim, but stay live: a tap replaces the last pick.
-  const picksFull = action.capacity > 0 && action.trade.receive.length === action.capacity;
-  // Give cards are numbered in the order they are drawn: grouped by kind.
-  let slot = 0;
-  return (
-    <div className="resource-action-trade">
-      <span className="resource-action-trade-caption type-hud-card-copy">From the bank</span>
-      <div className="resource-action-trade-bank">
-        {bankKinds.map((resource) => {
-          const picked = action.trade.receive.filter((card) => card === resource).length;
-          const empty = action.bank && (action.bank[resource] ?? 0) === 0;
-          const canPick = active && action.canReceive(resource);
-          const canPickAnother = picked > 0 && canPick && action.trade.receive.length < action.capacity;
-          return (
-            <span key={resource} className="relative inline-flex">
-              <button
-                type="button"
-                className="resource-action-trade-pick settlehex-ui-focus rounded-small"
-                data-picked={picked > 0 || undefined} data-empty={empty || undefined}
-                data-waiting={action.trade.give.length === 0 || undefined}
-                data-spare={(picksFull && !picked) || undefined}
-                aria-pressed={picked > 0}
-                aria-label={empty ? `${resource}, none left in the bank` : picked ? `Unpick ${resource.toLowerCase()}` : `Get ${resource.toLowerCase()}`}
-                disabled={!active || !action.editable || (!picked && !canPick)}
-                onClick={() => (picked ? action.unreceive(resource) : action.receive(resource))}
-              >
-                <TradeCard resource={resource} themeId={themeId} side={picked ? "receive" : "bank"} />
-                {picked > 1 && <span className="resource-action-trade-count settlehex-hud-piece-count-badge rounded-pill" aria-hidden="true">{picked}</span>}
-                {empty && <span className="resource-action-trade-empty rounded-pill type-hud-card-copy" aria-hidden="true">0 left</span>}
-                {picked > 0 && <span className="resource-action-trade-arrow mobile-primary-turn-button--end-turn" data-direction="in" aria-hidden="true"><ArrowDownIcon className="h-3.5 w-3.5" /></span>}
-              </button>
-              {canPickAnother && (
-                <button type="button" className="resource-action-trade-add settlehex-hud-piece-count-badge settlehex-ui-focus rounded-pill"
-                  aria-label={`Get another ${resource.toLowerCase()}`} onClick={() => action.receive(resource)}>
-                  <PlusIcon className="h-4 w-4" aria-hidden="true" />
-                </button>
-              )}
-            </span>
-          );
-        })}
-      </div>
-      <div className="resource-action-trade-give">
-        {given.length === 0 && <span className="resource-action-trade-slot rounded-small" aria-hidden="true" />}
-        {given.map((resource) => {
-          const cards = action.trade.give.filter((card) => card === resource);
-          return (
-            <button
-              key={resource} type="button"
-              className="resource-action-trade-stack settlehex-ui-focus rounded-small"
-              aria-label={`Take back ${cards.length} ${resource.toLowerCase()}`}
-              disabled={!active || !action.editable}
-              onClick={() => action.takeBack(resource)}
-            >
-              {cards.map((card) => <TradeCard key={slot} resource={card} themeId={themeId} side="give" slot={slot++} />)}
-              <span className="resource-action-trade-arrow" data-direction="out" aria-hidden="true"><ArrowUpIcon className="h-3.5 w-3.5" /></span>
-              {action.editable && <span className="resource-action-remove rounded-pill" aria-hidden="true"><XMarkIcon className="h-4 w-4" /></span>}
-            </button>
-          );
-        })}
-      </div>
-      <span className="resource-action-trade-caption type-hud-card-copy">{tradeGiveCaption(action)}</span>
-    </div>
-  );
-}
-
-export function ResourceActionStrip({ current, lastAction, themeId, playFlight }) {
+export function ResourceActionStrip({ current, lastAction, player, themeId, playFlight, motionRef, dockAvailable = true }) {
+  const preview = React.useContext(ResourceDrawerPreview);
+  const resourceDisplay = React.useContext(ResourceDisplayContext);
+  const icons = resourceDisplay === "icons";
   const action = current ?? lastAction;
   const active = Boolean(current);
   const timeoutCards = current?.timeout ? current.cards : null;
@@ -350,6 +258,7 @@ export function ResourceActionStrip({ current, lastAction, themeId, playFlight }
     timeoutCards?.forEach((resource, index) => playFlight(resource, index));
   }, [playFlight, timeoutCards]);
   const position = useRef(null);
+  useTradeBoardDismiss(current?.kind === "trade" && current.editable, current?.close, position);
   const pickerKey = current?.editable && (current.kind === "dev-yop" || current.kind === "dev-monopoly") ? current.key : null;
   const pickerReady = Boolean(pickerKey && current.canConfirm);
   useLayoutEffect(() => {
@@ -368,14 +277,14 @@ export function ResourceActionStrip({ current, lastAction, themeId, playFlight }
     // nowhere to stay. A keyboard user lands on the first card they can give when
     // the drawer opens, and back on Trade when it closes.
     const opened = Boolean(openTradeKey);
-    if (opened === wasTradeOpen.current) return;
+    if (opened === wasTradeOpen.current || (!opened && !dockAvailable)) return;
     wasTradeOpen.current = opened;
     if (document.documentElement.dataset.settlehexInput === "pointer") return;
     const focused = document.activeElement;
     if (focused && focused !== document.body && !focused.closest("[inert]")) return;
     const hud = position.current?.closest("[data-player-action-hud], [data-mobile-player-cockpit]");
     hud?.querySelector(opened ? "[data-trade-lit]" : '[data-dock-action="trade"]')?.focus();
-  }, [openTradeKey]);
+  }, [openTradeKey, dockAvailable]);
   if (!action) return null;
 
   const discard = action.kind === "discard";
@@ -390,73 +299,71 @@ export function ResourceActionStrip({ current, lastAction, themeId, playFlight }
   const subtitle = trade
     ? action.selecting ? tradeHint(action) : ""
     : discard
-    ? !action.selecting ? action.waitingFor ? `Waiting for ${action.waitingFor}` : ""
-      : action.cards.length ? "" : "Tap your cards below"
+    ? action.selecting && !action.cards.length ? "Tap your cards below" : ""
     : monopoly ? action.cards[0] ?? "Choose a resource"
     : action.cards.length ? `${action.cards.length} of ${action.count}` : `Pick ${action.count}`;
   const canConfirm = active && action.canConfirm;
   const confirmed = (discard || trade) && !action.selecting;
 
+  const Preview = preview?.Drawer;
+  if (trade && Preview) {
+    return <Preview action={action} active={active} themeId={themeId} positionRef={position} />;
+  }
+
+  const TradeBody = preview?.Body ?? TradeCardRows;
+  const PreviewHeading = preview?.ActionHeading;
+  const confirm = (
+    <button type="button"
+      aria-label={trade ? (confirmed ? "Cards traded" : "Confirm trade") : confirmed ? "Cards discarded" : discard ? "Confirm discard" : `Confirm ${title}`}
+      disabled={!canConfirm}
+      className="resource-action-confirm settlehex-ui-focus settlehex-ui-heavy rounded-control"
+      data-ready={canConfirm} data-confirmed={confirmed} onClick={action.confirm}>
+      <span aria-hidden="true" className="resource-confirm-idle settlehex-hud-dock-card" />
+      <span aria-hidden="true" className="resource-confirm-ready mobile-primary-turn-button--end-turn border" />
+      <CheckIcon className="resource-action-check h-6 w-6" aria-hidden="true" />
+    </button>
+  );
   return (
     <div
       ref={position}
+      data-resource-display={resourceDisplay}
       id={active && kind === "picker" ? "local-resource-choice-drawer" : undefined}
       className="resource-action-strip-position"
       data-kind={kind}
     >
-      <div
-        role="group"
-        aria-label={trade ? "Trade with the bank" : discard ? `Discard ${action.count} cards` : title}
-        aria-busy={action.pending || undefined}
-        className={`${presenceClass} resource-action-strip settlehex-hud-glass text-ink-hud-on-glass`}
-        data-open={active}
-        data-kind={kind}
-        data-discarded={confirmed || undefined}
-        data-timeout={active && action.timeout ? "true" : undefined}
-        onAnimationEnd={(event) => {
-          if (action.timeout && event.target === event.currentTarget && event.animationName === "resource-action-timeout-settle") {
-            action.finishTimeout();
-          }
-        }}
-        inert={!active || undefined}
-      >
-        <div className="resource-action-copy">
-          <div className="type-hud-primary whitespace-nowrap">{title}</div>
-          {subtitle && <div className="resource-action-subtitle type-hud-card-copy truncate" title={subtitle}>{subtitle}</div>}
-          <span className="sr-only" role="status" aria-live="polite">
-            {trade ? subtitle || title
-              : monopoly ? action.cards[0] ? `${action.cards[0]} selected` : subtitle
-              : action.selecting ? `${action.cards.length} of ${action.count} selected` : subtitle || title}
-          </span>
-        </div>
-        {trade ? <TradeLanes action={action} active={active} themeId={themeId} />
-          : discard ? <DiscardSlots action={action} active={active} themeId={themeId} />
-          : <PickerResources action={action} active={active} themeId={themeId} />}
-        {trade && (
-          <button
-            type="button" aria-label="Close trade" data-trade-close
-            className="resource-action-trade-close settlehex-hud-dock-card settlehex-ui-focus rounded-pill"
-            disabled={!active || !action.editable}
-            onClick={action.close}
-          >
-            <XMarkIcon className="h-4 w-4" aria-hidden="true" />
-          </button>
-        )}
-        <button
-          type="button"
-          aria-label={trade ? (confirmed ? "Cards traded" : "Confirm trade") : confirmed ? "Cards discarded" : discard ? "Confirm discard" : `Confirm ${title}`}
-          disabled={!canConfirm}
-          className={`resource-action-confirm settlehex-ui-focus text-ink-hud-on-glass rounded-control ${!trade && canConfirm
-            ? "settlehex-ui-heavy mobile-primary-turn-button--end-turn border"
-            : "settlehex-hud-dock-card"}`}
-          data-ready={canConfirm}
-          data-confirmed={confirmed}
-          onClick={action.confirm}
+      <div ref={motionRef} className="resource-action-slide" data-open={active}>
+        <div
+          role="group"
+          aria-label={trade ? "Trade with the bank" : discard ? `Discard ${action.count} cards` : title}
+          aria-busy={action.pending || undefined}
+          data-plenty-effect={action.kind === "dev-yop" ? action.effectId : undefined}
+          className={`resource-action-strip settlehex-hud-glass ${discard ? "text-ink-hud-on-glass" : "resource-drawer-light"}${trade ? " offer-panel" : ""}`}
+          data-open={active}
+          data-kind={kind}
+          data-layout={trade ? (preview?.Body ? "tray" : "rows") : undefined}
+          data-discarded={confirmed || undefined}
+          data-timeout={active && action.timeout ? "true" : undefined}
+          onAnimationEnd={(event) => {
+            if (action.timeout && event.target === event.currentTarget && event.animationName === "resource-action-timeout-settle") {
+              action.finishTimeout();
+            }
+          }}
+          inert={!active || undefined}
         >
-          {trade && <span aria-hidden="true" className="resource-action-confirm-fill mobile-primary-turn-button mobile-primary-turn-button--end-turn rounded-control" />}
-          <CheckIcon className="resource-action-check h-6 w-6" aria-hidden="true" />
-        </button>
+          {trade ? <TradeBody action={action} themeId={themeId} confirm={confirm} icons={icons} player={player} RowMarker={preview?.TradeRowMarker} /> : <>
+            {PreviewHeading ? <PreviewHeading action={action} subtitle={subtitle} /> : <div className="resource-action-copy">
+              {discard ? <div className="type-hud-primary whitespace-nowrap">{title}</div> : <h2 className="type-section">{title}</h2>}
+              {discard && subtitle && <div className="resource-action-subtitle type-hud-card-copy truncate" title={subtitle}>{subtitle}</div>}
+            </div>}
+            {discard ? <DiscardSlots action={action} active={active} themeId={themeId} icons={icons} /> : <PickerResources action={action} active={active} themeId={themeId} />}
+            {confirm}
+          </>}
+        </div>
       </div>
+      <span className="sr-only" role="status" aria-live="polite">
+        {!active && (!confirmed || discard) ? "" : trade ? subtitle || title : monopoly ? action.cards[0] ? `${action.cards[0]} selected` : subtitle
+          : action.selecting ? `${action.cards.length} of ${action.count} selected` : subtitle || title}
+      </span>
     </div>
   );
 }

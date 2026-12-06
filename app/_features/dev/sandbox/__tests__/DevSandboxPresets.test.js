@@ -1,5 +1,6 @@
 import { canPlaceRobber, getRobberVictims } from "@settlehex/game-core";
 import { describe, expect, it } from "vitest";
+import { buildSandboxActivePlayers } from "../activePlayers";
 import {
   SANDBOX_PRESETS,
   buildSandboxMatchMetadata,
@@ -21,9 +22,21 @@ describe("Dev sandbox presets", () => {
       "robber-move",
       "trade-ready",
       "dev-card-ready",
+      "monopoly",
+      "year-of-plenty",
       "game-over"
     ]);
   });
+
+  it.each([["monopoly", "monopoly"], ["year-of-plenty", "yearOfPlenty"]])(
+    "opens the %s resource picker for the current seat",
+    (preset, type) => {
+      const { devScenarioState: G } = getSandboxPreset(preset);
+      const playerId = G.core.turn.currentPlayerId;
+      expect(G.devCardPlay).toMatchObject({ type, playerId, startedFromStage: "postRoll" });
+      expect(buildSandboxActivePlayers(G)[playerId]).toBe("devCardChoice");
+    }
+  );
 
   it("coerces an invalid viewer seat to the first legal seat", () => {
     expect(coerceViewerSeat({ playerIds: ["0", "1"] }, "9")).toBe("0");
@@ -40,20 +53,6 @@ describe("Dev sandbox presets", () => {
     });
     expect(metadata.map((player) => player.id)).toEqual(preset.playerIds);
   });
-});
-
-it("uses the same completed game for the sandbox board and detailed stats", () => {
-  const preset = getSandboxPreset("game-over");
-  const { core } = preset.devScenarioState;
-  const { stats } = preset.matchStats;
-  expect(stats.winnerId).toBe(core.gameOver.winnerId);
-  expect(stats.turns).toBeGreaterThan(10);
-  expect(stats.players).toHaveLength(preset.playerIds.length);
-  expect(stats.players.map(({ id, score }) => [id, score])).toEqual(
-    preset.playerIds.map(id => [id, core.playerStateById[id].victoryPoints]),
-  );
-  expect(stats.dice.some(({ count }) => count > 0)).toBe(true);
-  expect(stats.keyMoments.length).toBeGreaterThan(0);
 });
 
 it("starts a duel with both seats over the limit and waiting to discard after a seven", () => {

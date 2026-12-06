@@ -4,48 +4,23 @@ import { GlassPillButton } from "../../../ui/GlassPillButton";
 import { Presence } from "../../../ui/Presence";
 import "./MatchResultCard.css";
 
-export function PostgameResultsButton({
-  onShow, onShowStats, onLobby, lobbyPending, buttonRef, statsButtonRef,
-  hidden = false, replayStatus = null, onRetry,
-}) {
+// After a match the top-right utility slot (Resign during play) holds one quiet
+// glass Results action. The result card it opens owns Match stats and the way
+// back to the lobby, so this slot never repeats them.
+export function PostgameResultsButton({ onShow, buttonRef, replayStatus = null, onRetry }) {
   return (
-    <div
-      className="fixed right-3 top-3 z-40 sm:right-4 sm:top-4"
-      data-allow-interaction="true"
-      hidden={hidden}
-    >
-      <nav aria-label="Postgame actions" className="flex gap-ui-1.5" data-postgame-trigger="">
-        <GlassPillButton
-          ref={buttonRef}
-          onClick={onShow}
-          size="sm"
-          className="settlehex-ui-game-utility"
-          aria-label="Open game results"
-          aria-haspopup="dialog"
-        >
-          <span aria-hidden="true">🏆</span>
-          <span>Results</span>
-        </GlassPillButton>
-        {onShowStats && <GlassPillButton
-          ref={statsButtonRef}
-          onClick={onShowStats}
-          size="sm"
-          className="settlehex-ui-game-utility"
-          aria-label="Open match stats"
-          aria-haspopup="dialog"
-        >
-          Stats
-        </GlassPillButton>}
-        {onLobby && <GlassPillButton
-          size="sm"
-          className="settlehex-ui-game-utility"
-          onClick={onLobby}
-          pending={lobbyPending}
-          pendingLabel="Returning…"
-        >
-          Lobbies
-        </GlassPillButton>}
-      </nav>
+    <div className="fixed right-3 top-3 z-40 sm:right-4 sm:top-4" data-allow-interaction="true">
+      <GlassPillButton
+        ref={buttonRef}
+        onClick={onShow}
+        className="settlehex-ui-game-utility"
+        aria-label="Open game results"
+        data-replay-results-trigger=""
+        data-allow-interaction="true"
+      >
+        <span aria-hidden="true">🏆</span>
+        <span>Results</span>
+      </GlassPillButton>
       <Presence
         show={replayStatus === "loading" || replayStatus === "error"}
         className="result-replay-status type-caption"

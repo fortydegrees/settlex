@@ -25,6 +25,7 @@ describe("gameScreenDisplayModel", () => {
         winnerId: "0",
         reason: "Disconnect Forfeit"
       },
+      isGameOver: true,
       matchData: [
         {
           id: "0",
@@ -76,6 +77,11 @@ describe("gameScreenDisplayModel", () => {
     expect(model.isWinner).toBe(true);
     expect(model.winnerVP).toBe(2);
     expect(model.gameOverReasonText).toBe("Disconnect Forfeit");
+    expect(model.postgameSummary).toEqual([
+      { label: "Winner", value: "Dana Prime" },
+      { label: "Reason", value: "Disconnect Forfeit" },
+      { label: "Final VP", value: "2" }
+    ]);
     expect(
       model.scoreboard.map(({ id, vp, isWinner }) => ({ id, vp, isWinner }))
     ).toEqual([
@@ -90,7 +96,7 @@ describe("gameScreenDisplayModel", () => {
     });
   });
 
-  it("formats game-over reasons and an unknown winner", () => {
+  it("keeps game-over reason and summary formatting centralized", () => {
     expect(getGameOverReasonCopy()).toBe("Victory Points");
     expect(getGameOverReasonCopy("victoryPoints")).toBe("Victory Points");
     expect(getGameOverReasonCopy("AFK Forfeit")).toBe("AFK Forfeit");
@@ -100,10 +106,12 @@ describe("gameScreenDisplayModel", () => {
       core: createEmptyState(["0"]),
       playerID: "0",
       gameOverState: null,
+      isGameOver: false,
       matchData: [],
       matchMetadata: []
     });
 
+    expect(model.postgameSummary).toEqual([]);
     expect(model.winnerName).toBe("Unknown");
     expect(model.winnerVP).toBeNull();
   });

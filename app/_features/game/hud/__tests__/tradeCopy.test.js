@@ -12,8 +12,10 @@ describe("trade drawer copy", () => {
     expect(tradeHint(view(giving, ["Ore"], 1))).toBe("4 wood for 1 ore");
   });
 
-  it("asks for as many cards as the capacity", () => {
-    expect(tradeHint(view(["Brick", "Brick", "Brick", "Wood", "Wood", "Wood", "Wood"], [], 2))).toMatch(/2 cards/);
+  it("announces how many picks are still needed", () => {
+    const giving = ["Brick", "Brick", "Brick", "Wood", "Wood", "Wood", "Wood"];
+    expect(tradeHint(view(giving, [], 2))).toMatch(/2 cards/);
+    expect(tradeHint(view(giving, ["Sheep"], 2))).toBe("1 of 2 selected. Choose 1 more.");
   });
 
   it("names the source of each given kind's rate", () => {

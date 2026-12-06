@@ -15,7 +15,6 @@ export const createReplaySessionState = ({
   mobilePanelOpen: false,
   chartOpen: false,
   resultsOpen: false,
-  resultView: "overview",
   resultsReturnPanelOpen: null,
   resultsReturnMobilePanelOpen: null,
   terminalResultsSeen: startAtResult,
@@ -23,14 +22,13 @@ export const createReplaySessionState = ({
 
 const openReplayResults = (
   state,
-  { eventIndex, view = "overview", markTerminalSeen = false }
+  { eventIndex, markTerminalSeen = false }
 ) => ({
   ...state,
   eventIndex,
   panelOpen: false,
   mobilePanelOpen: false,
   resultsOpen: true,
-  resultView: view,
   resultsReturnPanelOpen: state.panelOpen,
   resultsReturnMobilePanelOpen: state.mobilePanelOpen,
   terminalResultsSeen: state.terminalResultsSeen || markTerminalSeen,
@@ -114,9 +112,9 @@ export const replaySessionReducer = (state, action) => {
   }
   if (action.type === "openResults") {
     if (state.isComplete === false) return state;
-    const view = action.view ?? "overview";
-    if (state.resultsOpen) return { ...state, resultView: view };
-    return openReplayResults(state, { eventIndex: state.eventIndex, view });
+    return openReplayResults(state, {
+      eventIndex: state.eventIndex,
+    });
   }
   if (action.type === "closeResults") {
     return {
@@ -137,7 +135,6 @@ export const replaySessionReducer = (state, action) => {
       resultsOpen: false,
       terminalResultsSeen: true,
       panelOpen: true,
-      mobilePanelOpen: state.resultsReturnMobilePanelOpen ?? state.mobilePanelOpen,
       resultsReturnPanelOpen: null,
       resultsReturnMobilePanelOpen: null,
     };

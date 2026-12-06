@@ -17,7 +17,7 @@ values must not be mechanically replaced with product typography or colours.
 | `app/_features/game/feed/FeedTokenRow.jsx` | Miniature dice, resource and tile tokens | Feed prose uses normal roles; miniature artwork preserves its source token proportions. |
 | `app/_features/game/hud/MiniDiceFace.jsx`, `app/_features/game/hud/Die.css` | Dice faces and pips | Circular pip geometry and face contrast are graphic marks. |
 | `app/_features/theme/playerColors.js` | Player identity palette and contrast decisions | Player colour is game/user data, not interface emphasis. |
-| `app/_features/game/dialogs/GameOverModal.js`, `MatchResultCard.jsx`, `app/_features/replay/components/ReplayScoreChart.jsx` | Player-derived swatch/chart colours | Results and replay retain the player's identity colour. Surrounding copy, charts and controls use shared recipes. |
+| `app/_features/game/dialogs/GameOverModal.js`, `PostgameOverlay.js`, `app/_features/replay/components/ReplayScoreChart.jsx` | Player-derived swatch/chart colours | Results and replay retain the player's identity colour. Surrounding copy, charts and controls use shared recipes. |
 | `app/_features/home/HomeTitleChrome.js` | Optional Sx/logo SVG glyph fit | Fixed-coordinate logo artwork, separate from Outfit UI and the opt-in display face. Unused action styling metadata is removed. |
 | `app/_features/home/demo/HomeDemoBoardPoster.js`, `HomeDemoBoardPoster.module.css`, `homeDemoSequence.js` | Scaled poster number chips and player-colour data | The fallback must visually match the live board and demo sequence. |
 | `app/_features/dev/storybook/*Fixtures.js` | Explicit player-colour fixture data | Identity values are intentionally illustrative, not consumer CSS. |

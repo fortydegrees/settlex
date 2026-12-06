@@ -34,15 +34,6 @@
   margin: 0;
 }
 
-.navigation {
-  flex: none;
-  padding: var(--settlehex-ui-space-3) var(--settlehex-stats-gutter) 0;
-}
-
-.navigation + .header {
-  padding-block-start: var(--settlehex-ui-space-3);
-}
-
 .header {
   display: flex;
   align-items: center;

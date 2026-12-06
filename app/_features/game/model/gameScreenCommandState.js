@@ -61,6 +61,7 @@ export function getHasBlockingModal({
   needsToDiscard,
   devPlayModalVisible,
   showGameOverModal,
+  showPostgame,
   showGameSettings,
   showGameRules
 } = {}) {
@@ -69,6 +70,7 @@ export function getHasBlockingModal({
       needsToDiscard ||
       devPlayModalVisible ||
       showGameOverModal ||
+      showPostgame ||
       showGameSettings ||
       showGameRules
   );

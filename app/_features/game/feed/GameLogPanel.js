@@ -75,6 +75,13 @@ const GameLogPanelComponent = ({
 
   const renderLine = (line) => {
     const copyTokens = getGameLogCopyTokens(line.tokens);
+    const renderedTokens = line.tokens.map((token, tokenIndex) => (
+      <span key={`${line.key}-${tokenIndex}`}
+        data-log-copy={token.kind === "text" || token.kind === "player" ? undefined : copyTokens[tokenIndex]}>
+        <FeedTokenRow token={token} themeId={themeId} />
+      </span>
+    ));
+    const tileStart = line.isPlacementSettlement ? line.tokens.findIndex(token => token.kind === "tileDestination") : -1;
     return (
       <div
         key={line.key}
@@ -87,12 +94,12 @@ const GameLogPanelComponent = ({
       >
         {line.nested && !line.icon ? null : <GameLogIcon icon={line.icon} playerMap={playerMap} themeId={themeId} />}
         <span className="settlehex-ui-log-text">
-          {line.tokens.map((token, tokenIndex) => (
-            <span key={`${line.key}-${tokenIndex}`}
-              data-log-copy={token.kind === "text" || token.kind === "player" ? undefined : copyTokens[tokenIndex]}>
-              <FeedTokenRow token={token} themeId={themeId} />
-            </span>
-          ))}
+          {tileStart === -1 ? renderedTokens : (
+            <>
+              {renderedTokens.slice(0, tileStart)}
+              <span className="settlehex-ui-log-placement-tiles">{renderedTokens.slice(tileStart)}</span>
+            </>
+          )}
           {line.timedOut ? (
             <span className="settlehex-ui-log-tag type-caption text-ink-secondary" data-log-copy=" (timed out)">
               <ClockIcon aria-hidden="true" />timed out

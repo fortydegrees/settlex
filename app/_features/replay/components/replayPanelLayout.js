@@ -16,8 +16,17 @@ export const getReplayRailOffset = (ratio) => {
   }px)`;
 };
 
-// A duel has three fixed choices. A select leaves room for full names in larger games.
-export const shouldUseSegmentedReplayPerspective = (players = []) => players.length === 2;
+export const REPLAY_SEGMENTED_NAME_LIMIT = 14;
+
+// Segments only survive a duel with short names. Three or four seats, or a
+// username long enough to need truncating, go to the select instead — the
+// design would rather wrap nothing than squeeze four ellipsised names into one
+// row of a 21rem panel.
+export const shouldUseSegmentedReplayPerspective = (players = []) =>
+  players.length === 2 &&
+  players.every(
+    (player) => (player?.name?.length ?? 0) <= REPLAY_SEGMENTED_NAME_LIMIT
+  );
 
 // Board sits between the two seats, so the control reads as a spatial choice.
 export const getSegmentedReplayPerspectiveOptions = (players = []) =>

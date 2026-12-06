@@ -3,6 +3,8 @@
 import React from "react";
 import { Button } from "../../../ui/Button";
 import { Dialog } from "../../../ui/Dialog";
+import { SegmentedControl } from "../../../ui/SegmentedControl";
+import { RESOURCE_DISPLAY_OPTIONS } from "../hud/resourceDisplay";
 import { Switch } from "../../../ui/Switch";
 
 // State and match configuration stay in GameScreen; these are the same
@@ -12,6 +14,8 @@ export function GameSettingsDialog({
   onOpenChange,
   isMuted,
   onToggleMute,
+  resourceDisplay,
+  onResourceDisplayChange,
   themeId,
 }) {
   return (
@@ -19,7 +23,7 @@ export function GameSettingsDialog({
       open={open}
       onOpenChange={onOpenChange}
       title="Game settings"
-      description="Local controls for this match."
+      description="Preferences for this browser."
       maxWidthClassName="max-w-sm"
       actions={
         <Button variant="secondary" onClick={() => onOpenChange(false)} data-allow-interaction="true">
@@ -33,6 +37,11 @@ export function GameSettingsDialog({
           <Switch checked={!isMuted} onCheckedChange={() => onToggleMute?.()} data-allow-interaction="true">
             Audio
           </Switch>
+        </div>
+        <div className="settlehex-ui-inset grid gap-ui-2 px-ui-4 py-ui-3" data-allow-interaction="true">
+          <span className="type-action-small text-ink-primary">Trade and discard</span>
+          <SegmentedControl label="Trade and discard" options={RESOURCE_DISPLAY_OPTIONS}
+            value={resourceDisplay} onValueChange={onResourceDisplayChange} />
         </div>
         <div className="settlehex-ui-inset flex items-center justify-between gap-ui-4 px-ui-4 py-ui-3">
           <span className="type-action-small text-ink-primary">Theme</span>

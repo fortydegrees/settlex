@@ -11,7 +11,6 @@ import "../../../theme/hudGlass.css";
 import { handleThemeImageError } from "../../../theme/themes";
 import { AnimatedCount } from "../../cards/AnimatedCount";
 
-const INITIAL_WIDTH = 48;
 const HOVER_LIFT_PX = -5;
 const PRESS_LIFT_PX = -1;
 const SELECTED_LIFT_PX = -2;
@@ -256,8 +255,6 @@ export const DockCard = ({ action }) => {
         onClick={handleClick}
         onContextMenu={handleContextMenu}
         style={{
-          width: INITIAL_WIDTH,
-          height: INITIAL_WIDTH,
           y,
           scale,
         }}

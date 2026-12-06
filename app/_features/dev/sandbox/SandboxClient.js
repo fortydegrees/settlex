@@ -32,7 +32,7 @@ export function SandboxClient() {
       if (SANDBOX_PRESETS.some(({ id }) => id === linkedPreset)) setSelectedPresetId(linkedPreset);
       const nextIsViewportWall = searchParams.get("viewportWall") === "1";
       setIsViewportWall(nextIsViewportWall);
-      setIsPanelCollapsed(nextIsViewportWall || linkedPreset === "game-over" || linkedPreset?.startsWith("production-eight") === true);
+      setIsPanelCollapsed(nextIsViewportWall || linkedPreset?.startsWith("production-eight") === true);
     }
     setIsMounted(true);
   }, []);

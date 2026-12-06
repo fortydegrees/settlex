@@ -786,8 +786,8 @@
 @keyframes settlehex-ui-skeleton-pulse { from { opacity: .7; } to { opacity: .35; } }
 @keyframes settlehex-ui-spin { to { transform: rotate(1turn); } }
 
-/* Game log beats. One fixed icon column; results nest under the event that
-   caused them; inline art never exceeds the line, so every line is one height.
+/* Game log beats. A shared icon column anchors the log; results nest under the
+   event that caused them; inline art never exceeds the line, so every line is one height.
    The current beat in replay takes the transcript wash as a whole. */
 @layer components {
   .settlehex-ui-log-list { display: flex; flex-direction: column; gap: var(--settlehex-ui-space-1); }
@@ -795,8 +795,10 @@
   .settlehex-ui-log-beat[data-current="true"] { background: var(--settlehex-ui-surface-current); }
   .settlehex-ui-log-target[data-density="compact"] { padding: 0; }
   .settlehex-ui-log-line { display: flex; align-items: flex-start; gap: var(--settlehex-ui-space-2); padding: var(--settlehex-ui-space-0-5) var(--settlehex-ui-space-1-5); }
-  .settlehex-ui-log-line.settlehex-ui-log-line-nested { padding-left: calc(var(--settlehex-ui-space-1-5) + 1.25rem + var(--settlehex-ui-space-2)); }
+  .settlehex-ui-log-line.settlehex-ui-log-line-nested { padding-inline-start: calc(var(--settlehex-ui-space-1-5) + 1.25rem + var(--settlehex-ui-space-2)); }
   .settlehex-ui-log-text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+  .settlehex-ui-log-placement-tiles { display: inline-block; max-inline-size: 100%; }
+  .settlehex-ui-log-placement-tiles > :first-child > .settlehex-ui-log-tile { margin-inline-start: 0; }
   .settlehex-ui-log-icon { flex: none; display: grid; place-items: center; width: 1.25rem; height: 1.3125rem; }
   .settlehex-ui-log-icon-art { display: block; max-width: 1.25rem; max-height: 1.25rem; object-fit: contain; }
   .settlehex-ui-log-icon-art[data-shape="card"] { width: .875rem; height: 1.1875rem; border-radius: 2px; box-shadow: 0 1px 2px rgb(15 23 42 / .22); }

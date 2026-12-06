@@ -1,8 +1,5 @@
-import analysedBotDuel from "../fixtures/analysedBotDuel.json";
-import { buildNotationReplayFile } from "../../../../lib/replays/notationReplay";
-import { deriveMatchStats } from "../../../../lib/replays/deriveMatchStats";
 import { createCatanGame } from "../../../../lib/game-runtime/Game";
-import { placeRoad, placeSettlement, updateValids } from "../../../../lib/game-runtime/Moves";
+import { placeRoad, placeSettlement, playDevCardStart, updateValids } from "../../../../lib/game-runtime/Moves";
 
 const SANDBOX_COLORS = ["sky", "rose", "amber", "lime"];
 const SANDBOX_EMOJIS = ["😀", "😎", "🤖", "🦊"];
@@ -226,28 +223,20 @@ const createDevCardReadyScenario = () => {
   return G;
 };
 
-let gameOverFixture;
-function getGameOverFixture() {
-  if (gameOverFixture) return gameOverFixture;
-  const { record } = analysedBotDuel;
-  const playerIds = createPlayerIds(record.players.length);
-  const metadata = buildSandboxMatchMetadata({ playerIds });
-  const playerIdBySeat = Object.fromEntries(record.players.map((seat, index) => [seat, playerIds[index]]));
-  const { frames, replay } = buildNotationReplayFile(record, {
-    playerIdBySeat,
-    playerMap: Object.fromEntries(metadata.map(({ id, name }) => [id, name])),
-  });
-  const stats = deriveMatchStats({
-    match: replay.match,
-    participants: replay.participants.map((participant, index) => ({
-      ...participant,
-      avatarColorSnapshot: metadata[index].data.color,
-    })),
-    frames,
-  });
-  gameOverFixture = { state: frames.at(-1).state.G, matchStats: { status: "ready", stats } };
-  return gameOverFixture;
-}
+const createDevCardChoiceScenario = (cardType) => {
+  const G = createDevCardReadyScenario();
+  const playerID = G.core.turn.currentPlayerId;
+  const ctx = { currentPlayer: playerID, turn: 1, activePlayers: { [playerID]: "postRoll" } };
+  playDevCardStart.move({ G, playerID, ctx }, cardType);
+  return G;
+};
+
+const createGameOverScenario = () => {
+  const G = createStartedGame(4);
+  setNormalTurnState(G, { playerId: "0", turnPhase: "postRoll" });
+  G.core.gameOver = { winnerId: "0", reason: "victoryPoints" };
+  return G;
+};
 
 const PRESET_DEFINITIONS = [
   {
@@ -312,28 +301,33 @@ const PRESET_DEFINITIONS = [
     createScenarioState: createDevCardReadyScenario
   },
   {
+    id: "monopoly",
+    label: "Monopoly resource choice",
+    numPlayers: 4,
+    createScenarioState: () => createDevCardChoiceScenario("monopoly")
+  },
+  {
+    id: "year-of-plenty",
+    label: "Year of Plenty resource choice",
+    numPlayers: 4,
+    createScenarioState: () => createDevCardChoiceScenario("yearOfPlenty")
+  },
+  {
     id: "game-over",
     label: "Game over",
-    numPlayers: analysedBotDuel.record.players.length,
-    createScenarioState: () => getGameOverFixture().state,
-    getMatchStats: () => getGameOverFixture().matchStats
+    numPlayers: 4,
+    createScenarioState: createGameOverScenario
   }
 ];
 
 export const SANDBOX_PRESETS = PRESET_DEFINITIONS.map((preset) => {
   const playerIds = createPlayerIds(preset.numPlayers);
-  let devScenarioState;
 
   return {
     ...preset,
     playerIds,
     defaultViewerSeat: playerIds[0],
-    get devScenarioState() {
-      return (devScenarioState ??= preset.createScenarioState());
-    },
-    get matchStats() {
-      return preset.getMatchStats?.();
-    }
+    devScenarioState: preset.createScenarioState()
   };
 });
 
@@ -363,10 +357,10 @@ export function buildSandboxMatchMetadata(preset) {
 }
 
 export function cloneSandboxPreset(id) {
-  const { devScenarioState, ...details } = getSandboxPreset(id);
+  const preset = getSandboxPreset(id);
   return {
-    ...details,
-    playerIds: [...details.playerIds],
-    devScenarioState: cloneValue(devScenarioState)
+    ...preset,
+    playerIds: [...preset.playerIds],
+    devScenarioState: cloneValue(preset.devScenarioState)
   };
 }

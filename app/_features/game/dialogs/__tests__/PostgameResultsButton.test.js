@@ -8,7 +8,7 @@ vi.mock("../../../../ui/Button", () => ({
   Button: ({ children, size, variant, ...props }) => React.createElement("button", props, children),
 }));
 vi.mock("../../../../ui/GlassPillButton", () => ({
-  GlassPillButton: ({ children, size, pending, pendingLabel, ...props }) => React.createElement("button", props, children),
+  GlassPillButton: ({ children, ...props }) => React.createElement("button", props, children),
 }));
 
 const render = (props) =>
@@ -20,13 +20,6 @@ describe("PostgameResultsButton", () => {
     expect(html).toContain('aria-label="Open game results"');
     expect(html.match(/<button/g)).toHaveLength(1);
     expect(html).not.toContain('role="status"');
-  });
-
-  it("offers direct Stats and Lobbies actions from the finished board", () => {
-    const html = render({ onShowStats: () => {}, onLobby: () => {} });
-    expect(html.match(/<button/g)).toHaveLength(3);
-    expect(html).toContain('aria-label="Open match stats"');
-    expect(html).toContain("Lobbies");
   });
 
   it("reports that the queued replay is still being prepared", () => {

@@ -15,10 +15,10 @@ describe("match result", () => {
       emojiMap: { 0: "🦊" },
     });
     expect(result.rows.map((row) => [row.name, row.seatLabel])).toEqual([
-      ["Fox", ""],
+      ["Fox", "You"],
       ["Fern", "Bot"],
     ]);
-    expect(result.rows[0]).toMatchObject({ emoji: "🦊", isViewer: true });
+    expect(result.rows[0].emoji).toBe("🦊");
     expect(result.caption).toBe("Fox wins by resignation");
     expect(result.reason).toBe("Fern resigned");
   });
@@ -30,7 +30,7 @@ describe("match result", () => {
     });
     expect(result.caption).toBe("Fox wins 10–8–6");
     expect(result.reason).toBe("");
-    expect(result.rows.every((row) => !row.isViewer)).toBe(true);
+    expect(result.rows.every((row) => row.seatLabel !== "You")).toBe(true);
   });
 
   it("shows match-time rating movement by archived seat, including provisional progress", () => {
@@ -46,7 +46,7 @@ describe("match result", () => {
       },
     });
     expect(result.rows.map(({ ratingChange, seatLabel }) => [ratingChange, seatLabel])).toEqual([
-      [107, "Rating 1607? · 1 of about 9 games"],
+      [107, "You · rating 1607? · 1 of about 9 games"],
       [-107, "Rating 1393?"],
     ]);
   });

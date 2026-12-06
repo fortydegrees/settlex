@@ -84,9 +84,12 @@ function presentLine(row, { head, nested }) {
   }
   const dropsActor = nested && head.type !== "roll" && entry.actorId != null &&
     entry.actorId === head.actorId && tokens[0]?.kind === "player" && tokens[1]?.kind === "text";
+  const isPlacementGain = nested && entry.type === "resource:gain" &&
+    head.type === "build:settlement" && isSetupEntry(head);
   if (dropsActor) {
     const text = tokens[1].text.trimStart();
-    tokens = [{ ...tokens[1], text: text.charAt(0).toUpperCase() + text.slice(1) }, ...tokens.slice(2)];
+    const continuation = isPlacementGain ? "Received " : text.charAt(0).toUpperCase() + text.slice(1);
+    tokens = [{ ...tokens[1], text: continuation }, ...tokens.slice(2)];
   }
   // Consecutive cards of one resource sit tight; a new kind gets a small gap.
   tokens = tokens.map((token, index) => {
@@ -94,13 +97,15 @@ function presentLine(row, { head, nested }) {
     const previous = tokens[index - 1];
     return { ...token, cluster: previous?.kind === "resource" ? (previous.resource === token.resource ? "same" : "next") : "first" };
   });
-  const showIcon = !nested || entry.type.startsWith("award:") || entry.type === "build:road";
+  const isRoad = entry.type === "build:road";
+  const showIcon = !nested || entry.type.startsWith("award:") || isRoad;
   return {
     key: row.key,
     entry,
     tokens,
     timedOut,
     nested,
+    isPlacementSettlement: entry.type === "build:settlement" && isSetupEntry(entry),
     isServerEntry: row.isServerEntry,
     icon: showIcon ? getLogLineIcon(entry, row.roadRotation) : null,
   };
