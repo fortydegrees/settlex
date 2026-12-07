@@ -1,6 +1,7 @@
 import React from "react";
 import { CpuChipIcon } from "@heroicons/react/24/outline";
 import { cn } from "../../ui/cn";
+import { PlayerAvatarEmoji } from "../account/PlayerAvatarEmoji";
 import { getPlayerColorOption, getPlayerNameHex } from "../theme/playerColors.js";
 
 const AVATAR_SIZES = {
@@ -26,7 +27,7 @@ export function ProfileAvatar({ emoji, color, size = "profile", className }) {
         className
       )}
     >
-      {emoji ? <span>{emoji}</span> : <CpuChipIcon className="h-1/2 w-1/2" />}
+      {emoji ? <PlayerAvatarEmoji emoji={emoji} /> : <CpuChipIcon className="h-1/2 w-1/2" />}
     </span>
   );
 }

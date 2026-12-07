@@ -8,6 +8,7 @@ import { FeedPanel } from "./FeedPanel";
 import { FeedTokenRow } from "./FeedTokenRow";
 import { GameLogIcon } from "./GameLogIcon";
 import { SelectableRow } from "../../../ui/SelectableRow";
+import { PlayerAvatarEmoji } from "../../account/PlayerAvatarEmoji";
 import { getPlayerColorOption } from "../../theme/playerColors";
 
 const WIN_REASONS = {
@@ -117,7 +118,7 @@ const GameLogPanelComponent = ({
       <div className="game-log-entry settlehex-ui-log-win feed-panel-entry"
         data-feed-arrival={row.entryKeys.some((key) => arrival.newKeys.has(key)) ? "true" : undefined}>
         <span aria-hidden="true" data-log-copy="" className={`settlehex-ui-log-winner-avatar bg-gradient-to-t ${gradient}`}>
-          {row.winner?.emoji || "🤠"}
+          <PlayerAvatarEmoji emoji={row.winner?.emoji || "🤠"} />
         </span>
         <span className="flex min-w-0 flex-col">
           <span className="type-action text-ink-primary">

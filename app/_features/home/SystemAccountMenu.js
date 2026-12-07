@@ -8,6 +8,7 @@ import {
 } from "@heroicons/react/24/outline";
 import { Popover } from "../../ui/Popover";
 import { Button } from "../../ui/Button";
+import { PlayerAvatarEmoji } from "../account/PlayerAvatarEmoji";
 import { EMOJI_OPTIONS } from "../account/playerIdentityStorage";
 import { MatchAlertControl } from "../matches/alerts/MatchAlertControl";
 import { getPlayerColorOption } from "../theme/playerColors";
@@ -47,7 +48,7 @@ export function SystemAccountMenu({
     <span
       className={`settlehex-ui-avatar settlehex-ui-avatar-header grid h-10 w-10 shrink-0 place-items-center rounded-pill bg-gradient-to-br ${colorOption.gradient} sm:h-11 sm:w-11`}
     >
-      {displayEmoji}
+      <PlayerAvatarEmoji emoji={displayEmoji} />
     </span>
   );
 
@@ -58,7 +59,7 @@ export function SystemAccountMenu({
       <span aria-hidden="true"
         className={`settlehex-ui-avatar grid h-8 w-8 shrink-0 place-items-center rounded-pill bg-gradient-to-br ${colorOption.gradient}`}
       >
-        {displayEmoji}
+        <PlayerAvatarEmoji emoji={displayEmoji} />
       </span>
       <span className="min-w-0 break-words type-action-small text-ink-primary">{displayName}</span>
     </>
