@@ -290,30 +290,57 @@
      advance play. A thick edge under the face; hover lifts onto a deeper edge,
      press sinks onto a thin one. Owners set --heavy-edge (and may set
      --heavy-highlight / --heavy-shadow) to match their face colour.
-     [data-pressed] lets a hold-to-confirm control stay down while held. */
+     The native button stays still while the inner face moves. */
   .settlehex-ui-heavy {
     --heavy-highlight: rgb(255 255 255 / .5);
     --heavy-edge: rgb(9 42 80 / .3);
     --heavy-shadow: rgb(6 34 66 / .45);
-    box-shadow: inset 0 1px 0 var(--heavy-highlight), 0 3px 0 var(--heavy-edge), 0 14px 26px -14px var(--heavy-shadow);
-    transition: transform var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle), box-shadow var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle), filter var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle);
+    position: relative;
+    display: inline-grid;
+    padding: 0;
+    border: 0;
   }
+  .settlehex-ui-heavy:enabled { cursor: pointer; }
+  /* Include the raised face and bottom edge in the stationary click target. */
+  .settlehex-ui-heavy:enabled::before {
+    content: "";
+    position: absolute;
+    inset: calc(-1 * var(--settlehex-ui-space-1)) 0;
+    border-radius: inherit;
+  }
+  .settlehex-ui-heavy-face {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    box-shadow: inset 0 1px 0 var(--heavy-highlight), 0 3px 0 var(--heavy-edge), 0 14px 26px -14px var(--heavy-shadow);
+  }
+  .settlehex-ui-heavy:enabled:hover > .settlehex-ui-button::before { opacity: 1; }
   @media (hover: hover) {
-    .settlehex-ui-heavy:hover:not(:active):not(:disabled):not([data-pressed="true"]) {
-      transform: translateY(-2px);
+    .settlehex-ui-heavy:enabled:hover:not(:active, [data-pressed="true"]) > .settlehex-ui-heavy-face {
+      --heavy-offset: translateY(-2px);
       box-shadow: inset 0 1px 0 var(--heavy-highlight), 0 5px 0 var(--heavy-edge), 0 18px 30px -12px var(--heavy-shadow);
     }
   }
-  .settlehex-ui-heavy:active:not(:disabled),
-  .settlehex-ui-heavy[data-pressed="true"]:not(:disabled) {
-    transform: translateY(2px);
+  /* A hold-to-confirm control may keep its face down through pointer capture. */
+  .settlehex-ui-heavy:enabled:is(:active, [data-pressed="true"]) > .settlehex-ui-heavy-face {
+    --heavy-offset: translateY(2px);
+    --heavy-duration: var(--settlehex-ui-motion-press);
+    --heavy-lift-ease: var(--settlehex-ui-motion-press-ease);
+    --heavy-depth-ease: var(--settlehex-ui-motion-press-ease);
     box-shadow: inset 0 1px 0 var(--heavy-highlight), 0 1px 0 var(--heavy-edge), 0 8px 18px -12px var(--heavy-shadow);
-    transition-duration: var(--settlehex-ui-motion-press);
-    transition-timing-function: var(--settlehex-ui-motion-press-ease);
   }
-  @media (prefers-reduced-motion: reduce) {
-    /* The edge still changes, so the press reads without movement. */
-    .settlehex-ui-heavy, .settlehex-ui-heavy:hover, .settlehex-ui-heavy:active, .settlehex-ui-heavy[data-pressed="true"] { transform: none !important; transition: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    .settlehex-ui-heavy-face {
+      --heavy-duration: var(--settlehex-ui-motion-feedback);
+      --heavy-lift-ease: cubic-bezier(.25, .55, .4, 1.11);
+      --heavy-depth-ease: var(--settlehex-ui-motion-settle);
+      --heavy-face-motion: transform var(--heavy-duration) var(--heavy-lift-ease), box-shadow var(--heavy-duration) var(--heavy-depth-ease);
+      transform: var(--heavy-offset, none);
+      transition: var(--heavy-face-motion);
+    }
   }
   .settlehex-ui-field {
     @apply type-body;
@@ -621,8 +648,10 @@
   /* Arrive-only: content that swaps in place (no exit to wait for). */
   .settlehex-ui-motion-arrive { transition-property: opacity, transform, filter; transition-duration: var(--settlehex-ui-motion-update); transition-timing-function: var(--settlehex-ui-motion-settle); }
   @starting-style { .settlehex-ui-motion-arrive { opacity: 0; transform: scale(var(--settlehex-ui-motion-reveal-scale)); } }
-  /* A heavy button that also arrives keeps its shadow in the transition. */
-  .settlehex-ui-heavy.settlehex-ui-motion-arrive { transition-property: opacity, transform, box-shadow, filter; transition-duration: var(--settlehex-ui-motion-update), var(--settlehex-ui-motion-feedback), var(--settlehex-ui-motion-feedback), var(--settlehex-ui-motion-feedback); }
+  /* A heavy face that also arrives keeps its hover and press transitions. */
+  @media (prefers-reduced-motion: no-preference) {
+    .settlehex-ui-heavy-face.settlehex-ui-motion-arrive { transition: opacity var(--settlehex-ui-motion-update) var(--settlehex-ui-motion-settle), var(--heavy-face-motion); }
+  }
   .settlehex-ui-feed-toggle { width: 100%; height: 2.75rem; flex-shrink: 0; display: flex; align-items: center; gap: var(--settlehex-ui-space-2-5); padding: 0 var(--settlehex-ui-space-3-5); text-align: start; overflow: hidden; transition: height var(--settlehex-ui-motion-resize) var(--settlehex-ui-motion-settle), background-color var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle); }
   .settlehex-ui-feed-toggle[aria-expanded="false"] { height: 3.5rem; padding: 0 var(--settlehex-ui-space-4); }
   .settlehex-ui-feed-toggle-label { opacity: 1; transition: opacity var(--settlehex-ui-motion-reveal) var(--settlehex-ui-motion-settle); }

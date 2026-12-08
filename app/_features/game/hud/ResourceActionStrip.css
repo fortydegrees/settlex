@@ -264,15 +264,12 @@
 }
 
 .resource-action-confirm {
-  position: relative;
-  display: grid;
   width: 3.75rem;
   height: 3.75rem;
-  place-items: center;
 }
-.resource-action-confirm:disabled { box-shadow: none; }
+.resource-action-confirm:disabled > .resource-action-confirm-face { box-shadow: none; }
 /* The two faces stay mounted so a quick undo reverses the fade in place. */
-.resource-action-confirm > :is(.resource-confirm-idle, .resource-confirm-ready) {
+.resource-action-confirm-face > :is(.resource-confirm-idle, .resource-confirm-ready) {
   position: absolute;
   inset: 0;
   border-radius: inherit;
@@ -282,7 +279,6 @@
 .resource-action-confirm:enabled .resource-confirm-ready { opacity: 1; }
 .resource-action-confirm:enabled .resource-confirm-idle { opacity: 0; }
 
-.resource-action-confirm:enabled,
 .resource-action-bank-pick:enabled,
 .resource-minus:enabled,
 .resource-action-selected:enabled {
@@ -295,7 +291,7 @@
   color: var(--settlehex-ui-text-hud-on-glass);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .resource-action-confirm > :is(.resource-confirm-idle, .resource-confirm-ready),
+  .resource-action-confirm-face > :is(.resource-confirm-idle, .resource-confirm-ready),
   .resource-action-confirm .resource-action-check {
     transition: opacity var(--settlehex-ui-motion-update) linear, color var(--settlehex-ui-motion-update) linear;
   }

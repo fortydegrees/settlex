@@ -4,10 +4,12 @@
 .button {
   width: 100%;
   min-height: 66px;
-  padding: 0 var(--settlehex-ui-space-3);
-  border: 0;
   text-align: left;
   border-radius: var(--settlehex-ui-radius-control);
+}
+
+.face {
+  padding: 0 var(--settlehex-ui-space-3);
   /* The heavy press itself is the shared .settlehex-ui-heavy recipe; these
      feed it this button's material colours. */
   --heavy-highlight: var(--settlehex-ui-button-highlight);
@@ -51,7 +53,8 @@
   text-align: left;
 }
 
-.button:global(.settlehex-ui-button):disabled {
+.button:disabled { cursor: not-allowed; }
+.button:disabled > .face {
   background: var(--settlehex-ui-button-face);
   color: var(--settlehex-ui-button-ink);
   box-shadow: var(--mode-depth-shadow);
@@ -59,11 +62,11 @@
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
-.button:global(.settlehex-ui-button):disabled[data-active="true"] { opacity: 1; }
+.button:disabled[data-active="true"] > .face { opacity: 1; }
 
 @media (min-width: 1024px) {
-  .button {
-    min-height: 72px;
+  .button { min-height: 72px; }
+  .face {
     padding-inline: var(--settlehex-ui-space-4);
     --mode-depth-shadow: inset 0 1px 0 var(--heavy-highlight), 0 3px 0 var(--heavy-edge), 0 16px 30px -14px var(--heavy-shadow);
   }
@@ -71,12 +74,12 @@
   .icon { @apply type-home-icon-label-wide; width: 42px; height: 42px; }
   .label { @apply type-home-action-wide; }
   .marker { @apply type-home-marker-wide; }
-  .fourModes .button { padding-inline: var(--settlehex-ui-space-3); }
+  .fourModes .face { padding-inline: var(--settlehex-ui-space-3); }
   .fourModes .content { gap: var(--settlehex-ui-space-4); }
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  .button:global(.settlehex-ui-button-secondary):not(:disabled) {
+  .button:enabled > .face:global(.settlehex-ui-button-secondary) {
     background: var(--settlehex-ui-surface-solid);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;

@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 import { CheckIcon } from "@heroicons/react/20/solid";
 import React, { useCallback, useEffect, useLayoutEffect, useRef } from "react";
+import { HeavyButton } from "../../../ui/HeavyButton";
 import { STANDARD_RESOURCES } from "../../theme/gameAssets";
 import {
   getClassicSvgPath,
@@ -322,15 +323,16 @@ export function ResourceActionStrip({ current, lastAction, themeId, playFlight, 
   const confirmed = (discard || trade) && !action.selecting;
 
   const confirm = (
-    <button type="button"
+    <HeavyButton
       aria-label={trade ? (confirmed ? "Cards traded" : "Confirm trade") : confirmed ? "Cards discarded" : discard ? "Confirm discard" : `Confirm ${title}`}
       disabled={!canConfirm}
-      className="resource-action-confirm settlehex-ui-focus settlehex-ui-heavy rounded-control"
+      className="resource-action-confirm rounded-control"
+      faceClassName="resource-action-confirm-face"
       data-ready={canConfirm} data-confirmed={confirmed} onClick={action.confirm}>
       <span aria-hidden="true" className="resource-confirm-idle settlehex-hud-dock-card" />
       <span aria-hidden="true" className="resource-confirm-ready mobile-primary-turn-button--end-turn border" />
       <CheckIcon className="resource-action-check h-6 w-6" aria-hidden="true" />
-    </button>
+    </HeavyButton>
   );
   return (
     <div

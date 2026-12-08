@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { HeavyButton } from "../../../ui/HeavyButton";
 import { usePressSound } from "../../../ui/pressSounds";
 
 const joinClassNames = (...parts) => parts.filter(Boolean).join(" ");
@@ -131,15 +132,14 @@ export function MobilePrimaryTurnButton({
   if (!isRoll && !isEndTurn) return null;
 
   return (
-    <button
-      type="button"
+    <HeavyButton
       className={joinClassNames(
-        "mobile-primary-turn-button settlehex-ui-heavy settlehex-ui-motion-arrive relative flex h-[3.85rem] w-full touch-none items-center justify-center overflow-hidden border px-ui-6 type-hud-primary max-[380px]:h-[3.25rem] max-[380px]:type-hud-primary-compact",
-        isRoll &&
-          "mobile-primary-turn-button--roll",
-        isEndTurn &&
-          "mobile-primary-turn-button--end-turn",
+        "mobile-primary-turn-button h-[3.85rem] w-full touch-none type-hud-primary max-[380px]:h-[3.25rem] max-[380px]:type-hud-primary-compact",
         !isEnabled && "cursor-not-allowed opacity-55"
+      )}
+      faceClassName={joinClassNames(
+        "settlehex-ui-motion-arrive overflow-hidden border px-ui-6",
+        isRoll ? "mobile-primary-turn-button--roll" : "mobile-primary-turn-button--end-turn"
       )}
       aria-label={ariaLabel}
       disabled={!isEnabled || isBusy}
@@ -170,6 +170,6 @@ export function MobilePrimaryTurnButton({
         </span>
       ) : null}
       <span className="relative z-10">{label}</span>
-    </button>
+    </HeavyButton>
   );
 }

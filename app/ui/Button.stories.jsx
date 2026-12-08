@@ -72,6 +72,20 @@ function ButtonFamilyPreview() {
 export const ButtonFamily = {
   parameters: { layout: "fullscreen" },
   render: () => <ButtonFamilyPreview />,
+  play: async ({ canvasElement }) => {
+    const dock = within(canvasElement).getByRole("region", { name: "Choose a game mode" });
+    for (const button of within(dock).getAllByRole("button")) {
+      button.scrollIntoView({ block: "center" });
+      const { left, top, bottom, width } = button.getBoundingClientRect();
+      const x = left + width / 2;
+      // The visible face and bevel travel just beyond the resting rectangle.
+      for (const y of [top - 1, bottom + 1]) {
+        const target = button.ownerDocument.elementFromPoint(x, y);
+        expect(target?.closest("button")).toBe(button);
+        expect(getComputedStyle(target).cursor).toBe("pointer");
+      }
+    }
+  },
 };
 
 export const ContentAlignment = {

@@ -2,6 +2,7 @@
 
 import { CpuChipIcon, LinkIcon, UserGroupIcon } from "@heroicons/react/24/outline";
 import React, { useState } from "react";
+import { HeavyButton } from "../../ui/HeavyButton";
 import { MetaDisclosure } from "../../ui/MetaDisclosure";
 import { SiteHeader } from "../../ui/PageFrame";
 import { StatusSlot } from "../../ui/StatusSlot";
@@ -104,9 +105,9 @@ function SystemActionButton({ action, disabled, isActive, onSelectMode }) {
   const pressSound = usePressSound("hi75-soft", { enabled: !disabled });
 
   return (
-    <button
-      type="button"
-      className={`settlehex-ui-button settlehex-ui-heavy settlehex-ui-focus settlehex-ui-button-${action.variant} ${modeStyles.button}`}
+    <HeavyButton
+      className={modeStyles.button}
+      faceClassName={`settlehex-ui-button settlehex-ui-button-${action.variant} ${modeStyles.face}`}
       disabled={disabled}
       data-active={isActive ? "true" : undefined}
       onClick={() => onSelectMode(action.id)}
@@ -127,7 +128,7 @@ function SystemActionButton({ action, disabled, isActive, onSelectMode }) {
           {action.badge}
         </span>
       </span>
-    </button>
+    </HeavyButton>
   );
 }
 

@@ -2,6 +2,7 @@ import React from "react";
 import { ForwardIcon } from "@heroicons/react/24/outline";
 import { useLiveTurnTimer } from "./LiveTurnTimer";
 import { STATUS_TYPES } from "../model/gameStatus";
+import { HeavyButton } from "../../../ui/HeavyButton";
 import { usePressSound } from "../../../ui/pressSounds";
 import { Presence } from "../../../ui/Presence";
 import "./TurnControlCluster.css";
@@ -57,12 +58,12 @@ export function TurnControlCluster({
 
   const endTurnPressSound = usePressSound("low-thumps", { enabled: isEndTurn });
   const buttonClassName = joinClassNames(
-    "turn-control-cluster__button turn-control-cluster__button-core flex h-full w-full items-center justify-center rounded-panel border-0",
-    // Heavy weight: the shared homepage press, with a keyboard-only ring.
-    isEndTurn
-      ? "turn-control-cluster__button-core--end-turn settlehex-ui-heavy settlehex-ui-focus"
-      : "turn-control-cluster__button-core--standby cursor-not-allowed disabled:opacity-100"
+    "h-full w-full rounded-panel",
+    !isEndTurn && "cursor-not-allowed disabled:opacity-100"
   );
+  const buttonFaceClassName = isEndTurn
+    ? "turn-control-cluster__button-face--end-turn"
+    : "turn-control-cluster__button-face--standby";
 
   return (
     <div
@@ -117,16 +118,16 @@ export function TurnControlCluster({
             className="turn-control-cluster__button-shell flex h-[5.35rem] w-[5.35rem] items-center justify-center rounded-panel"
             data-active={isEndTurn ? "true" : "false"}
           >
-            <button
-              type="button"
+            <HeavyButton
               aria-label={isEndTurn ? "End turn" : "End turn unavailable"}
               disabled={!isEndTurn}
               onClick={isEndTurn ? onEndTurn : undefined}
               {...endTurnPressSound}
               className={buttonClassName}
+              faceClassName={buttonFaceClassName}
             >
-              <ForwardIcon className="turn-control-cluster__button-icon h-9 w-9 stroke-[1.45]" />
-            </button>
+              <ForwardIcon className="h-9 w-9 stroke-[1.45]" aria-hidden="true" />
+            </HeavyButton>
           </div>
         </div>}
       </div>

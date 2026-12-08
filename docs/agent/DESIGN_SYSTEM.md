@@ -67,14 +67,14 @@ site-wide sweep tracks the gaps.
 Button weights follow the job, not the colour:
 
 - **Heavy**: the action that starts or advances play (homepage play buttons,
-  End turn, the phone Roll Dice button). Thick edge, 2px lift with a deeper edge, presses 2px
-  down onto a thin edge. Use the shared `settlehex-ui-heavy` recipe
-  (`app/globals.css`) and colour it per button with `--heavy-highlight`,
-  `--heavy-edge` and `--heavy-shadow`; do not set `box-shadow` or `transform`
-  on a heavy button elsewhere, since unlayered feature CSS would beat the
-  recipe. A press the pointer no longer drives (the phone End turn hold) sets
-  `data-pressed="true"` to stay down. The desktop dice are an image control,
-  not a heavy button. At most one heavy zone per screen. Heavy buttons with a press sound
+  End turn, phone Roll Dice, and resource drawer confirm). Use `HeavyButton`
+  (`app/ui/HeavyButton.jsx`). Its native button stays still while the face
+  lifts 2px with a subtle spring and presses 2px down. The click area covers
+  the face and its edge throughout the motion. Use `faceClassName` for the
+  button's material and set `--heavy-highlight`, `--heavy-edge` and
+  `--heavy-shadow` for its depth colours. The phone End turn hold sets
+  `data-pressed="true"` on the button to keep the face down during capture.
+  At most one heavy zone per screen. Heavy buttons with a press sound
   use `usePressSound` (`app/ui/pressSounds.js`): a random press sample on
   pointer or key down, a random release sample when it lets go, slight pitch
   variation, silent when audio is muted. End turn uses `low-thumps`; the
