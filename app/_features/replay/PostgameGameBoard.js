@@ -452,6 +452,7 @@ export function PostgameGameBoard(props) {
     null,
     h(GameScreenWithEffects, {
       ...displayProps,
+      returnMatchID: props.returnMatchID,
       ...(replayActive ? { replayAnalysisOverlay } : {}),
       matchStatsOpen: statsOpen,
       onMatchStatsOpen: openMatchStats,

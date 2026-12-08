@@ -579,6 +579,12 @@ and preset cards may suit later.
   A blocked Start explains who the room is waiting for. Only incoming player messages use the chat cue.
 - Leave sits in the header for all viewers. A seated host passes the
   room to the remaining player. The last player out closes it.
+- After a private game, either participant can reopen this room from results.
+  The room keeps its invite, host, colours, chat and rules. A seat is held for
+  the other player while someone waits. Readiness and game credentials reset.
+  The room keeps the finished match ID until Start creates the next game.
+  This lets simultaneous returns share one reset and keeps old results from
+  resetting a later round.
 - The first kick ends the account’s room and chat access. Reopening the invite offers one deliberate return.
   A second kick bars that account for the lifetime of this lobby.
 - When the last guest tab reports departure, anyone

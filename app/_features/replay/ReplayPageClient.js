@@ -15,6 +15,7 @@ export const createReplayPageClient = ({
     analysis = null,
     initialFrameIndex = 0,
     initialPerspectivePlayerID = null,
+    returnMatchID = null,
     showReplayAnalysis = false,
   }) {
     const initialReplayPayload = useMemo(
@@ -34,6 +35,7 @@ export const createReplayPageClient = ({
       },
       h(PostgameGameBoardImpl, {
         initialReplayPayload,
+        returnMatchID,
         initialPerspectivePlayerID,
         initialFrameIndex,
         showReplayAnalysis,

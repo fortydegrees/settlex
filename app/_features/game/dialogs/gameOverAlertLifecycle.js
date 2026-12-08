@@ -83,28 +83,22 @@ export async function runGameOverLobbyAction({
   resumeMatchAlerts,
   onLobby,
 } = {}) {
-  if (!shouldResume) {
-    await onLobby?.();
-    return { returnedToLobby: true, resumed: false };
+  if (shouldResume) {
+    try {
+      const result = await resumeMatchAlerts?.();
+      if (!result?.updated) {
+        return { returnedToLobby: false, resumed: false, error: getErrorMessage(result?.error) };
+      }
+    } catch (error) {
+      return { returnedToLobby: false, resumed: false, error: getErrorMessage(error) };
+    }
   }
 
   try {
-    const result = await resumeMatchAlerts?.();
-    if (!result?.updated) {
-      return {
-        returnedToLobby: false,
-        resumed: false,
-        error: getErrorMessage(result?.error),
-      };
-    }
-
     await onLobby?.();
-    return { returnedToLobby: true, resumed: true };
+    return { returnedToLobby: true, resumed: Boolean(shouldResume) };
   } catch (error) {
-    return {
-      returnedToLobby: false,
-      resumed: false,
-      error: getErrorMessage(error),
-    };
+    return { returnedToLobby: false, resumed: Boolean(shouldResume),
+      lobbyError: error?.message || "Couldn’t return to the lobby. Try again." };
   }
 }

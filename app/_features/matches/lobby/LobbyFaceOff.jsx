@@ -87,8 +87,9 @@ function SeatCard({ seat, seats, canPickColour, pending, onPickColour, onRemove 
         <div title={seat.name} className="truncate type-title text-ink-primary">{seat.name}</div>
         <div className="flex flex-wrap items-center gap-ui-1">
           {seat.isHost ? <Tag>Host</Tag> : null}
+          {seat.awaitingReturn ? <Tag>Not back yet</Tag> : null}
           {seat.away ? <Tag>Away</Tag> : null}
-          {!seat.isHost ? (
+          {!seat.isHost && !seat.awaitingReturn ? (
             seat.ready
               ? <Tag tone="positive"><CheckIcon aria-hidden="true" className="h-4 w-4" />Ready</Tag>
               : <Tag>Not ready</Tag>

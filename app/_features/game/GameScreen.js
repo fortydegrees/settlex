@@ -267,6 +267,7 @@ export function GameScreen(bgioProps) {
   const [showGameOverModal, setShowGameOverModal] = useState(false);
   const [showPostgame, setShowPostgame] = useState(false);
   const [matchAlertResumeChecked, setMatchAlertResumeChecked] = useState(true);
+  const [lobbyReturnError, setLobbyReturnError] = useState("");
   const [matchAlertResumeError, setMatchAlertResumeError] = useState("");
   const [matchAlertResumePending, setMatchAlertResumePending] = useState(false);
   const [showResignConfirm, setShowResignConfirm] = useState(false);
@@ -512,14 +513,25 @@ export function GameScreen(bgioProps) {
     setMatchAlertResumePending(false);
   }, [canOfferAlertResume, showGameOverModal]);
 
-  const returnToLobby = useCallback(() => {
-    window.location.href = "/";
-  }, []);
+  const returnMatchID = bgioProps.returnMatchID;
+  const returnToLobby = useCallback(async () => {
+    let destination = "/";
+    if (returnMatchID) {
+      const response = await fetch(`/api/matches/${encodeURIComponent(returnMatchID)}/return-to-lobby`, {
+        method: "POST", signal: AbortSignal.timeout(15_000),
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body?.error || "Couldn’t return to the lobby. Try again.");
+      if (body.lobbyId) destination = `/lobby/${encodeURIComponent(body.lobbyId)}`;
+    }
+    window.location.href = destination;
+  }, [returnMatchID]);
 
   const attemptReturnToLobby = useCallback(async (action) => {
     if (matchAlertResumePending) return;
     setMatchAlertResumePending(true);
     setMatchAlertResumeError("");
+    setLobbyReturnError("");
 
     const result = await runGameOverLobbyAction({
       shouldResume: shouldResumeMatchAlertsForAction({
@@ -532,7 +544,8 @@ export function GameScreen(bgioProps) {
     });
 
     if (!result.returnedToLobby) {
-      setMatchAlertResumeError(result.error);
+      setMatchAlertResumeError(result.error ?? "");
+      setLobbyReturnError(result.lobbyError ?? "");
       setMatchAlertResumePending(false);
     }
   }, [
@@ -2300,6 +2313,7 @@ TODO: accurately colour it
         }
         replayStatus={bgioProps.postgameReplayStatus}
         onViewSummary={openStats}
+        lobbyReturnError={lobbyReturnError}
         onLobby={handleReturnToLobby}
         onClose={closeResult}
         showMatchAlertResume={canOfferAlertResume}
@@ -2312,7 +2326,7 @@ TODO: accurately colour it
         matchAlertResumePending={matchAlertResumePending}
         onMatchAlertResumeCheckedChange={setMatchAlertResumeChecked}
         onRetryMatchAlertResume={handleRetryMatchAlertResume}
-        onContinueWithoutMatchAlerts={returnToLobby}
+        onContinueWithoutMatchAlerts={() => attemptReturnToLobby("skip")}
       />
 
       <LazyDialog

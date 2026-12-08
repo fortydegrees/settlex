@@ -30,6 +30,7 @@ export function GameOverModal({
   replayStatus = "ready",
   onViewSummary,
   onLobby,
+  lobbyReturnError = "",
   onClose,
   showMatchAlertResume = false,
   matchAlertResumeChecked = true,
@@ -116,10 +117,12 @@ export function GameOverModal({
         </div>
       ) : null;
 
+  const returnNotice = lobbyReturnError && <p role="alert" className="type-body-small text-ink-danger">{lobbyReturnError}</p>;
+
   if (result) {
     return <MatchResultCard open={open} title={title} reason={result.reason} rows={result.rows} core={core}
       actions={actions} pending={matchAlertResume.pending}
-      onOpenChangeComplete={onOpenChangeComplete} finalFocus={finalFocus}>{alertControl}</MatchResultCard>;
+      onOpenChangeComplete={onOpenChangeComplete} finalFocus={finalFocus}>{alertControl}{returnNotice}</MatchResultCard>;
   }
 
   return (
@@ -198,6 +201,7 @@ export function GameOverModal({
       )}
 
       {alertControl}
+      {returnNotice}
 
       <div className="mt-ui-6 grid gap-ui-2 sm:grid-cols-2">
         {onWatchReplay ? (

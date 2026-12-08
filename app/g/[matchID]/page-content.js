@@ -164,8 +164,13 @@ export const createGMatchPage = ({
           readSeatCredential: readSeatCredentialImpl,
         });
 
+      // Older archives lack a match kind. The return endpoint checks the
+      // player's membership in the original private room before reopening it.
+      const matchKind = archivedMatch.match?.matchKind;
+      const canReturn = initialPerspectivePlayerID != null && (matchKind == null || matchKind === "lobby");
       return h(ReplayPageClientResolved, {
         ...payload,
+        returnMatchID: canReturn ? params.matchID : null,
         initialFrameIndex: 0,
         initialPerspectivePlayerID,
       });

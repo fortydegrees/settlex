@@ -56,6 +56,14 @@ describe("GameOverModal", () => {
     expect(result).toEqual({ returnedToLobby: true, resumed: false });
   });
 
+  it.each([false, true])("keeps the results available for a failed lobby return (resume=%s)", async (shouldResume) => {
+    const result = await runGameOverLobbyAction({
+      shouldResume, resumeMatchAlerts: async () => ({ updated: true }),
+      onLobby: async () => { throw new Error("The room is temporarily unavailable."); },
+    });
+    expect(result).toMatchObject({ returnedToLobby: false, lobbyError: "The room is temporarily unavailable." });
+  });
+
   it("keeps the postgame surface open when resume fails", async () => {
     const onLobby = vi.fn();
 

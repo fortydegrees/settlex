@@ -333,6 +333,7 @@ export function MatchPageClient({
         playerID={playerID}
         credentials={credentials}
         matchMetadata={match?.players ?? []}
+        returnMatchID={getMatchSetupData(match)?.lobbyId ? matchID : null}
         isPublicMatchmaking={getMatchSetupData(match)?.matchKind === "public"}
       />
     );

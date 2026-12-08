@@ -231,16 +231,21 @@ describe("/g match page", () => {
     expect(html).toContain("Replay starts at 0");
   });
 
-  it("uses the archived participant matching the current account as the initial perspective", async () => {
+  it.each([
+    ["lobby", "m1"],
+    [null, "m1"],
+    ["public", null],
+    ["bot_game", null],
+  ])("restores the participant perspective and lobby destination for an archived %s game", async (matchKind, returnMatchID) => {
     const { createGMatchPage } = await loadPageModule();
-    const ReplayPageClient = ({ initialPerspectivePlayerID }) =>
-      h("div", null, `Perspective ${initialPerspectivePlayerID}`);
+    const ReplayPageClient = ({ initialPerspectivePlayerID, returnMatchID }) =>
+      h("div", null, `Perspective ${initialPerspectivePlayerID} returning from ${returnMatchID}`);
     const Page = createGMatchPage({
       getMatchPageData: vi.fn().mockResolvedValue({
         kind: "archived",
         matchID: "m1",
         archivedMatch: {
-          match: { replayId: "r1", bgioMatchId: "m1" },
+          match: { matchKind, replayId: "r1", bgioMatchId: "m1" },
           participants: [
             { seatId: "0", accountId: "account_a" },
             { seatId: "1", accountId: "account_b" },
@@ -263,7 +268,7 @@ describe("/g match page", () => {
       await Page({ params: { matchID: "m1" }, searchParams: {} })
     );
 
-    expect(html).toContain("Perspective 1");
+    expect(html).toContain(`Perspective 1 returning from ${returnMatchID}`);
   });
 
   it("falls back to an archived participant's seat cookie for the initial perspective", async () => {
