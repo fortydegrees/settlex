@@ -1,5 +1,5 @@
 import Image from "../../../ui/NextImage";
-import { useMemo, useRef } from "react";
+import { useMemo } from "react";
 import longestRoadIcon from "../../../../public/svgs/icon_longest_road.svg";
 import largestArmyIcon from "../../../../public/svgs/icon_largest_army.svg";
 import resCardBackIcon from "../../../../public/svgs/cards/resource/card_rescardback.svg";
@@ -26,37 +26,48 @@ const formatPresenceTimer = (ms) => {
 };
 
 export function DiscardPresence({ count, above, timerSnapshot, hidden }) {
-  const lastCount = useRef(null);
-  const lastTimer = useRef(null);
-  if (count > 0) lastCount.current = count;
   const open = count > 0 && !hidden;
   const { timerText } = useLiveTurnTimer({ timerSnapshot, enabled: open });
-  if (open) lastTimer.current = timerText;
-  const visibleTime = open ? timerText : lastTimer.current;
-  if (hidden || lastCount.current == null) return null;
+  if (hidden) return null;
   return (
-    <div
-      className={`settlehex-ui-motion-presence pointer-events-none absolute inset-x-0 flex justify-center ${above ? "bottom-full mb-ui-2" : "top-full mt-ui-2"}`}
-      data-open={open}
-      aria-hidden={!open || undefined}
+    <Presence
+      show={open}
+      className={`player-avatar-stats__notice pointer-events-none absolute inset-x-0 flex justify-center ${above ? "bottom-full mb-ui-2" : "top-full mt-ui-2"}`}
     >
       <span className="settlehex-hud-presence settlehex-hud-presence--neutral inline-flex min-w-[7rem] items-center justify-center gap-ui-1 rounded-pill px-ui-2.5 py-ui-0.5 type-hud-presence whitespace-nowrap">
         <Image src={resCardBackIcon} alt="" width={12} height={15} />
-        <span>Discarding {lastCount.current}</span>
-        {visibleTime ? <span className="inline-block min-w-[1.75rem] tabular-nums text-right">{visibleTime}</span> : null}
+        <span>Discarding {count}</span>
+        {timerText ? <span className="inline-block min-w-[1.75rem] tabular-nums text-right">{timerText}</span> : null}
       </span>
-    </div>
+    </Presence>
   );
 }
 
-// The tab above the bar names the seat whose turn it is and carries its clock.
-function SeatTurnTab({ label, timer, tone, warning }) {
-  const { timerText } = useLiveTurnTimer({
+export function PortraitTurnClock({ active, timer }) {
+  const { timerText, isLowTimerAlertActive } = useLiveTurnTimer({
     timerSnapshot: timer?.timerSnapshot ?? null,
-    enabled: Boolean(timer?.timerSnapshot),
+    enabled: active,
     statusType: timer?.statusType,
     statusKind: timer?.statusKind,
   });
+  return (
+    <>
+      {active && !timerText && <span className="sr-only">Current turn</span>}
+      <Presence as="span" className="portrait-turn-clock-slot" show={active && Boolean(timerText)}>
+        <span
+          className="portrait-turn-clock type-hud-piece-count tabular-nums"
+          role="timer"
+          aria-label="Turn clock"
+          data-low={isLowTimerAlertActive || undefined}
+        >
+          {timerText}
+        </span>
+      </Presence>
+    </>
+  );
+}
+
+function SeatTurnTab({ label, tone, warning }) {
   return (
     <span
       className={`settlehex-hud-nameplate player-avatar-stats__turn-tab ${warning ? "settlehex-hud-nameplate--warning" : ""}`}
@@ -64,7 +75,6 @@ function SeatTurnTab({ label, timer, tone, warning }) {
       title={label}
     >
       <span className="truncate">{label}</span>
-      {timerText ? <span className="player-avatar-stats__turn-tab-timer tabular-nums">{timerText}</span> : null}
     </span>
   );
 }
@@ -135,8 +145,6 @@ export const PlayerAvatarStats = ({
   const displayName =
     String(player.name ?? player.username ?? `Player ${player.id}`).trim() ||
     `Player ${player.id}`;
-  // Turn roles: "turn" lights the seat in its colour, "act" marks a player who
-  // must act on someone else's turn, "waiting" lets the seat sit back.
   const seatHex = getPlayerNameHex(player.color) ?? "#64748b";
   const turnTabTone = turnRole === "turn" || turnRole === "act" ? turnRole : null;
   const statsPanelBaseClassName = hasExtendedStatsPanel
@@ -144,7 +152,7 @@ export const PlayerAvatarStats = ({
     : "settlehex-hud-glass settlehex-hud-glass--compact -ml-ui-4 flex h-20 items-center gap-x-ui-2 rounded-l-none rounded-r-panel border-l-0 px-ui-3 pl-ui-8";
   const vpBadgeClassName =
     hasExtendedStatsPanel && showStatsPanelNameplate
-      ? "settlehex-hud-vp-badge absolute bottom-0 right-0 z-20 translate-x-1/2 translate-y-1/2 transform"
+      ? "settlehex-hud-vp-badge absolute bottom-0 -right-ui-1.5 z-20 translate-x-1/2 translate-y-1/2 transform"
       : "settlehex-hud-vp-badge absolute right-0 top-0 z-10 -translate-y-1/2 translate-x-1/2 transform";
   const statsBlock = (
     <div className="player-avatar-stats__awards flex shrink-0 flex-col gap-y-ui-1">
@@ -198,7 +206,6 @@ export const PlayerAvatarStats = ({
           isSeatWarning ? "seat-disconnected-pulse" : ""
         }`}
       >
-        <span className="player-avatar-stats__turn-ring" aria-hidden={true} />
         <div className="player-avatar-stats__avatar flex w-20 items-center justify-center">
           <span className="flex relative">
             <div
@@ -208,6 +215,7 @@ export const PlayerAvatarStats = ({
             >
               {player.emoji || "🤠"}
             </div>
+            <PortraitTurnClock active={turnRole === "turn"} timer={turnTimer} />
             <span className={vpBadgeClassName}>
               <AnimatedCount
                 value={vpDisplay}
@@ -234,7 +242,6 @@ export const PlayerAvatarStats = ({
               {showStatsPanelNameplate ? (
                 <SeatTurnTab
                   label={displayName}
-                  timer={turnRole === "turn" ? turnTimer : null}
                   tone={turnTabTone}
                   warning={isSeatWarning}
                 />
@@ -257,7 +264,7 @@ export const PlayerAvatarStats = ({
       </div>
       <Presence
         show={isSeatWarning}
-        className="pointer-events-none absolute inset-x-0 top-full mt-ui-2 flex justify-center"
+        className="player-avatar-stats__notice pointer-events-none absolute inset-x-0 top-full mt-ui-2 flex justify-center"
       >
         <span className="settlehex-hud-presence inline-flex min-w-[7rem] items-center justify-center gap-ui-0 rounded-pill px-ui-2.5 py-ui-0.5 type-hud-presence whitespace-nowrap">
           <span>{presenceLabel}</span>

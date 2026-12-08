@@ -82,49 +82,29 @@ export function getDiceTone({ turnState, turnPhase, canRoll = false }) {
   return turnPhase === "preRoll" ? "stale" : "fresh";
 }
 
+// The name is separate so a narrow prompt can shorten it and keep the action legible.
 const STEP_COPY = {
-  pregame: { self: null, other: null },
-  waiting_for_roll: { self: "Roll the dice", other: "Waiting for their roll" },
-  waiting_for_roll_other: { self: "Roll the dice", other: "Waiting for their roll" },
-  your_turn: { self: "Build, trade or end your turn", other: "Building and trading" },
-  opponent_turn: { self: "Build, trade or end your turn", other: "Building and trading" },
-  moving_robber_self: { self: "Move the robber", other: "Moving the robber" },
-  moving_robber_other: { self: "Move the robber", other: "Moving the robber" },
-  stealing_self: { self: "Choose who to steal from", other: "Stealing a card" },
-  stealing_other: { self: "Choose who to steal from", other: "Stealing a card" },
-  placing_settlement_self: { self: "Place a settlement", other: "Placing a settlement" },
-  placing_settlement_other: { self: "Place a settlement", other: "Placing a settlement" },
-  placing_road_self: { self: "Place a road", other: "Placing a road" },
-  placing_road_other: { self: "Place a road", other: "Placing a road" },
-  placing_city_self: { self: "Place a city", other: "Placing a city" },
-  placing_city_other: { self: "Place a city", other: "Placing a city" },
+  rolling: { self: "Roll dice", other: "to roll" },
+  thinking: { self: "Your turn", other: "turn", nameSuffix: "'s" },
+  moving_robber: { self: "Move the robber", other: "moving the robber" },
+  stealing: { self: "Choose a player", other: "choosing a player" },
+  placing_settlement: { self: "Place settlement", other: "placing settlement" },
+  placing_road: { self: "Place road", other: "placing road" },
+  placing_city: { self: "Place city", other: "placing city" },
 };
 
-const withCount = (text, count) => (count > 0 ? `${text} ${count}` : text);
-
 function getDiscardStep({ turnState, viewerId, playerMap, discardCountByPlayerId }) {
-  const others = turnState.actorIds.filter((id) => id !== viewerId);
   if (turnState.viewerMustAct) {
-    const own = withCount(turnState.viewerIsTurnOwner ? "Discard" : "You: discard", discardCountByPlayerId[viewerId] ?? 0);
-    return {
-      text: others.length ? `${own} · they are discarding too` : own,
-      tone: "act",
-    };
+    const count = discardCountByPlayerId[viewerId];
+    const text = count > 0 ? `Discard ${count} ${count === 1 ? "card" : "cards"}` : "Discard cards";
+    return { text, tone: "act" };
   }
-  if (others.length === 1) {
-    const [otherId] = others;
-    return {
-      text: withCount(`${resolveName(otherId, playerMap)} is discarding`, discardCountByPlayerId[otherId] ?? 0),
-      tone: "default",
-    };
+  if (turnState.actorIds.length === 1) {
+    return { name: resolveName(turnState.actorIds[0], playerMap), text: "discarding", tone: "default" };
   }
-  return { text: "Discarding", tone: "default" };
+  return { text: "Waiting for discards", tone: "default" };
 }
 
-/**
- * Two lines for the status strip, in a fixed order: whose turn it is, then
- * what happens now. Spectators and replays read every step as a description.
- */
 export function getTurnStatusLines(status, {
   turnState,
   viewerPlayerId = null,
@@ -151,9 +131,12 @@ export function getTurnStatusLines(status, {
     };
   }
 
-  const copy = STEP_COPY[status.kind];
-  const text = copy ? (isViewer ? copy.self : copy.other) : status.title;
-  return { owner, step: { text, tone: "default" } };
+  const copy = STEP_COPY[status.statusType];
+  if (!copy) return { owner, step: { text: status.title, tone: "default" } };
+  const step = isViewer
+    ? { text: copy.self, tone: "act" }
+    : { name: resolveName(ownerId, playerMap), nameSuffix: copy.nameSuffix, text: copy.other, tone: "default" };
+  return { owner, step };
 }
 
 /**

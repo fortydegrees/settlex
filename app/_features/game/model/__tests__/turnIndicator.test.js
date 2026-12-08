@@ -41,7 +41,7 @@ describe("turn owner and actor", () => {
     expect(getSeatTurnRole(turnState, "0")).toBe("turn");
     expect(getSeatTurnRole(turnState, "1")).toBe("waiting");
     expect(lines.owner).toMatchObject({ text: "Your turn", isViewer: true, playerId: "0" });
-    expect(lines.step).toMatchObject({ text: "Roll the dice", tone: "default" });
+    expect(lines.step).toMatchObject({ text: "Roll dice", tone: "act" });
     expect(getDiceSeat(turnState)).toBe("self");
     expect(getDiceTone({ turnState, turnPhase: "preRoll", canRoll: true })).toBe("live");
   });
@@ -54,7 +54,7 @@ describe("turn owner and actor", () => {
     expect(getSeatTurnRole(turnState, "1")).toBe("turn");
     expect(getSeatTurnRole(turnState, "0")).toBe("waiting");
     expect(lines.owner).toMatchObject({ text: "Ben's turn", isViewer: false, playerId: "1" });
-    expect(lines.step.text).toBe("Waiting for their roll");
+    expect(lines.step).toMatchObject({ name: "Ben", text: "to roll" });
     expect(getDiceSeat(turnState)).toBe("opponent");
     expect(getDiceTone({ turnState, turnPhase: "preRoll", canRoll: false })).toBe("stale");
     expect(getDiceTone({ turnState, turnPhase: "postRoll", canRoll: false })).toBe("fresh");
@@ -70,16 +70,16 @@ describe("turn owner and actor", () => {
     expect(getSeatTurnRole(turnState, "1")).toBe("turn");
     expect(getSeatTurnRole(turnState, "0")).toBe("act");
     expect(lines.owner.text).toBe("Ben's turn");
-    expect(lines.step).toMatchObject({ text: "You: discard 5", tone: "act" });
+    expect(lines.step).toMatchObject({ text: "Discard 5 cards", tone: "act" });
     expect(getDiceSeat(turnState)).toBe("opponent");
   });
 
-  it("says when both of you are discarding", () => {
+  it("keeps the local discard instruction when both players owe cards", () => {
     const state = mainState({ currentPlayer: "1", turnPhase: "robberDiscard", pendingDiscards: ["0", "1"] });
     const { turnState, lines } = describeFor(state, "0");
 
     expect(getSeatTurnRole(turnState, "1")).toBe("turn");
-    expect(lines.step.text).toBe("You: discard 5 · they are discarding too");
+    expect(lines.step.text).toBe("Discard 5 cards");
   });
 
   it("your 7: the opponent acts, you keep the turn and wait", () => {
@@ -90,7 +90,7 @@ describe("turn owner and actor", () => {
     expect(getSeatTurnRole(turnState, "0")).toBe("turn");
     expect(getSeatTurnRole(turnState, "1")).toBe("act");
     expect(lines.owner.text).toBe("Your turn");
-    expect(lines.step).toMatchObject({ text: "Ben is discarding 4", tone: "default" });
+    expect(lines.step).toMatchObject({ name: "Ben", text: "discarding", tone: "default" });
   });
 
   it("setup placement has turns but no dice", () => {
@@ -99,7 +99,7 @@ describe("turn owner and actor", () => {
     const { turnState, lines } = describeFor(state, "0");
 
     expect(getSeatTurnRole(turnState, "1")).toBe("turn");
-    expect(lines.step.text).toBe("Placing a settlement");
+    expect(lines.step).toMatchObject({ name: "Ben", text: "placing settlement" });
     expect(getDiceSeat(turnState)).toBe("hidden");
   });
 
@@ -121,7 +121,7 @@ describe("turn owner and actor", () => {
 
     expect(turnState.viewerIsTurnOwner).toBe(false);
     expect(lines.owner).toMatchObject({ text: "Ben's turn", isViewer: false });
-    expect(lines.step.text).toBe("Waiting for their roll");
+    expect(lines.step).toMatchObject({ name: "Ben", text: "to roll" });
     expect(getDiceSeat(turnState)).toBe("opponent");
   });
 });

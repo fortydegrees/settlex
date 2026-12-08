@@ -16,17 +16,8 @@ export const getReplayRailOffset = (ratio) => {
   }px)`;
 };
 
-export const REPLAY_SEGMENTED_NAME_LIMIT = 14;
-
-// Segments only survive a duel with short names. Three or four seats, or a
-// username long enough to need truncating, go to the select instead — the
-// design would rather wrap nothing than squeeze four ellipsised names into one
-// row of a 21rem panel.
-export const shouldUseSegmentedReplayPerspective = (players = []) =>
-  players.length === 2 &&
-  players.every(
-    (player) => (player?.name?.length ?? 0) <= REPLAY_SEGMENTED_NAME_LIMIT
-  );
+// The two seat buttons truncate their labels within equal-width segments.
+export const shouldUseSegmentedReplayPerspective = (players = []) => players.length === 2;
 
 // Board sits between the two seats, so the control reads as a spatial choice.
 export const getSegmentedReplayPerspectiveOptions = (players = []) =>

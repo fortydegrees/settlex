@@ -1,4 +1,6 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { TurnPromptText } from "./TurnPromptText";
+import { DicePromptContext } from "./RollReadyPair";
 import { ForwardIcon } from "@heroicons/react/24/outline";
 import { useLiveTurnTimer } from "./LiveTurnTimer";
 import { STATUS_TYPES } from "../model/gameStatus";
@@ -39,7 +41,7 @@ function TurnTimerSegment({
 }
 
 // The dice rest with whoever's turn it is: home in this cluster on your turn,
-// beside the opponent's seat on theirs. One element travels between the two by
+// at the opponent's seat on theirs. One element travels between the two by
 // transform, so the hand-off reads as a single move and the button keeps its
 // place for hit testing. See turnIndicator.js getDiceSeat.
 export const DICE_TRAVEL_MS = 560;
@@ -60,14 +62,15 @@ function measureDiceOffset(slot) {
   };
 }
 
-function useDiceTravel({ seat, snap }) {
+function useDiceTravel({ seat, ownerId, snap }) {
   const slotRef = useRef(null);
-  const previousSeat = useRef(seat);
+  const away = seat === "opponent";
+  const destination = away ? ownerId ?? "opponent" : "self";
+  const previousDestination = useRef(destination);
   const [offset, setOffset] = useState(null);
   const [travelling, setTravelling] = useState(false);
   const [ready, setReady] = useState(false);
   const [showHandoverTag, setShowHandoverTag] = useState(false);
-  const away = seat === "opponent";
 
   useIsomorphicLayoutEffect(() => {
     if (!away) {
@@ -76,17 +79,24 @@ function useDiceTravel({ seat, snap }) {
     }
     const update = () => setOffset(measureDiceOffset(slotRef.current));
     update();
+    // Notices change a bar's height; a neighbour's hand can shift its centre.
+    const row = document.querySelector(OPPONENT_DICE_ANCHOR)?.closest("[data-opponent-count]");
+    const observer = row && typeof ResizeObserver !== "undefined" ? new ResizeObserver(update) : null;
+    if (observer) {
+      for (const bar of row.children) observer.observe(bar);
+    }
     // The opponent seat can still be settling (Presence, layout) on the frame
     // the turn changes hands; measure again once it has.
     const frame = window.requestAnimationFrame(update);
     const settle = window.setTimeout(update, 320);
     window.addEventListener("resize", update);
     return () => {
+      observer?.disconnect();
       window.cancelAnimationFrame(frame);
       window.clearTimeout(settle);
       window.removeEventListener("resize", update);
     };
-  }, [away]);
+  }, [away, destination]);
 
   // The first placement snaps; only later hand-offs travel.
   useEffect(() => {
@@ -95,21 +105,23 @@ function useDiceTravel({ seat, snap }) {
   }, []);
 
   useEffect(() => {
-    const from = previousSeat.current;
-    previousSeat.current = seat;
-    if (from === seat || !ready || snap) return undefined;
+    const from = previousDestination.current;
+    previousDestination.current = destination;
+    if (from === destination || !ready || snap) return undefined;
     setTravelling(true);
     const landed = window.setTimeout(() => setTravelling(false), DICE_TRAVEL_MS + 60);
     let tagOff;
-    if (from === "opponent" && seat === "self") {
+    if (destination === "self") {
       setShowHandoverTag(true);
       tagOff = window.setTimeout(() => setShowHandoverTag(false), DICE_TRAVEL_MS + HANDOVER_TAG_MS);
+    } else {
+      setShowHandoverTag(false);
     }
     return () => {
       window.clearTimeout(landed);
       if (tagOff) window.clearTimeout(tagOff);
     };
-  }, [seat, ready, snap]);
+  }, [destination, ready, snap]);
 
   const placed = away && offset;
   return {
@@ -127,12 +139,14 @@ function useDiceTravel({ seat, snap }) {
 }
 
 function DiceTravel({ travel, tone, children }) {
+  const cue = useContext(DicePromptContext);
   return (
     <span className="turn-control-cluster__dice-travel-x" {...travel}>
       <span className="turn-control-cluster__dice-travel-y">
         <span
           className="turn-control-cluster__dice-content flex items-center justify-center gap-ui-6"
           data-dice-tone={tone}
+          data-dice-cue={cue}
         >
           {children}
         </span>
@@ -165,6 +179,7 @@ export function TurnControlCluster({
   const tone = diceTone ?? (isRoll ? "live" : "stale");
   const { slotRef, showHandoverTag, travel } = useDiceTravel({
     seat: diceSeat === "opponent" ? "opponent" : "self",
+    ownerId: statusLines?.owner?.playerId,
     snap: isReplay,
   });
 
@@ -220,7 +235,7 @@ export function TurnControlCluster({
                 onClick={isRoll ? onRoll : undefined}
                 className={joinClassNames(
                   "turn-control-cluster__dice settlehex-ui-focus flex h-[5.35rem] min-w-[9.4rem] items-center justify-center rounded-panel border-0 px-ui-4 py-ui-2 disabled:cursor-default disabled:opacity-100",
-                  isRoll && "turn-control-cluster__dice--rollable"
+                  isRoll && "turn-control-cluster__dice--rollable cursor-pointer"
                 )}
               >
                 <DiceTravel travel={travel} tone={tone}>{rollContent}</DiceTravel>
@@ -250,33 +265,6 @@ export function TurnControlCluster({
   );
 }
 
-function TurnStatusLines({ lines, align }) {
-  const { owner, step } = lines;
-  return (
-    <div
-      className={joinClassNames(
-        "turn-control-strip__status turn-control-strip__lines flex min-w-0 flex-1 flex-col justify-center px-ui-4 py-ui-2",
-        align === "center" ? "items-center text-center" : "items-start text-left"
-      )}
-      data-turn-owner={owner.isViewer ? "viewer" : "other"}
-      style={owner.colourHex ? { "--turn-owner-colour": owner.colourHex } : undefined}
-    >
-      <span className="turn-control-strip__owner flex min-w-0 max-w-full items-center gap-ui-1 type-hud-presence">
-        <span className="turn-control-strip__owner-dot" aria-hidden="true" />
-        <span className="truncate">{owner.text}</span>
-      </span>
-      {step?.text ? (
-        <span
-          className="turn-control-strip__step min-w-0 max-w-full truncate type-hud-status-desktop"
-          data-step-tone={step.tone}
-        >
-          {step.text}
-        </span>
-      ) : null}
-    </div>
-  );
-}
-
 export function TurnStatusStrip({
   mode = "inactive",
   statusText = null,
@@ -287,20 +275,19 @@ export function TurnStatusStrip({
   timerStatusKind,
 }) {
   const showTimerChip = showTimer && Boolean(timerSnapshot);
-  const isInactive = mode === "inactive";
   const isDiscard = timerStatusType === STATUS_TYPES.DISCARDING;
 
-  // Live games read whose turn it is, then what happens now. Replays keep
-  // their single descriptive line.
-  const lines = mode !== "replay" && statusLines?.owner ? statusLines : null;
-  const visible = Boolean(lines || statusText || showTimerChip);
+  const step = mode !== "replay" ? statusLines?.step : null;
+  const isInactive = mode === "inactive" && step?.tone !== "act";
+  const visible = Boolean(step?.text || statusText || showTimerChip);
   // The strip arrives and leaves instead of popping; while hidden, Presence
   // keeps the last strip on screen for its exit.
   if (!visible) return <Presence show={false} />;
 
   const stripClassName = joinClassNames(
-    "turn-control-strip flex min-h-[3.45rem] max-w-[21rem] items-stretch overflow-hidden rounded-panel",
-    showTimerChip ? "min-w-[16.5rem]" : "min-w-[11rem]",
+    "turn-control-strip flex max-w-[21rem] items-stretch overflow-hidden rounded-panel",
+    mode === "replay" ? "min-h-[3.45rem]" : "min-h-[3rem] w-[16.5rem]",
+    mode === "replay" && (showTimerChip ? "min-w-[16.5rem]" : "min-w-[11rem]"),
     !showTimerChip && "turn-control-strip--no-timer",
     isInactive && "turn-control-strip--inactive",
     isDiscard && "turn-control-strip--discard"
@@ -308,17 +295,16 @@ export function TurnStatusStrip({
 
   return (
     <Presence show className="flex justify-end">
-      <div className={stripClassName} data-turn-status-mode={mode}>
-      {lines ? (
-        <TurnStatusLines lines={lines} align={showTimerChip ? "start" : "center"} />
-      ) : statusText ? (
+      <div className={stripClassName} data-turn-status-mode={mode} data-needs-action={step?.tone === "act" || undefined}>
+      {step?.text || statusText ? (
         <div
           className={joinClassNames(
-            "turn-control-strip__status flex min-w-0 flex-1 items-center px-ui-4 py-ui-2 type-hud-status-desktop",
-            showTimerChip ? "text-left" : "justify-center text-center"
+            "turn-control-strip__status flex min-w-0 flex-1 items-center type-hud-status",
+            mode === "replay" ? "px-ui-4 py-ui-2" : "px-ui-3 py-ui-1",
+            mode === "replay" && showTimerChip ? "text-left" : "justify-center text-center"
           )}
         >
-          {statusText}
+          {step?.text ? <TurnPromptText step={step} /> : statusText}
         </div>
       ) : null}
       {showTimerChip ? (

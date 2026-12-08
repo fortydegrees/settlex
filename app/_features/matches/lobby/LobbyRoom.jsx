@@ -88,7 +88,7 @@ function LobbySeat({ seat, seats, canPickColour, pending, onPickColour }) {
     <li className="settlehex-ui-inset flex min-h-[4.5rem] min-w-0 items-center gap-ui-3 px-ui-4 py-ui-3">
       <SeatAvatar seat={seat} />
       <div className="min-w-0 flex-1">
-        <div className={`[overflow-wrap:anywhere] type-action ${seat ? "text-ink-primary" : "text-ink-secondary"}`}>
+        <div title={seat?.name} className={`truncate type-action ${seat ? "text-ink-primary" : "text-ink-secondary"}`}>
           {seat ? seat.name : "Open seat"}
         </div>
         {seat ? (

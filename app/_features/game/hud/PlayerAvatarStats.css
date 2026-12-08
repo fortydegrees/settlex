@@ -1,7 +1,3 @@
-/* Turn indicators. The seat whose turn it is wears a ring in its player
-   colour; a player who must act on someone else's turn wears an amber dashed
-   ring; a waiting seat sits back a little. Rings cross-fade on resize timing
-   so a hand-off reads as one move. */
 .player-avatar-stats__seat {
   transition:
     opacity var(--settlehex-ui-motion-resize) var(--settlehex-ui-motion-settle),
@@ -13,31 +9,45 @@
   filter: saturate(0.85);
 }
 
-.player-avatar-stats__turn-ring {
+.portrait-turn-clock-slot {
   position: absolute;
-  inset: -0.4rem -0.45rem;
-  z-index: 0;
-  border: 3px solid var(--seat-colour);
-  border-radius: var(--settlehex-ui-radius-panel);
-  box-shadow:
-    0 0 0 2px rgba(255, 255, 255, 0.88),
-    0 0 26px 4px color-mix(in srgb, var(--seat-colour) 55%, transparent);
-  opacity: 0;
+  left: 50%;
+  bottom: 0;
+  translate: -50% 45%;
+  z-index: 11;
+  display: flex;
   pointer-events: none;
-  transition: opacity var(--settlehex-ui-motion-resize) var(--settlehex-ui-motion-settle);
+  transform-origin: center 30%;
 }
 
-.player-avatar-stats[data-turn-role="turn"] .player-avatar-stats__turn-ring,
-.player-avatar-stats[data-turn-role="act"] .player-avatar-stats__turn-ring {
-  opacity: 1;
+@media (prefers-reduced-motion: no-preference) {
+  .portrait-turn-clock-slot[data-open="true"] {
+    transform: scale(1);
+    transition-timing-function: var(--settlehex-ui-motion-settle), var(--settlehex-ui-motion-overshoot);
+  }
+
+  .portrait-turn-clock-slot[data-open="false"] { transform: scale(.68); }
+
+  @starting-style {
+    .portrait-turn-clock-slot[data-open="true"] { opacity: 0; transform: scale(.68); }
+  }
 }
 
-.player-avatar-stats[data-turn-role="act"] .player-avatar-stats__turn-ring {
-  border-style: dashed;
-  border-color: #f59e0b;
-  box-shadow:
-    0 0 0 2px rgba(255, 255, 255, 0.88),
-    0 0 24px 4px rgba(245, 158, 11, 0.45);
+.portrait-turn-clock {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  padding: var(--settlehex-ui-space-0-5) var(--settlehex-ui-space-1-5);
+  border-radius: var(--settlehex-ui-radius-pill);
+  background: var(--settlehex-ui-surface-pane);
+  color: var(--settlehex-ui-text-primary);
+  box-shadow: inset 0 0 0 1px var(--settlehex-ui-surface-hud);
+  white-space: nowrap;
+}
+
+.portrait-turn-clock[data-low] {
+  background: var(--settlehex-ui-surface-hud-badge-danger);
+  color: var(--settlehex-ui-text-danger);
 }
 
 .player-avatar-stats__turn-tab {
@@ -51,9 +61,9 @@
 
 .player-avatar-stats__turn-tab[data-tone="turn"],
 .player-avatar-stats__turn-tab[data-tone="turn"]::after {
-  background: color-mix(in srgb, var(--seat-colour) 72%, #0f172a);
+  background: color-mix(in srgb, var(--seat-colour) 17%, var(--settlehex-ui-surface-pane));
   border-color: rgba(255, 255, 255, 0.62);
-  color: var(--settlehex-ui-text-hud-on-glass);
+  color: var(--settlehex-ui-text-primary);
   text-shadow: none;
 }
 
@@ -63,10 +73,6 @@
   border-color: rgba(255, 255, 255, 0.7);
   color: var(--settlehex-ui-text-hud-roll);
   text-shadow: none;
-}
-
-.player-avatar-stats__turn-tab-timer {
-  opacity: 0.9;
 }
 
 .seat-disconnected-panel {
@@ -92,7 +98,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .player-avatar-stats__seat,
-  .player-avatar-stats__turn-ring,
   .player-avatar-stats__turn-tab {
     transition: none;
   }

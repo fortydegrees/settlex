@@ -3,7 +3,7 @@ import "./TurnTableGlow.css";
 
 /**
  * A faint light at the edges of the table while it is your turn. It is meant
- * to be felt rather than read: the seat ring, strip and dice carry the turn.
+ * to be felt rather than read: the portrait, strip and dice carry the turn.
  */
 export function TurnTableGlow({ on = false }) {
   return (

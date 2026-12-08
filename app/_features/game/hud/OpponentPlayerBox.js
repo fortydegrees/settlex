@@ -46,7 +46,7 @@ const OpponentPlayerBoxComponent = ({
   return (
     <div
       id={`p${player.id}-opponent-box`}
-      className={`relative flex shrink-0 items-start ${
+      className={`opponent-player-box relative flex shrink-0 items-start ${
         revealHand
           ? `opponent-player-box--revealed ${compact ? "opponent-player-box--compact" : ""}`
           : compact ? "opponent-player-box--scaled" : ""

@@ -143,19 +143,19 @@ describe("TurnControlCluster", () => {
     expect(statusHtml).toContain('data-turn-status-mode="inactive"');
   });
 
-  it("reads whose turn it is before what happens now", () => {
+  it("shows the waiting player a named action without the extra ownership line", () => {
     const html = renderStatus({
       mode: "inactive",
       statusText: "Ben is rolling",
       statusLines: {
         owner: { text: "Ben's turn", isViewer: false, playerId: "1" },
-        step: { text: "Waiting for their roll", tone: "default" },
+        step: { name: "Ben", text: "to roll", tone: "default" },
       },
     });
 
-    expect(html.indexOf("Ben&#x27;s turn")).toBeGreaterThan(-1);
-    expect(html.indexOf("Ben&#x27;s turn")).toBeLessThan(html.indexOf("Waiting for their roll"));
-    expect(html).toContain('data-turn-owner="other"');
+    expect(html).toContain("Ben</span>");
+    expect(html).toContain("to roll");
+    expect(html).not.toContain("Ben&#x27;s turn");
     expect(html).not.toContain("Ben is rolling");
   });
 
@@ -163,7 +163,7 @@ describe("TurnControlCluster", () => {
     const html = renderStatus({
       statusLines: {
         owner: { text: "Ben's turn", isViewer: false, playerId: "1" },
-        step: { text: "You: discard 5", tone: "act" },
+        step: { text: "Discard 5 cards", tone: "act" },
       },
     });
 

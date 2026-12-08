@@ -1,5 +1,6 @@
 import React from "react";
 import { expect, fn, userEvent, waitFor, within } from "@storybook/test";
+import "./OpponentPlayerBox.css";
 import { TurnControlCluster } from "./TurnControlCluster";
 import { MiniDiceFace } from "./MiniDiceFace";
 import { Die, useDie } from "./Die";
@@ -165,12 +166,12 @@ export const RetainedDiceAcrossRolls = {
 };
 
 const ownerLines = {
-  mine: { owner: { text: "Your turn", isViewer: true, playerId: "0", colourHex: "#4b92db" }, step: { text: "Roll the dice", tone: "default" } },
-  theirs: { owner: { text: "Ben's turn", isViewer: false, playerId: "1", colourHex: "#d52a2a" }, step: { text: "Waiting for their roll", tone: "default" } },
-  act: { owner: { text: "Ben's turn", isViewer: false, playerId: "1", colourHex: "#d52a2a" }, step: { text: "You: discard 5", tone: "act" } },
+  mine: { owner: { text: "Your turn", isViewer: true, playerId: "0", colourHex: "#4b92db" }, step: { text: "Roll dice", tone: "act" } },
+  theirs: { owner: { text: "Ben's turn", isViewer: false, playerId: "1", colourHex: "#d52a2a" }, step: { name: "Ben", text: "to roll", tone: "default" } },
+  act: { owner: { text: "Ben's turn", isViewer: false, playerId: "1", colourHex: "#d52a2a" }, step: { text: "Discard 5 cards", tone: "act" } },
 };
 
-// The strip reads whose turn it is, then what happens now.
+// Each prompt fits the current viewer and action.
 export const StatusLines = {
   render: () => (
     <div className="flex min-h-screen flex-col items-center justify-center gap-ui-8 p-ui-4">
@@ -193,10 +194,9 @@ export const StatusLines = {
   ),
   play: async ({ canvasElement }) => {
     const screen = within(canvasElement);
-    expect(screen.getByText("Your turn")).toBeInTheDocument();
-    expect(screen.getByText("Roll the dice")).toBeInTheDocument();
-    expect(screen.getAllByText("Ben's turn")).toHaveLength(2);
-    expect(screen.getByText("You: discard 5")).toHaveAttribute("data-step-tone", "act");
+    expect(screen.getByText("Roll dice")).toBeInTheDocument();
+    expect(screen.getByText("to roll")).toBeInTheDocument();
+    expect(screen.getByText("Discard 5 cards")).toHaveAttribute("data-step-tone", "act");
     screen.getByTestId("control-result").textContent = "All control assertions passed";
   },
 };
@@ -208,9 +208,9 @@ function DiceHandoverFixture() {
   const mine = seat === "self";
   return (
     <div className="relative min-h-screen p-ui-8">
-      <div className="absolute left-ui-8 top-ui-8 flex items-center gap-ui-4">
+      <div data-opponent-count="1" className="absolute left-ui-8 top-ui-8 flex items-center gap-ui-4">
         <div className="settlehex-hud-glass flex h-[5rem] w-[18rem] items-center justify-center rounded-panel type-hud-nameplate">Ben</div>
-        {mine ? null : <span data-turn-dice-anchor="opponent" style={{ display: "block", width: "9.4rem", height: "5.35rem" }} />}
+        {mine ? null : <span data-turn-dice-anchor="opponent" className="opponent-player-box__dice-dock" />}
       </div>
       <button type="button" className="absolute left-1/2 top-1/2 -translate-x-1/2" onClick={() => setSeat(mine ? "opponent" : "self")}>
         Pass the turn

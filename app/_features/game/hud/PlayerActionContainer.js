@@ -8,6 +8,7 @@ import { TurnControlCluster } from "./TurnControlCluster";
 import { CardIcon } from "../cards/CardIcon";
 import { getBadgeClasses } from "../cards/CardStackStyles";
 import React, { useCallback, useEffect } from "react";
+import { RollReadyPair } from "./RollReadyPair";
 import { Die, useDie } from "./Die";
 import { getVisibleDiceRoll } from "../model/gameScreenCommandState";
 import { buildDiceAnimationPair } from "./diceAnimationPlan";
@@ -255,6 +256,7 @@ export const PlayerActionContainer = ({
 
   const rollContent = readOnly && !getVisibleDiceRoll(G) ? null : (
     <>
+      {!readOnly && turnControlMode === "roll" && <RollReadyPair />}
       <Die {...(readOnly ? { face: G.diceRoll[0] } : firstDieProps)} dieSize="3.15rem" />
       <Die {...(readOnly ? { face: G.diceRoll[1] } : secondDieProps)} dieSize="3.15rem" />
     </>
@@ -412,7 +414,7 @@ export const PlayerActionContainer = ({
             <TurnControlCluster
               mode={readOnly ? "replay" : turnControlMode}
               statusText={readOnly ? replayStatusText : discardSelecting ? "Discard" : gameStatus?.title}
-              statusLines={readOnly ? null : turnStatusLines}
+              statusLines={turnStatusLines}
               diceSeat={diceSeat}
               diceTone={readOnly ? "stale" : diceTone}
               timerSnapshot={readOnly ? null : timerSnapshot}

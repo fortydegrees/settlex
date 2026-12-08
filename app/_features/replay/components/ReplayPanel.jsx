@@ -92,7 +92,10 @@ export function ReplayPanel({
     useSegmentedPerspective ? (
       <SegmentedControl label="Replay perspective" density="compact"
         value={perspectiveId ?? null} onValueChange={onPerspectiveChange}
-        options={segmentedPerspectiveOptions.map(option => ({ value: option.id ?? null, label: option.name }))} />
+        options={segmentedPerspectiveOptions.map(option => ({
+          value: option.id ?? null,
+          label: <span title={option.name}>{option.name}</span>,
+        }))} />
     ) : (
       <label className="block">
         <span className="sr-only">Replay perspective</span>

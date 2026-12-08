@@ -1292,7 +1292,9 @@ export function GameScreen(bgioProps) {
       }),
     [isPhoneLayout, isReplay, opponents, playerID, coreTurn?.pendingDiscards]
   );
-  const turnTimer = visibleTimerSnapshot
+  // During a seven the stage deadline belongs to everyone who owes a discard.
+  const turnTimer = !isReplay && visibleTimerSnapshot && coreTurn?.phase !== "robberDiscard" &&
+    visibleTimerSnapshot.stageKey !== "main:robberDiscard"
     ? { timerSnapshot: visibleTimerSnapshot, statusType: gameStatus.statusType, statusKind: gameStatus.kind }
     : null;
   const discardCountByPlayerId = Object.fromEntries(
@@ -2225,6 +2227,8 @@ TODO: accurately colour it
         >
           {displayedOpponents.length > 0 && (
             <div
+              data-opponent-count={displayedOpponents.length}
+              data-live-desktop={!isPhoneLayout && !isReplay || undefined}
               aria-label={isPhoneLayout && isReplay ? "Replay players" : undefined}
               onKeyDown={isPhoneLayout && isReplay ? (event) => event.stopPropagation() : undefined}
               tabIndex={isPhoneLayout && isReplay ? 0 : undefined}

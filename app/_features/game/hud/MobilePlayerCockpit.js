@@ -11,8 +11,9 @@ import { AnimatedCount } from "../cards/AnimatedCount";
 import { MobileDevCardButton } from "./MobileDevCardButton";
 import { MobileDevCardTray } from "./MobileDevCardTray";
 import { MiniDiceFace } from "./MiniDiceFace";
+import { TurnPromptText } from "./TurnPromptText";
 import { MobilePrimaryTurnButton } from "./MobilePrimaryTurnButton";
-import { DiscardPresence } from "./PlayerAvatarStats";
+import { DiscardPresence, PortraitTurnClock } from "./PlayerAvatarStats";
 import { getDiscardRequirement } from "../model/gameScreenCommandState";
 import { useLiveTurnTimer } from "./LiveTurnTimer";
 import { useLocalPlayerDockModel } from "./useLocalPlayerDockModel";
@@ -22,7 +23,7 @@ import { useResourceAction } from "./useResourceAction";
 import { useTradeDrawer } from "./useTradeDrawer";
 import { useHandDrawerHandoff } from "./useHandDrawerHandoff";
 import { chooseStripKind, nextLastLiveKind } from "./actionStripChoice";
-import { getPlayerColorOption, getPlayerNameHex } from "../../theme/playerColors";
+import { getPlayerColorOption } from "../../theme/playerColors";
 import {
   RESOURCE_ICON_FILES_BY_RESOURCE,
 } from "../../theme/themes";
@@ -179,6 +180,7 @@ export function MobilePlayerCockpit({
   vpDisplayOverride,
   knightDisplayOverride,
   turnRole = null,
+  turnTimer = null,
   turnStatusLines = null,
   statusType,
   gameStatus,
@@ -280,9 +282,7 @@ export function MobilePlayerCockpit({
   const passiveCommandLabel =
     readOnly ? replayStatusText : gameStatus?.title ??
     (activePlayerName != null ? `${activePlayerName}'s turn` : "Waiting");
-  const passiveOwnerLine = !readOnly ? turnStatusLines?.owner ?? null : null;
-  const passiveStepLine = passiveOwnerLine ? turnStatusLines?.step?.text ?? null : null;
-  const seatHex = getPlayerNameHex(player.color) ?? "#64748b";
+  const passiveStep = readOnly ? null : turnStatusLines?.step;
   const avatarColor = player.color
     ? getPlayerColorOption(player.color).gradient
     : "from-slate-500 to-slate-800";
@@ -402,7 +402,6 @@ export function MobilePlayerCockpit({
                 ? "mobile-player-inventory--danger"
                 : ""
             }`}
-            style={{ "--seat-colour": seatHex }}
             data-turn-role={turnRole ?? undefined}
             data-mobile-inventory-tone={danger ? "danger" : "default"}
             data-discard-selecting={discard?.selecting || undefined}
@@ -458,6 +457,7 @@ export function MobilePlayerCockpit({
                   </span>
                 ) : null}
               </div>
+              <PortraitTurnClock active={turnRole === "turn"} timer={turnTimer} />
             </div>
 
             <div className="mobile-player-awards flex shrink-0 flex-col gap-ui-1 pr-ui-0">
@@ -561,23 +561,12 @@ export function MobilePlayerCockpit({
                   readOnly && "col-span-2"
                 )}
                 data-mobile-command-status="true"
+                data-needs-action={passiveStep?.tone === "act" || undefined}
                 data-allow-interaction="true"
               >
                 <span className="flex min-w-0 max-w-full items-center justify-center gap-ui-2 drop-shadow-[0_1px_1px_rgba(15,23,42,0.45)]">
-                  {passiveOwnerLine ? (
-                    <span
-                      className="mobile-command-row__turn-lines flex min-w-0 flex-col items-center"
-                      data-turn-owner={passiveOwnerLine.isViewer ? "viewer" : "other"}
-                      style={passiveOwnerLine.colourHex ? { "--turn-owner-colour": passiveOwnerLine.colourHex } : undefined}
-                    >
-                      <span className="mobile-command-row__turn-owner flex min-w-0 max-w-full items-center gap-ui-1 type-hud-presence">
-                        <span className="mobile-command-row__turn-dot" aria-hidden="true" />
-                        <span className="truncate">{passiveOwnerLine.text}</span>
-                      </span>
-                      <span className="min-w-0 max-w-full truncate">
-                        {passiveStepLine ?? passiveCommandLabel}
-                      </span>
-                    </span>
+                  {passiveStep?.text ? (
+                    <TurnPromptText step={passiveStep} />
                   ) : (
                     <span className="min-w-0 overflow-hidden whitespace-normal [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2]">
                       {passiveCommandLabel}

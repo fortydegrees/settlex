@@ -5,9 +5,7 @@ import { SETTLEHEX_TABLE_BACKGROUND } from "../../theme/backgrounds";
 import { MobilePlayerCockpit } from "./MobilePlayerCockpit";
 import { OpponentPlayerBox } from "./OpponentPlayerBox";
 
-// Whose turn it is, on the seats themselves: a ring in the player's colour for
-// the turn owner, an amber ring for a player who must act on someone else's
-// turn (a discard after their 7), and a quieter seat for whoever is waiting.
+// Seat identity, turn ownership and out-of-turn action are shown independently.
 
 const R = ResourceType;
 const hand = [R.WOOD, R.WOOD, R.BRICK, R.SHEEP, R.WHEAT, R.WHEAT, R.ORE];
@@ -42,6 +40,7 @@ export const SeatStates = {
   parameters: { viewport: { defaultViewport: "settlehexDesktop" } },
   render: () => {
     const { core, coreTopology, them } = fixture();
+    const turnTimer = { timerSnapshot: { remainingMs: 45_000, receivedAtMs: Date.now() } };
     return (
       <div className="flex min-h-screen flex-col items-start gap-ui-12 p-ui-12" style={{ background: SETTLEHEX_TABLE_BACKGROUND }}>
         {[
@@ -55,6 +54,7 @@ export const SeatStates = {
               core={core}
               coreTopology={coreTopology}
               turnRole={turnRole}
+              turnTimer={turnTimer}
             />
           </div>
         ))}
@@ -101,14 +101,13 @@ export const PhoneTheirTurn = {
       turnRole="waiting"
       turnStatusLines={{
         owner: { text: "Ben's turn", isViewer: false, playerId: "1", colourHex: "#d52a2a" },
-        step: { text: "Waiting for their roll", tone: "default" },
+        step: { name: "Ben", text: "to roll", tone: "default" },
       }}
     />
   ),
   play: async ({ canvasElement }) => {
     const screen = within(canvasElement);
-    expect(await screen.findByText("Ben's turn")).toBeInTheDocument();
-    expect(screen.getByText("Waiting for their roll")).toBeInTheDocument();
+    expect(await screen.findByText("to roll")).toBeInTheDocument();
     expect(canvasElement.querySelector("[data-turn-role]")).toHaveAttribute("data-turn-role", "waiting");
   },
 };
@@ -121,13 +120,13 @@ export const PhoneDiscardOnTheirTurn = {
       stage="robberDiscard"
       turnStatusLines={{
         owner: { text: "Ben's turn", isViewer: false, playerId: "1", colourHex: "#d52a2a" },
-        step: { text: "You: discard 3", tone: "act" },
+        step: { text: "Discard 3 cards", tone: "act" },
       }}
     />
   ),
   play: async ({ canvasElement }) => {
     const screen = within(canvasElement);
-    expect(await screen.findByText("Ben's turn")).toBeInTheDocument();
+    expect(await screen.findByText("Discard 3 cards")).toBeInTheDocument();
     expect(canvasElement.querySelector("[data-turn-role]")).toHaveAttribute("data-turn-role", "act");
   },
 };
