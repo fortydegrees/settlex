@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Button } from "../../../ui/Button";
+import { Dialog } from "../../../ui/Dialog";
 import { SiteAccountControl } from "../../account/SiteAccountMenu";
 import { LobbyBrowser } from "./LobbyBrowser";
 import { OpeningLobbyRoom } from "./OpeningLobbyRoom";
@@ -12,6 +14,13 @@ const EMPTY_LISTS = { open: [], live: [] };
 
 export function LobbyBrowserClient() {
   const router = useRouter();
+  const notice = useSearchParams().get("notice");
+  const kicked = notice === "kicked" || notice === "final-kick";
+  const dismissNotice = () => {
+    const url = new URL(window.location.href);
+    url.searchParams.delete("notice");
+    window.history.replaceState(null, "", url);
+  };
   const [lists, setLists] = useState(EMPTY_LISTS);
   const [listsLoaded, setListsLoaded] = useState(false);
   const [listError, setListError] = useState("");
@@ -49,15 +58,21 @@ export function LobbyBrowserClient() {
   }
 
   return (
-    <LobbyBrowser
-      accountControl={<SiteAccountControl />}
-      lists={lists}
-      listsLoaded={listsLoaded}
-      listError={listError}
-      retrying={retrying}
-      onCreate={open}
-      onRetry={retry}
-      onOpenLobby={(lobby, kind) => router.push(kind === "live" && lobby.gameMatchID ? `/g/${lobby.gameMatchID}` : lobby.lobbyUrl)}
-    />
+    <>
+      <LobbyBrowser
+        accountControl={<SiteAccountControl />}
+        lists={lists}
+        listsLoaded={listsLoaded}
+        listError={listError}
+        retrying={retrying}
+        onCreate={open}
+        onRetry={retry}
+        onOpenLobby={(lobby, kind) => router.push(kind === "live" && lobby.gameMatchID ? `/g/${lobby.gameMatchID}` : lobby.lobbyUrl)}
+      />
+      <Dialog open={kicked} title="You were kicked from the lobby"
+        description={notice === "final-kick" ? "This was your second kick. You can’t rejoin this lobby." : "You can use the invite to rejoin once."}
+        onOpenChange={(open) => { if (!open) dismissNotice(); }}
+        actions={<Button onClick={dismissNotice}>Got it</Button>} />
+    </>
   );
 }

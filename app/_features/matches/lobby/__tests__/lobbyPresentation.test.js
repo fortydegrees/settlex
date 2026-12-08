@@ -30,21 +30,38 @@ describe("lobby room presentation", () => {
     expect(resolveLobbyView(view({ viewer: null, status: "started", gameMatchID: "m1" }))).toBe("spectating");
   });
 
-  it("tells the host who they're waiting on, and the guest what to do next", () => {
-    expect(describeLobbyHeadline(view({ viewer: "h", seats: [host] }))).toEqual({
-      title: "Waiting for an opponent…",
-      hint: "Starts when someone takes the open seat",
-    });
-    expect(describeLobbyHeadline(view({ viewer: "h" }))).toEqual({ title: "Waiting for Grace", hint: "Grace isn't ready yet" });
-    expect(describeLobbyHeadline(view({ viewer: "h", seats: [host, { ...guest, ready: true }] }))).toEqual({ title: "Everyone's ready", hint: "" });
-    expect(describeLobbyHeadline(view({ viewer: "g" }))).toEqual({ title: "Check the rules, then ready up", hint: "Ada starts once you're ready" });
-    expect(describeLobbyHeadline(view({ viewer: "g", seats: [host, { ...guest, ready: true }] })).hint).toBe("Waiting for Ada to start");
+  it("names the room after its current host across roles, capacity and readiness", () => {
+    for (const viewer of ["h", "g", null]) {
+      for (const seats of [[host], [host, guest], [host, { ...guest, ready: true }]]) {
+        expect(describeLobbyHeadline(view({ viewer, seats })).title).toBe("Ada’s lobby");
+      }
+    }
+    expect(describeLobbyHeadline(view({ hostAccountId: "g", seats: [guest] })).title).toBe("Grace’s lobby");
   });
 
-  it("invites a visitor into the open seat, and says when there isn't one", () => {
-    expect(describeLobbyHeadline(view({ viewer: null, seats: [host] })).title).toBe("Ada invited you");
-    expect(describeLobbyHeadline(view({ viewer: null, seats: [host], visibility: "public" })).title).toBe("Take the open seat");
-    expect(describeLobbyHeadline(view({ viewer: null })).title).toBe("This lobby is full");
+  it("shortens old rule activity and preserves a player quoting the same line", () => {
+    const text = "Ada changed turn timer to Fast. Waiting for Grace to ready up again.";
+    const room = view({ viewer: "h", messages: [
+      { id: "edit", kind: "activity", text }, { id: "chat", name: "Grace", authorId: "g", text },
+    ] });
+    expect(room.messages[0]).toMatchObject({ text: "Ada changed turn timer to Fast.", event: "timer" });
+    expect(room.messages[0].parts).toEqual([{ name: "Ada", color: "red" }, " changed turn timer to Fast."]);
+    expect(room.messages[1]).toMatchObject({ text, name: "Grace" });
+    expect(room.messages[1]).not.toHaveProperty("parts");
+  });
+
+  it("follows a legacy colour change after the guest has left", () => {
+    const room = view({ seats: [host], messages: [
+      { id: "hello", name: "Grace", color: "red", text: "Hi" },
+      { id: "before", kind: "activity", event: "ready", text: "Grace is ready." },
+      { id: "change", kind: "activity", event: "colour", text: "Grace changed colour to sky." },
+      { id: "after", kind: "activity", event: "kick", text: "Ada kicked Grace." },
+    ] });
+    expect(room.messages[1].parts[0]).toEqual({ name: "Grace", color: "red" });
+    expect(room.messages[2].parts[0]).toEqual({ name: "Grace", color: "sky" });
+    expect(room.messages[3].parts).toEqual([
+      { name: "Ada", color: "red" }, " kicked ", { name: "Grace", color: "sky" }, ".",
+    ]);
   });
 
   it("says why a lobby closed", () => {
@@ -54,12 +71,12 @@ describe("lobby room presentation", () => {
     });
   });
 
-  it("tells both players the game is starting while the match is being made", () => {
+  it("keeps the room title while the match is being made", () => {
     const starting = { seats: [host, { ...guest, ready: true }], startingAt: now };
     for (const viewer of ["h", "g"]) {
       const lobby = view({ viewer, ...starting });
       expect(lobby).toMatchObject({ starting: true, canStart: false });
-      expect(describeLobbyHeadline(lobby).title).toBe("Starting the game…");
+      expect(describeLobbyHeadline(lobby).title).toBe("Ada’s lobby");
     }
   });
 
@@ -89,14 +106,16 @@ describe("switching presets", () => {
   it("asks before a preset replaces custom settings, naming what changes", () => {
     const settings = applyLobbySettingsPatch(resolveLobbyPreset("duel"), { victoryPoints: 12, timer: "fast" });
     expect(describePresetSwitch(view({ settings }), "duel")).toEqual({
-      title: "Switch to Duel?",
+      title: "Reset to Duel defaults?",
       description: "Your turn timer and points to win go back to Duel's settings.",
-      confirmLabel: "Use Duel",
+      confirmLabel: "Reset rules",
     });
     expect(describePresetSwitch(view({ settings }), "standard").description).toBe("Your board, dice, turn timer, points to win and discard limit go back to Standard's settings.");
   });
 
   it("doesn't ask when nothing custom would be lost", () => {
     expect(describePresetSwitch(view(), "standard")).toBeNull();
+    const identical = view({ settings: resolveLobbyPreset("standard"), rulePreferences: { basePreset: "duel" } });
+    expect(describePresetSwitch(identical, "standard")).toBeNull();
   });
 });

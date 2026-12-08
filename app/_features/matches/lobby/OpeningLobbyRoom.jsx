@@ -11,7 +11,7 @@ export function OpeningLobbyRoom({ creation, visibility, account, accountControl
     visibility,
     seatCount: 2,
     seats: [{
-      name: host?.currentUsername ?? "You",
+      name: host?.currentUsername,
       emoji: host?.avatarEmoji,
       color: host?.avatarColor,
       isHost: true,

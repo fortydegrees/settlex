@@ -1,5 +1,6 @@
 import React from "react";
 import { expect, fn, userEvent, within } from "@storybook/test";
+import { Slider } from "./Slider";
 import { Input } from "./Input";
 import { Select } from "./Select";
 import { SwatchPicker } from "./SwatchPicker";
@@ -127,5 +128,18 @@ export const SharedSwatchInteraction = {
     await expect(red).toHaveAttribute("aria-pressed", "false");
     await expect(chooseSwatch).toHaveBeenCalledTimes(2);
     canvasElement.dataset.motionContract = "passed";
+  },
+};
+
+export const NumericSlider = {
+  render: function Render() {
+    const [value, setValue] = React.useState(15);
+    return <div className="max-w-sm"><Slider label="Points to win" min={5} max={20} value={value} unit="points" onCommit={setValue} /></div>;
+  },
+  play: async ({ canvasElement }) => {
+    const slider = within(canvasElement).getByRole("slider", { name: "Points to win" });
+    slider.focus();
+    await userEvent.keyboard("{End}{ArrowLeft}");
+    await expect(slider).toHaveValue("19");
   },
 };

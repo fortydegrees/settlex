@@ -2,10 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Dialog } from "../../../ui/Dialog";
 import { Panel } from "../../../ui/Panel";
 import { Button } from "../../../ui/Button";
 import { PageFrame } from "../../../ui/PageFrame";
 import { loadUiCue, playUiCue } from "../../../ui/uiCues";
+import { playPressSound } from "../../../ui/pressSounds";
+import { getChatMessageCueDecision } from "../../game/effects/chatMessageCue";
 import { tabAttention } from "../../../../lib/client/tabAttention.js";
 import { detectLobbyArrival } from "./lobbyPresentation";
 import { LobbyRoom } from "./LobbyRoom";
@@ -41,7 +44,7 @@ export function LobbyRoomClient({ lobbyId }) {
     ? <SiteAccountMenu account={account} /> : <AccountPlaceholder />;
   const [notice, setNotice] = useState("");
   const navigate = useCallback((path) => router.push(path), [router]);
-  useEffect(() => { router.prefetch("/"); }, [router]);
+  useEffect(() => { router.prefetch("/"); router.prefetch("/lobbies"); }, [router]);
 
   const room = useLobbyRoom({
     lobbyId,
@@ -60,19 +63,44 @@ export function LobbyRoomClient({ lobbyId }) {
     wasHostRef.current = isHost;
   }, [room.lobby]);
 
-  // The host hears someone take a seat, and a hidden tab says so in its title.
   const previousLobbyRef = useRef(null);
+  const chatCue = useRef(null);
   useEffect(() => {
+    const next = room.confirmedLobby;
+    if (!next || next.status !== "open") return;
     const previous = previousLobbyRef.current;
-    previousLobbyRef.current = room.lobby;
-    if (room.lobby?.viewer?.isHost) void loadUiCue("lobby:join");
-    if (!detectLobbyArrival(previous, room.lobby)) return;
-    playUiCue("lobby:join");
-    tabAttention.request("player-joined");
-  }, [room.lobby]);
+    const sameRoom = previous?.id === next.id;
+    previousLobbyRef.current = next;
+    const { play, nextState } = getChatMessageCueDecision({
+      chatMessages: (next.messages ?? []).filter((entry) => entry.kind !== "activity").map(({ id, isYou }) => ({ id, sender: isYou ? "self" : "other" })),
+      playerID: "self", now: Date.now(), prevState: sameRoom ? chatCue.current : null,
+    });
+    chatCue.current = nextState;
+    if (!sameRoom) {
+      void loadUiCue("chat:message");
+      if (next.viewer?.isHost) void loadUiCue("lobby:join");
+    }
+    if (play) playUiCue("chat:message");
+    if (sameRoom && (previous.settingsKey !== next.settingsKey || previous.visibility !== next.visibility)) {
+      playPressSound("hi75-soft");
+    }
+    if (detectLobbyArrival(previous, next)) {
+      playUiCue("lobby:join");
+      tabAttention.request("player-joined");
+    }
+  }, [room.confirmedLobby]);
 
   useEffect(() => () => tabAttention.release("player-joined"), []);
 
+  const kicked = room.view === "kicked";
+  const canRejoin = room.lobby?.viewer?.canRejoin;
+  const kickCount = room.lobby?.viewer?.kickCount;
+  const returnToList = kicked && (previousLobbyRef.current?.id === lobbyId || kickCount >= 2);
+  useEffect(() => {
+    if (returnToList) router.replace(kickCount >= 2 ? "/lobbies?notice=final-kick" : "/lobbies?notice=kicked");
+  }, [returnToList, kickCount, router]);
+
+  if (returnToList) return null;
   if (!room.lobby) {
     if (room.loadError?.status === 404) {
       return <LobbyMessage accountControl={accountControl} title="Lobby not found" body="Check the link, or ask for a new one." onBack={() => router.push("/")} />;
@@ -83,6 +111,21 @@ export function LobbyRoomClient({ lobbyId }) {
     }
     return <LobbyMessage accountControl={accountControl} title="Opening the lobby…" />;
   }
+  if (kicked) {
+    const back = () => router.replace("/lobbies");
+    return (
+      <PageFrame currentPath="/lobbies" account={accountControl}>
+        <Dialog open title="You were kicked from the lobby" onOpenChange={(open) => { if (!open) back(); }}
+          description={canRejoin ? "You can rejoin this lobby once." : "This lobby is no longer open."}
+          actions={<>
+            <Button variant="secondary" onClick={back}>Back to lobbies</Button>
+            {canRejoin && <Button onClick={room.rejoin} pending={Boolean(room.pending.rejoin)} pendingLabel="Rejoining…">Rejoin lobby</Button>}
+          </>}>
+          {room.error && <p role="alert" className="type-body-small text-ink-danger">{room.error}</p>}
+        </Dialog>
+      </PageFrame>
+    );
+  }
   if (room.view === "playing" || room.view === "spectating") {
     return <LobbyMessage accountControl={accountControl} title={room.view === "playing" ? "Starting your game…" : "Opening the game…"} body={room.error || null} />;
   }
@@ -91,15 +134,15 @@ export function LobbyRoomClient({ lobbyId }) {
     <LobbyRoom
       accountControl={accountControl}
       lobby={room.lobby}
-      playerName={account.identity.name}
       pending={room.pending}
       error={room.error}
       notice={notice}
+      onSendMessage={room.sendMessage}
       onJoin={room.join}
       onStart={room.start}
       onConfigure={room.configure}
       onUpdateSeat={room.updateSeat}
-      onClose={room.close}
+      onRemove={room.remove}
       onLeave={room.leave}
       onBack={() => router.push("/")}
       onBrowse={() => (room.view === "closed" && room.lobby?.viewer?.seated ? room.leave("/lobbies") : router.push("/lobbies"))}

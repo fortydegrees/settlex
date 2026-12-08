@@ -5,5 +5,5 @@ export const dynamic = "force-dynamic";
 
 export default async function LobbyPage({ params }) {
   const { lobbyID } = await params;
-  return <LobbyRoomClient lobbyId={lobbyID} />;
+  return <LobbyRoomClient key={lobbyID} lobbyId={lobbyID} />;
 }

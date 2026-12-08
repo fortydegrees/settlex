@@ -36,17 +36,62 @@ export function useLobbyRoom({ lobbyId, initialLobby = null, ensureIdentity, nav
   const [live, setLive] = useState(false);
   const [streamEpoch, setStreamEpoch] = useState(0);
   const [patches, setPatches] = useState([]);
+  const [readyPreview, setReadyPreview] = useState(null);
+  const nextReady = useRef(null);
   const queue = useRef([]);
   const version = useRef(0);
   const streamVersion = useRef(0);
   const mutation = useRef(null);
   const leaving = useRef(false);
   const entering = useRef(false);
+  const arrived = useRef(false);
+  const mounted = useRef(false);
+  const checkingReady = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
 
   const base = `/api/lobbies/${encodeURIComponent(lobbyId)}`;
-  const lobby = patches.reduce(applyLobbyPreview, confirmedLobby);
+  let lobby = patches.reduce(applyLobbyPreview, confirmedLobby);
+  if (readyPreview && lobby?.settingsKey === readyPreview.settingsKey && !lobby.starting) {
+    lobby = { ...lobby, seats: lobby.seats.map((seat) => seat.isYou && !seat.isHost && seat.seatKey === readyPreview.seatKey
+      ? { ...seat, ready: readyPreview.ready } : seat) };
+  }
   const view = lobby ? resolveLobbyView(lobby) : null;
   const watching = view === "host" || view === "guest" || view === "visitor";
+
+  const guestSeatKey = view === "guest" ? lobby.seats.find((seat) => seat.isYou)?.seatKey : lobby?.viewer?.reconnectSeatKey;
+
+  useEffect(() => {
+    if (!guestSeatKey) return;
+    let pageId;
+    const report = (open) => {
+      if (!pageId) return;
+      void requestLobbyJson(`${base}/presence`, {
+        method: "POST", keepalive: !open, body: { seatKey: guestSeatKey, pageId, open },
+      }).catch(() => {}); // A lost departure still falls back to the seat timeout.
+    };
+    const arrive = () => {
+      if (pageId) return;
+      pageId = crypto.randomUUID();
+      report(true);
+    };
+    const depart = () => {
+      report(false);
+      pageId = null;
+    };
+    arrive();
+    const heartbeat = window.setInterval(() => report(true), 60_000);
+    window.addEventListener("pagehide", depart);
+    window.addEventListener("pageshow", arrive);
+    return () => {
+      window.clearInterval(heartbeat);
+      window.removeEventListener("pagehide", depart);
+      window.removeEventListener("pageshow", arrive);
+      depart();
+    };
+  }, [base, guestSeatKey]);
 
   const refresh = useCallback(async () => {
     if (leaving.current || mutation.current) return;
@@ -126,34 +171,77 @@ export function useLobbyRoom({ lobbyId, initialLobby = null, ensureIdentity, nav
       });
   }, [base, lobby, navigate, view]);
 
-  const begin = (key) => {
+  const begin = useCallback((key) => {
     version.current += 1;
     mutation.current = key;
     setPending({ [key]: true });
     setError("");
-  };
+  }, []);
 
-  const finish = () => {
+  const finish = useCallback(() => {
     mutation.current = null;
-    if (leaving.current) return;
+    if (leaving.current || !mounted.current) return;
     // Reopen the stream from server truth. Frames queued on the old stream
     // during the mutation must not overwrite its response.
     streamVersion.current += 1;
     setStreamEpoch((epoch) => epoch + 1);
     setPending({});
     void refresh();
-  };
+  }, [refresh]);
 
-  const act = async (key, body) => {
+  const act = useCallback(async (key, body) => {
     if (mutation.current || leaving.current) return;
     begin(key);
     try {
-      if (key === "join") await ensureIdentity();
+      if (key === "join" || key === "arrive") {
+        await ensureIdentity();
+        if (!mounted.current || leaving.current) return;
+      }
       const next = await requestLobbyJson(`${base}/${key}`, { method: "POST", body });
-      if (!leaving.current) setLobby(next.lobby ?? next);
+      if (mounted.current && !leaving.current) setLobby(next.lobby ?? next);
+      else if (["arrive", "join", "rejoin"].includes(key) && next.viewer?.seated) {
+        const seat = next.seats.find((seat) => seat.isYou && !seat.isHost);
+        if (seat) await requestLobbyJson(`${base}/presence`, { method: "POST", keepalive: true,
+          body: { seatKey: seat.seatKey, pageId: crypto.randomUUID(), open: false } });
+      }
     } catch (err) {
-      if (!leaving.current) setError(err?.message || "Something went wrong.");
+      const waiting = key === "start" && ["NOT_READY", "LOBBY_NOT_FULL"].includes(err.code);
+      if (waiting) return "waiting";
+      if (mounted.current && !leaving.current) setError(err?.message || "Something went wrong.");
     } finally {
+      finish();
+    }
+  }, [base, begin, ensureIdentity, finish]);
+
+  // Try once per visit. A spectator can choose an open seat later.
+  useEffect(() => {
+    if (arrived.current || confirmedLobby?.status !== "open" || confirmedLobby.starting) return;
+    arrived.current = true;
+    if (!confirmedLobby.viewer?.seated && !confirmedLobby.viewer?.reconnectSeatKey) void act("arrive");
+  }, [act, confirmedLobby]);
+
+  // Keep the latest click visible while writes run in order. A reversal can
+  // arrive while its predecessor is in flight.
+  const setReady = async (patch) => {
+    if (!guestSeatKey || leaving.current || (mutation.current && mutation.current !== "ready")) return;
+    const intent = { ...patch, seatKey: guestSeatKey };
+    nextReady.current = intent;
+    setReadyPreview(intent);
+    if (mutation.current) return;
+    begin("ready");
+    try {
+      while (nextReady.current && !leaving.current) {
+        const body = nextReady.current;
+        nextReady.current = null;
+        const next = await requestLobbyJson(`${base}/seat`, { method: "POST", body });
+        if (!leaving.current) setLobby(next);
+        if (nextReady.current?.ready === body.ready) nextReady.current = null;
+      }
+    } catch (err) {
+      if (!leaving.current) setError(err?.message || "Couldn't update Ready.");
+    } finally {
+      nextReady.current = null;
+      setReadyPreview(null);
       finish();
     }
   };
@@ -172,7 +260,10 @@ export function useLobbyRoom({ lobbyId, initialLobby = null, ensureIdentity, nav
           method: "POST",
           body: {
             ...queue.current[0],
-            expected: { settingsKey: confirmed.settingsKey, visibility: confirmed.visibility },
+            expected: {
+              settingsKey: confirmed.settingsKey, visibility: confirmed.visibility,
+              basePreset: confirmed.basePreset,
+            },
           },
         });
         if (!leaving.current) setLobby(confirmed);
@@ -195,13 +286,30 @@ export function useLobbyRoom({ lobbyId, initialLobby = null, ensureIdentity, nav
   };
 
   const exit = (action, destination = "/") => {
-    if (leaving.current || (mutation.current && mutation.current !== "settings")) return;
+    if (leaving.current || (mutation.current && !["settings", "ready"].includes(mutation.current))) return;
     leaving.current = true;
     version.current += 1;
     queue.current = [];
     setPending({ [action]: true });
     departLobby({ lobbyId, action, accountId });
     navigate(destination);
+  };
+
+  const start = async () => {
+    if (lobby.canStart) return act("start");
+    if (checkingReady.current || mutation.current || leaving.current) return;
+    // Ask for the waiting message without locking unrelated host controls.
+    // A guest who readies during this request still needs a fresh Start click.
+    checkingReady.current = true;
+    try {
+      await requestLobbyJson(`${base}/readiness`, { method: "POST" });
+    } catch (err) {
+      if (["NOT_READY", "LOBBY_NOT_FULL"].includes(err.code)) return "waiting";
+      if (mounted.current && !leaving.current) setError(err?.message || "Couldn't check readiness.");
+    } finally {
+      checkingReady.current = false;
+      if (mounted.current) void refresh();
+    }
   };
 
   const retryLoad = async () => {
@@ -212,16 +320,22 @@ export function useLobbyRoom({ lobbyId, initialLobby = null, ensureIdentity, nav
 
   return {
     lobby,
+    confirmedLobby,
     view,
     loadError,
     retryLoad,
     pending,
     error,
     join: () => act("join"),
-    start: () => act("start"),
-    updateSeat: (patch) => act("seat", patch),
+    rejoin: () => act("rejoin"),
+    start,
+    sendMessage: async (body) => {
+      if (!accountId) await ensureIdentity();
+      return requestLobbyJson(`${base}/chat`, { method: "POST", body });
+    },
+    updateSeat: (patch) => patch.ready == null ? act("seat", patch) : setReady(patch),
     configure,
-    close: () => exit("close"),
+    remove: (seatKey) => act("remove", { seatKey }),
     leave: (destination) => exit("leave", destination),
   };
 }

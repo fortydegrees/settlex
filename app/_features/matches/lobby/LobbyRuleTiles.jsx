@@ -1,9 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { CheckIcon, ChevronDownIcon, InformationCircleIcon } from "@heroicons/react/20/solid";
-import { AlertDialog } from "../../../ui/AlertDialog";
+import { CheckIcon, ChevronDownIcon } from "@heroicons/react/20/solid";
+import { LOBBY_PRESETS } from "../../../../lib/shared/lobbySettings";
 import { Button } from "../../../ui/Button";
+import { AlertDialog } from "../../../ui/AlertDialog";
+import { Tooltip, TooltipProvider } from "../../../ui/Tooltip";
+import { Slider } from "../../../ui/Slider";
 import { Popover } from "../../../ui/Popover";
 import { SegmentedControl } from "../../../ui/SegmentedControl";
 import { SelectableRow } from "../../../ui/SelectableRow";
@@ -25,7 +28,7 @@ import styles from "./LobbyRoom.module.css";
 const choiceOf = (choices, value) => choices.find((choice) => choice.value === value) ?? null;
 
 // Each rule: its tile value, its art, and how the host changes it. A rule with
-// choices opens a list of them; a number opens a stepper.
+// choices opens a list of them; a number opens a slider.
 const RULES = [
   {
     key: "board",
@@ -76,24 +79,6 @@ const RULES = [
 
 const displayOf = (rule, value) => rule.display?.(value) ?? choiceOf(rule.choices ?? [], value)?.label ?? `${value}`;
 
-function Stepper({ label, value, range, unit, disabled, onChange }) {
-  return (
-    <div role="group" aria-label={label} className="settlehex-ui-inset flex w-fit items-center gap-ui-1 rounded-pill p-ui-1">
-      <Button type="button" size="sm" variant="ghost" aria-label={`Fewer ${unit}`}
-        disabled={disabled} aria-disabled={value <= range.min || undefined}
-        onClick={() => { if (value > range.min) onChange(value - 1); }}>
-        −
-      </Button>
-      <output aria-live="polite" className="min-w-ui-10 text-center type-title text-ink-primary">{value}</output>
-      <Button type="button" size="sm" variant="ghost" aria-label={`More ${unit}`}
-        disabled={disabled} aria-disabled={value >= range.max || undefined}
-        onClick={() => { if (value < range.max) onChange(value + 1); }}>
-        +
-      </Button>
-    </div>
-  );
-}
-
 function RuleChoices({ rule, value, seats, pending, onPick }) {
   return (
     <div role="group" aria-label={rule.label} className="grid gap-ui-1">
@@ -112,35 +97,42 @@ function RuleChoices({ rule, value, seats, pending, onPick }) {
   );
 }
 
-// One rule as a tile. The host taps it to change the rule; everyone else taps
-// it to read what the current value means.
 function RuleTile({ rule, lobby, seats, canEdit, pending, changed, onConfigure }) {
   const [open, setOpen] = useState(false);
   const value = lobby.settings[rule.key];
   const display = displayOf(rule, value);
   const description = rule.description ?? choiceOf(rule.choices ?? [], value)?.description;
   const set = (next) => onConfigure({ settings: { [rule.key]: next } });
-  const Marker = canEdit ? ChevronDownIcon : InformationCircleIcon;
+  const baseline = changed ? `${describeLobbyPreset(lobby.basePreset)} default: ${displayOf(rule, LOBBY_PRESETS[lobby.basePreset][rule.key])}` : "";
+  const label = [`${rule.label}: ${display}`, baseline].filter(Boolean).join(". ");
+
+  const content = <>
+    <span aria-hidden="true" className={styles.changed} data-changed={changed} />
+    {canEdit && <ChevronDownIcon aria-hidden="true" className={styles.tileMarker} />}
+    <span aria-hidden="true" className={styles.tileArt}>{rule.art(value, seats, false)}</span>
+    <span className="max-w-full truncate type-action-small text-ink-primary md:type-section">{display}</span>
+    <span className="max-w-full truncate type-caption text-ink-secondary">{rule.label}</span>
+  </>;
+
+  if (!canEdit) return (
+    <Tooltip label={[description, baseline].filter(Boolean).join(" ")} triggerAriaLabel={[label, description].filter(Boolean).join(". ")} className="max-w-[min(16rem,calc(100vw-2rem))]">
+      <div role="group" tabIndex={0} className={`settlehex-ui-focus ${styles.tile}`}>{content}</div>
+    </Tooltip>
+  );
+
   return (
     <Popover
       open={open}
       onOpenChange={setOpen}
-      triggerAriaLabel={`${rule.label}: ${display}${changed ? ", changed" : ""}. ${canEdit ? "Change" : "What this means"}`}
+      triggerAriaLabel={`${label}. Change`}
       triggerClassName={styles.tile}
-      triggerContent={
-        <>
-          {changed ? <span aria-hidden="true" className={styles.changed} /> : null}
-          <Marker aria-hidden="true" className={styles.tileMarker} />
-          <span aria-hidden="true" className={styles.tileArt}>{rule.art(value, seats, false)}</span>
-          <span aria-hidden="true" className="max-w-full truncate type-action-small text-ink-primary md:type-section">{display}</span>
-          <span aria-hidden="true" className="max-w-full truncate type-caption text-ink-secondary">{rule.label}</span>
-        </>
-      }
+      triggerContent={content}
       className="max-w-[min(24rem,calc(100vw-2rem))]"
     >
       <div className="grid gap-ui-3">
-        <div className="px-ui-1 type-label text-ink-secondary">{rule.label}</div>
-        {canEdit && rule.choices ? (
+        {baseline && <div className="px-ui-1 type-caption text-ink-link">{baseline}</div>}
+        {!rule.range && <div className="px-ui-1 type-label text-ink-secondary">{rule.label}</div>}
+        {rule.choices ? (
           <RuleChoices rule={rule} value={value} seats={seats} pending={pending}
             onPick={(next) => {
               setOpen(false);
@@ -148,11 +140,7 @@ function RuleTile({ rule, lobby, seats, canEdit, pending, changed, onConfigure }
             }} />
         ) : (
           <div className="grid gap-ui-3 px-ui-1 pb-ui-1">
-            {canEdit && rule.range ? (
-              <Stepper label={rule.label} unit={rule.unit} value={value} range={rule.range} disabled={pending} onChange={set} />
-            ) : (
-              <div className="type-title text-ink-primary">{display}</div>
-            )}
+            <Slider label={rule.label} unit={rule.unit} value={value} {...rule.range} disabled={pending} onCommit={set} />
             {description ? <p className="type-body-small text-ink-secondary">{description}</p> : null}
           </div>
         )}
@@ -172,19 +160,20 @@ function PresetControl({ lobby, canEdit, pending, onConfigure }) {
   if (!canEdit) {
     return <div className="type-action text-ink-link">{describeLobbyPreset(lobby.preset, lobby.basePreset)}</div>;
   }
-  const options = lobby.preset === "custom"
-    ? [...PRESET_OPTIONS, { value: "custom", label: "Custom", disabled: true }]
-    : PRESET_OPTIONS;
   const applyPreset = (preset) => onConfigure({ settings: { preset } });
+  const requestPreset = (preset) => {
+    const question = describePresetSwitch(lobby, preset);
+    if (question) setConfirming({ preset, ...question });
+    else applyPreset(preset);
+  };
   return (
     <>
-      <SegmentedControl label="Preset" options={options} value={lobby.preset} disabled={pending}
-        onValueChange={(preset) => {
-          if (preset === lobby.preset) return;
-          const question = describePresetSwitch(lobby, preset);
-          if (question) setConfirming({ preset, ...question });
-          else applyPreset(preset);
-        }} />
+      <div className="flex max-w-full flex-wrap items-center gap-ui-2">
+        <SegmentedControl label="Preset" options={PRESET_OPTIONS} value={lobby.basePreset} disabled={pending}
+          onValueChange={(preset) => { if (preset !== lobby.basePreset) requestPreset(preset); }} />
+        <Button variant="subtle" size="sm" disabled={pending || lobby.preset !== "custom"}
+          onClick={() => requestPreset(lobby.basePreset)}>Reset</Button>
+      </div>
       <AlertDialog
         open={Boolean(confirming)}
         onOpenChange={(open) => {
@@ -216,12 +205,14 @@ export function LobbyRuleTiles({ lobby, canEdit = false, pending = false, onConf
         <h2 id="lobby-rules-heading" className="type-title text-ink-primary">Rules</h2>
         <PresetControl lobby={lobby} canEdit={canEdit} pending={pending} onConfigure={onConfigure} />
       </div>
-      <div className="grid grid-cols-3 gap-ui-2 md:grid-cols-6 md:gap-ui-3">
-        {RULES.map((rule) => (
-          <RuleTile key={rule.key} rule={rule} lobby={lobby} seats={seats} canEdit={canEdit} pending={pending}
-            changed={changed.has(rule.key)} onConfigure={onConfigure} />
-        ))}
-      </div>
+      <TooltipProvider>
+        <div className="grid grid-cols-3 gap-ui-2 md:grid-cols-6 md:gap-ui-3">
+          {RULES.map((rule) => (
+            <RuleTile key={rule.key} rule={rule} lobby={lobby} seats={seats} canEdit={canEdit} pending={pending}
+              changed={changed.has(rule.key)} onConfigure={onConfigure} />
+          ))}
+        </div>
+      </TooltipProvider>
     </section>
   );
 }

@@ -18,6 +18,9 @@ export const buildChatEntries = (chatMessages = []) =>
   chatMessages
     .map((message) => {
       const normalizedMessage = normalizeChatPayload(message?.payload);
+      if (normalizedMessage && message?.kind === "activity") {
+        return { id: message.id, kind: "activity", message: normalizedMessage };
+      }
       if (!normalizedMessage || message?.sender == null) {
         return null;
       }
@@ -40,6 +43,7 @@ export const submitChatDraft = ({
     return { sent: false, nextDraft: draft };
   }
 
-  sendChatMessage(nextMessage);
-  return { sent: true, nextDraft: "" };
+  const delivery = sendChatMessage(nextMessage);
+  const sent = { sent: true, nextDraft: "" };
+  return delivery && typeof delivery.then === "function" ? delivery.then(() => sent) : sent;
 };

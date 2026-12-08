@@ -1,6 +1,21 @@
 /* Face-off lobby room: the seats face each other on a stage, the rules are
    tiles of game art, and one heavy button starts or readies the game. */
 
+.roomLayout {
+  display: grid;
+  gap: var(--settlehex-ui-space-4);
+  width: 100%;
+  max-width: 61rem;
+  margin-inline: auto;
+  align-items: start;
+}
+.chat { width: min(100%, 41rem); }
+@media (min-width: 1280px) {
+  .roomPage > main { max-width: 86rem; }
+  .chat { align-self: stretch; min-height: 0; position: relative; }
+  .roomLayout:has(.chat) { max-width: none; grid-template-columns: minmax(0, 1fr) clamp(20rem, 25vw, 22rem); }
+}
+
 /* The stage the seats sit on: a soft blue table under the two cards. */
 .stage {
   position: relative;
@@ -35,6 +50,15 @@
   box-shadow: none;
   outline: 2px dashed rgb(47 117 204 / .45);
   outline-offset: -2px;
+}
+
+button.seatOpen {
+  cursor: pointer;
+  transition: background-color 140ms var(--settlehex-ui-motion-settle), outline-color 140ms var(--settlehex-ui-motion-settle);
+}
+button.seatOpen:is(:hover, :focus-visible) {
+  outline: 2px solid var(--settlehex-ui-text-link);
+  background: var(--settlehex-ui-surface-selected);
 }
 
 /* Your piece sits on the corner of your avatar, in your colour. */
@@ -115,7 +139,14 @@ button.tile[data-popup-open] { box-shadow: 0 0 0 3px rgb(59 130 246 / .9), 0 10p
   .tileArt > * { zoom: 1; }
 }
 .tileMarker { position: absolute; top: .6rem; right: .6rem; width: 1rem; height: 1rem; color: var(--settlehex-ui-text-muted); }
-.changed { position: absolute; top: .55rem; left: .65rem; width: .55rem; height: .55rem; border-radius: var(--settlehex-ui-radius-pill); background: var(--settlehex-ui-text-brand); }
+.changed { position: absolute; top: .55rem; left: .65rem; width: .55rem; height: .55rem; border-radius: var(--settlehex-ui-radius-pill);
+  background: var(--settlehex-ui-text-link);
+  opacity: 0;
+  transform: scale(.65);
+  transition: opacity var(--settlehex-ui-motion-update) var(--settlehex-ui-motion-settle), transform var(--settlehex-ui-motion-update) var(--settlehex-ui-motion-settle);
+}
+.changed[data-changed="true"] { opacity: 1; transform: scale(1); }
+@media (prefers-reduced-motion: reduce) { .changed { transition: none; } }
 
 /* Art. Sizes are in rem so the tiles and the option lists share them. */
 .board { position: relative; width: 5.25rem; height: 5rem; --hex-w: 1.75rem; --hex-h: 2rem; }

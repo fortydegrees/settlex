@@ -23,6 +23,7 @@ const ChatPanelComponent = ({
   themeId,
   chatMessages = [],
   arrivalMode = "live",
+  renderEntry,
   sendChatMessage,
   draft: controlledDraft,
   onDraftChange,
@@ -37,12 +38,16 @@ const ChatPanelComponent = ({
   const draft = controlledDraft === undefined ? localDraft : controlledDraft;
   const setDraft = controlledDraft === undefined ? setLocalDraft : onDraftChange;
   const [resumeAutoScrollKey, setResumeAutoScrollKey] = useState(0);
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState("");
   const canSend = playerID != null && typeof sendChatMessage === "function";
 
   const rows = useMemo(() => {
     const liveRows = buildChatEntries(chatMessages).map((entry) => ({
       key: entry.id,
-      tokens: formatChatEntry(entry, playerMap),
+      tokens: entry.kind === "activity"
+        ? [{ kind: "text", variant: "server", text: entry.message }]
+        : formatChatEntry(entry, playerMap),
     }));
 
     return liveRows.length > 0 ? liveRows : emptyRows;
@@ -50,16 +55,24 @@ const ChatPanelComponent = ({
 
   const footer = canSend ? (
     <form
-      onSubmit={(event) => {
+      onSubmit={async (event) => {
         event.preventDefault();
-        const result = submitChatDraft({
-          draft,
-          playerID,
-          sendChatMessage,
-        });
-        if (result.sent) {
-          setDraft?.(result.nextDraft);
-          setResumeAutoScrollKey((value) => value + 1);
+        if (sending) return;
+        setSendError("");
+        try {
+          let result = submitChatDraft({ draft, playerID, sendChatMessage });
+          if (typeof result?.then === "function") {
+            setSending(true);
+            result = await result;
+          }
+          if (result.sent) {
+            setDraft?.(result.nextDraft);
+            setResumeAutoScrollKey((value) => value + 1);
+          }
+        } catch (err) {
+          setSendError(err?.message || "Couldn’t send. Try again.");
+        } finally {
+          setSending(false);
         }
       }}
     >
@@ -67,11 +80,14 @@ const ChatPanelComponent = ({
         type="text"
         value={draft}
         placeholder="Message..."
+        readOnly={sending}
+        enterKeyHint="send"
         maxLength={280}
         onChange={(event) => setDraft?.(event.target.value)}
         className={composerInputClassName}
         aria-label="Chat message"
       />
+      {sendError && <p role="alert" className="col-span-full type-caption text-ink-danger">{sendError}</p>}
     </form>
   ) : null;
 
@@ -99,15 +115,12 @@ const ChatPanelComponent = ({
       entryClassName="feed-panel-entry chat-panel-entry break-words type-body-small text-ink-primary"
       contentClassName="space-y-ui-1.5 py-ui-2 type-body-small"
       footerClassName={footerClassName}
-      renderRow={(entry) =>
-        entry.tokens.map((token, tokenIndex) => (
-          <FeedTokenRow
-            key={`${entry.key}-${tokenIndex}`}
-            token={token}
-            themeId={themeId}
-          />
-        ))
-      }
+      renderRow={(entry) => {
+        const content = entry.tokens.map((token, tokenIndex) => (
+          <FeedTokenRow key={`${entry.key}-${tokenIndex}`} token={token} themeId={themeId} />
+        ));
+        return renderEntry ? renderEntry(entry.key, content) : content;
+      }}
     />
   );
 };
