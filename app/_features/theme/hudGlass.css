@@ -231,7 +231,7 @@
 .turn-prompt-text__action {
   flex: 0 0 auto;
   max-width: 100%;
-  margin-inline-start: .25em;
+  margin-inline-start: var(--settlehex-ui-space-1);
 }
 
 .mobile-command-row__status[data-needs-action] {

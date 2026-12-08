@@ -22,7 +22,7 @@
   .turn-control-strip__status .turn-prompt-text {
     flex-wrap: wrap;
     justify-content: center;
-    column-gap: .25em;
+    column-gap: var(--settlehex-ui-space-1);
   }
   .turn-control-strip__status .turn-prompt-text__action {
     margin-inline-start: 0;
