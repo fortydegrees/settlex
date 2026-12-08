@@ -13,8 +13,9 @@ const OpponentPlayerBoxComponent = ({
   presence,
   core,
   coreTopology,
-  isActive,
-  statusType,
+  turnRole = null,
+  turnTimer = null,
+  diceDock = false,
   knightDisplayOverride,
   compact = false,
   revealHand = false,
@@ -45,7 +46,7 @@ const OpponentPlayerBoxComponent = ({
   return (
     <div
       id={`p${player.id}-opponent-box`}
-      className={`flex shrink-0 items-start ${
+      className={`opponent-player-box relative flex shrink-0 items-start ${
         revealHand
           ? `opponent-player-box--revealed ${compact ? "opponent-player-box--compact" : ""}`
           : compact ? "opponent-player-box--scaled" : ""
@@ -60,8 +61,8 @@ const OpponentPlayerBoxComponent = ({
         core={core}
         coreTopology={coreTopology}
         isMe={false}
-        isActive={isActive}
-        statusType={statusType}
+        turnRole={turnRole}
+        turnTimer={turnTimer}
         knightDisplayOverride={knightDisplayOverride}
         statsPanelClassName={[
           isSeatWarning ? "seat-disconnected-pulse" : "",
@@ -96,6 +97,8 @@ const OpponentPlayerBoxComponent = ({
           )
         }
       />
+      {/* While it is this seat's turn the dice rest here (TurnDice finds it). */}
+      {diceDock ? <span className="opponent-player-box__dice-dock" data-turn-dice-anchor="opponent" aria-hidden={true} /> : null}
     </div>
   );
 };

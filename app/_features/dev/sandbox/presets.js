@@ -136,12 +136,6 @@ const createGeneralScenario = () => {
   return G;
 };
 
-const createPreRollScenario = () => {
-  const G = createStartedGame(4);
-  setNormalTurnState(G, { playerId: "0", turnPhase: "preRoll", hasRolled: false });
-  return G;
-};
-
 const createProductionEightScenario = () => {
   const { G } = createPlacementGame(2);
   setNormalTurnState(G);
@@ -252,9 +246,9 @@ const PRESET_DEFINITIONS = [
   },
   {
     id: "pre-roll",
-    label: "Pre-roll",
-    numPlayers: 4,
-    createScenarioState: createPreRollScenario
+    label: "Pre-roll · 1v1",
+    numPlayers: 2,
+    createScenarioState: () => createStartedGame(2)
   },
   {
     id: "port-ownership",
@@ -304,12 +298,14 @@ const PRESET_DEFINITIONS = [
     id: "robber-move",
     label: "Robber move",
     numPlayers: 4,
+    showTurnClock: true,
     createScenarioState: createRobberMoveScenario
   },
   {
     id: "trade-ready",
     label: "Trade ready",
     numPlayers: 4,
+    showTurnClock: true,
     createScenarioState: createTradeReadyScenario
   },
   {
@@ -366,7 +362,7 @@ export function coerceViewerSeat(preset, viewerSeat) {
 export function buildSandboxMatchMetadata(preset) {
   return (preset?.playerIds ?? []).map((playerId, index) => ({
     id: playerId,
-    name: `Visitor ${index + 1}`,
+    name: (index === 0 && preset.firstSeatName) || `Visitor ${index + 1}`,
     data: {
       emoji: SANDBOX_EMOJIS[index % SANDBOX_EMOJIS.length],
       color: preset?.colors?.[index] ?? SANDBOX_COLORS[index % SANDBOX_COLORS.length]

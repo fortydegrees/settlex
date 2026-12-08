@@ -22,6 +22,14 @@ import {
   shouldShowGameStatusTimer
 } from "./model/gameStatus";
 import {
+  getDiceSeat,
+  getDiceTone,
+  getTurnAttentionReason,
+  getSeatTurnRole,
+  getTurnIndicatorState,
+  getTurnStatusLines
+} from "./model/turnIndicator";
+import {
   getBuildPickupPieceType,
   shouldResetPlayerAction
 } from "./hud/playerAction";
@@ -119,6 +127,8 @@ import {
   resolveThemeId,
 } from "../theme/themes";
 import { SETTLEHEX_TABLE_BACKGROUND } from "../theme/backgrounds";
+import { getPlayerNameHex } from "../theme/playerColors";
+import { TurnTableGlow } from "./hud/TurnTableGlow";
 import {
   clearLastActiveMatch,
   readLastActiveMatch
@@ -573,7 +583,15 @@ export function GameScreen(bgioProps) {
   const localMatchSeat = mergedMatchData.find(
     (seat) => String(seat?.id) === String(playerID)
   );
-  const shouldRequestYourTurnAttention =
+  // Whose turn it is and who must act are separate facts (turnIndicator.js).
+  const turnState = getTurnIndicatorState({
+    core,
+    ctx: bgioProps.ctx,
+    viewerPlayerId: isReplay ? null : playerID,
+    isGameOver,
+  });
+  // Only the credentialed local human is alerted, never a bot seat or a replay.
+  const canAlertLocalSeat =
     !isReplay &&
     !isGameOver &&
     Boolean(bgioProps.credentials) &&
@@ -581,10 +599,14 @@ export function GameScreen(bgioProps) {
     playerID !== "" &&
     localMatchSeat?.data?.participantType !== "bot" &&
     localMatchSeat?.data?.isBot !== true &&
-    !Boolean(localMatchSeat?.data?.bot) &&
-    String(bgioProps.ctx?.currentPlayer) === String(playerID) &&
-    rawGameStatus.kind !== "pregame" &&
-    String(rawGameStatus.activePlayerId) === String(playerID);
+    !Boolean(localMatchSeat?.data?.bot);
+  const turnAttentionReason = getTurnAttentionReason({
+    turnState,
+    statusKind: rawGameStatus.kind,
+    statusActivePlayerId: rawGameStatus.activePlayerId,
+    canAlertLocalSeat,
+  });
+  const shouldRequestYourTurnAttention = turnAttentionReason === "your-turn";
 
   useEffect(() => {
     if (shouldRequestYourTurnAttention) {
@@ -597,6 +619,20 @@ export function GameScreen(bgioProps) {
       tabAttention.release("your-turn");
     };
   }, [shouldRequestYourTurnAttention]);
+  // A discard on their turn needs you too, even though the turn is not yours.
+  const shouldRequestYourMoveAttention = turnAttentionReason === "your-move";
+
+  useEffect(() => {
+    if (shouldRequestYourMoveAttention) {
+      tabAttention.request("your-move");
+    } else {
+      tabAttention.release("your-move");
+    }
+
+    return () => {
+      tabAttention.release("your-move");
+    };
+  }, [shouldRequestYourMoveAttention]);
   latestPlayerViewMapRef.current = playerViewMap;
 
   useEffect(() => {
@@ -1256,6 +1292,34 @@ export function GameScreen(bgioProps) {
       }),
     [isPhoneLayout, isReplay, opponents, playerID, coreTurn?.pendingDiscards]
   );
+  // During a seven the stage deadline belongs to everyone who owes a discard.
+  const turnTimer = !isReplay && visibleTimerSnapshot && coreTurn?.phase !== "robberDiscard" &&
+    visibleTimerSnapshot.stageKey !== "main:robberDiscard"
+    ? { timerSnapshot: visibleTimerSnapshot, statusType: gameStatus.statusType, statusKind: gameStatus.kind }
+    : null;
+  const discardCountByPlayerId = Object.fromEntries(
+    Object.values(playerViewMap).map((view) => [
+      String(view.id),
+      Math.floor((Array.isArray(view.resources) ? view.resources.length : 0) / 2),
+    ])
+  );
+  const rawTurnStatusLines = getTurnStatusLines(rawGameStatus, {
+    turnState,
+    viewerPlayerId: isReplay ? null : playerID,
+    playerMap: nameMap,
+    discardCountByPlayerId,
+  });
+  const turnStatusLines = rawTurnStatusLines.owner
+    ? {
+        ...rawTurnStatusLines,
+        owner: {
+          ...rawTurnStatusLines.owner,
+          colourHex: getPlayerNameHex(effectiveColorByPlayerId?.[rawTurnStatusLines.owner.playerId]) ?? null,
+        },
+      }
+    : rawTurnStatusLines;
+  const diceSeat = getDiceSeat(turnState, bottomOpponent?.id ?? playerID);
+  const diceTone = getDiceTone({ turnState, turnPhase: coreTurn?.phase, canRoll });
   const localIdlePresence =
     playerID != null ? idleStateByPlayerId[playerID] ?? null : null;
   const activePlayerName =
@@ -1993,6 +2057,8 @@ export function GameScreen(bgioProps) {
         />
       )}
 
+      <TurnTableGlow on={!isReplay && turnState.viewerIsTurnOwner && turnState.phase !== "over"} />
+
       {/* our cards and action dock
 TODO: accurately colour it
 */}
@@ -2019,7 +2085,11 @@ TODO: accurately colour it
                 : null
             }
             onTradeClick={handleTradeOpen}
-            isActive={!isGameOver && gameStatus.activePlayerId === player.id}
+            turnRole={getSeatTurnRole(turnState, player.id)}
+            turnTimer={turnTimer}
+            turnStatusLines={turnStatusLines}
+            diceSeat={diceSeat}
+            diceTone={diceTone}
             statusType={gameStatus.statusType}
             gameStatus={gameStatus}
             activePlayerName={activePlayerName}
@@ -2058,7 +2128,11 @@ TODO: accurately colour it
                 : null
             }
             onTradeClick={handleTradeOpen}
-            isActive={!isGameOver && gameStatus.activePlayerId === player.id}
+            turnRole={getSeatTurnRole(turnState, player.id)}
+            turnTimer={turnTimer}
+            turnStatusLines={turnStatusLines}
+            diceSeat={diceSeat}
+            diceTone={diceTone}
             statusType={gameStatus.statusType}
             gameStatus={gameStatus}
             canRoll={canRoll}
@@ -2108,11 +2182,8 @@ TODO: accurately colour it
               }
               core={bgioProps.G.core}
               coreTopology={bgioProps.G.coreTopology}
-              isActive={
-                !isGameOver &&
-                gameStatus.activePlayerId === bottomOpponent.id
-              }
-              statusType={gameStatus.statusType}
+              turnRole={getSeatTurnRole(turnState, bottomOpponent.id)}
+              turnTimer={turnTimer}
               knightDisplayOverride={
                 knightDisplayOverrideByPlayerId[String(bottomOpponent.id)] ??
                 null
@@ -2156,6 +2227,8 @@ TODO: accurately colour it
         >
           {displayedOpponents.length > 0 && (
             <div
+              data-opponent-count={displayedOpponents.length}
+              data-live-desktop={!isPhoneLayout && !isReplay || undefined}
               aria-label={isPhoneLayout && isReplay ? "Replay players" : undefined}
               onKeyDown={isPhoneLayout && isReplay ? (event) => event.stopPropagation() : undefined}
               tabIndex={isPhoneLayout && isReplay ? 0 : undefined}
@@ -2170,8 +2243,9 @@ TODO: accurately colour it
                   presence={disconnectStateByPlayerId[opponent.id] ?? idleStateByPlayerId[opponent.id] ?? null}
                   core={bgioProps.G.core}
                   coreTopology={bgioProps.G.coreTopology}
-                  isActive={!isGameOver && gameStatus.activePlayerId === opponent.id}
-                  statusType={gameStatus.statusType}
+                  turnRole={getSeatTurnRole(turnState, opponent.id)}
+                  turnTimer={turnTimer}
+                  diceDock={diceSeat === "opponent" && String(opponent.id) === turnState.turnOwnerId}
                   compact={isPhoneLayout}
                   showDiscardPresence={!isGameOver}
                   discardTimer={discardTurnTimer}

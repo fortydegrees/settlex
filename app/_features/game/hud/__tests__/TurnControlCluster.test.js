@@ -142,4 +142,57 @@ describe("TurnControlCluster", () => {
     expect(statusHtml).toContain("Place road");
     expect(statusHtml).toContain('data-turn-status-mode="inactive"');
   });
+
+  it("shows the waiting player a named action without the extra ownership line", () => {
+    const html = renderStatus({
+      mode: "inactive",
+      statusText: "Ben is rolling",
+      statusLines: {
+        owner: { text: "Ben's turn", isViewer: false, playerId: "1" },
+        step: { name: "Ben", text: "to roll", tone: "default" },
+      },
+    });
+
+    expect(html).toContain("Ben</span>");
+    expect(html).toContain("to roll");
+    expect(html).not.toContain("Ben&#x27;s turn");
+    expect(html).not.toContain("Ben is rolling");
+  });
+
+  it("marks a step you must take on their turn", () => {
+    const html = renderStatus({
+      statusLines: {
+        owner: { text: "Ben's turn", isViewer: false, playerId: "1" },
+        step: { text: "Discard 5 cards", tone: "act" },
+      },
+    });
+
+    expect(html).toContain('data-step-tone="act"');
+  });
+
+  it("keeps a replay's single descriptive line", () => {
+    const html = renderCluster({
+      mode: "replay",
+      statusText: "Ada is moving the robber",
+      statusLines: { owner: { text: "Ada's turn", isViewer: false, playerId: "0" }, step: { text: "Moving the robber" } },
+      showTimer: false,
+      timerSnapshot: null,
+    });
+
+    expect(html).toContain("Ada is moving the robber");
+    expect(html).not.toContain("Ada&#x27;s turn");
+  });
+
+  it("shows no dice before the first roll of the game", () => {
+    const html = renderCluster({ mode: "inactive", diceSeat: "hidden" });
+
+    expect(html).not.toContain("data-roll");
+    expect(html).toContain('aria-label="End turn unavailable"');
+  });
+
+  it("fades last turn's faces but keeps this turn's roll readable", () => {
+    expect(renderCluster({ mode: "inactive", diceTone: "stale" })).toContain('data-dice-tone="stale"');
+    expect(renderCluster({ mode: "endTurn", diceTone: "fresh" })).toContain('data-dice-tone="fresh"');
+    expect(renderCluster({ mode: "roll" })).toContain('data-dice-tone="live"');
+  });
 });

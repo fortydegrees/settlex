@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Client } from "boardgame.io/react";
 import { createSandboxGame } from "./createSandboxGame";
 import { SandboxBoardShell } from "./SandboxBoardShell";
+import { DEFAULT_DICE_PROMPT, DicePromptContext } from "../../game/hud/RollReadyPair";
+import { SegmentedControl } from "../../../ui/SegmentedControl";
 import { Button } from "../../../ui/Button";
 import {
   SANDBOX_PRESETS,
@@ -11,7 +13,16 @@ import {
   coerceViewerSeat
 } from "./presets";
 
+const DICE_PROMPT_OPTIONS = [
+  { value: "glide", label: "Glide" },
+  { value: "pulse", label: "Glow" },
+  { value: "glow-and-pulse", label: "Glow + pulse" },
+  { value: "pulse-only", label: "Pulse only" }
+];
+
 export function SandboxClient() {
+  const [diceCue, setDiceCue] = useState(null);
+  const [firstSeatName, setFirstSeatName] = useState(null);
   const [isMounted, setIsMounted] = useState(false);
   const [selectedPresetId, setSelectedPresetId] = useState(SANDBOX_PRESETS[0].id);
   const [viewerSeat, setViewerSeat] = useState(
@@ -31,8 +42,13 @@ export function SandboxClient() {
     if (typeof window !== "undefined") {
       const searchParams = new URLSearchParams(window.location.search);
       setBoardMomentumEnabled(searchParams.get("momentum") !== "0");
+      const cue = searchParams.get("diceCue");
+      if (DICE_PROMPT_OPTIONS.some(option => option.value === cue)) setDiceCue(cue);
       const linkedPreset = searchParams.get("preset");
       if (SANDBOX_PRESETS.some(({ id }) => id === linkedPreset)) setSelectedPresetId(linkedPreset);
+      const linkedSeat = searchParams.get("viewerSeat");
+      if (linkedSeat !== null) setViewerSeat(linkedSeat);
+      setFirstSeatName(searchParams.get("seat0Name")?.trim() || null);
       const nextIsViewportWall = searchParams.get("viewportWall") === "1";
       setIsViewportWall(nextIsViewportWall);
       setIsPanelCollapsed(nextIsViewportWall || linkedPreset?.startsWith("production-eight") === true);
@@ -60,7 +76,13 @@ export function SandboxClient() {
   }
 
   return (
-    <>
+    <DicePromptContext.Provider value={diceCue ?? DEFAULT_DICE_PROMPT}>
+      {diceCue && (
+        <div className="fixed left-4 top-16 z-50">
+          <SegmentedControl label="Roll-ready dice effect" density="compact" options={DICE_PROMPT_OPTIONS}
+            value={diceCue} onValueChange={setDiceCue} />
+        </div>
+      )}
       {preset.id === "port-claim" && (
         <div className="fixed right-4 top-28 z-50 sm:top-32" data-allow-interaction="true">
           <Button
@@ -81,6 +103,7 @@ export function SandboxClient() {
         preset={preset}
         presets={SANDBOX_PRESETS}
         viewerSeat={resolvedViewerSeat}
+        firstSeatName={firstSeatName}
         isViewportWall={isViewportWall}
         boardMomentumEnabled={boardMomentumEnabled}
         isPanelCollapsed={isPanelCollapsed}
@@ -91,6 +114,6 @@ export function SandboxClient() {
           setIsPanelCollapsed((currentCollapsed) => !currentCollapsed)
         }
       />
-    </>
+    </DicePromptContext.Provider>
   );
 }

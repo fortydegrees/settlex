@@ -546,6 +546,8 @@
     max-width: clamp(4.5rem, calc(100vw - 40rem), 19rem);
   }
   [data-player-action-hud="live"] .turn-control-strip { min-width: 0; max-width: 10.5rem; min-height: 2.75rem; }
+  [data-player-action-hud="live"] .turn-control-strip__status { @apply px-ui-2 py-ui-1 type-hud-status-compact; }
+  [data-player-action-hud="live"] .turn-control-strip__timer { @apply min-w-0 px-ui-2; }
   [data-player-action-hud="live"] .player-action-turn-controls .turn-control-cluster__control-row { gap: var(--settlehex-ui-space-2); }
   [data-player-action-hud="live"] .player-action-turn-controls .turn-control-cluster__dice {
     min-width: 5.75rem; height: 3.5rem; padding: 0;

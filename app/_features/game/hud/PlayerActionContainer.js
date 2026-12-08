@@ -8,6 +8,7 @@ import { TurnControlCluster } from "./TurnControlCluster";
 import { CardIcon } from "../cards/CardIcon";
 import { getBadgeClasses } from "../cards/CardStackStyles";
 import React, { useCallback, useEffect } from "react";
+import { RollReadyPair } from "./RollReadyPair";
 import { Die, useDie } from "./Die";
 import { getVisibleDiceRoll } from "../model/gameScreenCommandState";
 import { buildDiceAnimationPair } from "./diceAnimationPlan";
@@ -42,7 +43,11 @@ export const PlayerActionContainer = ({
   keepDevCardShellMounted,
   vpDisplayOverride,
   knightDisplayOverride,
-  isActive,
+  turnRole = null,
+  turnTimer = null,
+  turnStatusLines = null,
+  diceSeat = "self",
+  diceTone = "fresh",
   statusType,
   gameStatus,
   canRoll,
@@ -251,6 +256,7 @@ export const PlayerActionContainer = ({
 
   const rollContent = readOnly && !getVisibleDiceRoll(G) ? null : (
     <>
+      {!readOnly && turnControlMode === "roll" && <RollReadyPair />}
       <Die {...(readOnly ? { face: G.diceRoll[0] } : firstDieProps)} dieSize="3.15rem" />
       <Die {...(readOnly ? { face: G.diceRoll[1] } : secondDieProps)} dieSize="3.15rem" />
     </>
@@ -287,8 +293,8 @@ export const PlayerActionContainer = ({
             core={G.core}
             coreTopology={G.coreTopology}
             isMe={isMe}
-            isActive={isActive}
-            statusType={statusType}
+            turnRole={turnRole}
+            turnTimer={turnTimer}
             vpDisplayOverride={vpDisplayOverride}
             knightDisplayOverride={knightDisplayOverride}
             statsPanelClassName={
@@ -408,6 +414,9 @@ export const PlayerActionContainer = ({
             <TurnControlCluster
               mode={readOnly ? "replay" : turnControlMode}
               statusText={readOnly ? replayStatusText : discardSelecting ? "Discard" : gameStatus?.title}
+              statusLines={turnStatusLines}
+              diceSeat={diceSeat}
+              diceTone={readOnly ? "stale" : diceTone}
               timerSnapshot={readOnly ? null : timerSnapshot}
               showTimer={readOnly ? false : gameStatus?.showTimer !== false}
               timerStatusType={statusType}

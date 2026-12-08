@@ -61,6 +61,13 @@ describe("Dev sandbox presets", () => {
     expect(client.getState().G.core.buildingsByNodeId[nodeId]).toMatchObject({ ownerId: "0", type: "settlement" });
   });
 
+  it("opens pre-roll with two playable seats", () => {
+    const { playerIds, devScenarioState: G } = getSandboxPreset("pre-roll");
+    expect(playerIds).toEqual(["0", "1"]);
+    expect(G.core.players.map(String)).toEqual(playerIds);
+    expect(G.core.turn).toMatchObject({ phase: "preRoll", hasRolled: false });
+  });
+
   it("coerces an invalid viewer seat to the first legal seat", () => {
     expect(coerceViewerSeat({ playerIds: ["0", "1"] }, "9")).toBe("0");
   });

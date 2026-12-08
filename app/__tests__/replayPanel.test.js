@@ -54,13 +54,13 @@ describe("replay perspective control", () => {
     expect(shouldUseSegmentedReplayPerspective(duel)).toBe(true);
   });
 
-  it("falls back to the select for long names or more than two seats", () => {
+  it("keeps wide names in duel segments and uses the select for larger tables", () => {
     expect(
       shouldUseSegmentedReplayPerspective([
-        { id: "0", name: "HexplorerNorthstar" },
+        { id: "0", name: "W".repeat(16) },
         { id: "1", name: "Ilan" },
       ])
-    ).toBe(false);
+    ).toBe(true);
     expect(
       shouldUseSegmentedReplayPerspective([...duel, { id: "2", name: "Ada" }])
     ).toBe(false);

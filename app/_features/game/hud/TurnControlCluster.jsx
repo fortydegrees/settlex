@@ -1,4 +1,6 @@
-import React from "react";
+import React, { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { TurnPromptText } from "./TurnPromptText";
+import { DicePromptContext } from "./RollReadyPair";
 import { ForwardIcon } from "@heroicons/react/24/outline";
 import { useLiveTurnTimer } from "./LiveTurnTimer";
 import { STATUS_TYPES } from "../model/gameStatus";
@@ -39,14 +41,132 @@ function TurnTimerSegment({
   );
 }
 
+// The dice rest with whoever's turn it is: home in this cluster on your turn,
+// at the opponent's seat on theirs. One element travels between the two by
+// transform, so the hand-off reads as a single move and the button keeps its
+// place for hit testing. See turnIndicator.js getDiceSeat.
+export const DICE_TRAVEL_MS = 560;
+export const HANDOVER_TAG_MS = 1100;
+const OPPONENT_DICE_ANCHOR = '[data-turn-dice-anchor="opponent"]';
+const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
+function measureDiceOffset(slot) {
+  if (!slot || typeof document === "undefined") return null;
+  const anchor = document.querySelector(OPPONENT_DICE_ANCHOR);
+  if (!anchor) return null;
+  const from = slot.getBoundingClientRect();
+  const to = anchor.getBoundingClientRect();
+  if (!from.width || !to.width) return null;
+  return {
+    x: Math.round(to.left + to.width / 2 - (from.left + from.width / 2)),
+    y: Math.round(to.top + to.height / 2 - (from.top + from.height / 2)),
+  };
+}
+
+function useDiceTravel({ seat, ownerId, snap }) {
+  const slotRef = useRef(null);
+  const away = seat === "opponent";
+  const destination = away ? ownerId ?? "opponent" : "self";
+  const previousDestination = useRef(destination);
+  const [offset, setOffset] = useState(null);
+  const [travelling, setTravelling] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [showHandoverTag, setShowHandoverTag] = useState(false);
+
+  useIsomorphicLayoutEffect(() => {
+    if (!away) {
+      setOffset(null);
+      return undefined;
+    }
+    const update = () => setOffset(measureDiceOffset(slotRef.current));
+    update();
+    // Notices change a bar's height; a neighbour's hand can shift its centre.
+    const row = document.querySelector(OPPONENT_DICE_ANCHOR)?.closest("[data-opponent-count]");
+    const observer = row && typeof ResizeObserver !== "undefined" ? new ResizeObserver(update) : null;
+    if (observer) {
+      for (const bar of row.children) observer.observe(bar);
+    }
+    // The opponent seat can still be settling (Presence, layout) on the frame
+    // the turn changes hands; measure again once it has.
+    const frame = window.requestAnimationFrame(update);
+    const settle = window.setTimeout(update, 320);
+    window.addEventListener("resize", update);
+    return () => {
+      observer?.disconnect();
+      window.cancelAnimationFrame(frame);
+      window.clearTimeout(settle);
+      window.removeEventListener("resize", update);
+    };
+  }, [away, destination]);
+
+  // The first placement snaps; only later hand-offs travel.
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => setReady(true));
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
+
+  useEffect(() => {
+    const from = previousDestination.current;
+    previousDestination.current = destination;
+    if (from === destination || !ready || snap) return undefined;
+    setTravelling(true);
+    const landed = window.setTimeout(() => setTravelling(false), DICE_TRAVEL_MS + 60);
+    let tagOff;
+    if (destination === "self") {
+      setShowHandoverTag(true);
+      tagOff = window.setTimeout(() => setShowHandoverTag(false), DICE_TRAVEL_MS + HANDOVER_TAG_MS);
+    } else {
+      setShowHandoverTag(false);
+    }
+    return () => {
+      window.clearTimeout(landed);
+      if (tagOff) window.clearTimeout(tagOff);
+    };
+  }, [destination, ready, snap]);
+
+  const placed = away && offset;
+  return {
+    slotRef,
+    showHandoverTag,
+    travel: {
+      "data-dice-seat": placed ? "opponent" : "self",
+      "data-dice-travel": snap || !ready ? "snap" : travelling ? "moving" : "rest",
+      style: {
+        "--dice-dx": `${placed ? offset.x : 0}px`,
+        "--dice-dy": `${placed ? offset.y : 0}px`,
+      },
+    },
+  };
+}
+
+function DiceTravel({ travel, tone, children }) {
+  const cue = useContext(DicePromptContext);
+  return (
+    <span className="turn-control-cluster__dice-travel-x" {...travel}>
+      <span className="turn-control-cluster__dice-travel-y">
+        <span
+          className="turn-control-cluster__dice-content flex items-center justify-center gap-ui-6"
+          data-dice-tone={tone}
+          data-dice-cue={cue}
+        >
+          {children}
+        </span>
+      </span>
+    </span>
+  );
+}
+
 export function TurnControlCluster({
   mode = "inactive",
   statusText = null,
+  statusLines = null,
   timerSnapshot = null,
   showTimer = false,
   timerStatusType,
   timerStatusKind,
   rollContent = null,
+  diceSeat = "self",
+  diceTone = null,
   onRoll,
   onEndTurn,
 }) {
@@ -54,7 +174,15 @@ export function TurnControlCluster({
   const isEndTurn = mode === "endTurn";
   // Replays show the roll and status as information only: no turn commands.
   const isReplay = mode === "replay";
-  const showDice = Boolean(rollContent);
+  const showDice = Boolean(rollContent) && diceSeat !== "hidden";
+  // Bright when they can be rolled or show this turn's roll; faded when they
+  // still show last turn's faces.
+  const tone = diceTone ?? (isRoll ? "live" : "stale");
+  const { slotRef, showHandoverTag, travel } = useDiceTravel({
+    seat: diceSeat === "opponent" ? "opponent" : "self",
+    ownerId: statusLines?.owner?.playerId,
+    snap: isReplay,
+  });
 
   const endTurnPressSound = usePressSound("low-thumps", { enabled: isEndTurn });
   const buttonClassName = joinClassNames(
@@ -74,44 +202,47 @@ export function TurnControlCluster({
       <TurnStatusStrip
         mode={mode}
         statusText={statusText}
+        statusLines={statusLines}
         timerSnapshot={timerSnapshot}
         showTimer={showTimer}
         timerStatusType={timerStatusType}
         timerStatusKind={timerStatusKind}
       />
       <div className="turn-control-cluster__control-row flex items-center justify-end gap-ui-5">
-        {showDice && isReplay ? (
+        {showDice ? (
           <div
-            role="group"
-            aria-label="Dice roll"
-            className="turn-control-cluster__dice flex h-[5.35rem] min-w-[9.4rem] items-center justify-center overflow-hidden rounded-panel px-ui-4 py-ui-2"
+            ref={slotRef}
+            className="turn-control-cluster__dice-slot relative"
+            style={statusLines?.owner?.colourHex ? { "--turn-owner-colour": statusLines.owner.colourHex } : undefined}
           >
-            {/* Dice are bright only when they can be rolled. */}
-            <span className="turn-control-cluster__dice-content turn-control-cluster__dice-content--disabled flex items-center justify-center gap-ui-6">
-              {rollContent}
-            </span>
-          </div>
-        ) : null}
-        {showDice && !isReplay ? (
-          <button
-            type="button"
-            aria-label={isRoll ? "Roll dice" : "Dice result"}
-            disabled={!isRoll}
-            onClick={isRoll ? onRoll : undefined}
-            className={joinClassNames(
-              "turn-control-cluster__dice settlehex-ui-focus flex h-[5.35rem] min-w-[9.4rem] items-center justify-center overflow-hidden rounded-panel border-0 px-ui-4 py-ui-2 disabled:cursor-default disabled:opacity-100",
-              isRoll && "turn-control-cluster__dice--rollable"
+            <Presence show={showHandoverTag} className="turn-control-cluster__handover-tag-slot">
+              <span className="turn-control-cluster__handover-tag type-hud-presence" role="status">
+                Your turn
+              </span>
+            </Presence>
+            {isReplay ? (
+              <div
+                role="group"
+                aria-label="Dice roll"
+                className="turn-control-cluster__dice flex h-[5.35rem] min-w-[9.4rem] items-center justify-center rounded-panel px-ui-4 py-ui-2"
+              >
+                <DiceTravel travel={travel} tone="stale">{rollContent}</DiceTravel>
+              </div>
+            ) : (
+              <button
+                type="button"
+                aria-label={isRoll ? "Roll dice" : "Dice result"}
+                disabled={!isRoll}
+                onClick={isRoll ? onRoll : undefined}
+                className={joinClassNames(
+                  "turn-control-cluster__dice settlehex-ui-focus flex h-[5.35rem] min-w-[9.4rem] items-center justify-center rounded-panel border-0 px-ui-4 py-ui-2 disabled:cursor-default disabled:opacity-100",
+                  isRoll && "turn-control-cluster__dice--rollable cursor-pointer"
+                )}
+              >
+                <DiceTravel travel={travel} tone={tone}>{rollContent}</DiceTravel>
+              </button>
             )}
-          >
-            <span
-              className={joinClassNames(
-                "turn-control-cluster__dice-content flex items-center justify-center gap-ui-6",
-                !isRoll && "turn-control-cluster__dice-content--disabled"
-              )}
-            >
-              {rollContent}
-            </span>
-          </button>
+          </div>
         ) : null}
         {isReplay ? null : <div className="turn-control-cluster__button-rail relative flex h-[5.35rem] w-[5.35rem] items-center justify-center">
           <div
@@ -138,23 +269,26 @@ export function TurnControlCluster({
 export function TurnStatusStrip({
   mode = "inactive",
   statusText = null,
+  statusLines = null,
   timerSnapshot = null,
   showTimer = false,
   timerStatusType,
   timerStatusKind,
 }) {
   const showTimerChip = showTimer && Boolean(timerSnapshot);
-  const isInactive = mode === "inactive";
   const isDiscard = timerStatusType === STATUS_TYPES.DISCARDING;
 
-  const visible = Boolean(statusText || showTimerChip);
+  const step = mode !== "replay" ? statusLines?.step : null;
+  const isInactive = mode === "inactive" && step?.tone !== "act";
+  const visible = Boolean(step?.text || statusText || showTimerChip);
   // The strip arrives and leaves instead of popping; while hidden, Presence
   // keeps the last strip on screen for its exit.
   if (!visible) return <Presence show={false} />;
 
   const stripClassName = joinClassNames(
-    "turn-control-strip flex min-h-[3.45rem] max-w-[21rem] items-stretch overflow-hidden rounded-panel",
-    showTimerChip ? "min-w-[16.5rem]" : "min-w-[11rem]",
+    "turn-control-strip flex max-w-[21rem] items-stretch overflow-hidden rounded-panel",
+    mode === "replay" ? "min-h-[3.45rem]" : "min-h-[3rem] w-[16.5rem]",
+    mode === "replay" && (showTimerChip ? "min-w-[16.5rem]" : "min-w-[11rem]"),
     !showTimerChip && "turn-control-strip--no-timer",
     isInactive && "turn-control-strip--inactive",
     isDiscard && "turn-control-strip--discard"
@@ -162,15 +296,16 @@ export function TurnStatusStrip({
 
   return (
     <Presence show className="flex justify-end">
-      <div className={stripClassName} data-turn-status-mode={mode}>
-      {statusText ? (
+      <div className={stripClassName} data-turn-status-mode={mode} data-needs-action={step?.tone === "act" || undefined}>
+      {step?.text || statusText ? (
         <div
           className={joinClassNames(
-            "turn-control-strip__status flex min-w-0 flex-1 items-center px-ui-4 py-ui-2 type-hud-status-desktop",
-            showTimerChip ? "text-left" : "justify-center text-center"
+            "turn-control-strip__status flex min-w-0 flex-1 items-center type-hud-status",
+            mode === "replay" ? "px-ui-4 py-ui-2" : "px-ui-3 py-ui-1",
+            mode === "replay" && showTimerChip ? "text-left" : "justify-center text-center"
           )}
         >
-          {statusText}
+          {step?.text ? <TurnPromptText step={step} /> : statusText}
         </div>
       ) : null}
       {showTimerChip ? (

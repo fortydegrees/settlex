@@ -4,6 +4,25 @@
   transform-origin: center top;
 }
 
+/* Centre a full table's top seats between the game tools and Resign. */
+@media (min-width: 64rem) and (max-width: 94rem) {
+  [data-live-desktop][data-opponent-count="3"] {
+    --opponent-row-zoom: .7;
+    translate: 2.25rem 0;
+    zoom: var(--opponent-row-zoom);
+  }
+  @supports (zoom: calc(1px / 1px)) {
+    [data-live-desktop][data-opponent-count="3"] {
+      --opponent-row-zoom: clamp(.65, calc((100vw - 19rem) / 72rem), 1);
+    }
+  }
+}
+
+/* A desktop name tag can use the bar's width, including for wide letters. */
+.opponent-player-box:not(.opponent-player-box--scaled, .opponent-player-box--compact) .player-avatar-stats__turn-tab {
+  max-width: 100%;
+}
+
 /* Keep the discard label legible beneath the smaller phone opponent box. */
 .opponent-player-box--scaled .settlehex-hud-presence--neutral {
   transform: scale(calc(1 / var(--opponent-scale)));
@@ -168,5 +187,41 @@
     @apply type-hud-vp-mobile;
     min-width: 1.25rem;
     height: 1.25rem;
+  }
+}
+
+.opponent-player-box__dice-dock {
+  position: absolute;
+  right: -0.5rem;
+  top: calc(100% + 0.5rem);
+  width: 7rem;
+  /* The travelling dice keep their size when the opponent row scales down. */
+  height: calc(4.5rem / var(--opponent-row-zoom, 1));
+  pointer-events: none;
+}
+
+/* At a multiplayer table, the bar and its notice share a centre line.
+   Keeping the notice in flow puts the dice below it through its exit. */
+[data-opponent-count]:not([data-opponent-count="1"]) .player-avatar-stats {
+  display: grid;
+}
+
+[data-opponent-count]:not([data-opponent-count="1"]) .player-avatar-stats__notice {
+  position: static;
+  grid-area: 2 / 1;
+}
+
+[data-opponent-count]:not([data-opponent-count="1"]) .opponent-player-box__dice-dock {
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+}
+
+@media (min-width: 56rem) {
+  [data-opponent-count="1"] .opponent-player-box__dice-dock {
+    left: calc(100% + 1.25rem);
+    right: auto;
+    top: 50%;
+    transform: translateY(-50%);
   }
 }

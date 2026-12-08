@@ -60,8 +60,6 @@
   "app/_features/game/hud/PlayerAvatarStats.js | type | leading-none": 1,
   "app/_features/game/hud/PlayerAvatarStats.js | type | text-6xl": 1,
   "app/_features/game/dialogs/PostgameOverlay.js | inline-style | backgroundColor:getSwatchColor(player.color)": 1,
-  "app/_features/game/hud/StatusBubble.css | css | border-radius:50%": 2,
-  "app/_features/game/hud/StatusBubble.css | css | font-size:16px": 1,
   "app/_features/game/hud/TurnControlCluster.jsx | arbitrary-style | stroke-[1.45]": 1,
   "app/_features/dev/effects/DevCardRevealLab.jsx | arbitrary-style | bg-[radial-gradient(circle_at_center,_rgba(255,255,255,0.16),_rgba(255,255,255,0)_72%)]": 1,
   "app/_features/dev/effects/DevCardRevealLab.jsx | arbitrary-style | bg-[radial-gradient(circle_at_top,_rgba(125,211,252,0.24),_rgba(37,99,235,0.14)_42%,_rgba(15,23,42,0.82)_100%)]": 1,

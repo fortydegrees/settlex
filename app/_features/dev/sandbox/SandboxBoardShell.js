@@ -1,8 +1,9 @@
-import { useMemo, useRef, useEffect } from "react";
+import { useMemo, useRef, useEffect, useState } from "react";
 import { GameScreenWithEffects } from "../../game/GameScreen";
 import { buildSandboxMatchMetadata } from "./presets";
 import { createProductionPreview } from "./productionPreview";
 import "./productionPreview.css";
+import { TimerManager } from "../../../../server/timers/TimerManager";
 import { SandboxPanel } from "./SandboxPanel";
 import { buildRobberMoveReplayPayload } from "./effectPayloads";
 import {
@@ -37,10 +38,32 @@ const buildLargestArmyAwardReplayPayload = ({
   previousOwnerId
 });
 
+// Use live timing policy, but leave the board available for inspection at expiry.
+function useSandboxClock(enabled, { G, ctx, _stateID, log }) {
+  const [snapshot, setSnapshot] = useState(null);
+  const manager = useMemo(() => enabled ? new TimerManager({ dispatch() {} }) : null, [enabled]);
+
+  const lastStateID = useRef(null);
+  useEffect(() => () => {
+    manager?.deleteMatch("dev-sandbox");
+    lastStateID.current = null;
+  }, [manager]);
+  useEffect(() => {
+    if (!manager || lastStateID.current === _stateID) return;
+    lastStateID.current = _stateID;
+    const state = { G, ctx, _stateID };
+    manager.onState("dev-sandbox", state, log?.filter(entry => entry._stateID === _stateID - 1));
+    setSnapshot(manager.getTimerSnapshot("dev-sandbox", state));
+  }, [manager, G, ctx, _stateID, log]);
+
+  return enabled ? snapshot : null;
+}
+
 export function SandboxBoardShell({
   preset,
   presets,
   viewerSeat,
+  firstSeatName,
   isViewportWall = false,
   isPanelCollapsed,
   onPresetChange,
@@ -50,6 +73,7 @@ export function SandboxBoardShell({
   ...bgioProps
 }) {
   const previewRoot = useRef(null);
+  const timerSnapshot = useSandboxClock(preset?.numPlayers === 2 || preset?.showTurnClock, bgioProps);
   const preview = useMemo(() => preset?.id === "production-eight"
     ? createProductionPreview(() => previewRoot.current) : null, [preset?.id]);
   useEffect(() => {
@@ -62,7 +86,7 @@ export function SandboxBoardShell({
     };
   }, [preview]);
   const playerIds = bgioProps.G?.core?.players?.map(String) ?? [];
-  const matchMetadata = buildSandboxMatchMetadata({ playerIds, colors: preset?.colors });
+  const matchMetadata = buildSandboxMatchMetadata({ playerIds, colors: preset?.colors, firstSeatName });
   const moves = bgioProps.moves;
   const portClaimPlayed = useRef(false);
   const brickPort = preset?.id === "port-claim" && preset.devScenarioState.tiles.find(({ tile }) =>
@@ -236,7 +260,7 @@ export function SandboxBoardShell({
         matchID="dev-sandbox"
         isConnected={true}
         isMultiplayer={false}
-        timerSnapshot={null}
+        timerSnapshot={timerSnapshot}
         disconnectPresence={null}
         idlePresence={null}
         matchData={matchMetadata}

@@ -16,6 +16,18 @@
   background: linear-gradient(180deg, rgba(255,255,255,0.12), rgba(255,255,255,0.02)), linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.08));
   box-shadow: inset 1px 0 0 rgba(255,255,255,0.16);
 }
+
+/* Keep a long name and its action on two lines within the same desktop strip. */
+@media (min-width: 1024px) {
+  .turn-control-strip__status .turn-prompt-text {
+    flex-wrap: wrap;
+    justify-content: center;
+    column-gap: .25em;
+  }
+  .turn-control-strip__status .turn-prompt-text__action {
+    margin-inline-start: 0;
+  }
+}
 .turn-control-strip--discard,
 .turn-control-strip__timer--low {
   background: linear-gradient(180deg, rgba(244,63,94,0.46), rgba(225,29,72,0.26)), linear-gradient(90deg, rgba(255,255,255,0.08), rgba(244,63,94,0.24));
@@ -55,6 +67,7 @@
 }
 
 .turn-control-cluster__dice-content {
+  --dice-pulse-cycle: 2s ease-in-out infinite;
   transform: translateY(0.04rem) scale(0.94);
   transform-origin: center;
   transition: filter 160ms ease-out, opacity 160ms ease-out, transform 160ms ease-out;
@@ -64,14 +77,145 @@
   margin-bottom: 0;
 }
 
-.turn-control-cluster__dice-content--disabled {
+/* Last turn's faces sit back until the turn owner rolls. */
+.turn-control-cluster__dice-content[data-dice-tone="stale"] {
   filter: grayscale(1) saturate(0.32) brightness(0.88);
   opacity: 0.46;
   transform: translateY(0.04rem) scale(0.92);
 }
 
+/* This turn's roll stays readable, a touch quieter than dice you can roll. */
+.turn-control-cluster__dice-content[data-dice-tone="fresh"] {
+  filter: saturate(0.9);
+  opacity: 0.72;
+}
+
+.dice-pair-prompt {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.dice-pair-prompt[data-cue="glide"] {
+  z-index: 1;
+}
+
+.dice-pair-prompt__glow {
+  transform-origin: center;
+  transform-box: fill-box;
+  filter: blur(5px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dice-pair-prompt__glow {
+    animation: dice-pair-glow var(--dice-pulse-cycle);
+  }
+
+  .turn-control-cluster__dice--rollable .turn-control-cluster__dice-content[data-dice-cue="glow-and-pulse"] {
+    animation: dice-pair-size var(--dice-pulse-cycle);
+  }
+
+  .turn-control-cluster__dice--rollable .turn-control-cluster__dice-content[data-dice-cue="pulse-only"] {
+    animation: dice-pair-breathe 2s infinite;
+  }
+}
+
+/* Scale the artwork as one pair. Hover and handover own their transforms. */
+@keyframes dice-pair-size {
+  0%, 100% { scale: 1; }
+  50% { scale: 1.05; }
+}
+
+@keyframes dice-pair-breathe {
+  0%, 100% { scale: 1; animation-timing-function: cubic-bezier(.42, 0, .24, 1); }
+  36% { scale: 1.075; animation-timing-function: cubic-bezier(.38, 0, .2, 1); }
+  90% { scale: 1; }
+}
+
+@keyframes dice-pair-glow {
+  0%, 100% { opacity: .7; transform: scale(.88); }
+  50% { opacity: 1; transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dice-pair-prompt__glint {
+    display: none;
+  }
+}
+
 .turn-control-cluster__dice--rollable:hover .turn-control-cluster__dice-content {
   transform: translateY(0.04rem) scale(0.97);
+}
+
+/* The dice travel between seats on two axes with different easing, so the
+   path bows into an arc instead of a straight slide. */
+.turn-control-cluster__dice-travel-x,
+.turn-control-cluster__dice-travel-y {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.turn-control-cluster__dice-travel-x {
+  transform: translateX(var(--dice-dx, 0px));
+  transition: transform 560ms cubic-bezier(0.45, 0, 0.25, 1);
+}
+
+.turn-control-cluster__dice-travel-y {
+  transform: translateY(var(--dice-dy, 0px)) scale(1);
+  transition: transform 560ms var(--settlehex-ui-motion-settle);
+}
+
+.turn-control-cluster__dice-travel-x[data-dice-seat="opponent"] {
+  pointer-events: none;
+}
+
+.turn-control-cluster__dice-travel-x[data-dice-seat="opponent"] .turn-control-cluster__dice-travel-y {
+  transform: translateY(var(--dice-dy, 0px)) scale(0.84);
+}
+
+.turn-control-cluster__dice-travel-x[data-dice-travel="moving"] .turn-control-cluster__dice-content {
+  filter: drop-shadow(0 10px 14px rgba(15, 23, 42, 0.32));
+}
+
+.turn-control-cluster__dice-travel-x[data-dice-travel="snap"],
+.turn-control-cluster__dice-travel-x[data-dice-travel="snap"] .turn-control-cluster__dice-travel-y {
+  transition: none;
+}
+
+.turn-control-cluster__dice-slot {
+  z-index: 1;
+}
+
+.turn-control-cluster__handover-tag-slot {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 0.35rem);
+  z-index: 2;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.turn-control-cluster__handover-tag {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  padding: var(--settlehex-ui-space-1) var(--settlehex-ui-space-3);
+  border-radius: var(--settlehex-ui-radius-pill);
+  background: color-mix(in srgb, var(--turn-owner-colour, #2563eb) 74%, #0f172a);
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.7), 0 10px 22px -12px rgba(15, 23, 42, 0.6);
+  color: var(--settlehex-ui-text-hud-on-glass);
+}
+
+.turn-control-strip[data-needs-action] {
+  outline: 1px solid rgba(255, 255, 255, .55);
+  outline-offset: -1px;
 }
 
 @keyframes turn-control-timer-low-pulse {
@@ -86,7 +230,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .turn-control-timer-low-pulse,
-  .turn-control-cluster__dice-content {
+  .turn-control-cluster__dice-content,
+  .turn-control-cluster__dice-travel-x,
+  .turn-control-cluster__dice-travel-y {
     animation: none;
     transition: none;
   }
