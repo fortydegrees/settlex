@@ -13,11 +13,19 @@ import { requireLobbyId } from "../handler.js";
 // POST /api/lobbies/:lobbyID/:action. Every action acts as the signed-in
 // account; the lobby service decides what that account may do.
 const ACTIONS = {
+  remove: { body: true, run: (service, args, body) => service.remove({ ...args, seatKey: body?.seatKey }) },
+  presence: { body: true, run: (service, args, body) => service.pagePresence({
+    ...args, seatKey: body?.seatKey, pageId: body?.pageId, open: body?.open,
+  }) },
+  chat: { body: true, run: (service, args, body) => service.sendMessage({ ...args, text: body?.text, requestId: body?.requestId }) },
+  arrive: { run: (service, args) => service.join({ ...args, spectateIfFull: true }) },
+  rejoin: { run: (service, args) => service.join({ ...args, spectateIfFull: true, rejoin: true }) },
   join: { run: (service, args) => service.join(args) },
   leave: { departure: true, run: (service, args) => service.leave(args) },
   close: { departure: true, run: (service, args) => service.close(args) },
   settings: { body: true, run: (service, args, body) => service.configure({ ...args, patch: body }) },
   seat: { body: true, run: (service, args, body) => service.updateSeat({ ...args, patch: body }) },
+  readiness: { run: (service, args) => service.start({ ...args, checkOnly: true }) },
   start: { run: (service, args) => service.start(args) },
   enter: { run: (service, args) => service.enter(args) },
 };

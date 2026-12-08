@@ -1,11 +1,13 @@
 "use client";
 
+import { DEFAULT_THEME } from "../_features/game/effects/soundThemes";
 import { readBrowserStorage } from "../../lib/client/browserStorage";
 
 // One-shot sounds for moments outside a game, where the game's AudioManager
 // doesn't run (sound guide, "Designed, waiting for their feature"). Same mute
 // setting as everything else; sound is best-effort and never waited on.
 export const UI_CUES = Object.freeze({
+  "chat:message": DEFAULT_THEME["chat:message"],
   "lobby:join": { src: "/sounds/lobby-join.mp3", volume: 0.5 },
 });
 

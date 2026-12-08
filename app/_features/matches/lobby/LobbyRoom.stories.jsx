@@ -1,4 +1,5 @@
-import { fn } from "@storybook/test";
+import { useState } from "react";
+import { expect, fn, userEvent, waitFor, within } from "@storybook/test";
 import { applyLobbySettingsPatch, resolveLobbyPreset } from "../../../../lib/shared/lobbySettings.js";
 import { presentLobby } from "../../../../lib/shared/lobbyState.js";
 import { LobbyBrowser } from "./LobbyBrowser";
@@ -30,11 +31,12 @@ const lobby = ({ viewer = "a1", seats = [hostSeat], settings = resolveLobbyPrese
 const custom = applyLobbySettingsPatch(resolveLobbyPreset("duel"), { victoryPoints: 12, timer: "fast", firstPlayer: "host" });
 
 const callbacks = {
+  onSendMessage: fn(),
   onJoin: fn(),
   onStart: fn(),
   onConfigure: fn(),
   onUpdateSeat: fn(),
-  onClose: fn(),
+  onRemove: fn(),
   onLeave: fn(),
   onBack: fn(),
   onBrowse: fn(),
@@ -44,15 +46,59 @@ const meta = {
   title: "Composed Surfaces/Lobby & Matchmaking/Lobby Room",
   component: LobbyRoom,
   parameters: { layout: "fullscreen" },
-  args: { pending: {}, playerName: "", ...callbacks },
+  args: { pending: {}, ...callbacks },
 };
 export default meta;
 
 export const HostWaiting = { args: { lobby: lobby() } };
+function SeatedChatExample(args) {
+  const [messages, setMessages] = useState(args.lobby.messages);
+  const send = ({ text, requestId }) => {
+    setMessages((rows) => [...rows, { id: requestId, name: hostSeat.name, color: hostSeat.color, emoji: hostSeat.emoji, text }]);
+  };
+  return <LobbyRoom {...args} lobby={{ ...args.lobby, messages }} onSendMessage={send} />;
+}
+
+export const SeatedChat = {
+  args: { lobby: lobby({
+    seats: [hostSeat, guestSeat],
+    messages: [
+      { id: "joined", kind: "activity", event: "join", text: `${guestSeat.name} joined the lobby.` },
+      { id: "rules", kind: "activity", event: "timer", text: `${hostSeat.name} changed turn timer to Fast.` },
+      { id: "guest-1", name: guestSeat.name, color: guestSeat.color, emoji: guestSeat.emoji, text: "Shall we play to 12?" },
+    ],
+  }) },
+  render: SeatedChatExample,
+};
+export const HostWaitingPublic = { args: { lobby: lobby({ visibility: "public" }) } };
+// The host taps a rule tile to change it; each choice explains itself there.
+export const HostChangingDice = {
+  args: { lobby: lobby({ visibility: "public" }) },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole("button", { name: /^Dice: Balanced/ }));
+    const body = within(canvasElement.ownerDocument.body);
+    const choices = await body.findByRole("group", { name: "Dice" });
+    await waitFor(() => expect(within(choices).getAllByRole("button")).toHaveLength(2));
+  },
+};
 export const HostCustomRules = { args: { lobby: lobby({ settings: custom, seats: [hostSeat, guestSeat] }) } };
 export const HostWaitingForReady = { args: { lobby: lobby({ seats: [hostSeat, guestSeat] }) } };
 export const HostReadyToStart = { args: { lobby: lobby({ seats: [hostSeat, { ...guestSeat, ready: true }] }) } };
 export const GuestNotReady = { args: { lobby: lobby({ viewer: "a2", seats: [hostSeat, guestSeat] }) } };
+export const GuestInspectingUnavailableColour = {
+  args: { lobby: lobby({ viewer: "a2", seats: [{ ...hostSeat, color: "maroon" }, guestSeat] }) },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(body.getByRole("button", { name: "Your colour: Royal. Change" }));
+    const red = body.getByRole("button", { name: "Choose red player color" });
+    body.getByRole("button", { name: "Choose sky player color" }).focus();
+    await userEvent.tab({ shift: true });
+    await expect(await body.findByRole("tooltip")).toHaveTextContent("Too similar to HarbourFox’s colour");
+    await userEvent.keyboard("{Enter}");
+    await expect(red).toHaveAttribute("aria-pressed", "false");
+    await expect(body.getByRole("button", { name: "Choose royal player color" })).toHaveAttribute("aria-pressed", "true");
+  },
+};
 export const GuestReady = { args: { lobby: lobby({ viewer: "a2", seats: [hostSeat, { ...guestSeat, ready: true }] }) } };
 // The host pressed Start and the game server is creating the match.
 export const GuestWhileStarting = { args: { lobby: lobby({ viewer: "a2", seats: [hostSeat, { ...guestSeat, ready: true }], startingAt: now }) } };
@@ -65,10 +111,10 @@ export const GuestBecameHost = {
 export const InvitedVisitor = { args: { lobby: lobby({ viewer: null }) } };
 export const SignedInVisitorPublic = {
   args: {
-    playerName: "Linus_T",
     lobby: lobby({ viewer: null, visibility: "public", settings: resolveLobbyPreset("standard") }),
   },
 };
+export const VisitorFull = { args: { lobby: lobby({ viewer: null, visibility: "public", seats: [hostSeat, guestSeat] }) } };
 export const Closed = { args: { lobby: lobby({ viewer: "a2", status: "closed", closedReason: "host-closed", seats: [hostSeat, guestSeat] }) } };
 export const StartFailed = {
   args: {

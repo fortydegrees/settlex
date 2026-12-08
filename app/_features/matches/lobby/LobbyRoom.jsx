@@ -1,139 +1,49 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { ArrowLeftStartOnRectangleIcon, CheckIcon, GlobeAltIcon, LockClosedIcon, PlayIcon } from "@heroicons/react/20/solid";
 import { AlertDialog } from "../../../ui/AlertDialog";
 import { Banner } from "../../../ui/Banner";
 import { Button } from "../../../ui/Button";
 import { PageFrame } from "../../../ui/PageFrame";
 import { Panel } from "../../../ui/Panel";
-import { Popover } from "../../../ui/Popover";
-import { SwatchPicker } from "../../../ui/SwatchPicker";
-import { PlayerAvatarEmoji } from "../../account/PlayerAvatarEmoji";
-import { PLAYER_COLOR_OPTIONS, getPlayerColorOption } from "../../theme/playerColors";
-import { colorsConflict } from "../../theme/playerColorsInGame";
-import { InviteLinkField } from "./InviteLinkField";
-import { LobbySettingsPanel } from "./LobbySettingsPanel";
-import {
-  describeLobbyStatus,
-  describeLobbyVisibility,
-  resolveLobbyView,
-} from "./lobbyPresentation";
+import { SegmentedControl } from "../../../ui/SegmentedControl";
+import { LobbyChat } from "./LobbyChat";
+import { LobbyFaceOff } from "./LobbyFaceOff";
+import { LobbyRuleTiles } from "./LobbyRuleTiles";
+import { describeLobbyHeadline, resolveLobbyView } from "./lobbyPresentation";
+import styles from "./LobbyRoom.module.css";
 
-function SeatAvatar({ seat }) {
-  if (!seat) {
-    return (
-      <span aria-hidden="true"
-        className="flex h-ui-10 w-ui-10 shrink-0 items-center justify-center rounded-pill border-2 border-dashed border-edge type-label text-ink-muted">
-        +
-      </span>
-    );
-  }
+const iconLabel = (Icon, text) => (
+  <span className="inline-flex items-center gap-ui-1.5"><Icon aria-hidden="true" className="h-4 w-4 shrink-0" />{text}</span>
+);
+
+const VISIBILITY_OPTIONS = [
+  { value: "public", label: iconLabel(GlobeAltIcon, "Public") },
+  { value: "private", label: iconLabel(LockClosedIcon, "Private") },
+];
+
+function VisibilityTag({ visibility }) {
+  const Icon = visibility === "public" ? GlobeAltIcon : LockClosedIcon;
   return (
-    <span aria-hidden="true"
-      className={`flex h-ui-10 w-ui-10 shrink-0 items-center justify-center rounded-pill type-section bg-gradient-to-t ${getPlayerColorOption(seat.color).gradient}`}>
-      <PlayerAvatarEmoji emoji={seat.emoji || seat.name?.slice(0, 1) || "?"} />
+    <span className="inline-flex items-center gap-ui-1.5 type-label text-ink-secondary">
+      <Icon aria-hidden="true" className="h-4 w-4" />
+      {visibility === "public" ? "Public lobby" : "Private lobby"}
     </span>
-  );
-}
-
-function ColourPicker({ seat, seats, disabled, onPick }) {
-  const [open, setOpen] = useState(false);
-  const others = seats.filter((other) => !other.isYou).map((other) => other.color);
-  const options = PLAYER_COLOR_OPTIONS.map((option) => ({
-    ...option,
-    disabled: others.some((color) => colorsConflict(color, option.id)),
-  }));
-  return (
-    <Popover
-      open={open}
-      onOpenChange={setOpen}
-      align="end"
-      triggerAriaLabel="Change your colour"
-      triggerClassName="settlehex-ui-button-subtle flex min-h-[2.75rem] items-center gap-ui-2 rounded-pill px-ui-3 type-action-small"
-      triggerContent={
-        <>
-          <span aria-hidden="true" className={`h-ui-4 w-ui-4 rounded-pill ${getPlayerColorOption(seat.color).swatch}`} />
-          <span aria-hidden="true" className="md:hidden">Colour</span>
-        </>
-      }
-    >
-      <p className="px-ui-1 type-caption text-ink-secondary">Colours too close to your opponent&apos;s are greyed out.</p>
-      <SwatchPicker
-        options={options}
-        value={seat.color}
-        disabled={disabled}
-        onChange={(color) => {
-          setOpen(false);
-          if (color !== seat.color) onPick(color);
-        }}
-      />
-    </Popover>
-  );
-}
-
-function SeatTags({ seat }) {
-  const tags = [seat.isHost ? "Host" : null, seat.isYou ? "You" : null, seat.away ? "Away" : null].filter(Boolean);
-  return <div className="truncate type-caption text-ink-secondary">{tags.join(" · ") || "Player"}</div>;
-}
-
-function ReadyChip({ ready }) {
-  return (
-    <span className={`shrink-0 rounded-pill px-ui-3 py-ui-1 type-label ${ready ? "bg-surface-positive text-ink-positive" : "settlehex-ui-inset text-ink-secondary"}`}>
-      {ready ? "Ready" : "Not ready"}
-    </span>
-  );
-}
-
-function LobbySeat({ seat, seats, canPickColour, pending, onPickColour }) {
-  return (
-    <li className="settlehex-ui-inset flex min-h-[4.5rem] min-w-0 items-center gap-ui-3 px-ui-4 py-ui-3">
-      <SeatAvatar seat={seat} />
-      <div className="min-w-0 flex-1">
-        <div title={seat?.name} className={`truncate type-action ${seat ? "text-ink-primary" : "text-ink-secondary"}`}>
-          {seat ? seat.name : "Open seat"}
-        </div>
-        {seat ? (
-          <div className="mt-ui-1 flex flex-wrap items-center gap-ui-2">
-            <SeatTags seat={seat} />
-            {!seat.isHost ? <ReadyChip ready={seat.ready} /> : null}
-          </div>
-        ) : <div className="type-caption text-ink-secondary">Waiting for a player</div>}
-      </div>
-      {seat?.isYou && canPickColour ? (
-        <ColourPicker seat={seat} seats={seats} disabled={pending} onPick={onPickColour} />
-      ) : null}
-    </li>
-  );
-}
-
-function SeatList({ lobby, canPickColour, pending, onPickColour }) {
-  const slots = Array.from({ length: lobby.seatCount }, (_, index) => lobby.seats[index] ?? null);
-  return (
-    <section aria-labelledby="lobby-seats-heading" className="grid gap-ui-3">
-      <h2 id="lobby-seats-heading" className="settlehex-ui-heading">
-        Players {lobby.seats.length}/{lobby.seatCount}
-      </h2>
-      <ul className="grid gap-ui-3">
-        {slots.map((seat, index) => (
-          <LobbySeat key={seat ? `${seat.name}-${index}` : `open-${index}`} seat={seat} seats={lobby.seats}
-            canPickColour={canPickColour} pending={pending} onPickColour={onPickColour} />
-        ))}
-      </ul>
-    </section>
   );
 }
 
 export function LobbyRoom({
   lobby,
-  playerName = "",
   pending = {},
   error = "",
   notice = "",
   onJoin,
+  onSendMessage,
   onStart,
   onConfigure,
   onUpdateSeat,
-  onClose,
+  onRemove,
   onLeave,
   onBack,
   onBrowse,
@@ -141,116 +51,111 @@ export function LobbyRoom({
   creation = null,
   onRetryCreation,
 }) {
-  const [confirmClose, setConfirmClose] = useState(false);
+  const chatRef = useRef(null);
+  const [finalKick, setFinalKick] = useState(null);
+  const kick = (key, name, previouslyKicked) => {
+    if (previouslyKicked) setFinalKick({ key, name });
+    else onRemove?.(key);
+  };
   const view = resolveLobbyView(lobby);
   const isClosed = view === "closed";
-  const isSeated = view === "host" || view === "guest";
-  const isFull = (lobby?.seats?.length ?? 0) >= (lobby?.seatCount ?? 2);
   const you = lobby?.seats?.find((seat) => seat.isYou) ?? null;
-  const guests = (lobby?.seats ?? []).filter((seat) => !seat.isHost);
   const busy = Object.values(pending).some(Boolean);
-  const blocked = Boolean(pending.join || pending.start || pending.seat || pending.close || pending.leave || lobby.starting);
+  const starting = Boolean(lobby?.starting);
+  const isSeated = view === "host" || view === "guest";
+  const departing = pending.leave;
+  const blocked = Boolean(pending.join || pending.start || pending.seat || pending.remove || departing || starting);
+  const settingsBlocked = Boolean(creation) || blocked;
   const creationStatus = creation?.pending ? "Opening your lobby…" : "The lobby couldn’t be opened.";
-  const initialising = Boolean(creation);
-  const departing = pending.close || pending.leave;
-  const eyebrow = isClosed ? "Lobby closed" : `${describeLobbyVisibility(lobby?.visibility)} lobby`;
-  const title = isClosed ? "This lobby has closed" : view === "visitor" ? "Join the game" : "Game lobby";
+  const { title, hint } = describeLobbyHeadline(lobby);
 
-  const requestClose = () => {
-    if (guests.length > 0) setConfirmClose(true);
-    else onClose?.();
-  };
+  const mainAction = (() => {
+    switch (view) {
+      case "host":
+        return (
+          <Button heavy size="xl" className="w-full sm:w-auto" variant={lobby.canStart ? "primary" : "secondary"} pending={Boolean(pending.start && lobby.canStart) || starting} pendingLabel="Starting…"
+            disabled={busy || starting} onClick={async () => {
+              if (await onStart?.() === "waiting") chatRef.current?.scrollIntoView({ block: "nearest" });
+            }}>
+            <PlayIcon aria-hidden="true" className="h-6 w-6" />Start game
+          </Button>
+        );
+      case "guest":
+        return (
+          <Button heavy variant={you?.ready ? "secondary" : "primary"} size="xl" className="w-full sm:w-auto"
+            pending={starting} pendingLabel="Starting…" disabled={Boolean(departing || pending.seat)}
+            onClick={() => onUpdateSeat?.({ ready: !you?.ready, settingsKey: lobby.settingsKey })}>
+            {you?.ready ? "Not ready" : <><CheckIcon aria-hidden="true" className="h-6 w-6" />I&apos;m ready</>}
+          </Button>
+        );
+      case "visitor":
+        return null;
+      default:
+        return <Button type="button" size="lg" onClick={onBrowse}>Find a lobby</Button>;
+    }
+  })();
 
   return (
     // A lobby belongs to the Lobbies section, private ones included, so the
     // site header points back there and to Play.
-    <PageFrame currentPath="/lobbies" account={accountControl}>
-      <Panel bodyClassName="grid gap-ui-6 p-ui-5 sm:p-ui-6">
-        <header className="grid gap-ui-2">
-          <div className="settlehex-ui-label">{eyebrow}</div>
-          <h1 className="type-title text-ink-primary">{title}</h1>
-          <p role="status" className="type-body-small text-ink-secondary">{initialising ? creationStatus : describeLobbyStatus(lobby)}</p>
-        </header>
-
-        <Banner show={Boolean(notice)} variant="neutral" title={notice} />
-
-        {!isClosed && lobby ? (
-          <div className="grid gap-ui-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
-            <div className="grid content-start gap-ui-5">
-              <SeatList lobby={lobby} canPickColour={isSeated && !initialising} pending={busy || lobby.starting} onPickColour={(color) => onUpdateSeat?.({ color })} />
-              {isSeated && lobby.id ? <InviteLinkField path={`/lobby/${lobby.id}`} /> : null}
+    <PageFrame currentPath="/lobbies" width="wide" className={styles.roomPage} account={accountControl}>
+      <div className={styles.roomLayout}>
+        <Panel bodyClassName="grid gap-ui-5 p-ui-4 sm:p-ui-6">
+          <header className="flex flex-wrap items-center justify-between gap-x-ui-4 gap-y-ui-3">
+            <h1 className="min-w-0 break-words type-page text-ink-primary">{title}</h1>
+            <div className="flex flex-wrap items-center gap-ui-2">
+              {view === "host" ? (
+                <SegmentedControl label="Who can join" options={VISIBILITY_OPTIONS} value={lobby.visibility}
+                  disabled={settingsBlocked} onValueChange={(visibility) => onConfigure?.({ visibility })} />
+              ) : !isClosed && lobby ? <VisibilityTag visibility={lobby.visibility} /> : null}
+              {view === "visitor" && lobby.seats.length >= lobby.seatCount && <span className="type-label text-ink-secondary">Spectating</span>}
+              {!isClosed && !creation ? (
+                <Button type="button" variant="secondary" size="sm" pending={Boolean(pending.leave)} pendingLabel="Leaving…"
+                  disabled={blocked && !pending.leave} onClick={isSeated ? () => onLeave?.("/") : onBack}>
+                  <ArrowLeftStartOnRectangleIcon aria-hidden="true" className="h-5 w-5" />Leave
+                </Button>
+              ) : null}
             </div>
-            <LobbySettingsPanel lobby={lobby} canEdit={view === "host"} pending={initialising || blocked} onConfigure={onConfigure} />
-          </div>
-        ) : null}
+          </header>
+          <p role="status" className={creation ? "type-body-small text-ink-secondary" : "sr-only"}>
+            {creation ? creationStatus : [title, hint].filter(Boolean).join(". ")}
+          </p>
 
-        <Banner show={Boolean(error)} variant="danger" title="Lobby error" body={error} />
+          <Banner show={Boolean(notice)} variant="neutral" title={notice} />
 
-        {view === "visitor" && !isFull ? (
-          <div className="flex flex-wrap items-center justify-between gap-ui-3">
-            <p className="type-body-small text-ink-secondary">
-              {playerName ? `Joining as ${playerName}` : "You’ll join with a generated guest profile."}
-            </p>
-            <Button size="lg" pending={Boolean(pending.join)} pendingLabel="Joining…" onClick={onJoin}>
-              Join game
-            </Button>
-          </div>
-        ) : null}
+          {!isClosed && lobby ? (
+            <>
+              <LobbyFaceOff lobby={lobby} view={view} onJoin={onJoin} onRemove={kick} joining={pending.join || pending.arrive} pending={busy || starting || Boolean(creation)}
+                onPickColour={(color) => onUpdateSeat?.({ color })} />
+              <LobbyRuleTiles lobby={lobby} canEdit={view === "host" && !starting} pending={settingsBlocked} onConfigure={onConfigure} />
+            </>
+          ) : null}
 
-        {initialising ? (
-          creation.error ? (
-            <footer className="flex flex-wrap gap-ui-3 border-t border-edge-subtle pt-ui-5">
-              <Button variant="ghost" onClick={onBack}>Back</Button>
-              <Button onClick={onRetryCreation}>Try again</Button>
+          <Banner show={Boolean(error)} variant="danger" title="Lobby error" body={error} />
+
+          {creation ? (
+            creation.error ? (
+              <footer className="flex flex-wrap gap-ui-3 border-t border-edge-subtle pt-ui-5">
+                <Button variant="ghost" onClick={onBack}>Back</Button>
+                <Button onClick={onRetryCreation}>Try again</Button>
+              </footer>
+            ) : null
+          ) : mainAction ? (
+            <footer className="flex flex-col gap-ui-2 border-t border-edge-subtle pt-ui-4 sm:items-end">
+              {isClosed && hint && <p className="type-body-small text-ink-secondary">{hint}</p>}
+              {mainAction}
             </footer>
-          ) : null
-        ) : (
-          <footer className="flex flex-col-reverse gap-ui-3 border-t border-edge-subtle pt-ui-5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex flex-col-reverse gap-ui-2 sm:flex-row">
-              {isSeated ? (
-                <>
-                  <Button variant="ghost" pending={Boolean(pending.leave)} pendingLabel="Leaving…"
-                    disabled={blocked && !pending.leave} onClick={() => onLeave?.("/")}>
-                    Leave lobby
-                  </Button>
-                  {view === "host" && guests.length > 0 ? (
-                    <Button variant="ghost" pending={Boolean(pending.close)} pendingLabel="Closing…"
-                      disabled={blocked && !pending.close} onClick={requestClose}>
-                      Close lobby
-                    </Button>
-                  ) : null}
-                </>
-              ) : (
-                <Button variant="ghost" onClick={onBack}>Back to home</Button>
-              )}
-            </div>
-            {view === "host" ? (
-              <Button size="lg" pending={Boolean(pending.start || lobby.starting)} pendingLabel="Starting…"
-                disabled={departing || !pending.start && !lobby.starting && (!lobby.canStart || busy)} onClick={onStart}>
-                Start game
-              </Button>
-            ) : view === "guest" ? (
-              <Button size="lg" variant={you?.ready ? "secondary" : "primary"} pending={Boolean(pending.seat || lobby.starting)}
-                pendingLabel={lobby.starting ? "Starting…" : "Saving…"}
-                disabled={departing} onClick={() => onUpdateSeat?.({ ready: !you?.ready, settingsKey: lobby.settingsKey })}>
-                {you?.ready ? "Not ready" : "I'm ready"}
-              </Button>
-            ) : isClosed || (view === "visitor" && isFull) ? (
-              <Button size="lg" onClick={onBrowse}>Find a lobby</Button>
-            ) : null}
-          </footer>
+          ) : null}
+        </Panel>
+        {!isClosed && !creation && (
+          <aside ref={chatRef} className={styles.chat} aria-label="Lobby chat" aria-live="polite" aria-relevant="additions">
+            <LobbyChat key={lobby.id} lobby={lobby} onSend={onSendMessage} onKick={kick} />
+          </aside>
         )}
-      </Panel>
-
-      <AlertDialog
-        open={confirmClose}
-        onOpenChange={setConfirmClose}
-        title="Close this lobby?"
-        description={`${guests.map((seat) => seat.name).join(" and ")} will lose their seat. To keep the lobby going without you, use Leave lobby and they become the host.`}
-        confirmLabel="Close lobby"
-        cancelLabel="Keep it open"
-        onConfirm={onClose}
-      />
+      </div>
+      <AlertDialog open={Boolean(finalKick)} onOpenChange={(open) => { if (!open) setFinalKick(null); }}
+        title={`Kick ${finalKick?.name ?? "player"} again?`} description="A second kick blocks them from this lobby."
+        confirmLabel="Kick player" cancelLabel="Cancel" onConfirm={() => onRemove?.(finalKick.key)} />
     </PageFrame>
   );
 }

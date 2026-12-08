@@ -1,5 +1,6 @@
 import React from "react";
 import { cn } from "./cn";
+import { HeavyButton } from "./HeavyButton";
 
 const SIZE_STYLES = {
   sm: "min-h-[2.75rem] px-ui-4 py-ui-2 type-action-small",
@@ -27,6 +28,7 @@ export const Button = React.forwardRef(function Button(
   {
     variant = "primary",
     size = "md",
+    heavy = false,
     sheen = false,
     className = "",
     type = "button",
@@ -62,20 +64,19 @@ export const Button = React.forwardRef(function Button(
     </span>
   );
 
+  const Control = heavy ? HeavyButton : "button";
+  const face = cn("settlehex-ui-button", SIZE_STYLES[size] ?? SIZE_STYLES.md,
+    VARIANT_STYLES[resolvedVariant] ?? VARIANT_STYLES.primary);
   return (
-    <button
+    <Control
       ref={ref}
       type={type}
       disabled={disabled || (pending && !inertWhilePending)}
       aria-disabled={inertWhilePending || undefined}
       aria-busy={pending || undefined}
       onClick={inertWhilePending ? undefined : onClick}
-      className={cn(
-        "settlehex-ui-button settlehex-ui-focus",
-        SIZE_STYLES[size] ?? SIZE_STYLES.md,
-        VARIANT_STYLES[resolvedVariant] ?? VARIANT_STYLES.primary,
-        className
-      )}
+      className={cn(heavy ? "settlehex-ui-heavy-control" : cn(face, "settlehex-ui-focus"), className)}
+      {...(heavy ? { faceClassName: face } : {})}
       {...props}
     >
       {sheen ? (
@@ -85,6 +86,6 @@ export const Button = React.forwardRef(function Button(
         />
       ) : null}
       <span className="relative z-10 inline-flex w-full min-w-0 items-center [justify-content:inherit] gap-ui-2">{content}</span>
-    </button>
+    </Control>
   );
 });

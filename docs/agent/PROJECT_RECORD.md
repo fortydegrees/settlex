@@ -556,6 +556,42 @@ A forfeit before both players were ready shows "Before the start" with no
 score or turns, and the win rate leaves out games without a winner.
 "Your profile" and "Your games" are in the account menu for claimed accounts.
 
+Lobby room redesign, "Face-off" (4 Dec 2026). David found the room heavy: a
+form of seven settings with a sentence under each, and Start greyed out with
+its reason a screen away. Of three directions on the lobbies canvas he chose
+Face-off for 1v1; the tidy two-column rule list may suit 3–4 player lobbies,
+and preset cards may suit later.
+- The room takes its current host’s name. Arrival takes an available seat with Ready off.
+  Visitors arriving at a full room can spectate and choose a seat if one opens.
+  Seated players can copy the invite link from an empty seat.
+- Seat assignment and the colour picker share the same lobby rule. It covers
+  the game's clash pairs, base colours less than 0.12 apart in Oklab, and pairs
+  that look too similar on the shaded roads and settlements, including Red/Maroon.
+  Unavailable colours keep a faded fill and lock. Hover, keyboard focus or a tap
+  reveals the player whose seat colour makes that choice unavailable.
+- Six illustrated tiles show the rules. The host can edit them. Everyone
+  else can hover or focus a tile for its explanation.
+- On 6 December David confirmed that Start is the host’s ready confirmation.
+  Every guest must ready up against the current rules. Changing a rule clears
+  guest readiness. Points to win and discard limit commit on slider release.
+- Players and spectators share the last 100 chat and activity entries in a separate panel.
+  Enter sends a message. Rule, visibility, seat, colour and readiness changes appear alongside chat.
+  A blocked Start explains who the room is waiting for. Only incoming player messages use the chat cue.
+- Leave sits in the header for all viewers. A seated host passes the
+  room to the remaining player. The last player out closes it.
+- The first kick ends the account’s room and chat access. Reopening the invite offers one deliberate return.
+  A second kick bars that account for the lifetime of this lobby.
+- When the last guest tab reports departure, anyone
+  can take the seat immediately. For six seconds a reload can restore that
+  visit if the seat is still free. A second open tab keeps the seat.
+  The normal timeout covers devices that disappear without signalling.
+- Ready responds optimistically, including rapid reversals. The server checks
+  the guest visit and the rule settings before enabling Start for the host.
+- David chose preset + Reset. The selected preset stays visible and blue dots
+  mark each rule that differs from its default.
+- Seat count stays general: two seats get the VS layout, more seats wrap in
+  a grid without it.
+
 ## 2026-12-03: one page kit for site pages
 
 Lobbies, profiles, game history and leaderboards share `PageFrame`,

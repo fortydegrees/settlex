@@ -26,12 +26,12 @@ export const FeedTokenRow = ({ token, themeId }) => {
 
   if (token.kind === "player") {
     const nameColor = token.color ? getPlayerNameHex(token.color) ?? token.color : null;
-    const nameStyle = nameColor ? { color: nameColor } : undefined;
+    const nameStyle = nameColor ? { "--feed-player-color": nameColor } : undefined;
     return (
       <span className={`inline-flex max-w-full items-center gap-ui-1 ${token.variant === "turn" ? "type-caption" : "type-action-small"} align-baseline`}>
         {token.emoji ? <span aria-hidden="true" data-log-copy=""><PlayerAvatarEmoji emoji={token.emoji} /></span> : null}
         <span
-          className={nameColor ? "min-w-0" : "min-w-0 text-ink-primary"}
+          className={nameColor ? "settlehex-ui-feed-player-name min-w-0" : "min-w-0 text-ink-primary"}
           style={nameStyle}
         >
           {token.name}

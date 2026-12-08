@@ -44,6 +44,15 @@ describe("submitChatDraft", () => {
     expect(result).toEqual({ sent: true, nextDraft: "" });
   });
 
+  it("waits for delivery before clearing a draft and surfaces failed sends", async () => {
+    const options = { draft: "Hello", playerID: "0" };
+    await expect(submitChatDraft({ ...options, sendChatMessage: async () => {} }))
+      .resolves.toEqual({ sent: true, nextDraft: "" });
+    const failure = new Error("Offline");
+    await expect(submitChatDraft({ ...options, sendChatMessage: () => Promise.reject(failure) }))
+      .rejects.toBe(failure);
+  });
+
   it("does not send blank drafts or spectator drafts", () => {
     const sendChatMessage = vi.fn();
 

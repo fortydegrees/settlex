@@ -2,6 +2,18 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Registered stops let live changes between button materials interpolate. */
+@property --settlehex-ui-button-top {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: white;
+}
+@property --settlehex-ui-button-bottom {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: white;
+}
+
 @font-face {
   font-family: 'SettleHex Display';
   src: url('/fonts/settlehex-display/SettleHexJStudy-Black.woff2') format('woff2');
@@ -47,6 +59,24 @@
   }
   .settlehex-ui-button-sheen { background: linear-gradient(120deg, transparent 20%, rgb(255 255 255 / .24) 45%, transparent 70%); }
   .settlehex-ui-swatch { box-shadow: 0 0 0 1px rgb(255 255 255 / .6); }
+  .settlehex-ui-swatch[data-unavailable]:disabled,
+  .settlehex-ui-swatch[data-unavailable][aria-disabled="true"] { opacity: 1; }
+  .settlehex-ui-swatch-lock {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    border-radius: inherit;
+    background: color-mix(in srgb, var(--settlehex-ui-surface-solid) 62%, transparent);
+    color: var(--settlehex-ui-text-secondary);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--settlehex-ui-motion-selection) var(--settlehex-ui-motion-settle);
+  }
+  .settlehex-ui-swatch[data-unavailable] .settlehex-ui-swatch-lock { opacity: 1; }
+  @media (prefers-reduced-motion: reduce) {
+    .settlehex-ui-swatch-lock { transition: none; }
+  }
   .settlehex-ui-swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--settlehex-ui-surface-selected), 0 0 0 4px var(--settlehex-ui-text-secondary); }
   .settlehex-ui-banner-neutral { background: var(--settlehex-ui-feedback-neutral-face); border-color: var(--settlehex-ui-feedback-neutral-border); --banner-marker: var(--settlehex-ui-feedback-neutral-marker); --banner-title: var(--settlehex-ui-text-primary); --banner-body: var(--settlehex-ui-text-secondary); }
   .settlehex-ui-banner-danger { background: var(--settlehex-ui-feedback-danger-face); border-color: var(--settlehex-ui-feedback-danger-border); --banner-marker: var(--settlehex-ui-feedback-danger-marker); --banner-title: var(--settlehex-ui-feedback-danger-ink); --banner-body: var(--settlehex-ui-feedback-danger-body); }
@@ -69,6 +99,12 @@
   .settlehex-ui-metadata-dot-beta { --metadata-dot-face: #fbbf24; --metadata-dot-halo: rgb(251 191 36 / .16); }
   .settlehex-ui-winner { background: var(--settlehex-ui-surface-winner); box-shadow: 0 0 0 1px var(--settlehex-ui-border-winner); }
   .settlehex-ui-checkbox { border-radius: 4px; border-color: var(--settlehex-ui-border-default); accent-color: var(--settlehex-ui-text-positive); }
+  .settlehex-ui-slider-control { display: flex; align-items: center; height: 2.75rem; padding-inline: var(--settlehex-ui-space-3); touch-action: none; user-select: none; cursor: pointer; }
+  .settlehex-ui-slider-control[data-disabled] { opacity: .5; cursor: default; }
+  .settlehex-ui-slider-track { position: relative; width: 100%; height: .5rem; border-radius: var(--settlehex-ui-radius-pill); background: var(--settlehex-ui-surface-inset); box-shadow: inset 0 0 0 1px var(--settlehex-ui-border-default); }
+  .settlehex-ui-slider-fill { height: 100%; border-radius: inherit; background: var(--settlehex-ui-text-link); }
+  .settlehex-ui-slider-thumb { top: 50%; width: 1.375rem; height: 1.375rem; border: 3px solid var(--settlehex-ui-surface-selected); border-radius: var(--settlehex-ui-radius-pill); background: var(--settlehex-ui-text-link); box-shadow: 0 1px 4px var(--settlehex-ui-border-default); }
+  .settlehex-ui-slider-thumb:has(:focus-visible) { outline: 2px solid var(--settlehex-ui-text-link); outline-offset: 3px; }
   /* Replay owns plotted geometry; these recipes own its visual materials. */
   .settlehex-ui-chart-tick { @apply type-chart-tick; fill: var(--settlehex-ui-text-muted); }
   .settlehex-ui-replay-track { background: rgb(255 255 255 / .5); box-shadow: inset 0 1px 2px rgb(15 23 42 / .14); }
@@ -127,6 +163,11 @@
     box-shadow: none;
   }
   /* Feed content shares product roles while its desktop/mobile hosts own layout. */
+  .settlehex-ui-feed-player-name { color: var(--feed-player-color); }
+  /* Preserve the seat hue while keeping pale names legible on the light pane. */
+  .settlehex-ui-pane .settlehex-ui-feed-player-name {
+    color: oklch(from var(--feed-player-color) min(l, 0.51) c h);
+  }
   .settlehex-ui-feed-header { border-bottom: 1px solid var(--settlehex-ui-decoration-edge); background: var(--settlehex-ui-surface-hover); }
   .settlehex-ui-feed-footer { border-top: 1px solid var(--settlehex-ui-decoration-ring); background: var(--settlehex-ui-decoration-fill); }
   .settlehex-ui-feed-composer { background: var(--settlehex-ui-surface-pane); color: var(--settlehex-ui-text-primary); box-shadow: inset 0 0 0 1px var(--settlehex-ui-border-subtle); transition: background-color var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle); }
@@ -186,7 +227,8 @@
     background: var(--settlehex-ui-button-face);
     color: var(--settlehex-ui-button-ink);
     box-shadow: inset 0 1px 0 var(--settlehex-ui-button-highlight), 0 2px 0 var(--settlehex-ui-button-base), 0 8px 16px -12px var(--settlehex-ui-button-shadow);
-    transition: transform var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle), box-shadow var(--settlehex-ui-motion-feedback), background-color var(--settlehex-ui-motion-feedback);
+    --settlehex-ui-button-material-transition: --settlehex-ui-button-top var(--settlehex-ui-motion-update), --settlehex-ui-button-bottom var(--settlehex-ui-motion-update), color var(--settlehex-ui-motion-update);
+    transition: var(--settlehex-ui-button-material-transition), transform var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle), box-shadow var(--settlehex-ui-motion-feedback), background-color var(--settlehex-ui-motion-feedback);
     transition-timing-function: var(--settlehex-ui-motion-settle);
   }
   .settlehex-ui-button::before {
@@ -204,7 +246,9 @@
      Geometry and depth belong to the surface; colours do not fork by caller. */
   .settlehex-ui-button-primary {
     --settlehex-ui-button-icon: rgb(255 255 255 / .2);
-    --settlehex-ui-button-face: linear-gradient(180deg, #97e026, #71b613);
+    --settlehex-ui-button-top: #97e026;
+    --settlehex-ui-button-bottom: #71b613;
+    --settlehex-ui-button-face: linear-gradient(180deg, var(--settlehex-ui-button-top), var(--settlehex-ui-button-bottom));
     --settlehex-ui-button-ink: #fff;
     --settlehex-ui-button-highlight: rgb(255 255 255 / .42);
     --settlehex-ui-button-base: #4f8410;
@@ -212,7 +256,9 @@
     --settlehex-ui-button-hover-wash: rgb(255 255 255 / .1);
   }
   .settlehex-ui-button-secondary {
-    --settlehex-ui-button-face: linear-gradient(180deg, rgb(255 255 255 / .97), rgb(227 240 255 / .95));
+    --settlehex-ui-button-top: rgb(255 255 255 / .97);
+    --settlehex-ui-button-bottom: rgb(227 240 255 / .95);
+    --settlehex-ui-button-face: linear-gradient(180deg, var(--settlehex-ui-button-top), var(--settlehex-ui-button-bottom));
     --settlehex-ui-button-ink: #0e1a2b;
     --settlehex-ui-button-hover-wash: rgb(89 152 220 / .12);
     -webkit-backdrop-filter: blur(28px) saturate(160%);
@@ -342,6 +388,22 @@
       transform: var(--heavy-offset, none);
       transition: var(--heavy-face-motion);
     }
+  }
+  .settlehex-ui-heavy-control { border-radius: var(--settlehex-ui-radius-control); }
+  .settlehex-ui-heavy-control > .settlehex-ui-heavy-face {
+    --heavy-highlight: var(--settlehex-ui-button-highlight);
+    --heavy-edge: var(--settlehex-ui-button-base);
+    --heavy-shadow: var(--settlehex-ui-button-shadow);
+  }
+  .settlehex-ui-heavy-control:disabled { cursor: not-allowed; }
+  .settlehex-ui-heavy-control[aria-busy="true"] { cursor: progress; }
+  @media (prefers-reduced-motion: no-preference) {
+    .settlehex-ui-heavy-control > .settlehex-ui-heavy-face {
+      transition: var(--settlehex-ui-button-material-transition), var(--heavy-face-motion);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .settlehex-ui-button { transition: none; }
   }
   .settlehex-ui-field {
     @apply type-body;

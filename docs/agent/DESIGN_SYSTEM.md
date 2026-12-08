@@ -190,6 +190,12 @@ simply to satisfy a checklist or replay game-event effects on ordinary controls.
 - Danger actions share primary actions' hover lift/wash, press and keyboard
   feedback, with their own destructive palette. Floating match utilities share
   `settlehex-ui-game-utility`, whether they contain an icon or a text label.
+- Keep a segmented control's choices stable when an edit changes only their
+  status. The sliding indicator animates selection. If choices genuinely enter
+  or leave, the composition owns their presence and the group's resize.
+- For a reversible choice such as Ready, show the user's latest intent on
+  click, including a quick reversal. Confirm dependent actions from server
+  state. Exercise a delayed response and a rejected change in the real flow.
 - Existing motion tokens are starting values, not evidence that a transition
   feels right. Judge timing, easing, travel, origin, continuity and interruption
   together. Input must remain responsive during repeat/reversed interactions.
@@ -579,6 +585,9 @@ ToggleButton with the swatch material, preserving player colours and selection
 rings, and supports both group and option disabled states. `compact` sets the
 twelve colours in two rows of six across the field's width with smaller
 swatches, for the profile editor where they line up with the emoji grid.
+An option can supply a disabled reason. Its faded swatch keeps a lock and
+remains focusable so hover, keyboard focus and touch can reveal the explanation
+in the shared tooltip.
 
 Shared `settlehex-ui-choice` CSS owns feedback/selection durations, disabled state
 and reduced motion. The canonical press-scale token is .97; no local animation

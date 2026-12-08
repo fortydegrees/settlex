@@ -1,7 +1,9 @@
 "use client";
 
 import React from "react";
+import { LockClosedIcon } from "@heroicons/react/20/solid";
 import { ToggleButton } from "./ToggleButton";
+import { Tooltip } from "./Tooltip";
 import { cn } from "./cn";
 
 function formatSwatchLabel(option) {
@@ -34,20 +36,37 @@ export function SwatchPicker({
       {options.map((option) => {
         const isActive = value === option.id;
 
-        return (
+        const explainUnavailable = option.disabled && Boolean(option.disabledReason);
+        const swatch = (
           <ToggleButton
             key={option.id}
             appearance="swatch"
             aria-label={formatSwatchLabel(option)}
             pressed={isActive}
-            disabled={disabled || option.disabled || !onChange}
-            onPressedChange={() => onChange?.(option.id)}
+            data-unavailable={option.disabled || undefined}
+            aria-disabled={explainUnavailable || undefined}
+            disabled={disabled || !onChange || (option.disabled && !explainUnavailable)}
+            onPressedChange={() => {
+              if (!option.disabled) onChange?.(option.id);
+            }}
             className={cn(
               compact ? "h-9 w-9 rounded-pill" : "h-11 w-11 rounded-pill",
               option.swatch,
               swatchClassName
             )}
-          />
+          >
+            {option.disabled !== undefined && (
+              <span aria-hidden="true" className="settlehex-ui-swatch-lock">
+                <LockClosedIcon className="h-4 w-4" />
+              </span>
+            )}
+          </ToggleButton>
+        );
+        return option.disabledReason === undefined ? swatch : (
+          <Tooltip key={option.id} disabled={disabled || !onChange || !explainUnavailable}
+            openOnTouch label={option.disabledReason} className="max-w-[min(18rem,calc(100vw-2rem))] [overflow-wrap:anywhere]">
+            {swatch}
+          </Tooltip>
         );
       })}
     </div>
