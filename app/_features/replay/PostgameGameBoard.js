@@ -12,6 +12,7 @@ import {
   useRef,
 } from "react";
 import { GameScreenWithEffects } from "../game/GameScreen";
+import { registerMatchUnloadWarning } from "../matches/room/matchUnloadWarning.js";
 import { ReplayPanel } from "./components/ReplayPanel";
 import {
   buildReplayChatMessages,
@@ -107,6 +108,12 @@ export function PostgameGameBoard(props) {
   const liveGameOver = Boolean(
     bgioProps.ctx?.gameover ?? bgioProps.G?.core?.gameOver
   );
+  const livePlayerID = bgioProps.playerID;
+  useEffect(() => registerMatchUnloadWarning(window, {
+    playerID: livePlayerID,
+    isGameOver: liveGameOver,
+  }), [livePlayerID, liveGameOver]);
+
   const replayPayload = usePostgameReplayPayload({
     matchID: bgioProps.matchID,
     identityKey: replayIdentityKey,
