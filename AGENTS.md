@@ -24,6 +24,7 @@ See [architecture](docs/architecture/overview.md) and
 - For UI work, start with [UI context](docs/agent/UI_CONTEXT.md), [design system](docs/agent/DESIGN_SYSTEM.md) and the existing
   [component catalog](docs/agent/UI_CATALOG.md). Reuse existing components and
   verify their meaningful states in Storybook or the game dev surfaces.
+- For server-backed controls, use the [interaction patterns](docs/agent/DESIGN_SYSTEM.md#controls-that-contact-the-server) and verify feedback with a [delayed response](docs/agent/TESTING.md#server-backed-controls).
 - Record significant architectural decisions in
   [the project record](docs/agent/PROJECT_RECORD.md).
 

@@ -17,11 +17,11 @@ const ACTIONS = {
   presence: { body: true, run: (service, args, body) => service.pagePresence({
     ...args, seatKey: body?.seatKey, pageId: body?.pageId, open: body?.open,
   }) },
-  chat: { body: true, run: (service, args, body) => service.sendMessage({ ...args, text: body?.text, requestId: body?.requestId }) },
+  chat: { body: true, run: (service, args, body) => service.sendMessage({ ...args, text: body?.text, requestId: body?.requestId, retryAfter: body?.retryAfter }) },
   arrive: { run: (service, args) => service.join({ ...args, spectateIfFull: true }) },
   rejoin: { run: (service, args) => service.join({ ...args, spectateIfFull: true, rejoin: true }) },
   join: { run: (service, args) => service.join(args) },
-  leave: { departure: true, run: (service, args) => service.leave(args) },
+  leave: { departure: true, run: (service, args, body) => service.leave({ ...args, seatKey: body?.seatKey }) },
   close: { departure: true, run: (service, args) => service.close(args) },
   settings: { body: true, run: (service, args, body) => service.configure({ ...args, patch: body }) },
   seat: { body: true, run: (service, args, body) => service.updateSeat({ ...args, patch: body }) },
@@ -41,7 +41,7 @@ export const createLobbyActionRoute =
       const account = await readSessionAccount(request, getSessionAccount);
       if (!account) return lobbyUnauthorizedResponse();
       const body = action.body || (action.departure && request.body !== null) ? await readMatchRequestBody(request) : undefined;
-      if (action.departure && body?.accountId != null && body.accountId !== account.id) {
+      if ((action.departure || resolved.action === "chat") && body?.accountId != null && body.accountId !== account.id) {
         throw lobbyErrors.accountChanged();
       }
       const result = await action.run(getService(), { lobbyId, account, now: now() }, body);

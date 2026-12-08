@@ -73,7 +73,7 @@ function Tag({ children, tone = "neutral" }) {
   return <span className={`inline-flex items-center gap-ui-1 rounded-pill px-ui-2.5 py-ui-0.5 type-caption ${toneClass}`}>{children}</span>;
 }
 
-function SeatCard({ seat, seats, canPickColour, pending, onPickColour, onRemove }) {
+function SeatCard({ seat, seats, canPickColour, pending, colourDisabled, onPickColour, onRemove }) {
   const colour = getPlayerColorOption(seat.color);
   return (
     <div className={styles.seat}>
@@ -99,7 +99,7 @@ function SeatCard({ seat, seats, canPickColour, pending, onPickColour, onRemove 
             disabled={pending} onClick={() => onRemove(seat.seatKey, seat.name, seat.previouslyKicked)}>Kick</Button>
         )}
         {seat.isYou && canPickColour ? (
-          <ColourPicker seat={seat} seats={seats} disabled={pending} onPick={onPickColour} />
+          <ColourPicker seat={seat} seats={seats} disabled={colourDisabled} onPick={onPickColour} />
         ) : null}
       </div>
     </div>
@@ -126,7 +126,7 @@ function OpenSeat({ lobby, mode, pending, joining, onJoin }) {
 
 // The players face each other across the table. Seat count stays general:
 // two seats get the VS badge, more seats sit in a grid.
-export function LobbyFaceOff({ lobby, view, pending, onPickColour, onJoin, onRemove, joining }) {
+export function LobbyFaceOff({ lobby, view, pending, colourDisabled = pending, onPickColour, onJoin, onRemove, joining }) {
   const canPickColour = view === "host" || view === "guest";
   const isSeated = canPickColour;
   const slots = Array.from({ length: lobby.seatCount }, (_, index) => lobby.seats[index] ?? null);
@@ -134,7 +134,7 @@ export function LobbyFaceOff({ lobby, view, pending, onPickColour, onJoin, onRem
   const firstOpen = slots.indexOf(null);
   const seatFor = (seat, index) => (seat ? (
     <SeatCard key={`seat-${index}`} seat={seat} seats={lobby.seats} canPickColour={canPickColour}
-      pending={pending} onPickColour={onPickColour} onRemove={view === "host" ? onRemove : undefined} />
+      pending={pending} colourDisabled={colourDisabled} onPickColour={onPickColour} onRemove={view === "host" ? onRemove : undefined} />
   ) : (
     <OpenSeat key={`open-${index}`} lobby={lobby}
       mode={isSeated ? "invite" : view === "visitor" && index === firstOpen ? "join" : "none"} onJoin={onJoin} pending={pending} joining={joining} />

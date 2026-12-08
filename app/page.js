@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { OpeningHomeTable } from "./_features/home/OpeningHomeTable";
 import { headers } from "next/headers";
 import { listBotOpponents } from "../lib/server/matches/botMatch.js";
 import { getSessionAccount } from "../lib/server/accounts/getSessionAccount.js";
@@ -18,7 +20,7 @@ async function getInitialHomeAccount() {
   }
 }
 
-export default async function Home() {
+async function HomeWithAccount() {
   const initialAccount = await getInitialHomeAccount();
 
   return (
@@ -26,5 +28,13 @@ export default async function Home() {
       initialAccount={initialAccount}
       initialBotOpponents={listBotOpponents(initialAccount?.id)}
     />
+  );
+}
+
+export default function Home() {
+  return (
+    <Suspense fallback={<OpeningHomeTable />}>
+      <HomeWithAccount />
+    </Suspense>
   );
 }

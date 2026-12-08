@@ -177,7 +177,6 @@ export const InterruptedDuel = {
   },
   render: (args) => (
     <InterruptedDuelRecovery
-      pending={false}
       error=""
       {...args}
     />
@@ -203,7 +202,7 @@ export const InterruptedDuelRecoveryPending = {
     onLookAgain: fn(),
   },
   render: (args) => (
-    <InterruptedDuelRecovery pending error="" {...args} />
+    <InterruptedDuelRecovery pendingAction="search" error="" {...args} />
   ),
   play: async ({ canvasElement }) => {
     const screen = within(canvasElement);
@@ -216,6 +215,18 @@ export const InterruptedDuelRecoveryPending = {
   },
 };
 
+export const InterruptedDuelReturningToLobby = {
+  ...InterruptedDuelRecoveryPending,
+  render: (args) => <InterruptedDuelRecovery pendingAction="lobby" error="" {...args} />,
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement);
+    expect(screen.getByRole("button", { name: "Returning…" })).toHaveAttribute("aria-busy", "true");
+    const search = screen.getByRole("button", { name: "Look again" });
+    expect(search).toBeDisabled();
+    expect(search).not.toHaveAttribute("aria-busy");
+  },
+};
+
 export const InterruptedDuelRecoveryError = {
   args: {
     onReturnToLobby: fn(),
@@ -223,7 +234,6 @@ export const InterruptedDuelRecoveryError = {
   },
   render: (args) => (
     <InterruptedDuelRecovery
-      pending={false}
       error="The duel could not be released. Try again."
       {...args}
     />

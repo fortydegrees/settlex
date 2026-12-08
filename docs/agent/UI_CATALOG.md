@@ -222,6 +222,7 @@ viewport, viewer and interaction. Historical preview harnesses are excluded.
 | Owner | Production consumers | Named Storybook contract |
 | --- | --- | --- |
 | `app/ui/theme.cjs`, globals recipes | Shared feedback, reveal, resize, update and reduced motion | Components/Motion/Shared owners/Interaction contract |
+| `RouteFilterSection`, `RouteFilterError` | URL-backed history and leaderboard filters with immediate selection and recoverable loading failures | `/dev/leaderboard?preset=populated` and `?preset=filter-failure` |
 | `Switch`, `SegmentedControl` | Replay perspective/reveal; account choices | Replay Panel desktop/phone; Account Entry |
 | `Disclosure` | Replay whole-panel and chart collapse | Replay Panel/DesktopResizeAndChart; close-from-inside focus |
 | `Presence` | Banners (`show` on `Banner`/`StatusBanner`), sign-in and match-alert errors, replay-preparing note, turn status strip, seat warning pill | Feedback/Banner; Lobby & Matchmaking/Search & Rescue; Gameplay/Turn Controls |

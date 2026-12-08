@@ -58,6 +58,18 @@ describe("lobby API routes", () => {
     expect(await refused.json()).toEqual({ error: "Only the host can do that.", code: "NOT_HOST" });
   });
 
+  it("rejects chat from a composer belonging to a different signed-in account", async () => {
+    const { createLobbyActionRoute } = await load("app", "api", "lobbies", "[lobbyID]", "[action]", "handler.js");
+    const service = { sendMessage: vi.fn(async () => ({ id: "m" })) };
+    const response = await createLobbyActionRoute({ getSessionAccount: signedIn, getService: () => service })(
+      post("http://localhost/x", { accountId: "previous-account", text: "hello", requestId: "m" }),
+      { params: { lobbyID: "abcdef123", action: "chat" } }
+    );
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ code: "ACCOUNT_CHANGED" });
+    expect(service.sendMessage).not.toHaveBeenCalled();
+  });
+
   it("hands a player their game seat as a cookie scoped to that game", async () => {
     const { createLobbyActionRoute } = await load("app", "api", "lobbies", "[lobbyID]", "[action]", "handler.js");
     const service = { enter: vi.fn(async () => ({ lobby: {}, game: { matchID: "game_1", playerID: "1", credentials: "secret" } })) };
@@ -66,6 +78,17 @@ describe("lobby API routes", () => {
     );
     expect(response.status).toBe(200);
     expect(response.headers.get("set-cookie")).toMatch(/Path=\/g\/game_1/);
+  });
+
+  it("forwards the original visit on leave and still accepts an older bodyless request", async () => {
+    const { createLobbyActionRoute } = await load("app", "api", "lobbies", "[lobbyID]", "[action]", "handler.js");
+    const service = { leave: vi.fn(async () => ({})) };
+    const route = createLobbyActionRoute({ getSessionAccount: signedIn, getService: () => service });
+    const params = { params: Promise.resolve({ lobbyID: "abcdef123", action: "leave" }) };
+    expect((await route(post("http://localhost/x", { accountId: account.id, seatKey: "first-visit" }), params)).status).toBe(200);
+    expect(service.leave).toHaveBeenCalledWith(expect.objectContaining({ account, seatKey: "first-visit" }));
+    expect((await route(post("http://localhost/x"), params)).status).toBe(200);
+    expect(service.leave).toHaveBeenCalledTimes(2);
   });
 
   it("passes the host's changes to the lobby", async () => {

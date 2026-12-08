@@ -25,7 +25,7 @@ export function LobbyDepartureBanner() {
     body={started ? "Your seat is still available." : departure?.message}
     actions={
       <>
-        {error && departure.accountId ? (
+        {error && (departure.accountId || departure.seatKey) ? (
           <Button variant="secondary" size="sm" onClick={() => departLobby(departure)}>Try again</Button>
         ) : null}
         <Button variant="secondary" size="sm" onClick={returnToLobby}>{started ? "Open game" : "Back to lobby"}</Button>

@@ -64,6 +64,19 @@ site-wide sweep tracks the gaps.
 | Update | A value changes with one brief cue | 180ms; gain/loss tints fade back |
 | Wait | Busy but steady | Spinner in place, width locked, no layout jump. `Button` takes `pending` and `pendingLabel`: both labels share one grid cell so the width holds, the button is disabled and `aria-busy`, and it keeps its colour (busy is not unavailable). Where a focused button can go pending without being pressed (Load more under auto-load), `pendingFocusable` keeps it focusable and inert (`aria-disabled`) so keyboard focus stays put. Status text uses the shared `settlehex-ui-spinner`. Pending labels end in “…” |
 
+### Controls that contact the server
+
+A click should visibly acknowledge the player's intent on the next paint. Choose
+the feedback that matches the action and keep the server authoritative.
+
+| Interaction | Reuse | What a slow or failed response should do |
+| --- | --- | --- |
+| URL-backed result filter | `RouteFilterSection` with `RouteFilterError` at the data loader | Select immediately, keep further choices available, mark old rows busy, and restore the previous URL on failure. |
+| Reversible seat choice | `createLobbySeatChanges` for Ready and colour | Preview the player's own choice. Preserve their last edit through a delayed reply. Verify the seat, rules and edit version before retrying. |
+| Append a chat message | `createLobbyChatOutbox` | Show the outgoing row immediately. Match the stream and the reply by request ID. Retry the original send while the server can deduplicate it. |
+| Navigation with a background write | `departLobby` and the destination's status slot | Show the destination immediately. Keep enough identity to verify the departure and offer recovery after navigation. |
+| An outcome only the server can decide | `Button` with `pending` on the clicked action | Acknowledge the click in place, guard competing actions, then proceed when the server confirms the result. |
+
 Button weights follow the job, not the colour:
 
 - **Heavy**: the action that starts or advances play (homepage play buttons,

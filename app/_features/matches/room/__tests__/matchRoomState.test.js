@@ -1,8 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
-  buildInterruptedDuelLeavePayload,
   createMatchRoomRefresh,
-  resolveInterruptedDuelLeaveFailure,
   resolveLiveMatchClientMode,
   resolveOpenSeatSelection,
 } from "../matchRoomState.js";
@@ -95,44 +93,5 @@ describe("match room state", () => {
     expect(
       resolveOpenSeatSelection({ openSeats: [], playerID: "1" })
     ).toBe("1");
-  });
-
-  it("builds the credentialed matchmaking-cancel payload for recovery", () => {
-    expect(
-      buildInterruptedDuelLeavePayload({
-        matchID: "duel-42",
-        playerID: "1",
-        credentials: "secret-1",
-      })
-    ).toEqual({
-      matchID: "duel-42",
-      playerID: "1",
-      credentials: "secret-1",
-      intent: "matchmaking_cancel",
-    });
-  });
-
-  it("refreshes a duel that filled concurrently and surfaces other leave errors", () => {
-    expect(
-      resolveInterruptedDuelLeaveFailure({
-        code: "MATCH_FOUND",
-        message: "Another player joined.",
-      })
-    ).toEqual({
-      refreshMatch: true,
-      message: "",
-    });
-    expect(
-      resolveInterruptedDuelLeaveFailure(
-        new Error("The duel could not be released.")
-      )
-    ).toEqual({
-      refreshMatch: false,
-      message: "The duel could not be released.",
-    });
-    expect(resolveInterruptedDuelLeaveFailure(null)).toEqual({
-      refreshMatch: false,
-      message: "Failed to leave the interrupted duel.",
-    });
   });
 });

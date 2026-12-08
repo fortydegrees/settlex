@@ -5,11 +5,12 @@ import { leaderboardFixture } from "../../dev/leaderboard/fixtures.js";
 import { leaderboardLinks, readLeaderboardQuery } from "./leaderboardNavigation.js";
 import { RatingTrend } from "./RatingTrend.jsx";
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({}) }));
+vi.mock("../../ui/SegmentedControl", () => ({ SegmentedControl: () => null }));
 vi.mock("../../ui/Button", () => ({ Button: () => null }));
 vi.mock("../../ui/DisplayText", () => ({ BrandWordmark: () => <span>SettleHex</span> }));
 vi.mock("./LeaderboardControls", () => ({
   LeaderboardLoadMore: ({ href }) => <a href={href}>Load more</a>,
-  LeaderboardViewPicker: () => null,
 }));
 import { LeaderboardView } from "./LeaderboardView.jsx";
 

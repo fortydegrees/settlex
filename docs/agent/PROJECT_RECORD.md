@@ -1,5 +1,16 @@
 # Project record and provenance
 
+## 8 December 2026 — feedback for server-backed controls
+
+Lobby seat edits carry the seat visit and an expected edit version. A confirmed
+reversal advances that version even if the stored value already matches, so a
+delayed earlier write cannot undo the reversal. Lobby chat reconciles sender
+request IDs across the live stream and HTTP. Interrupted duels verify the
+credentialed seat under the match lock before releasing it or starting a fresh
+search. URL-backed filters share a client transition. The
+[interaction patterns](DESIGN_SYSTEM.md#controls-that-contact-the-server)
+describe which behaviour to reuse.
+
 ## 4 December 2026 — development-card choice timing
 
 Road Building, Year of Plenty and Monopoly each add ten seconds to the turn clock when played. Choosing resources or placing roads spends that same time. A match with its clock off leaves these decisions untimed.
