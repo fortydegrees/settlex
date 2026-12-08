@@ -13,6 +13,7 @@ import {
   getPublicVictoryPoints,
 } from "@settlehex/game-core";
 import { getVpDisplay } from "./PlayerAvatarStatsUtils";
+import { PlayerAvatarEmoji } from "../../account/PlayerAvatarEmoji";
 import { getPlayerColorOption, getPlayerNameHex } from "../../theme/playerColors";
 import "../../theme/hudGlass.css";
 import "./PlayerAvatarStats.css";
@@ -213,7 +214,7 @@ export const PlayerAvatarStats = ({
                 isSeatWarning ? "seat-disconnected-avatar" : ""
               } ${avatarColor} ${avatarClassName}`}
             >
-              {player.emoji || "🤠"}
+              <PlayerAvatarEmoji emoji={player.emoji || "🤠"} />
             </div>
             <PortraitTurnClock active={turnRole === "turn"} timer={turnTimer} />
             <span className={vpBadgeClassName}>

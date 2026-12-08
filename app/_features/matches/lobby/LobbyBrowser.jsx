@@ -6,6 +6,7 @@ import { Button } from "../../../ui/Button";
 import { DataList } from "../../../ui/DataList";
 import { PageFrame, PageHeader, PageSection } from "../../../ui/PageFrame";
 import { PageState } from "../../../ui/PageState";
+import { PlayerAvatarEmoji } from "../../account/PlayerAvatarEmoji";
 import { getPlayerColorOption } from "../../theme/playerColors";
 import { LOBBY_TIMER_CHOICES, describeLobbyPreset } from "./lobbyPresentation";
 
@@ -15,7 +16,7 @@ function Avatar({ player }) {
       aria-hidden="true"
       className={`settlehex-ui-avatar grid h-8 w-8 shrink-0 place-items-center rounded-pill bg-gradient-to-br ${getPlayerColorOption(player?.color).gradient}`}
     >
-      {player?.emoji || player?.name?.slice(0, 1) || "?"}
+      <PlayerAvatarEmoji emoji={player?.emoji || player?.name?.slice(0, 1) || "?"} />
     </span>
   );
 }

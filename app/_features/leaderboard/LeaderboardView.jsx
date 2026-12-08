@@ -3,6 +3,7 @@ import Link from "next/link";
 import { DataList } from "../../ui/DataList";
 import { PageFrame, PageHeader, PageSection } from "../../ui/PageFrame";
 import { PageState } from "../../ui/PageState";
+import { PlayerAvatarEmoji } from "../account/PlayerAvatarEmoji";
 import { getPlayerColorOption } from "../theme/playerColors";
 import { LeaderboardLoadMore, LeaderboardViewPicker } from "./LeaderboardControls";
 import { RatingTrend } from "./RatingTrend";
@@ -37,7 +38,7 @@ function Avatar({ row }) {
       aria-hidden="true"
       className={`settlehex-ui-avatar grid h-8 w-8 shrink-0 place-items-center rounded-pill bg-gradient-to-br ${colour.gradient}`}
     >
-      {row.avatarEmoji}
+      <PlayerAvatarEmoji emoji={row.avatarEmoji} />
     </span>
   );
 }

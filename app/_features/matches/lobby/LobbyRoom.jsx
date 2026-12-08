@@ -8,6 +8,7 @@ import { PageFrame } from "../../../ui/PageFrame";
 import { Panel } from "../../../ui/Panel";
 import { Popover } from "../../../ui/Popover";
 import { SwatchPicker } from "../../../ui/SwatchPicker";
+import { PlayerAvatarEmoji } from "../../account/PlayerAvatarEmoji";
 import { PLAYER_COLOR_OPTIONS, getPlayerColorOption } from "../../theme/playerColors";
 import { colorsConflict } from "../../theme/playerColorsInGame";
 import { InviteLinkField } from "./InviteLinkField";
@@ -30,7 +31,7 @@ function SeatAvatar({ seat }) {
   return (
     <span aria-hidden="true"
       className={`flex h-ui-10 w-ui-10 shrink-0 items-center justify-center rounded-pill type-section bg-gradient-to-t ${getPlayerColorOption(seat.color).gradient}`}>
-      {seat.emoji || seat.name?.slice(0, 1) || "?"}
+      <PlayerAvatarEmoji emoji={seat.emoji || seat.name?.slice(0, 1) || "?"} />
     </span>
   );
 }

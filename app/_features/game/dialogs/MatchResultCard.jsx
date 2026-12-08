@@ -4,6 +4,7 @@ import { XMarkIcon } from "@heroicons/react/24/outline";
 import { Button } from "../../../ui/Button";
 import { Dialog } from "../../../ui/Dialog";
 import { IconButton } from "../../../ui/IconButton";
+import { PlayerAvatarEmoji } from "../../account/PlayerAvatarEmoji";
 import { getPieceSvgPath } from "../../theme/pieceAssets";
 import { getPlayerColorOption } from "../../theme/playerColors";
 import { getPointBreakdown } from "../../../../lib/replays/getPointBreakdown";
@@ -12,7 +13,7 @@ export function ResultAvatar({ row }) {
   const { gradient } = getPlayerColorOption(row.color);
   return (
     <span aria-hidden="true" className={`result-avatar bg-gradient-to-t ${gradient}`}>
-      {row.emoji || "🤠"}
+      <PlayerAvatarEmoji emoji={row.emoji || "🤠"} />
     </span>
   );
 }

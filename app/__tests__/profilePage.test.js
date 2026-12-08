@@ -69,7 +69,7 @@ describe("public profile page", () => {
     const html = await render(Page, { params: params("Ada Lovelace") });
 
     expect(getPublicProfile).toHaveBeenCalledWith("Ada Lovelace");
-    expect(html).toContain("🤠");
+    expect(html).toMatch(/<img\b[^>]*\bsrc="\/svgs\/avatars\/1f920\.svg"/);
     // Stored avatar colours are palette ids, resolved to the player palette.
     expect(html).toContain('data-avatar-color="sky"');
     expect(html).toContain('href="/g/match_1"');

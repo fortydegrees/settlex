@@ -61,6 +61,7 @@
   .settlehex-ui-avatar-header { font-size: var(--settlehex-ui-avatar-header-glyph); }
   .settlehex-ui-avatar-profile { font-size: var(--settlehex-ui-avatar-profile-glyph); line-height: 1; box-shadow: 0 0 0 1px rgb(255 255 255 / .7); }
   @media (min-width: 640px) { .settlehex-ui-avatar-header { font-size: var(--settlehex-ui-avatar-header-wide-glyph); } }
+  .settlehex-ui-avatar-emoji { display: inline-block; width: 1em; height: 1em; flex-shrink: 0; }
   .settlehex-ui-emoji-option { font-size: var(--settlehex-ui-emoji-option-glyph); line-height: 1; }
   .settlehex-ui-celebration-glyph { font-size: var(--settlehex-ui-celebration-glyph); line-height: 1.111111; }
   .settlehex-ui-metadata-dot { border-radius: var(--settlehex-ui-radius-pill); background: var(--metadata-dot-face); box-shadow: 0 0 0 3px var(--metadata-dot-halo); }

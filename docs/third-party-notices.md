@@ -27,6 +27,30 @@ checked on 10 November 2026. Upstream paths are relative to `assets/`.
 | `public/svgs/plus/circled_m.svg` | `Circled m/Color/circled_m_color.svg` |
 | `public/svgs/plus/plus.svg` | `Plus/Color/plus_color.svg` |
 
+
+The player avatar SVGs below use the same upstream revision. The MIT notice
+is also served with the [avatar artwork](../public/svgs/avatars/LICENSE.txt).
+
+| Shipped file | Upstream file |
+| --- | --- |
+| `public/svgs/avatars/1f600.svg` | `Grinning face/Color/grinning_face_color.svg` |
+| `public/svgs/avatars/1f603.svg` | `Grinning face with big eyes/Color/grinning_face_with_big_eyes_color.svg` |
+| `public/svgs/avatars/1f604.svg` | `Grinning face with smiling eyes/Color/grinning_face_with_smiling_eyes_color.svg` |
+| `public/svgs/avatars/1f601.svg` | `Beaming face with smiling eyes/Color/beaming_face_with_smiling_eyes_color.svg` |
+| `public/svgs/avatars/1f606.svg` | `Grinning squinting face/Color/grinning_squinting_face_color.svg` |
+| `public/svgs/avatars/1f60e.svg` | `Smiling face with sunglasses/Color/smiling_face_with_sunglasses_color.svg` |
+| `public/svgs/avatars/1f929.svg` | `Star-struck/Color/star-struck_color.svg` |
+| `public/svgs/avatars/1f973.svg` | `Partying face/Color/partying_face_color.svg` |
+| `public/svgs/avatars/1f60f.svg` | `Smirking face/Color/smirking_face_color.svg` |
+| `public/svgs/avatars/1f920.svg` | `Cowboy hat face/Color/cowboy_hat_face_color.svg` |
+| `public/svgs/avatars/1f913.svg` | `Nerd face/Color/nerd_face_color.svg` |
+| `public/svgs/avatars/1f608.svg` | `Smiling face with horns/Color/smiling_face_with_horns_color.svg` |
+| `public/svgs/avatars/1f978.svg` | `Disguised face/Color/disguised_face_color.svg` |
+| `public/svgs/avatars/1f607.svg` | `Smiling face with halo/Color/smiling_face_with_halo_color.svg` |
+| `public/svgs/avatars/1f911.svg` | `Money-mouth face/Color/money-mouth_face_color.svg` |
+| `public/svgs/avatars/1f92a.svg` | `Zany face/Color/zany_face_color.svg` |
+| `public/svgs/avatars/1f916.svg` | `Robot/Color/robot_color.svg` |
+
 `public/svgs/plus/circled_plus_green copy.svg` also retains path geometry from
 Fluent Emoji's Plus and Circled m artwork, with local composition and colour
 changes. The upstream notice applies to the retained Microsoft artwork.

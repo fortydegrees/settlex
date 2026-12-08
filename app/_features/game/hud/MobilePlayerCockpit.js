@@ -4,6 +4,7 @@ import {
   getLongestRoadLength,
   getVictoryPoints,
 } from "@settlehex/game-core";
+import { PlayerAvatarEmoji } from "../../account/PlayerAvatarEmoji";
 import { ResizeRegion } from "../../../ui/ResizeRegion";
 import { DockCard } from "./ActionsDock/DockCard";
 import { StackedResourceCount } from "../cards/StackedResourceCount";
@@ -444,7 +445,7 @@ export function MobilePlayerCockpit({
                 } ${avatarColor}`}
                 data-mobile-avatar-tone={danger ? "danger" : "default"}
               >
-                {player.emoji || "🤠"}
+                <PlayerAvatarEmoji emoji={player.emoji || "🤠"} />
                 <span className="mobile-player-vp-badge absolute left-0 top-0 z-10 flex h-5 min-w-5 -translate-x-[35%] -translate-y-1/2 transform items-center justify-center rounded-pill border px-ui-1 type-hud-vp-mobile">
                   <AnimatedCount
                     value={mobileVpDisplay}

@@ -8,6 +8,7 @@ import { DataList, LoadMore } from "../../../ui/DataList";
 import { PageFrame, PageHeader, PageSection } from "../../../ui/PageFrame";
 import { PageState } from "../../../ui/PageState";
 import { SegmentedControl } from "../../../ui/SegmentedControl";
+import { PlayerAvatarEmoji } from "../../account/PlayerAvatarEmoji";
 import { SystemAccountMenu } from "../../home/SystemAccountMenu";
 import { getPlayerColorOption } from "../../theme/playerColors";
 import { guestIdentity, matchAlertFixtures } from "../storybook/accountFixtures";
@@ -55,7 +56,7 @@ function PlayerAvatar({ player }) {
       aria-hidden="true"
       className={`settlehex-ui-avatar grid h-8 w-8 shrink-0 place-items-center rounded-pill bg-gradient-to-br ${colour.gradient}`}
     >
-      {player.emoji}
+      <PlayerAvatarEmoji emoji={player.emoji} />
     </span>
   );
 }

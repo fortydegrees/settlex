@@ -7,6 +7,7 @@ import { SwatchPicker } from "../../ui/SwatchPicker";
 import { ToggleButton } from "../../ui/ToggleButton";
 import { MAX_USERNAME_LENGTH as USERNAME_MAX_LENGTH, USERNAME_PATTERN } from "../../../lib/shared/username";
 import { PLAYER_COLOR_PICKER_OPTIONS } from "../theme/playerColors";
+import { PlayerAvatarEmoji } from "./PlayerAvatarEmoji";
 import { EMOJI_OPTIONS } from "./playerIdentityStorage";
 
 // The pieces of the one profile editor: what other players see of you (emoji
@@ -47,7 +48,7 @@ export function ProfileAppearance({ emoji, color, onEmojiChange, onColorChange }
               appearance="swatch"
               className="grid aspect-square w-full max-w-[2.75rem] place-items-center justify-self-center rounded-small"
             >
-              <span className="settlehex-ui-emoji-option" aria-hidden="true">{option}</span>
+              <span className="settlehex-ui-emoji-option" aria-hidden="true"><PlayerAvatarEmoji emoji={option} /></span>
             </ToggleButton>
           ))}
         </div>
