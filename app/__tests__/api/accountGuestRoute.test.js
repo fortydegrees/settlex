@@ -148,6 +148,29 @@ describe("account guest API route", () => {
     expect(state.usernameHistory).toHaveLength(isAnonymous ? 1 : 2);
   });
 
+  it("saves a 16-character username and rejects a 17-character rename", async () => {
+    const { createAccountGuestRoute, createAccountProfileUpdateRoute } = await loadRoute(guestRoutePath);
+    const { pool, state } = createFakeAccountsPool();
+    const auth = createAuth(createSession({ isAnonymous: false }));
+    const POST = createAccountGuestRoute({ pool, auth, generateUsername: () => "QuietOre9B" });
+    const PATCH = createAccountProfileUpdateRoute({ pool, auth });
+    await POST(new Request("http://localhost/api/account/guest", { method: "POST" }));
+
+    const rename = (username) => PATCH(new Request("http://localhost/api/account/guest", {
+      method: "PATCH",
+      body: JSON.stringify({ username, avatarEmoji: "🧠", avatarColor: "violet" }),
+    }));
+
+    const accepted = await rename("HarbourMaster_92");
+    expect(accepted.status).toBe(200);
+    expect((await accepted.json()).account.currentUsername).toBe("HarbourMaster_92");
+
+    const rejected = await rename("HarbourMaster_923");
+    expect(rejected.status).toBe(400);
+    expect(state.accounts[0].currentUsername).toBe("HarbourMaster_92");
+    expect(state.usernameHistory).toHaveLength(2);
+  });
+
   it("gives a signed-in owner their sign-in email and a guest none", async () => {
     const { createAccountGuestRoute } = await loadRoute(guestRoutePath);
     const { createAccountMeRoute } = await loadRoute(meRoutePath);

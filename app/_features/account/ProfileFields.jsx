@@ -5,6 +5,7 @@ import { Input } from "../../ui/Input";
 import { Presence } from "../../ui/Presence";
 import { SwatchPicker } from "../../ui/SwatchPicker";
 import { ToggleButton } from "../../ui/ToggleButton";
+import { MAX_USERNAME_LENGTH as USERNAME_MAX_LENGTH, USERNAME_PATTERN } from "../../../lib/shared/username";
 import { PLAYER_COLOR_PICKER_OPTIONS } from "../theme/playerColors";
 import { EMOJI_OPTIONS } from "./playerIdentityStorage";
 
@@ -12,8 +13,7 @@ import { EMOJI_OPTIONS } from "./playerIdentityStorage";
 // on your colour, and your username). "Edit profile" shows them all; choosing a
 // username before a first game tucks the emoji and colour behind the avatar.
 
-export const USERNAME_MAX_LENGTH = 28;
-const USERNAME_PATTERN = /^[A-Za-z0-9_]+$/;
+export { USERNAME_MAX_LENGTH };
 export const USERNAME_HINT = `Letters, numbers and underscores, up to ${USERNAME_MAX_LENGTH}.`;
 
 // The server's username rules (lib/server/accounts/normalizeUsername.js), said

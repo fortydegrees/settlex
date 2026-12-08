@@ -74,7 +74,7 @@ export const Saving = {
 };
 
 export const LongUsername = {
-  args: { initialName: "TheLongestHarbourTraderName2" },
+  args: { initialName: "HarbourMaster_92" },
 };
 
 export const Mobile = {
