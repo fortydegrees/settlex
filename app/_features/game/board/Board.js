@@ -25,6 +25,7 @@ import {
   getRobberPlacementPresentationState,
   resolveRobberPlacementMotionMode
 } from "./robberPlacementMotion";
+import { usePendingMove } from "../model/usePendingMove";
 import { shouldSuppressBuildActions } from "./passiveBuildMode";
 import { isDocumentHidden } from "../../../../lib/client/visibility";
 import { getBuildPickupPieceType } from "../hud/playerAction";
@@ -96,6 +97,9 @@ robber (and merchant etc)
 //TODO: allow user to hover/click nodes/edges to build (if their turn and is possible)
 export function CatanBoard({
   playerAction,
+  placementFrame,
+  landingPieces,
+  liveFrame,
   setPlayerAction,
   buildPickup,
   setBuildPickup,
@@ -108,8 +112,8 @@ export function CatanBoard({
   isMobile,
   isReplay,
   playerID,
-  ctx,
-  G,
+  ctx: presentedCtx,
+  G: presentedG,
   moves,
   isActive,
   playerColorMap,
@@ -126,13 +130,10 @@ export function CatanBoard({
   const buildings = [];
   const actions = [];
 
-  //we do this so that the board updates while the cardContainer is waiting to be updated after animation
-  //(single hook call: each instance re-renders once per props change on its own)
   const latestEffectProps = useLatestPropsOnEffect("distributeCardsFromTile");
-  if (!isReplay) {
-    G = latestEffectProps.G;
-    ctx = latestEffectProps.ctx;
-  }
+  const inputFrame = isReplay ? { G: presentedG, ctx: presentedCtx } : placementFrame ?? latestEffectProps;
+  const { G, ctx } = inputFrame;
+  const paintedG = isReplay ? presentedG : latestEffectProps.G;
 
   //from https://github.com/blunket/camelot/blob/master/src/Board.jsx
   // let isMyTurn = this.props.playerID === this.props.ctx.currentPlayer;
@@ -153,7 +154,9 @@ export function CatanBoard({
     targetId: null,
     showTargetPreview: false
   });
-  const [suppressBuildHighlights, setSuppressBuildHighlights] = useState(false);
+  const { isPending: buildPending, begin: beginBuild } = usePendingMove(
+    inputFrame._stateID ?? G.core
+  );
   const [localPendingCityNodeId, setLocalPendingCityNodeId] = useState(null);
   const [pendingRobberPlacement, setPendingRobberPlacement] = useState(null);
   // Tile whose landing sound is waiting on the dragged robber coming to rest.
@@ -162,7 +165,13 @@ export function CatanBoard({
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const [hasCoarsePointer, setHasCoarsePointer] = useState(false);
 
-  const boardReadOnly = isReplay || Boolean(ctx.gameover || G.core?.gameOver);
+  const liveCtx = liveFrame?.ctx;
+  const staleStage = liveCtx && (liveCtx.turn !== ctx.turn ||
+    liveCtx.currentPlayer !== ctx.currentPlayer ||
+    liveCtx.activePlayers?.[playerID] !== ctx.activePlayers?.[playerID]);
+  const disconnected = liveFrame?.isMultiplayer && liveFrame.isConnected === false;
+  const boardReadOnly = isReplay || disconnected || staleStage ||
+    Boolean(ctx.gameover || liveCtx?.gameover || G.core?.gameOver);
   const {
     playerStage,
     isCurrentPlayerPerspective,
@@ -240,8 +249,9 @@ export function CatanBoard({
 
   const [placePiecePayload, isPlacePieceActive] = useEffectState("placePiece");
   const suppressBuildActions = shouldSuppressBuildActions({
-    commitPending: suppressBuildHighlights,
-    placementEffectActive: isPlacePieceActive
+    commitPending: buildPending,
+    placementEffectActive: isPlacePieceActive,
+    followUpPlacement: isPlacementSettlementStage || isPlacementRoadStage || playerStage === "roadBuilding"
   });
   const activeCityPlacementId =
     isPlacePieceActive && placePiecePayload?.pieceType === "city"
@@ -429,36 +439,10 @@ export function CatanBoard({
     [G, ctx, playerAction, playerID, isCurrentPlayerPerspective]
   );
 
-  const lastBoardStateRef = useRef({
-    phase: ctx.phase,
-    currentPlayer: ctx.currentPlayer,
-    activePlayers: ctx.activePlayers,
-    core: G.core
-  });
-
-  useEffect(() => {
-    const last = lastBoardStateRef.current;
-    const stateChanged =
-      last.phase !== ctx.phase ||
-      last.currentPlayer !== ctx.currentPlayer ||
-      last.activePlayers !== ctx.activePlayers ||
-      last.core !== G.core;
-
-    if (suppressBuildHighlights && stateChanged) {
-      setSuppressBuildHighlights(false);
-    }
-
-    lastBoardStateRef.current = {
-      phase: ctx.phase,
-      currentPlayer: ctx.currentPlayer,
-      activePlayers: ctx.activePlayers,
-      core: G.core
-    };
-  }, [ctx.phase, ctx.currentPlayer, ctx.activePlayers, G.core, suppressBuildHighlights]);
-
   const handleBuildCommit = () => {
-    setSuppressBuildHighlights(true);
+    if (!beginBuild()) return false;
     setBuildPickup(null);
+    return true;
   };
 
   const clearBoardFlashTimeouts = useCallback(() => {
@@ -777,7 +761,7 @@ export function CatanBoard({
           size={size}
           coordinate={coordinate}
           tile={tile}
-          ownerColor={getPortOwnerColor(tile, G.core?.buildingsByNodeId, playerViewMap)}
+          ownerColor={getPortOwnerColor(tile, paintedG.core?.buildingsByNodeId, playerViewMap)}
           animateClaims={!boardReadOnly && !prefersReducedMotion}
           themeId={themeId}
         />
@@ -785,12 +769,12 @@ export function CatanBoard({
     }
   });
 
-  Object.entries(G.core?.buildingsByNodeId ?? {}).forEach(
+  Object.entries(paintedG.core?.buildingsByNodeId ?? {}).forEach(
     ([nodeId, building]) => {
       const numericNodeId = Number(nodeId);
       const renderNode = nodeRenderById[String(nodeId)];
       const owner = playerViewMap[building.ownerId];
-      if (!renderNode || !owner) {
+      if (!renderNode || !owner || landingPieces?.has(`node:${nodeId}`)) {
         return;
       }
       const isCityUpgradeHover =
@@ -825,10 +809,10 @@ export function CatanBoard({
     }
   );
 
-  Object.entries(G.core?.roadsByEdgeId ?? {}).forEach(([edgeId, ownerId]) => {
+  Object.entries(paintedG.core?.roadsByEdgeId ?? {}).forEach(([edgeId, ownerId]) => {
     const renderEdge = edgeRenderById[edgeId];
     const owner = playerViewMap[ownerId];
-    if (!renderEdge || !owner) {
+    if (!renderEdge || !owner || landingPieces?.has(`road:${edgeId}`)) {
       return;
     }
 
@@ -890,7 +874,7 @@ export function CatanBoard({
               buildingColor={currentPlayerView?.color ?? "red"}
               flashing={isInteractiveStageOwner}
               onClick={() => {
-                handleBuildCommit();
+                if (!handleBuildCommit()) return;
                 if (nodeActionType === "city") {
                   setLocalPendingCityNodeId(nodeId);
                   moves.placeCity(nodeId);
@@ -1000,7 +984,7 @@ export function CatanBoard({
             buildingType="settlement"
             buildingColor={currentPlayerView?.color ?? "red"}
             onClick={() => {
-              handleBuildCommit();
+              if (!handleBuildCommit()) return;
               moves.placeSettlement(nodeId);
               setHoveredNode(null);
               setHoveredTiles([]);
@@ -1034,7 +1018,7 @@ export function CatanBoard({
             buildingType="city"
             buildingColor={currentPlayerView?.color ?? "red"}
             onClick={() => {
-              handleBuildCommit();
+              if (!handleBuildCommit()) return;
               setLocalPendingCityNodeId(nodeId);
               moves.placeCity(nodeId);
               setHoveredNode(null);
@@ -1110,7 +1094,7 @@ export function CatanBoard({
         <BoardUnderlay center={center} size={size} themeId={themeId} />
         <BoardPortChannels
           tiles={G.tiles}
-          buildingsByNodeId={G.core?.buildingsByNodeId}
+          buildingsByNodeId={paintedG.core?.buildingsByNodeId}
           playerViewMap={playerViewMap}
           center={center}
           size={size}

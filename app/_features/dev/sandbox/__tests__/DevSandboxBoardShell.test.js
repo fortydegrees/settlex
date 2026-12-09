@@ -56,6 +56,11 @@ describe("buildSandboxActivePlayers", () => {
     });
   });
 
+  it("hands opening placement to the seat selected by the snake order", () => {
+    const G = { core: { players: ["0", "1"], phase: "placement", turn: { currentPlayerId: "0" } } };
+    expect(buildSandboxActivePlayers(G, { currentPlayer: "1" })).toEqual({ 0: null, 1: "settlement" });
+  });
+
   it("keeps road-placement sandbox scenarios on the road stage", () => {
     expect(
       buildSandboxActivePlayers({

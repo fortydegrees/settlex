@@ -327,13 +327,14 @@ export function createPiecePlacementRunner({
   getTiles,
   getPlayerColor,
   getViewerPlayerId,
+  onPieceLanding,
   emitCue,
   useBoardSpace = false,
   playWhileHidden = false,
   themeId
 } = {}) {
   const activeEffects = new Set();
-  const createTimeline = (elements) => {
+  const createPlacementTimeline = (elements, piece) => {
     const effect = {
       elements,
       timeline: null
@@ -341,6 +342,7 @@ export function createPiecePlacementRunner({
     const cleanup = () => {
       if (!activeEffects.delete(effect)) return;
       removeElements(elements);
+      onPieceLanding?.(piece, false);
     };
 
     effect.timeline = gsap.timeline({
@@ -348,6 +350,7 @@ export function createPiecePlacementRunner({
       onInterrupt: cleanup
     });
     activeEffects.add(effect);
+    onPieceLanding?.(piece, true);
     return effect.timeline;
   };
   const cancelAll = () => {
@@ -385,6 +388,8 @@ export function createPiecePlacementRunner({
       ...(payload?.tuning ?? {})
     };
 
+    const piece = `${payload.pieceType === "road" ? "road" : "node"}:${payload.id}`;
+    const createTimeline = (elements) => createPlacementTimeline(elements, piece);
     const color = getPlayerColor?.(payload.playerId) ?? "red";
     const dropPx = size * tuning.dropDistance * scale;
 

@@ -52,6 +52,7 @@ export const PlayerActionContainer = ({
   gameStatus,
   canRoll,
   onRollDice = bgioProps.moves.rollDice,
+  onEndTurn = bgioProps.moves.endTurn,
   canEnd,
   timerSnapshot,
   themeId,
@@ -265,8 +266,8 @@ export const PlayerActionContainer = ({
     if (readOnly || !endTurnEnabled) return;
     setPlayerAction(null);
     setBuildPickup(null);
-    moves.endTurn();
-  }, [endTurnEnabled, moves, readOnly, setBuildPickup, setPlayerAction]);
+    onEndTurn();
+  }, [endTurnEnabled, onEndTurn, readOnly, setBuildPickup, setPlayerAction]);
 
   return (
     <div className="fixed bottom-ui-4 left-0 right-0 pointer-events-none px-ui-4" data-player-action-hud={readOnly ? "replay" : "live"} data-hand-drawer={handDrawer}>

@@ -22,12 +22,11 @@ const buildResignableActivePlayers = (playerIds, stageAssignments) => {
   return activePlayers;
 };
 
-export const buildSandboxActivePlayers = (G) => {
+export const buildSandboxActivePlayers = (G, ctx) => {
   const playerIds = G?.core?.players?.map(String) ?? [];
-  const currentPlayerId =
-    G?.core?.turn?.currentPlayerId != null
-      ? String(G.core.turn.currentPlayerId)
-      : null;
+  // Opening placement uses boardgame.io's snake order.
+  const owner = G?.core?.phase === "placement" ? ctx?.currentPlayer : null;
+  const currentPlayerId = String(owner ?? G?.core?.turn?.currentPlayerId ?? "");
 
   if (!currentPlayerId || playerIds.length === 0) {
     return null;

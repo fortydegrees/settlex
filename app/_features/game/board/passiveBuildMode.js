@@ -6,9 +6,10 @@ const EXPLICIT_BUILD_ACTIONS = new Set([
 
 export function shouldSuppressBuildActions({
   commitPending = false,
-  placementEffectActive = false
+  placementEffectActive = false,
+  followUpPlacement = false
 } = {}) {
-  return commitPending || placementEffectActive;
+  return commitPending || (placementEffectActive && !followUpPlacement);
 }
 
 export function isPassiveBuildEnabled({

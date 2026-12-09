@@ -188,6 +188,7 @@ export function MobilePlayerCockpit({
   activePlayerName,
   canRoll,
   onRollDice = bgioProps.moves.rollDice,
+  onEndTurn = bgioProps.moves.endTurn,
   canEnd,
   timerSnapshot,
   themeId,
@@ -550,7 +551,7 @@ export function MobilePlayerCockpit({
                     ? () => {
                         setPlayerAction(null);
                         setBuildPickup(null);
-                        moves.endTurn();
+                        onEndTurn();
                       }
                     : undefined
                 }

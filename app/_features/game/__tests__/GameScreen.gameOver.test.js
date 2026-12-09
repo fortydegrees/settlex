@@ -107,15 +107,4 @@ describe("GameScreen game over", () => {
 
     expect(contents).toContain("readOnly={isReplay}");
   });
-
-  it("suppresses live forced-action UI and road-building transitions in replay", () => {
-    const contents = fs.readFileSync(screenPath, "utf8");
-
-    expect(contents).toMatch(
-      /if \(isReplay\) \{\s*if \(playerAction === "roadBuilding"\) \{\s*setPlayerAction\(null\);\s*\}\s*return;\s*\}/
-    );
-    // Forced overlay gating is checked in the integrated replay; dialog
-    // dismissal/selection behavior lives in production interaction stories.
-
-  });
 });

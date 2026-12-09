@@ -24,6 +24,7 @@ export function getDiscardRequirement({
 
 export function getTurnCommandState({
   isGameOver,
+  isConnected = true,
   playerID,
   ctx,
   liveCtx = ctx,
@@ -33,7 +34,7 @@ export function getTurnCommandState({
   // The board keeps its previous state while dice and card effects play.
   // Accept input only while that turn and stage are still current.
   const stage = ctx?.activePlayers?.[playerID];
-  const canAct = !isGameOver && !liveCtx?.gameover && playerID != null &&
+  const canAct = isConnected && !isGameOver && !liveCtx?.gameover && playerID != null &&
     String(ctx?.currentPlayer) === String(playerID) &&
     String(liveCtx?.currentPlayer) === String(playerID) &&
     liveCtx?.turn === ctx?.turn && liveCtx?.activePlayers?.[playerID] === stage;

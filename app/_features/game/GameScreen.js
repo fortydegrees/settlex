@@ -1,6 +1,8 @@
 "use client";
 import { readBrowserStorage, writeBrowserStorage } from "../../../lib/client/browserStorage.js";
 import { AUDIO_MUTE_STORAGE_KEY, readStoredMute } from "../../../lib/client/audio.js";
+import { usePendingMove } from "./model/usePendingMove";
+import { getBoardPlayerAction, getPlacementInputFrame, getTurnInteractionFrame } from "./model/turnInteractionFrame";
 import { MemoizedCatanBoard } from "./board/Board";
 import { createBoardMomentum } from "./board/boardMomentum";
 import {
@@ -228,7 +230,7 @@ const copyRect = (rect) => {
 };
 
 
-const LiveTimerContext = React.createContext(null);
+const LiveMatchContext = React.createContext(null);
 
 export function GameScreen(bgioProps) {
   const matchAlerts = useMatchAlerts();
@@ -291,6 +293,16 @@ export function GameScreen(bgioProps) {
   useEffect(() => boardMomentum?.attach(), [boardMomentum]);
   const settledBoardViewportRef = useRef(null);
   const placementLayerRef = useRef(null);
+  const [landingPieces, setLandingPieces] = useState(() => new Map());
+  const onPieceLanding = useCallback((piece, active) => {
+    setLandingPieces((pieces) => {
+      const next = new Map(pieces);
+      const count = (next.get(piece) ?? 0) + (active ? 1 : -1);
+      if (count > 0) next.set(piece, count);
+      else next.delete(piece);
+      return next;
+    });
+  }, []);
   const placementRoadLayerRef = useRef(null);
   const devCardDisplayRef = useRef(null);
   const devCardDisplayRectRef = useRef(null);
@@ -414,6 +426,10 @@ export function GameScreen(bgioProps) {
   );
   const matchID = bgioProps.matchID ?? "default";
 
+  const liveMatch = React.useContext(LiveMatchContext);
+  const turnFrame = getTurnInteractionFrame(bgioProps, liveMatch);
+  const turnCore = turnFrame.G.core;
+  const boardPlayerAction = getBoardPlayerAction(turnFrame, playerID, playerAction);
   const core = bgioProps.G.core;
   const ruleset = core?.ruleset ?? STANDARD_RULESET;
   const coreTurn = core?.turn;
@@ -578,8 +594,8 @@ export function GameScreen(bgioProps) {
     playerID,
     registerCurrentGame
   ]);
-  const rawGameStatus = getGameStatus(core, bgioProps.ctx, {
-    playerAction,
+  const rawGameStatus = getGameStatus(turnCore, turnFrame.ctx, {
+    playerAction: boardPlayerAction,
     viewerPlayerId: playerID,
     playerMap: nameMap
   });
@@ -592,8 +608,8 @@ export function GameScreen(bgioProps) {
   );
   // Whose turn it is and who must act are separate facts (turnIndicator.js).
   const turnState = getTurnIndicatorState({
-    core,
-    ctx: bgioProps.ctx,
+    core: turnCore,
+    ctx: turnFrame.ctx,
     viewerPlayerId: isReplay ? null : playerID,
     isGameOver,
   });
@@ -653,11 +669,9 @@ export function GameScreen(bgioProps) {
       snapshots.currentResourcesByPlayerId;
   }, [playerViewMap]);
 
-  // The effects wrapper holds the presented board until animations settle.
-  // Read the clock from the live props and pair it with the presented stage.
-  const liveTimer = React.useContext(LiveTimerContext);
+  // Pair the server clock with the stage the controls currently offer.
   const synchronizeTimer = bgioProps.isMultiplayer === true && !isReplay;
-  const timerSource = synchronizeTimer && liveTimer ? liveTimer : bgioProps;
+  const timerSource = synchronizeTimer && liveMatch ? liveMatch : bgioProps;
   const {
     timerSnapshot: currentTimer,
     disconnectPresence,
@@ -678,7 +692,7 @@ export function GameScreen(bgioProps) {
     idleServerTimeMs: bgioProps.idleServerTimeMs
   });
   const timerSnapshot = synchronizeTimer
-    ? selectPresentedTimer(currentTimer, bgioProps.ctx?.turn, resolveStageKey(bgioProps))
+    ? selectPresentedTimer(currentTimer, turnFrame.ctx?.turn, resolveStageKey(turnFrame))
     : currentTimer;
   const { idleAckError, isAcknowledgingIdle, handleAcknowledgeIdle } =
     useIdleAcknowledgement({
@@ -1030,24 +1044,6 @@ export function GameScreen(bgioProps) {
         showTimer: !hideTimer
       };
   useEffect(() => {
-    if (isReplay) {
-      if (playerAction === "roadBuilding") {
-        setPlayerAction(null);
-      }
-      return;
-    }
-    if (devPlay?.type === "roadBuilding" && devPlay.playerId === playerID) {
-      if (playerAction !== "roadBuilding") {
-        setPlayerAction("roadBuilding");
-      }
-      return;
-    }
-    if (playerAction === "roadBuilding") {
-      setPlayerAction(null);
-    }
-  }, [devPlay, isReplay, playerID, playerAction]);
-
-  useEffect(() => {
     if (
       shouldResetPlayerAction({
         playerAction,
@@ -1245,35 +1241,28 @@ export function GameScreen(bgioProps) {
     moves.resign();
   };
 
-  const { canRoll: turnAllowsRoll, canEnd } = getTurnCommandState({
+  const { canRoll: turnAllowsRoll, canEnd: turnAllowsEnd } = getTurnCommandState({
     isGameOver,
+    isConnected: !bgioProps.isMultiplayer || liveMatch?.isConnected !== false,
     playerID,
-    ctx: bgioProps.ctx,
-    liveCtx: isReplay ? bgioProps.ctx : latestLogProps.ctx,
-    core,
-    coreTurn
+    ctx: turnFrame.ctx,
+    liveCtx: liveMatch?.ctx ?? turnFrame.ctx,
+    core: turnCore,
+    coreTurn: turnCore?.turn
   });
 
-  const [rollPending, setRollPending] = useState(false);
-  const rollRetryTimer = useRef(null);
-  useEffect(() => {
-    setRollPending(false);
-    return () => {
-      window.clearTimeout(rollRetryTimer.current);
-      rollRetryTimer.current = null;
-    };
-  }, [matchID, playerID, turnNumber, turnAllowsRoll]);
-  const canRoll = turnAllowsRoll && !rollPending;
+  const command = turnAllowsRoll ? "rollDice" : turnAllowsEnd ? "endTurn" : null;
+  const { isPending: turnCommandPending, begin: beginTurnCommand } = usePendingMove(
+    command && JSON.stringify([matchID, playerID, turnFrame.ctx.turn, command])
+  );
+  const canRoll = turnAllowsRoll && !turnCommandPending;
+  const canEnd = turnAllowsEnd && !turnCommandPending;
   const requestRoll = useCallback(() => {
-    if (!turnAllowsRoll || rollRetryTimer.current != null) return;
-    setRollPending(true);
-    // A dropped request can be retried if the server still expects a roll.
-    rollRetryTimer.current = window.setTimeout(() => {
-      rollRetryTimer.current = null;
-      setRollPending(false);
-    }, 3000);
-    moves.rollDice();
-  }, [moves, turnAllowsRoll]);
+    if (turnAllowsRoll && beginTurnCommand()) moves.rollDice();
+  }, [moves, turnAllowsRoll, beginTurnCommand]);
+  const requestEndTurn = useCallback(() => {
+    if (turnAllowsEnd && beginTurnCommand()) moves.endTurn();
+  }, [moves, turnAllowsEnd, beginTurnCommand]);
 
   const hasModalOpen = getHasBlockingModal({
     tradeDrawerVisible,
@@ -1327,7 +1316,7 @@ export function GameScreen(bgioProps) {
     discardCountByPlayerId,
   });
   const diceSeat = getDiceSeat(turnState, bottomOpponent?.id ?? playerID);
-  const diceTone = getDiceTone({ turnState, turnPhase: coreTurn?.phase, canRoll });
+  const diceTone = getDiceTone({ turnState, turnPhase: turnCore?.turn?.phase, canRoll });
   const localIdlePresence =
     playerID != null ? idleStateByPlayerId[playerID] ?? null : null;
   const activePlayerName =
@@ -1450,7 +1439,7 @@ export function GameScreen(bgioProps) {
       if (canEnd) {
         setPlayerAction(null);
         clearBuildPickup();
-        moves.endTurn();
+        requestEndTurn();
       }
     };
 
@@ -1459,6 +1448,7 @@ export function GameScreen(bgioProps) {
   }, [
     canRoll,
     canEnd,
+    requestEndTurn,
     requestRoll,
     clearBuildPickup,
     hasModalOpen,
@@ -1493,6 +1483,7 @@ export function GameScreen(bgioProps) {
       },
       piecePlacement: ({ layerRef, boardRef, emitCue }) => {
         const runner = createPiecePlacementRunner({
+          onPieceLanding,
           getLayerEl: (payload) =>
             payload?.pieceType === "road"
               ? placementRoadLayerRef.current
@@ -1707,6 +1698,7 @@ export function GameScreen(bgioProps) {
     width,
     height,
     boardLayoutReservedHeight,
+    onPieceLanding,
     effectiveColorByPlayerId,
     handleDevCardPlayResolveComplete,
     freezeKnightDisplayFromPayload,
@@ -1876,7 +1868,10 @@ export function GameScreen(bgioProps) {
             placementLayerRef={placementLayerRef}
             placementRoadLayerRef={placementRoadLayerRef}
             boardViewportScale={boardViewportScale}
-            playerAction={playerAction}
+            landingPieces={landingPieces}
+            placementFrame={getPlacementInputFrame(bgioProps, liveMatch)}
+            liveFrame={liveMatch}
+            playerAction={boardPlayerAction}
             setPlayerAction={setPlayerAction}
             buildPickup={buildPickup}
             setBuildPickup={setBuildPickup}
@@ -2107,6 +2102,7 @@ TODO: accurately colour it
             activePlayerName={activePlayerName}
             canRoll={canRoll}
             onRollDice={requestRoll}
+            onEndTurn={requestEndTurn}
             canEnd={canEnd}
             timerSnapshot={visibleTimerSnapshot}
             themeId={themeId}
@@ -2149,6 +2145,7 @@ TODO: accurately colour it
             gameStatus={gameStatus}
             canRoll={canRoll}
             onRollDice={requestRoll}
+            onEndTurn={requestEndTurn}
             canEnd={canEnd}
             timerSnapshot={visibleTimerSnapshot}
             themeId={themeId}
@@ -2357,14 +2354,11 @@ function ReplayFrame() {
 const ReplayEffectsBoundary = React.memo(EffectsBoardWrapper(ReplayFrame));
 
 export function GameScreenWithEffects(props) {
-  const { isConnected, timerSnapshot, timerServerTimeMs } = props;
-  const liveTimer = useMemo(() => ({ isConnected, timerSnapshot, timerServerTimeMs }),
-    [isConnected, timerSnapshot, timerServerTimeMs]);
   if (props.isReplay !== true) {
     return (
-      <LiveTimerContext.Provider value={liveTimer}>
+      <LiveMatchContext.Provider value={props}>
         <LiveGameScreenWithEffects {...props} />
-      </LiveTimerContext.Provider>
+      </LiveMatchContext.Provider>
     );
   }
 

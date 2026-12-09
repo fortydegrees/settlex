@@ -110,6 +110,20 @@ describe("piece placement cleanup", () => {
     nodes.forEach((node) => expect(node.remove).toHaveBeenCalledOnce());
   });
 
+  it("hands each overlapping piece back to the static board on its own landing or interruption", () => {
+    const layer = makeElement();
+    const onPieceLanding = vi.fn();
+    const run = makeRunner(layer, { onPieceLanding });
+    run({ id: 1, pieceType: "settlement", playerId: "a" });
+    const first = placementTimeline(layer);
+    run({ id: "1,2", pieceType: "road", playerId: "a" });
+    first.totalProgress(1);
+    run.cancelAll();
+    expect(onPieceLanding.mock.calls).toEqual([
+      ["node:1", true], ["road:1,2", true], ["node:1", false], ["road:1,2", false],
+    ]);
+  });
+
   it("cancels only effects owned by the placement runner and tolerates repeated cancellation", () => {
     const layer = makeElement();
     const runnerA = makeRunner(layer);

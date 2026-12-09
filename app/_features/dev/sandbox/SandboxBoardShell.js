@@ -105,7 +105,7 @@ export function SandboxBoardShell({
     }, 450);
     return () => clearTimeout(timer);
   }, [canPlayClaim, claimNode, moves]);
-  const desiredActivePlayers = buildSandboxActivePlayers(bgioProps.G);
+  const desiredActivePlayers = buildSandboxActivePlayers(bgioProps.G, bgioProps.ctx);
   const currentActivePlayersKey = serializeActivePlayers(
     bgioProps.ctx?.activePlayers
   );

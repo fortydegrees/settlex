@@ -99,6 +99,13 @@ Leave and public Join can mount the destination before its URL commits. The
 same component handles early clicks and stays mounted when navigation finishes.
 The room API confirms the seat and its permissions. Ranked search owns the
 Play Online indicator until an opponent is found or the player cancels.
+## 9 December 2026 — turn inputs during animation
+
+The server-confirmed stage supplies opening placement targets, both Road Building
+placements and End Turn after an ordinary roll. The turn prompt and clock follow
+that actionable stage. Each landing animation owns its piece until it finishes.
+Paid builds, purchases and trades keep their existing payout timing. A seven
+still requires the appropriate discards and robber move before End Turn opens.
 
 ## 8 December 2026 — feedback for server-backed controls
 

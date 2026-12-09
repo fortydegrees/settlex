@@ -91,7 +91,13 @@ describe("isPassiveBuildEnabled", () => {
 });
 
 describe("build action presentation", () => {
-  it("keeps build targets suppressed for the full placement effect", () => {
+  it("offers confirmed follow-up targets during a landing and blocks duplicate pending clicks", () => {
+    const landing = { placementEffectActive: true, followUpPlacement: true };
+    expect(shouldSuppressBuildActions(landing)).toBe(false);
+    expect(shouldSuppressBuildActions({ ...landing, commitPending: true })).toBe(true);
+  });
+
+  it("keeps ordinary build targets suppressed for the full placement effect", () => {
     expect(
       shouldSuppressBuildActions({
         commitPending: false,

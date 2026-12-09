@@ -232,7 +232,7 @@ function EdgeImpl({
         showRegisteredHoverPreview={showRegisteredHoverPreview}
         themeId={themeId}
         onPlace={(edgeId) => {
-          onPlaceCommitted?.();
+          if (onPlaceCommitted?.() === false) return;
           if (roadBuilding) {
             moves.placeRoadFromDevCard(edgeId);
           } else {
@@ -259,7 +259,7 @@ function EdgeImpl({
         setHoveredEdge={setHoveredNode}
         themeId={themeId}
         onPlace={(edgeId) => {
-          onPlaceCommitted?.();
+          if (onPlaceCommitted?.() === false) return;
           moves.placeRoad(edgeId);
           setHoveredNode(null);
         }}
