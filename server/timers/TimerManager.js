@@ -258,27 +258,6 @@ export class TimerManager {
     this.matches.delete(key);
   }
 
-  getStageRemainingMs(record) {
-    if (!record.stageStartedAtMs || !record.stageDurationMs) return null;
-    if (Date.now() < record.stageStartedAtMs) {
-      return record.stageDurationMs;
-    }
-    const elapsed = Date.now() - record.stageStartedAtMs;
-    return Math.max(0, record.stageDurationMs - elapsed);
-  }
-
-  getTurnRemainingMs(record) {
-    if (record.turnRemainingMs == null) return null;
-    if (!record.turnTimeoutId || !record.turnStartedAtMs) {
-      return record.turnRemainingMs;
-    }
-    if (Date.now() < record.turnStartedAtMs) {
-      return record.turnRemainingMs;
-    }
-    const elapsed = Date.now() - record.turnStartedAtMs;
-    return Math.max(0, record.turnRemainingMs - elapsed);
-  }
-
   getTimerSnapshot(matchID, state) {
     let record = this.matches.get(matchID);
     if (!record && state) {
@@ -286,27 +265,22 @@ export class TimerManager {
       record = this.matches.get(matchID);
     }
     if (!record) return null;
-    const stageRemainingMs = this.getStageRemainingMs(record);
-    if (stageRemainingMs != null) {
-      return {
-        kind: "stage",
-        remainingMs: stageRemainingMs,
-        totalMs: record.stageDurationMs,
-        stageKey: record.stageKey
-      };
-    }
-    const turnRemainingMs = this.getTurnRemainingMs(record);
-    if (turnRemainingMs != null) {
-      return {
-        kind: "turn",
-        remainingMs: turnRemainingMs,
-        totalMs: record.turnRemainingMs,
-        stageKey: record.stageKey
-      };
-    }
-    return null;
-  }
 
+    const isStageTimer = record.stageTimeoutId != null;
+    if (!isStageTimer && record.turnTimeoutId == null) return null;
+
+    const startedAtMs = isStageTimer ? record.stageStartedAtMs : record.turnStartedAtMs;
+    const totalMs = isStageTimer ? record.stageDurationMs : record.turnRemainingMs;
+    const deadlineAtMs = startedAtMs + totalMs;
+    return {
+      kind: isStageTimer ? "stage" : "turn",
+      deadlineAtMs,
+      remainingMs: Math.max(0, Math.min(totalMs, deadlineAtMs - Date.now())),
+      totalMs,
+      stageKey: record.stageKey,
+      turnNumber: record.turnNumber,
+    };
+  }
 
   getStageKey(state) {
     return resolveStageKey(state);

@@ -76,10 +76,12 @@ async function withMountedHook(canvasElement, useHook, exercise) {
 
 async function withClock(exercise) {
   const original = { now: Date.now, setInterval: window.setInterval, clearInterval: window.clearInterval };
+  const perfNowDescriptor = Object.getOwnPropertyDescriptor(performance, "now");
   let now = 1000;
   const intervals = new Map();
   let nextId = 0;
   Date.now = () => now;
+  Object.defineProperty(performance, "now", { configurable: true, value: () => now });
   window.setInterval = fn((callback, delay) => {
     const id = ++nextId;
     intervals.set(id, { callback, delay });
@@ -96,6 +98,8 @@ async function withClock(exercise) {
     });
   } finally {
     Date.now = original.now;
+    if (perfNowDescriptor) Object.defineProperty(performance, "now", perfNowDescriptor);
+    else delete performance.now;
     window.setInterval = original.setInterval;
     window.clearInterval = original.clearInterval;
   }
@@ -107,7 +111,7 @@ export const CountdownAndClearing = {
       window.fetch = fn();
       await step("Normalize pushed status and update both countdowns", async () => {
         await view.render({
-          matchID: "a", timerSnapshot: { remainingMs: 10000 }, timerServerTimeMs: 900,
+          matchID: "a", synchronizeTimer: false, timerSnapshot: { remainingMs: 10000 },
           disconnectPresence: { statusByPlayerId: { "1": { status: "disconnected", reconnectDeadlineAtMs: 5900 } } },
           disconnectServerTimeMs: 900,
           idlePresence: { activeIdlePlayerId: "0", remainingMs: 4000 }, idleServerTimeMs: 900,
@@ -121,9 +125,9 @@ export const CountdownAndClearing = {
         expect(view.result.idleStateByPlayerId["0"].remainingMs).toBe(3500);
       });
       await step("An omitted update preserves status; explicit null clears and stops ticking", async () => {
-        await view.render({ matchID: "a", timerSnapshot: null });
+        await view.render({ matchID: "a", synchronizeTimer: false, timerSnapshot: null });
         expect(view.result.idleStateByPlayerId["0"].remainingMs).toBe(3500);
-        await view.render({ matchID: "a", timerSnapshot: null, disconnectPresence: null, idlePresence: null });
+        await view.render({ matchID: "a", synchronizeTimer: false, timerSnapshot: null, disconnectPresence: null, idlePresence: null });
         expect(view.result.timerSnapshot).toBeNull();
         expect(view.result.disconnectStateByPlayerId).toEqual({});
         expect(view.result.idleStateByPlayerId).toEqual({});
@@ -136,8 +140,8 @@ export const CountdownAndClearing = {
 
 export const TimerSeedLifetime = {
   play: reportPlay(async ({ canvasElement, step }) => withClock(async () => {
-    await step("Replay and explicit timer props skip HTTP seeding", async () => {
-      for (const input of [{ isReplay: true }, { timerSnapshot: null }]) {
+    await step("Replay and local boards skip HTTP calibration", async () => {
+      for (const input of [{ isReplay: true }, { synchronizeTimer: false, timerSnapshot: null }]) {
         await withMountedHook(canvasElement, useMatchClockAndPresence, async view => {
           window.fetch = fn();
           await view.render({ matchID: "a", ...input });
@@ -155,11 +159,12 @@ export const TimerSeedLifetime = {
         await view.settle(() => first.resolve(jsonResponse({ timer: { remainingMs: 9000 }, serverTimeMs: 900 })));
         expect(view.result.timerSnapshot).toBeNull();
         await view.settle(() => second.resolve(jsonResponse({ timer: { remainingMs: 7000 }, serverTimeMs: 950 })));
-        expect(view.result.timerSnapshot).toEqual({ remainingMs: 7000, receivedAtMs: 1000 });
-        expect(window.fetch.mock.calls).toEqual([
-          [`${getLobbyServerOrigin()}/timer/a`, { cache: "no-store" }],
-          [`${getLobbyServerOrigin()}/timer/b`, { cache: "no-store" }],
-        ]);
+        expect(view.result.timerSnapshot).toEqual({ remainingMs: 7000, localDeadlineMs: 8000 });
+        const [[firstUrl, firstRequest], [secondUrl, secondRequest]] = window.fetch.mock.calls;
+        expect(firstUrl).toBe(`${getLobbyServerOrigin()}/timer/a`);
+        expect(secondUrl).toBe(`${getLobbyServerOrigin()}/timer/b`);
+        expect(firstRequest.signal.aborted).toBe(true);
+        expect(secondRequest.signal.aborted).toBe(false);
         await view.render({ matchID: "b" });
         expect(window.fetch).toHaveBeenCalledTimes(2);
       });
@@ -170,16 +175,16 @@ export const TimerSeedLifetime = {
           const pending = deferred();
           window.fetch = fn(() => pending.promise);
           await view.render({ matchID: "a" });
-          await view.render({ matchID: "a", timerSnapshot: pushed });
-          const expected = pushed && { remainingMs: 6000, receivedAtMs: 1000 };
-          expect(view.result.timerSnapshot).toEqual(expected);
-          await view.settle(() => pending.resolve(jsonResponse({ timer: { remainingMs: 9000 } })));
+          await view.render({ matchID: "a", timerSnapshot: pushed, timerServerTimeMs: 900 });
+          const expected = pushed && { remainingMs: 6000, localDeadlineMs: 7000 };
+          expect(view.result.timerSnapshot).toBeNull();
+          await view.settle(() => pending.resolve(jsonResponse({ timer: { remainingMs: 9000 }, serverTimeMs: 900 })));
           expect(view.result.timerSnapshot).toEqual(expected);
           expect(window.fetch).toHaveBeenCalledOnce();
         });
       }
     });
-    await step("Missing timers and HTTP/network failures stay quiet without automatic retry", async () => {
+    await step("Missing timers and HTTP/network failures leave the countdown hidden", async () => {
       for (const outcome of ["no-timer", "http-error", "network-error"]) {
         await withMountedHook(canvasElement, useMatchClockAndPresence, async view => {
           window.fetch = fn(async () => {

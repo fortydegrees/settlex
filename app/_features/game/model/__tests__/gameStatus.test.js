@@ -288,6 +288,14 @@ describe("getGameStatus", () => {
   });
 
   describe("timer alignment", () => {
+    it("shows the server's robber timer only during robber placement", () => {
+      const timer = { kind: "stage", stageKey: "main:moveRobber", remainingMs: 4_000 };
+      const robberTurn = { ...baseCoreState.turn, phase: "robberMove" };
+      const robberStatus = getGameStatus({ ...baseCoreState, turn: robberTurn }, baseCtx);
+      expect(shouldShowGameStatusTimer(robberStatus, timer)).toBe(true);
+      expect(shouldShowGameStatusTimer({ kind: "your_turn" }, timer)).toBe(false);
+    });
+
     it("hides a stale pre-roll timer once status has advanced to your turn", () => {
       const status = {
         kind: "your_turn",

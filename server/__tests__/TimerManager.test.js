@@ -36,6 +36,29 @@ describe("TimerManager", () => {
     });
   });
 
+  it.each([
+    ["postRoll", "autoEndTurn", 45_000],
+    ["moveRobber", "autoMoveRobber", 20_000],
+  ])("publishes the same %s deadline it enforces", (stage, move, duration) => {
+    const dispatch = vi.fn();
+    const manager = new TimerManager({ dispatch });
+    const startedAt = Date.now();
+    manager.onState("timed", baseState({
+      ctx: { phase: "main", turn: 1, currentPlayer: "0", activePlayers: { 0: stage } }
+    }));
+
+    vi.advanceTimersByTime(duration - 1);
+    expect(dispatch).not.toHaveBeenCalled();
+    expect(manager.getTimerSnapshot("timed")).toMatchObject({
+      deadlineAtMs: startedAt + duration,
+      remainingMs: 1,
+      turnNumber: 1,
+    });
+
+    vi.advanceTimersByTime(1);
+    expect(dispatch).toHaveBeenCalledWith({ matchID: "timed", move, playerID: "0" });
+  });
+
   it("keeps a bot's original deadline when presence rebroadcasts the same turn", () => {
     const dispatch = vi.fn();
     const manager = new TimerManager({ dispatch, isBotPlayer: () => true, botMoveDelayMs: 250 });
@@ -475,6 +498,32 @@ describe("TimerManager", () => {
     });
   });
 
+  it("publishes a separate robber deadline and resumes the turn with the Knight bonus", () => {
+    const manager = new TimerManager({ dispatch: vi.fn() });
+    const state = (stage) => baseState({
+      ctx: { phase: "main", turn: 1, currentPlayer: "0", activePlayers: { 0: stage } }
+    });
+    manager.onState("knight", state("postRoll"));
+    const originalTurnDeadline = manager.getTimerSnapshot("knight").deadlineAtMs;
+    vi.advanceTimersByTime(5_000);
+
+    manager.onState("knight", state("moveRobber"), [
+      { action: { type: "MAKE_MOVE", payload: { type: "playDevCardStart", args: ["knight"] } } }
+    ]);
+    expect(manager.getTimerSnapshot("knight")).toMatchObject({
+      stageKey: "main:moveRobber",
+      deadlineAtMs: Date.now() + 20_000,
+    });
+
+    vi.advanceTimersByTime(7_000);
+    manager.onState("knight", state("postRoll"));
+    expect(manager.getTimerSnapshot("knight")).toMatchObject({
+      stageKey: "main:postRoll",
+      deadlineAtMs: originalTurnDeadline + 7_000 + 10_000,
+      remainingMs: 50_000,
+    });
+  });
+
   it("starts postRoll turn timer immediately after a roll", () => {
     const dispatch = vi.fn();
     const manager = new TimerManager({ dispatch });
@@ -598,13 +647,17 @@ describe("TimerManager", () => {
 
     vi.advanceTimersByTime(5000);
 
-    expect(manager.getTimerSnapshot("match-1")?.remainingMs).toBe(40000);
+    const beforeBonus = manager.getTimerSnapshot("match-1");
+    expect(beforeBonus.remainingMs).toBe(40_000);
 
     manager.onState("match-1", state, [
       { action: { type: "MAKE_MOVE", payload: { type: "maritimeTrade" } } }
     ]);
 
-    expect(manager.getTimerSnapshot("match-1")?.remainingMs).toBe(50000);
+    expect(manager.getTimerSnapshot("match-1")).toMatchObject({
+      remainingMs: 50_000,
+      deadlineAtMs: beforeBonus.deadlineAtMs + 10_000,
+    });
   });
 
   it("returns stage timer snapshot when stage timer is active", () => {

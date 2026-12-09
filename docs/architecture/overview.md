@@ -78,11 +78,13 @@ lifetime guards the continuation from cancellation into bot creation. Sign-out,
 unmount or a newer search invalidate obsolete work without clearing a newer seat.
 See `PublicMatchmaking.stories.jsx` for real React race scenarios.
 
-For board status, a pushed timer is authoritative. Missing timer input permits an
-HTTP seed; explicit null clears it. `useMatchClockAndPresence.js` cancels stale
-seed results and owns countdown interval cleanup. Reconnecting does not justify
-replaying historical opening sounds: the opening-jingle marker belongs to a fresh
-lobby-to-game transition.
+The game server publishes the deadline of the active turn or stage with each
+timer snapshot. The board uses a round trip to the game server to map that
+deadline onto its local monotonic clock. It uses the earliest plausible expiry
+so transit and animation time cannot become extra time on the display. The
+latest pushed timer takes precedence over the HTTP seed, and the board shows it
+only when it belongs to the presented turn and stage. Reconnecting does not
+replay the opening jingle, which belongs to a fresh lobby-to-game transition.
 
 ## A short reading path
 

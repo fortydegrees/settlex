@@ -1,18 +1,18 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useState } from "react";
-import { normalizeTimerSnapshot } from "./timerSnapshot";
+import { useEffect, useMemo, useState } from "react";
+import { normalizeLocalTimerSnapshot, normalizeServerTimerSnapshot } from "./timerSnapshot";
+import { useServerMatchClock } from "./useServerMatchClock";
 import { getActiveDisconnectStateByPlayerId, readPresenceSnapshot } from "./disconnectPresence";
 import { getActiveIdleStateByPlayerId, readIdlePresenceSnapshot } from "./idlePresence";
-import { getLobbyServerOrigin } from "../session/serverOrigins";
-
-const useClockLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 // Pushed snapshots are authoritative. Only a missing timer prop permits the
-// one-time HTTP seed; an explicit null intentionally clears the timer.
+// HTTP seed; an explicit null intentionally clears the timer.
 export function useMatchClockAndPresence({
   matchID,
   isReplay,
+  synchronizeTimer = true,
+  isConnected,
   timerSnapshot: pushedTimerSnapshot,
   timerServerTimeMs,
   disconnectPresence: pushedDisconnectPresence,
@@ -20,38 +20,25 @@ export function useMatchClockAndPresence({
   idlePresence: pushedIdlePresence,
   idleServerTimeMs
 }) {
-  const [timerSnapshot, setTimerSnapshot] = useState(null);
-  const [timerSeeded, setTimerSeeded] = useState(false);
+  const liveMatchID = synchronizeTimer && !isReplay && isConnected !== false ? matchID : null;
+  const clock = useServerMatchClock(liveMatchID);
+  const hasPush = pushedTimerSnapshot !== undefined;
+  const timer = hasPush ? pushedTimerSnapshot : clock?.timer;
+  const serverTimeMs = hasPush ? timerServerTimeMs : clock?.serverTimeMs;
+  const clockOffsetMs = clock?.clockOffsetMs ?? null;
+  const timerSnapshot = useMemo(() => {
+    if (isReplay) return null;
+    if (!synchronizeTimer) return normalizeLocalTimerSnapshot(timer);
+    return normalizeServerTimerSnapshot(timer, serverTimeMs, clockOffsetMs);
+  }, [isReplay, synchronizeTimer, timer, serverTimeMs, clockOffsetMs]);
   const [disconnectPresence, setDisconnectPresence] = useState(null);
   const [idlePresence, setIdlePresence] = useState(null);
   const [nowMs, setNowMs] = useState(Date.now());
 
-  useClockLayoutEffect(() => {
-    setTimerSnapshot(null);
-    setTimerSeeded(false);
+  useEffect(() => {
     setDisconnectPresence(null);
     setIdlePresence(null);
   }, [matchID]);
-
-  // Install the clock from this board update before its new prompt paints.
-  useClockLayoutEffect(() => {
-    if (
-      pushedTimerSnapshot === undefined &&
-      timerServerTimeMs === undefined
-    ) {
-      return;
-    }
-    if (!pushedTimerSnapshot) {
-      setTimerSnapshot(null);
-      return;
-    }
-    setTimerSnapshot(
-      normalizeTimerSnapshot(
-        pushedTimerSnapshot,
-        timerServerTimeMs
-      )
-    );
-  }, [pushedTimerSnapshot, timerServerTimeMs]);
 
   useEffect(() => {
     if (
@@ -84,39 +71,6 @@ export function useMatchClockAndPresence({
       )
     );
   }, [pushedIdlePresence, idleServerTimeMs]);
-
-  useEffect(() => {
-    if (isReplay) return;
-    if (!matchID || typeof window === "undefined") return;
-    if (pushedTimerSnapshot !== undefined || timerSeeded) return;
-    let cancelled = false;
-
-    const fetchSeed = async () => {
-      try {
-        const baseUrl = getLobbyServerOrigin();
-        const url = `${baseUrl}/timer/${matchID}`;
-        const res = await fetch(url, { cache: "no-store" });
-        if (!res.ok) return;
-        const data = await res.json();
-        if (cancelled) return;
-        if (!data?.timer) {
-          setTimerSeeded(true);
-          return;
-        }
-        setTimerSnapshot(
-          normalizeTimerSnapshot(data.timer, data.serverTimeMs)
-        );
-        setTimerSeeded(true);
-      } catch (err) {
-        // ignore errors
-      }
-    };
-
-    fetchSeed();
-    return () => {
-      cancelled = true;
-    };
-  }, [isReplay, matchID, timerSeeded, pushedTimerSnapshot]);
 
   const activeIdlePlayerId = idlePresence?.activeIdlePlayerId ?? null;
   const disconnectStateByPlayerId = useMemo(() => {

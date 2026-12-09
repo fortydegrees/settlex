@@ -79,6 +79,12 @@ before the robber flash and sound. Reset during the gap cancelled the cue.
 The `discard` preset played a tapering five-card sequence. At `dev-card-ready`,
 local Monopoly had a clear swish before the piano, and the opponent retained
 the longer flip timing.
+## 2026-12-09 live turn clock
+
+On local live matches at `/g/:matchID`, the desktop turn clock reached
+`0:00` before an automatic end turn and before the automatic robber placement
+after a Knight. Clock regressions cover a three-second presentation delay,
+deadline extension, the separate robber stage, and resuming the turn clock.
 
 ## 2026-12-04 public duel rating review
 

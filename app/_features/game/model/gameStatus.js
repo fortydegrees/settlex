@@ -381,7 +381,7 @@ const TIMED_STATUS_KINDS_BY_STAGE_KEY = {
   "main:preRoll": new Set([STATUS_KIND.WAITING_FOR_ROLL, STATUS_KIND.WAITING_FOR_ROLL_OTHER]),
   "main:postRoll": new Set([STATUS_KIND.YOUR_TURN, STATUS_KIND.OPPONENT_TURN]),
   "main:robberDiscard": new Set([STATUS_KIND.DISCARD_SELF, STATUS_KIND.DISCARD_OTHER]),
-  "main:robberMove": new Set([
+  "main:moveRobber": new Set([
     STATUS_KIND.MOVING_ROBBER_SELF,
     STATUS_KIND.MOVING_ROBBER_OTHER
   ]),

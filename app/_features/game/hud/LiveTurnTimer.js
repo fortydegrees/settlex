@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getTimerRemainingMs } from "../../matches/presence/timerSnapshot";
+import { getTimerRemainingMs, readTimerClockMs } from "../../matches/presence/timerSnapshot";
 
 export const LIVE_TURN_TIMER_INTERVAL_MS = 250;
 export const LOW_TIMER_THRESHOLD_SECONDS = 5;
@@ -73,21 +73,23 @@ export function useLiveTurnTimer({
   statusType,
   statusKind,
 }) {
-  const [nowMs, setNowMs] = useState(Date.now);
+  const [, setTick] = useState(0);
+  const readNow = timerSnapshot?.localDeadlineMs != null ? readTimerClockMs : Date.now;
   const tickerEnabled = enabled && Boolean(timerSnapshot);
 
   useEffect(
     () =>
       startLiveTurnTimerTicker({
         enabled: tickerEnabled,
-        onTick: setNowMs,
+        onTick: setTick,
+        nowFn: readNow,
       }),
-    [tickerEnabled, timerSnapshot]
+    [tickerEnabled, readNow]
   );
 
   return getLiveTurnTimerPresentation({
     timerSnapshot,
-    nowMs,
+    nowMs: readNow(),
     enabled: tickerEnabled,
     statusType,
     statusKind,

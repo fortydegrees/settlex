@@ -144,6 +144,8 @@ import { getCurrentMatchAlertGameRegistration } from "../matches/alerts/matchAle
 import { tabAttention } from "../../../lib/client/tabAttention";
 import { getGamePageTitle } from "./model/gamePageTitle";
 import { useMatchClockAndPresence } from "../matches/presence/useMatchClockAndPresence";
+import { selectPresentedTimer } from "../matches/presence/timerSnapshot";
+import { resolveStageKey } from "../../../server/stagePolicy";
 import { useIdleAcknowledgement } from "../matches/presence/useIdleAcknowledgement";
 
 let resignConfirmDialogPromise;
@@ -225,6 +227,8 @@ const copyRect = (rect) => {
   };
 };
 
+
+const LiveTimerContext = React.createContext(null);
 
 export function GameScreen(bgioProps) {
   const matchAlerts = useMatchAlerts();
@@ -649,8 +653,13 @@ export function GameScreen(bgioProps) {
       snapshots.currentResourcesByPlayerId;
   }, [playerViewMap]);
 
+  // The effects wrapper holds the presented board until animations settle.
+  // Read the clock from the live props and pair it with the presented stage.
+  const liveTimer = React.useContext(LiveTimerContext);
+  const synchronizeTimer = bgioProps.isMultiplayer === true && !isReplay;
+  const timerSource = synchronizeTimer && liveTimer ? liveTimer : bgioProps;
   const {
-    timerSnapshot,
+    timerSnapshot: currentTimer,
     disconnectPresence,
     idlePresence,
     activeIdlePlayerId,
@@ -659,13 +668,18 @@ export function GameScreen(bgioProps) {
   } = useMatchClockAndPresence({
     matchID,
     isReplay,
-    timerSnapshot: bgioProps.timerSnapshot,
-    timerServerTimeMs: bgioProps.timerServerTimeMs,
+    synchronizeTimer,
+    isConnected: !isGameOver && timerSource.isConnected !== false,
+    timerSnapshot: timerSource.timerSnapshot,
+    timerServerTimeMs: timerSource.timerServerTimeMs,
     disconnectPresence: bgioProps.disconnectPresence,
     disconnectServerTimeMs: bgioProps.disconnectServerTimeMs,
     idlePresence: bgioProps.idlePresence,
     idleServerTimeMs: bgioProps.idleServerTimeMs
   });
+  const timerSnapshot = synchronizeTimer
+    ? selectPresentedTimer(currentTimer, bgioProps.ctx?.turn, resolveStageKey(bgioProps))
+    : currentTimer;
   const { idleAckError, isAcknowledgingIdle, handleAcknowledgeIdle } =
     useIdleAcknowledgement({
       matchID,
@@ -2343,7 +2357,16 @@ function ReplayFrame() {
 const ReplayEffectsBoundary = React.memo(EffectsBoardWrapper(ReplayFrame));
 
 export function GameScreenWithEffects(props) {
-  if (props.isReplay !== true) return <LiveGameScreenWithEffects {...props} />;
+  const { isConnected, timerSnapshot, timerServerTimeMs } = props;
+  const liveTimer = useMemo(() => ({ isConnected, timerSnapshot, timerServerTimeMs }),
+    [isConnected, timerSnapshot, timerServerTimeMs]);
+  if (props.isReplay !== true) {
+    return (
+      <LiveTimerContext.Provider value={liveTimer}>
+        <LiveGameScreenWithEffects {...props} />
+      </LiveTimerContext.Provider>
+    );
+  }
 
   // Replay snapshots are already settled. Give shared components an inert
   // effects context and deliver frames directly to the screen.
