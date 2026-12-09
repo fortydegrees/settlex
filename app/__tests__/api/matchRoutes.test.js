@@ -301,6 +301,15 @@ describe("match API routes", () => {
       getSessionAccount,
       cancelPublicMatchmakingForAccount,
     });
+    const otherAccount = await DELETE(
+      new Request("http://localhost/api/matches/matchmake", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json", "X-SettleHex-Account": "previous-account" },
+        body: JSON.stringify({ modeId: "duel", requestId: "r".repeat(48), requestedCredentials: "c".repeat(48) }),
+      })
+    );
+    expect(otherAccount.status).toBe(409);
+    expect(cancelPublicMatchmakingForAccount).not.toHaveBeenCalled();
     const cancelled = await DELETE(
       new Request("http://localhost/api/matches/matchmake", {
         method: "DELETE",

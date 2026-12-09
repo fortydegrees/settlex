@@ -78,7 +78,8 @@ export function usePublicMatchmaking({
   }, []);
 
   useEffect(() => {
-    if (!searchState?.matchID || searchState.playerID == null) return;
+    if (isSearchCancelPending || searchState?.phase !== "searching" ||
+        !searchState.matchID || searchState.playerID == null) return;
     const generation = searchGenerationRef.current;
 
     const poll = async () => {
@@ -118,11 +119,12 @@ export function usePublicMatchmaking({
 
     const id = setInterval(poll, 1500);
     return () => clearInterval(id);
-  }, [onGameStartTransition, request, router, searchState]);
+  }, [isSearchCancelPending, onGameStartTransition, request, router, searchState]);
 
   const cancelPublicSearchRequest = useCallback(async (mutation) => {
     const response = await request(
       buildCancelPublicMatchmakingRequest({
+        accountId: mutation.accountId,
         modeId: mutation.modeId,
         requestId: mutation.requestId,
         requestedCredentials: mutation.credentials,
@@ -312,20 +314,11 @@ export function usePublicMatchmaking({
       return false;
     }
 
+    setError("");
     const cancellationGeneration = advanceSearchGeneration(searchGenerationRef);
     try {
-      const mutationAtCancellation = activeSearchMutationRef.current;
       clearScheduledMatchAnnouncement({ announcementTimerRef });
-      if (
-        !isSearchGenerationCurrent({
-          searchGenerationRef,
-          generation: cancellationGeneration
-        })
-      ) {
-        return false;
-      }
-
-      const mutation = activeSearchMutationRef.current ?? mutationAtCancellation;
+      const mutation = activeSearchMutationRef.current;
       if (!mutation) {
         setSearchState(null);
         setSearchElapsedSeconds(0);
@@ -333,10 +326,13 @@ export function usePublicMatchmaking({
       }
 
       let cancellation;
+      let cancelMessage = "Couldn’t confirm the search was cancelled.";
       try {
         cancellation = await cancelPublicSearchRequest(mutation);
-      } catch {
-        cancellation = { released: false, reason: "uncertain", matchFound: null };
+      } catch (error) {
+        if (error?.code === "ACCOUNT_CHANGED" || error?.status === 401) {
+          cancelMessage = "Switch back to the account that started this search.";
+        }
       }
 
       if (!mountedRef.current || !isSearchGenerationCurrent({
@@ -346,7 +342,7 @@ export function usePublicMatchmaking({
         return false;
       }
 
-      if (cancellation.reason === "match_found") {
+      if (cancellation?.reason === "match_found") {
         const { matchID, playerID, credentials } = cancellation.matchFound;
         activeSearchMutationRef.current = null;
         setError("");
@@ -368,11 +364,8 @@ export function usePublicMatchmaking({
         return false;
       }
 
-      if (!cancellation.released) {
-        setError(
-          "Could not confirm that your public search was cancelled. Try Cancel again."
-        );
-        setSearchState((current) => (current ? { ...current } : current));
+      if (!cancellation?.released) {
+        setSearchState(current => current && { ...current, phase: "cancelUnconfirmed", cancelMessage });
         return false;
       }
 
