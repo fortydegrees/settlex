@@ -220,6 +220,7 @@ export function usePublicMatchmaking({
       }
 
       activeSearchMutationRef.current = null;
+      setSearchState(current => current && { ...current, phase: "matchFound" });
       commitGameStartNavigation({
         created: {
           matchID,
@@ -250,6 +251,7 @@ export function usePublicMatchmaking({
         }
         if (cancellation.reason === "match_found") {
           activeSearchMutationRef.current = null;
+          setSearchState(current => current && { ...current, phase: "matchFound" });
           commitGameStartNavigation({
             created: {
               matchID: cancellation.matchFound.matchID,

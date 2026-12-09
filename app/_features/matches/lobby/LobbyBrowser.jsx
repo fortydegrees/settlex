@@ -58,7 +58,7 @@ const actionColumn = (verb, labelFor, onOpen, kind) => ({
 
 function OpenLobbyButton({ pending, onCreate, size = "md" }) {
   return (
-    <Button type="button" variant="primary" size={size} pending={pending} pendingLabel="Opening…" disabled={pending} onClick={onCreate}>
+    <Button type="button" variant="primary" size={size} disabled={pending} onClick={onCreate}>
       <PlusIcon className="h-5 w-5" aria-hidden="true" />
       Open a lobby
     </Button>

@@ -12,9 +12,6 @@ export function OpeningHomeTable({ account }) {
         <SiteHeader currentPath="/" account={account} />
         <StatusSlot className="mx-auto w-full min-w-0 px-ui-3 sm:px-ui-6" />
       </div>
-      <p role="status" className="absolute inset-x-0 bottom-6 flex items-center justify-center gap-ui-2 type-label">
-        <span aria-hidden="true" className="settlehex-ui-spinner" />Opening home…
-      </p>
     </main>
   );
 }

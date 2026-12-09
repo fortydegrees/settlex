@@ -5,6 +5,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "../../../ui/Button";
 import { Dialog } from "../../../ui/Dialog";
 import { SiteAccountControl } from "../../account/SiteAccountMenu";
+import { LobbyRoomClient } from "./LobbyRoomClient";
+import { useTableNavigation } from "./TableNavigation";
 import { LobbyBrowser } from "./LobbyBrowser";
 import { OpeningLobbyRoom } from "./OpeningLobbyRoom";
 import { useLobbyCreation } from "./useLobbyCreation";
@@ -14,6 +16,7 @@ const EMPTY_LISTS = { open: [], live: [] };
 
 export function LobbyBrowserClient() {
   const router = useRouter();
+  const openTable = useTableNavigation();
   const notice = useSearchParams().get("notice");
   const kicked = notice === "kicked" || notice === "final-kick";
   const dismissNotice = () => {
@@ -52,6 +55,14 @@ export function LobbyBrowserClient() {
     setRetrying(false);
   };
 
+  const openLobby = (lobby, kind) => {
+    if (kind === "open" && openTable) {
+      openTable(lobby.lobbyUrl, <LobbyRoomClient key={lobby.id} lobbyId={lobby.id} listing={lobby} />);
+    } else {
+      router.push(kind === "live" && lobby.gameMatchID ? `/g/${lobby.gameMatchID}` : lobby.lobbyUrl);
+    }
+  };
+
   if (creation) {
     return <OpeningLobbyRoom creation={creation} visibility="public" accountControl={<SiteAccountControl />}
       onRetry={open} onBack={back} />;
@@ -67,7 +78,7 @@ export function LobbyBrowserClient() {
         retrying={retrying}
         onCreate={open}
         onRetry={retry}
-        onOpenLobby={(lobby, kind) => router.push(kind === "live" && lobby.gameMatchID ? `/g/${lobby.gameMatchID}` : lobby.lobbyUrl)}
+        onOpenLobby={openLobby}
       />
       <Dialog open={kicked} title="You were kicked from the lobby"
         description={notice === "final-kick" ? "This was your second kick. You can’t rejoin this lobby." : "You can use the invite to rejoin once."}

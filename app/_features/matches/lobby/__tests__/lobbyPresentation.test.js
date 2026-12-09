@@ -36,6 +36,7 @@ describe("lobby room presentation", () => {
         expect(describeLobbyHeadline(view({ viewer, seats })).title).toBe("Ada’s lobby");
       }
     }
+    expect(describeLobbyHeadline({ status: "open", seats: [{ isHost: true, isYou: true }] }).title).toBe("Your lobby");
     expect(describeLobbyHeadline(view({ hostAccountId: "g", seats: [guest] })).title).toBe("Grace’s lobby");
   });
 

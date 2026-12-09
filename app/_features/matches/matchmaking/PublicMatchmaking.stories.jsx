@@ -1,5 +1,7 @@
 import { act, startTransition, Suspense, use, useLayoutEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { PathnameContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime";
+import { TableNavigationProvider, useTableNavigation } from "../lobby/TableNavigation";
 import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { expect, fn, waitFor, within } from "@storybook/test";
 import { useLobbyHomeActions } from "../lobby/useLobbyHomeActions";
@@ -53,8 +55,29 @@ function PendingRoute({ children, router, ready }) {
   return <output>{path}</output>;
 }
 
+function LeaveForHome() {
+  const open = useTableNavigation();
+  return <button onClick={() => open("/", <HomeTableClient initialAccount={account} initialBotOpponents={[]} />)}>Leave</button>;
+}
+
+function DelayedHomeRoute({ router, ready }) {
+  const [path, setPath] = useState("/lobby/fixture");
+  useLayoutEffect(() => {
+    router.push.mockImplementation(href => startTransition(async () => {
+      await ready;
+      startTransition(() => setPath(href));
+    }));
+  }, [ready, router]);
+  return <PathnameContext.Provider value={path}>
+    <output data-testid="committed-path">{path}</output>
+    <TableNavigationProvider>
+      {path === "/" ? <HomeTableClient initialAccount={account} initialBotOpponents={[]} /> : <LeaveForHome />}
+    </TableNavigationProvider>
+  </PathnameContext.Provider>;
+}
+
 async function withLobby(canvasElement, exercise, {
-  initialAccount = account, home = false, routeReady = null,
+  initialAccount = account, home = false, routeReady = null, returnReady = null,
   initialBotOpponents = [], restoredAccount = initialAccount, restoredBotOpponents = [],
 } = {}) {
   const host = within(canvasElement).getByTestId("public-search-root");
@@ -131,7 +154,7 @@ async function withLobby(canvasElement, exercise, {
     await act(async () => root.render(
       <AppRouterContext.Provider value={router}>
         <MatchAlertContext.Provider value={alerts}>
-          {routeReady ? (
+          {returnReady ? <DelayedHomeRoute router={router} ready={returnReady} /> : routeReady ? (
             <Suspense fallback={null}>
               <PendingRoute router={router} ready={routeReady}>
                 <HomeTableClient initialAccount={initialAccount} initialBotOpponents={initialBotOpponents} />
@@ -175,6 +198,47 @@ export const CreateWhileNavigating = {
     }
   }),
 };
+export const SearchWhileReturningHome = {
+  play: reportPlay(async ({ canvasElement }) => {
+    const route = deferred();
+    await withLobby(canvasElement, async view => {
+      const screen = within(canvasElement.ownerDocument.body);
+      await view.click("Leave");
+      const online = screen.getByRole("button", { name: /Play Online/ });
+      await act(async () => online.click());
+      expect(screen.getByTestId("committed-path")).toHaveTextContent("/lobby/fixture");
+      await waitFor(() => expect(screen.getByRole("dialog", { name: /Finding a table/ })).toBeVisible());
+      await view.settle(() => route.resolve());
+      expect(screen.getByTestId("committed-path").textContent).toBe("/");
+      expect(online).toBeInTheDocument();
+      expect(online).toHaveAttribute("aria-busy", "true");
+      await waitFor(() => expect(screen.getByRole("dialog", { name: /Finding a table/ })).toBeVisible());
+      expect(view.requests.filter(request => request.method === "POST")).toHaveLength(1);
+    }, { returnReady: route.promise });
+  }),
+};
+
+export const DelayedLobbyCreation = {
+  play: reportPlay(async ({ canvasElement }) => withLobby(canvasElement, async view => {
+    const screen = within(canvasElement.ownerDocument.body);
+    const response = deferred();
+    view.api.respond = () => response.promise;
+    await act(async () => screen.getByRole("button", { name: /Play a Friend/ }).click());
+    expect(screen.getByRole("heading", { name: "Ada’s lobby" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Start game" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Copy invite link" })).toBeDisabled();
+    expect(screen.getByRole("complementary", { name: "Lobby chat" })).toBeVisible();
+    expect(screen.queryByText("Opening your lobby…")).not.toBeInTheDocument();
+    const first = view.requests.find(request => request.route === "/api/lobbies");
+    await view.settle(() => response.reject(new TypeError("connection lost")));
+    await waitFor(() => expect(screen.getByText("connection lost")).toBeVisible());
+    view.api.respond = () => ({ lobby: { id: "created-lobby", seats: [], settings: {} }, lobbyUrl: "/lobby/created-lobby" });
+    await act(async () => screen.getByRole("button", { name: "Try again" }).click());
+    expect(view.requests.at(-1).body.requestId).toBe(first.body.requestId);
+    expect(view.router.push).toHaveBeenCalledWith("/lobby/created-lobby");
+  }, { home: true })),
+};
+
 async function withClock(exercise) {
   const old = { now: Date.now, setInterval: window.setInterval, clearInterval: window.clearInterval, setTimeout: window.setTimeout, clearTimeout: window.clearTimeout };
   let now = 1000;
@@ -278,6 +342,7 @@ export const CommittedAndAmbiguousResults = {
           view.events.push(["navigate", href]);
         });
         await view.click("Find online");
+        expect(view.lobby.searchState.phase).toBe("matchFound");
         expect(view.events).toEqual([["mark", "filled-duel"], ["navigate", "/g/filled-duel"]]);
         expect(view.requests.map(request => request.method)).toEqual(lostResponse ? ["POST", "DELETE"] : ["POST"]);
         expect(view.requests[0]).toMatchObject({ route: "/api/matches/matchmake", body: { modeId: "duel" } });
@@ -533,10 +598,13 @@ export const ProductionLobby = {
 
     await click(online);
     expect(view.requests.at(-1)).toMatchObject({ route: "/api/matches/matchmake", method: "POST" });
+    expect(online).toHaveTextContent("Play Online");
+    expect(online).toHaveAttribute("aria-busy", "true");
     await click(await screen.findByRole("button", { name: "Cancel", exact: true }));
+    expect(online).not.toHaveAttribute("aria-busy");
     // Hold DELETE open beyond the dialog's normal exit animation.
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(screen.getByText("Cancelling search…")).toBeVisible();
+    await waitFor(() => expect(screen.getByText("Cancelling search…")).toBeVisible(), { timeout: 2000 });
     expect(online).toBeDisabled();
     expect(screen.getByRole("button", { name: /Play a Friend/ })).toBeDisabled();
     expect(view.requests.map(request => request.method)).toEqual(["POST", "DELETE"]);

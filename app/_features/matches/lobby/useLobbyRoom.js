@@ -5,7 +5,7 @@ import { writeBrowserStorage } from "../../../../lib/client/browserStorage.js";
 import { getCredentialsStorageKey, writeLastActiveMatch } from "../session/activeMatchStorage";
 import { applyLobbyPreview, resolveLobbyView } from "./lobbyPresentation";
 import { createLobbyChatSender } from "./lobbyChatOutbox";
-import { requestLobbyJson } from "./lobbyRequests";
+import { requestLobbyAdmission, requestLobbyJson } from "./lobbyRequests";
 import { departLobby } from "./lobbyDeparture";
 import { createLobbySeatChanges, previewLobbySeat } from "./lobbySeatChanges";
 import { clearCreatedLobby } from "./useLobbyCreation";
@@ -35,6 +35,9 @@ export function useLobbyRoom({ lobbyId, initialLobby = null, ensureIdentity, nav
   const [loadError, setLoadError] = useState(null);
   const [pending, setPending] = useState({});
   const [error, setError] = useState("");
+  const [admissionError, setAdmissionError] = useState("");
+  // A lost Join response is reconciled by the room read or stream in finish().
+  if (admissionError && confirmedLobby?.viewer?.seated) setAdmissionError("");
   const [live, setLive] = useState(false);
   const [streamEpoch, setStreamEpoch] = useState(0);
   const [patches, setPatches] = useState([]);
@@ -173,6 +176,7 @@ export function useLobbyRoom({ lobbyId, initialLobby = null, ensureIdentity, nav
     version.current += 1;
     mutation.current = key;
     setPending({ [key]: true });
+    setAdmissionError("");
     setError("");
   }, []);
 
@@ -190,14 +194,19 @@ export function useLobbyRoom({ lobbyId, initialLobby = null, ensureIdentity, nav
   const act = useCallback(async (key, body) => {
     if (mutation.current || leaving.current) return;
     begin(key);
+    const admission = ["arrive", "join", "rejoin"].includes(key);
+    let expectedAccount = accountId;
     try {
       if (key === "join" || key === "arrive") {
-        await ensureIdentity();
+        const identity = await ensureIdentity();
+        expectedAccount = identity?.account?.id ?? expectedAccount;
         if (!mounted.current || leaving.current) return;
       }
-      const next = await requestLobbyJson(`${base}/${key}`, { method: "POST", body });
+      const next = admission
+        ? await requestLobbyAdmission(base, key, expectedAccount)
+        : await requestLobbyJson(`${base}/${key}`, { method: "POST", body });
       if (mounted.current && !leaving.current) setLobby(next.lobby ?? next);
-      else if (["arrive", "join", "rejoin"].includes(key) && next.viewer?.seated) {
+      else if (admission && next.viewer?.seated) {
         const seat = next.seats.find((seat) => seat.isYou && !seat.isHost);
         if (seat) await requestLobbyJson(`${base}/presence`, { method: "POST", keepalive: true,
           body: { seatKey: seat.seatKey, pageId: crypto.randomUUID(), open: false } });
@@ -205,11 +214,14 @@ export function useLobbyRoom({ lobbyId, initialLobby = null, ensureIdentity, nav
     } catch (err) {
       const waiting = key === "start" && ["NOT_READY", "LOBBY_NOT_FULL"].includes(err.code);
       if (waiting) return "waiting";
-      if (mounted.current && !leaving.current) setError(err?.message || "Something went wrong.");
+      if (mounted.current && !leaving.current) {
+        const report = admission ? setAdmissionError : setError;
+        report(err?.message || "Something went wrong.");
+      }
     } finally {
       finish();
     }
-  }, [base, begin, ensureIdentity, finish]);
+  }, [accountId, base, begin, ensureIdentity, finish]);
 
   // Try once per visit. A spectator can choose an open seat later.
   useEffect(() => {
@@ -322,7 +334,7 @@ export function useLobbyRoom({ lobbyId, initialLobby = null, ensureIdentity, nav
     loadError,
     retryLoad,
     pending,
-    error,
+    error: error || admissionError,
     join: () => act("join"),
     rejoin: () => act("rejoin"),
     start,

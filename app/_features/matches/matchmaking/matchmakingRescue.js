@@ -55,7 +55,7 @@ export function getSearchCancelPresentation({
   isSearchCancelPending = false,
 } = {}) {
   if (isMatchFound) return { disabled: true, pending: true, label: "Loading board…" };
-  if (isSearchCancelPending) return { disabled: true, pending: true, label: "Cancelling…" };
+  if (isSearchCancelPending) return { disabled: true, pending: false, label: "Cancel" };
   return {
     disabled: false,
     pending: false,

@@ -21,6 +21,15 @@ export function SearchingModal({
   onCancel
 }) {
   const [rescueExpanded, setRescueExpanded] = useState(true);
+  const [slowCancel, setSlowCancel] = useState(false);
+  useEffect(() => {
+    if (!isSearchCancelPending) {
+      setSlowCancel(false);
+      return;
+    }
+    const timer = setTimeout(() => setSlowCancel(true), 800);
+    return () => clearTimeout(timer);
+  }, [isSearchCancelPending]);
   // The shared Dialog plays its close; keep the last search on screen for it.
   const lastSearchRef = useRef(searchState);
   if (searchState) lastSearchRef.current = searchState;
@@ -109,7 +118,7 @@ export function SearchingModal({
           Cancel
         </Button>
       </Dialog>
-      <StatusBanner overlay show={showCancellation} variant={isSearchCancelPending ? "neutral" : "danger"}
+      <StatusBanner overlay show={retryCancel || (isSearchCancelPending && slowCancel)} variant={isSearchCancelPending ? "neutral" : "danger"}
         title={<span role={isSearchCancelPending ? "status" : "alert"}>
           {isSearchCancelPending ? "Cancelling search…" : searchState?.cancelMessage}
         </span>}

@@ -1,5 +1,12 @@
 # Project record and provenance
 
+## 9 December 2026 — lobby navigation and ranked search
+
+Leave and public Join can mount the destination before its URL commits. The
+same component handles early clicks and stays mounted when navigation finishes.
+The room API confirms the seat and its permissions. Ranked search owns the
+Play Online indicator until an opponent is found or the player cancels.
+
 ## 8 December 2026 — feedback for server-backed controls
 
 Lobby seat edits carry the seat visit and an expected edit version. A confirmed

@@ -84,7 +84,7 @@ function SeatCard({ seat, seats, canPickColour, pending, colourDisabled, onPickC
         <img className={styles.avatarPiece} src={getPieceSvgPath("settlement", seat.color)} alt="" />
       </span>
       <div className="grid min-w-0 flex-1 content-center gap-ui-2">
-        <div title={seat.name} className="truncate type-title text-ink-primary">{seat.name}</div>
+        <div title={seat.name} className="truncate type-title text-ink-primary">{seat.name || (seat.isYou ? "You" : "")}</div>
         <div className="flex flex-wrap items-center gap-ui-1">
           {seat.isHost ? <Tag>Host</Tag> : null}
           {seat.awaitingReturn ? <Tag>Not back yet</Tag> : null}
@@ -108,7 +108,7 @@ function SeatCard({ seat, seats, canPickColour, pending, colourDisabled, onPickC
 }
 
 // An empty seat: seated players get the invite link, a visitor takes it.
-function OpenSeat({ lobby, mode, pending, joining, onJoin }) {
+function OpenSeat({ lobby, mode, pending, onJoin }) {
   const joinable = mode === "join";
   const Container = joinable ? "button" : "div";
   return (
@@ -118,8 +118,8 @@ function OpenSeat({ lobby, mode, pending, joining, onJoin }) {
         <span className={styles.avatarOpen}><PlusIcon className="h-1/2 w-1/2" /></span>
       </span>
       <span className="grid min-w-0 flex-1 content-center gap-ui-2 text-left">
-        <span className="type-title text-ink-secondary">{joining ? "Joining…" : "Open seat"}</span>
-        {mode === "invite" && lobby.id && <CopyInviteButton path={`/lobby/${lobby.id}`} />}
+        <span className="type-title text-ink-secondary">Open seat</span>
+        {mode === "invite" && <CopyInviteButton path={lobby.id ? `/lobby/${lobby.id}` : null} />}
       </span>
     </Container>
   );
@@ -127,19 +127,29 @@ function OpenSeat({ lobby, mode, pending, joining, onJoin }) {
 
 // The players face each other across the table. Seat count stays general:
 // two seats get the VS badge, more seats sit in a grid.
-export function LobbyFaceOff({ lobby, view, pending, colourDisabled = pending, onPickColour, onJoin, onRemove, joining }) {
+export function LobbyFaceOff({ lobby, view, pending, colourDisabled = pending, onPickColour, onJoin, onRemove, joining, account }) {
   const canPickColour = view === "host" || view === "guest";
   const isSeated = canPickColour;
   const slots = Array.from({ length: lobby.seatCount }, (_, index) => lobby.seats[index] ?? null);
   // Show the visitor which open seat they will take.
   const firstOpen = slots.indexOf(null);
-  const seatFor = (seat, index) => (seat ? (
-    <SeatCard key={`seat-${index}`} seat={seat} seats={lobby.seats} canPickColour={canPickColour}
-      pending={pending} colourDisabled={colourDisabled} onPickColour={onPickColour} onRemove={view === "host" ? onRemove : undefined} />
-  ) : (
-    <OpenSeat key={`open-${index}`} lobby={lobby}
-      mode={isSeated ? "invite" : view === "visitor" && index === firstOpen ? "join" : "none"} onJoin={onJoin} pending={pending} joining={joining} />
-  ));
+  const seatFor = (seat, index) => {
+    if (joining && view === "visitor" && index === firstOpen) {
+      return <div key={`arriving-${index}`} className={styles.seat} aria-label="Your seat">
+        <span aria-hidden="true" className={styles.avatar}>
+          <span className={styles.avatarOpen}><PlayerAvatarEmoji emoji={account?.avatarEmoji ?? "🙂"} /></span>
+        </span>
+        <span className="truncate type-title text-ink-primary">{account?.currentUsername || "You"}</span>
+      </div>;
+    }
+    return seat ? (
+      <SeatCard key={`seat-${index}`} seat={seat} seats={lobby.seats} canPickColour={canPickColour}
+        pending={pending} colourDisabled={colourDisabled} onPickColour={onPickColour} onRemove={view === "host" ? onRemove : undefined} />
+    ) : (
+      <OpenSeat key={`open-${index}`} lobby={lobby}
+        mode={isSeated ? "invite" : view === "visitor" && index === firstOpen ? "join" : "none"} onJoin={onJoin} pending={pending} />
+    );
+  };
   return (
     <section aria-labelledby="lobby-seats-heading" className={styles.stage} data-seats={lobby.seatCount}>
       <h2 id="lobby-seats-heading" className="sr-only">Players {lobby.seats.length} of {lobby.seatCount}</h2>

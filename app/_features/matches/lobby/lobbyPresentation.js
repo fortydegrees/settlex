@@ -62,7 +62,7 @@ export function describeLobbyHeadline(lobby) {
   };
   if (view === "playing" || view === "spectating") return { title: "The game has started", hint: "" };
   const host = lobby.seats.find((seat) => seat.isHost);
-  return { title: host?.name ? `${host.name}’s lobby` : "Game lobby", hint: "" };
+  return { title: host?.name ? `${host.name}’s lobby` : host?.isYou ? "Your lobby" : "Game lobby", hint: "" };
 }
 
 // The room renders queued host edits over the last authoritative snapshot.

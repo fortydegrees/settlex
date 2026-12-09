@@ -26,6 +26,10 @@ import { HomeErrorBanner } from "./HomeErrorBanner";
 import { SearchingModal } from "./SearchingModal";
 import "../theme/hudGlass.css";
 
+// Reuse this account’s last visible modes while the return from a lobby refreshes them.
+let lastHomeOpponents;
+const NO_OPPONENTS = [];
+
 let homeDemoBoardPromise;
 const loadHomeDemoBoard = () =>
   (homeDemoBoardPromise ??= import("./demo/HomeDemoBoard"));
@@ -178,16 +182,24 @@ function HomeTableBoard({ initialAccount, initialBotOpponents }) {
   const initialAccountId = initialAccount?.id;
   const [refreshedOpponents, setRefreshedOpponents] = useState(null);
   const [pickerAccountId, setPickerAccountId] = useState(null);
-  const botOpponents = accountId === initialAccountId
-    ? initialBotOpponents
-    : accountId && refreshedOpponents?.accountId === accountId
-      ? refreshedOpponents.opponents
-      : initialBotOpponents.filter(({ key }) => key === SETTLEGRAPH_BOT_KEY);
+  const [returnSnapshot] = useState(() => lastHomeOpponents);
+  const seedOpponents = initialBotOpponents ?? (
+    returnSnapshot && returnSnapshot.accountId === initialAccountId ? returnSnapshot.opponents : NO_OPPONENTS
+  );
+  const botOpponents = refreshedOpponents && refreshedOpponents.accountId === accountId
+    ? refreshedOpponents.opponents
+    : accountId === initialAccountId
+      ? seedOpponents
+      : seedOpponents.filter(({ key }) => key === SETTLEGRAPH_BOT_KEY);
   const hasLlmOpponent = botOpponents.some(({ key }) => key !== SETTLEGRAPH_BOT_KEY);
 
   useEffect(() => {
     setPickerAccountId(null);
-    if (!accountId || accountId === initialAccountId) return;
+    if (initialBotOpponents && accountId === initialAccountId) {
+      lastHomeOpponents = { accountId, opponents: initialBotOpponents };
+      return;
+    }
+    if (!accountId && (initialBotOpponents || !lobby.accountReady)) return;
     const controller = new AbortController();
     void (async () => {
       try {
@@ -198,14 +210,16 @@ function HomeTableBoard({ initialAccount, initialBotOpponents }) {
         if (!response.ok) return;
         const { opponents } = await response.json();
         if (!controller.signal.aborted && Array.isArray(opponents)) {
-          setRefreshedOpponents({ accountId, opponents });
+          const snapshot = { accountId, opponents: accountId ? opponents : opponents.filter(({ key }) => key === SETTLEGRAPH_BOT_KEY) };
+          lastHomeOpponents = snapshot;
+          setRefreshedOpponents(snapshot);
         }
       } catch {
         // Keep the server-rendered native option if availability cannot be refreshed.
       }
     })();
     return () => controller.abort();
-  }, [accountId, initialAccountId]);
+  }, [accountId, initialAccountId, initialBotOpponents, lobby.accountReady]);
 
   const matchAlerts = useMatchAlerts();
   const handleMatchAlertAction = (action) => {
@@ -302,7 +316,9 @@ function HomeTableBoard({ initialAccount, initialBotOpponents }) {
         isBoardMeasured={isBoardMeasured}
         onBoardMeasuredChange={setIsBoardMeasured}
         isBusy={lobby.isBusy}
-        activeActionId={lobby.activeActionId}
+        activeActionId={lobby.searchState
+          ? (lobby.searchState.phase === "searching" && !lobby.isSearchCancelPending ? "queue" : null)
+          : lobby.activeActionId}
         systemActions={buildSystemActions({ botEnabled: botOpponents.length > 0 })}
         account={<SiteAccountMenu account={lobby.siteAccount} showErrors={false} />}
         isBoardLayoutReady={isBoardLayoutReady}
@@ -349,6 +365,6 @@ function HomeTableBoard({ initialAccount, initialBotOpponents }) {
   );
 }
 
-export function HomeTableClient({ initialAccount = null, initialBotOpponents = [] }) {
+export function HomeTableClient({ initialAccount = null, initialBotOpponents = null }) {
   return <HomeTableBoard initialAccount={initialAccount} initialBotOpponents={initialBotOpponents} />;
 }

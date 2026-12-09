@@ -29,7 +29,7 @@ export function CopyInviteButton({ path }) {
   };
 
   return (
-    <Button type="button" variant="secondary" size="md" className="w-fit" onClick={copy}>
+    <Button type="button" variant="secondary" size="md" className="w-fit" aria-label={copyStatus || "Copy invite link"} disabled={!path} onClick={copy}>
       <LinkIcon aria-hidden="true" className="h-5 w-5 shrink-0" />
       {/* Every label shares one grid cell, so the button keeps the width of
           the longest and nothing beside it moves. */}
