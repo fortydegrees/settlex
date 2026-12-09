@@ -123,8 +123,8 @@ export function AccountPlaceholder() {
 // The account control for PageFrame pages: its own account state, restored
 // on load, and a server refresh after sign-in or sign-out so the page shows
 // what the new viewer should see. Pass it as PageFrame's `account`.
-export function SiteAccountControl({ initialAccount = null }) {
+export function SiteAccountControl({ initialAccount }) {
   const account = useSiteAccount({ initialAccount, refreshOnChange: true });
-  if (!account.accountReady && !account.hasIdentity) return <AccountPlaceholder />;
+  if (initialAccount === undefined && !account.accountReady && !account.hasIdentity) return <AccountPlaceholder />;
   return <SiteAccountMenu account={account} />;
 }

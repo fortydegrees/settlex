@@ -66,7 +66,7 @@ recovering an older request preserves the latest choice.
 The local `/dev/leaderboard?preset=filter-failure` fixture lets you click
 **Around me** and verify restoration of **Top players**. Use network throttling
 to check the selected segment and the busy results before the route resolves.
-For lobby Leave, check the first home paint with a cold and warm destination
+For lobby Leave, check the first lobby-list paint with a cold and warm destination
 and hold the leave request open across both.
 
 ## UI Verification Matrix

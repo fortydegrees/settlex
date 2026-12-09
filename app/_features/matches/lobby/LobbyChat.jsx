@@ -34,7 +34,7 @@ export function LobbyChat({ account, ...props }) {
   return <LobbyChatFeed key={viewer.generation} account={account} {...props} />;
 }
 
-function LobbyChatFeed({ lobby, account, onSend, onKick }) {
+function LobbyChatFeed({ lobby, account, onSend, onKick, opening }) {
   const [outbox] = useState(createLobbyChatOutbox);
   const outgoing = useSyncExternalStore(outbox.subscribe, outbox.getSnapshot, outbox.getSnapshot);
   const messages = visibleLobbyChat(lobby.messages ?? [], outgoing);
@@ -82,6 +82,7 @@ function LobbyChatFeed({ lobby, account, onSend, onKick }) {
   };
   return (
     <ChatPanel playerID="self" themeId="classic" chatMessages={chatMessages} playerMap={playerMap}
+      composerPending={opening}
       sendChatMessage={lobby.starting || !onSend ? undefined : send}
       renderEntry={renderEntry}
       rootClassName="w-full min-w-0 xl:absolute xl:inset-0"

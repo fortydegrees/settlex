@@ -4,7 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "../../../ui/Button";
 import { Dialog } from "../../../ui/Dialog";
-import { SiteAccountControl } from "../../account/SiteAccountMenu";
+import { AccountPlaceholder, SiteAccountMenu } from "../../account/SiteAccountMenu";
+import { useSiteAccount } from "../../account/useSiteAccount";
 import { LobbyBrowser } from "./LobbyBrowser";
 import { OpeningLobbyRoom } from "./OpeningLobbyRoom";
 import { useLobbyCreation } from "./useLobbyCreation";
@@ -12,8 +13,11 @@ import { useLobbyCreation } from "./useLobbyCreation";
 const LIST_REFRESH_MS = 5000;
 const EMPTY_LISTS = { open: [], live: [] };
 
-export function LobbyBrowserClient() {
+export function LobbyBrowserClient({ initialAccount, initialLists }) {
   const router = useRouter();
+  const account = useSiteAccount({ initialAccount, refreshOnChange: true });
+  const accountControl = initialAccount !== undefined || account.accountReady || account.hasIdentity
+    ? <SiteAccountMenu account={account} /> : <AccountPlaceholder />;
   const notice = useSearchParams().get("notice");
   const kicked = notice === "kicked" || notice === "final-kick";
   const dismissNotice = () => {
@@ -21,8 +25,8 @@ export function LobbyBrowserClient() {
     url.searchParams.delete("notice");
     window.history.replaceState(null, "", url);
   };
-  const [lists, setLists] = useState(EMPTY_LISTS);
-  const [listsLoaded, setListsLoaded] = useState(false);
+  const [lists, setLists] = useState(initialLists ?? EMPTY_LISTS);
+  const [listsLoaded, setListsLoaded] = useState(Boolean(initialLists));
   const [listError, setListError] = useState("");
   const [retrying, setRetrying] = useState(false);
   const { creation, open, back } = useLobbyCreation("public");
@@ -53,14 +57,14 @@ export function LobbyBrowserClient() {
   };
 
   if (creation) {
-    return <OpeningLobbyRoom creation={creation} visibility="public" accountControl={<SiteAccountControl />}
+    return <OpeningLobbyRoom creation={creation} visibility="public" account={account.account} accountControl={accountControl}
       onRetry={open} onBack={back} />;
   }
 
   return (
     <>
       <LobbyBrowser
-        accountControl={<SiteAccountControl />}
+        accountControl={accountControl}
         lists={lists}
         listsLoaded={listsLoaded}
         listError={listError}

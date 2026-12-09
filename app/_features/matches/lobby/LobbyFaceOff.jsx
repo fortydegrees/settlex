@@ -84,7 +84,7 @@ function SeatCard({ seat, seats, canPickColour, pending, colourDisabled, onPickC
         <img className={styles.avatarPiece} src={getPieceSvgPath("settlement", seat.color)} alt="" />
       </span>
       <div className="grid min-w-0 flex-1 content-center gap-ui-2">
-        <div title={seat.name} className="truncate type-title text-ink-primary">{seat.name}</div>
+        <div title={seat.name} className="truncate type-title text-ink-primary">{seat.name || (seat.isYou ? "You" : "")}</div>
         <div className="flex flex-wrap items-center gap-ui-1">
           {seat.isHost ? <Tag>Host</Tag> : null}
           {seat.awaitingReturn ? <Tag>Not back yet</Tag> : null}
@@ -119,7 +119,7 @@ function OpenSeat({ lobby, mode, pending, joining, onJoin }) {
       </span>
       <span className="grid min-w-0 flex-1 content-center gap-ui-2 text-left">
         <span className="type-title text-ink-secondary">{joining ? "Joining…" : "Open seat"}</span>
-        {mode === "invite" && lobby.id && <CopyInviteButton path={`/lobby/${lobby.id}`} />}
+        {mode === "invite" && <CopyInviteButton path={lobby.id ? `/lobby/${lobby.id}` : null} />}
       </span>
     </Container>
   );

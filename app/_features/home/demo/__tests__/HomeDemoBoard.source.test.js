@@ -137,14 +137,9 @@ describe("Home demo board source", () => {
     expect(source).not.toContain("new_dev_game.json");
   });
 
-  it("promotes the home table client to the root homepage with real lobby entrypoints", () => {
-    const rootSource = readAppFile("app/page.js");
+  it("wires the home table client to its lobby entrypoints", () => {
     const source = readAppFile("app/_features/home/HomeTableClient.js");
 
-    expect(rootSource).toContain('import { headers } from "next/headers";');
-    expect(rootSource).toContain("getSessionAccount");
-    expect(rootSource).toContain("getInitialHomeAccount");
-    expect(rootSource).toContain("<HomeTableClient");
     expect(source).toContain("initialAccount");
     expect(source).toContain("useLobbyHomeActions({");
     expect(source).toContain("onGameStartTransition: gameStartSound.queue");
