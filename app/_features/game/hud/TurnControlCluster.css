@@ -193,26 +193,6 @@
   z-index: 1;
 }
 
-.turn-control-cluster__handover-tag-slot {
-  position: absolute;
-  left: 50%;
-  bottom: calc(100% + 0.35rem);
-  z-index: 2;
-  transform: translateX(-50%);
-  pointer-events: none;
-}
-
-.turn-control-cluster__handover-tag {
-  display: inline-flex;
-  align-items: center;
-  white-space: nowrap;
-  padding: var(--settlehex-ui-space-1) var(--settlehex-ui-space-3);
-  border-radius: var(--settlehex-ui-radius-pill);
-  background: color-mix(in srgb, var(--turn-owner-colour, #2563eb) 74%, #0f172a);
-  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.7), 0 10px 22px -12px rgba(15, 23, 42, 0.6);
-  color: var(--settlehex-ui-text-hud-on-glass);
-}
-
 .turn-control-strip[data-needs-action] {
   outline: 1px solid rgba(255, 255, 255, .55);
   outline-offset: -1px;

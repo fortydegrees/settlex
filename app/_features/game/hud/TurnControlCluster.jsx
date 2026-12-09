@@ -46,7 +46,6 @@ function TurnTimerSegment({
 // transform, so the hand-off reads as a single move and the button keeps its
 // place for hit testing. See turnIndicator.js getDiceSeat.
 export const DICE_TRAVEL_MS = 560;
-export const HANDOVER_TAG_MS = 1100;
 const OPPONENT_DICE_ANCHOR = '[data-turn-dice-anchor="opponent"]';
 const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
@@ -71,7 +70,6 @@ function useDiceTravel({ seat, ownerId, snap }) {
   const [offset, setOffset] = useState(null);
   const [travelling, setTravelling] = useState(false);
   const [ready, setReady] = useState(false);
-  const [showHandoverTag, setShowHandoverTag] = useState(false);
 
   useIsomorphicLayoutEffect(() => {
     if (!away) {
@@ -111,23 +109,12 @@ function useDiceTravel({ seat, ownerId, snap }) {
     if (from === destination || !ready || snap) return undefined;
     setTravelling(true);
     const landed = window.setTimeout(() => setTravelling(false), DICE_TRAVEL_MS + 60);
-    let tagOff;
-    if (destination === "self") {
-      setShowHandoverTag(true);
-      tagOff = window.setTimeout(() => setShowHandoverTag(false), DICE_TRAVEL_MS + HANDOVER_TAG_MS);
-    } else {
-      setShowHandoverTag(false);
-    }
-    return () => {
-      window.clearTimeout(landed);
-      if (tagOff) window.clearTimeout(tagOff);
-    };
+    return () => window.clearTimeout(landed);
   }, [destination, ready, snap]);
 
   const placed = away && offset;
   return {
     slotRef,
-    showHandoverTag,
     travel: {
       "data-dice-seat": placed ? "opponent" : "self",
       "data-dice-travel": snap || !ready ? "snap" : travelling ? "moving" : "rest",
@@ -178,7 +165,7 @@ export function TurnControlCluster({
   // Bright when they can be rolled or show this turn's roll; faded when they
   // still show last turn's faces.
   const tone = diceTone ?? (isRoll ? "live" : "stale");
-  const { slotRef, showHandoverTag, travel } = useDiceTravel({
+  const { slotRef, travel } = useDiceTravel({
     seat: diceSeat === "opponent" ? "opponent" : "self",
     ownerId: statusLines?.owner?.playerId,
     snap: isReplay,
@@ -210,16 +197,7 @@ export function TurnControlCluster({
       />
       <div className="turn-control-cluster__control-row flex items-center justify-end gap-ui-5">
         {showDice ? (
-          <div
-            ref={slotRef}
-            className="turn-control-cluster__dice-slot relative"
-            style={statusLines?.owner?.colourHex ? { "--turn-owner-colour": statusLines.owner.colourHex } : undefined}
-          >
-            <Presence show={showHandoverTag} className="turn-control-cluster__handover-tag-slot">
-              <span className="turn-control-cluster__handover-tag type-hud-presence" role="status">
-                Your turn
-              </span>
-            </Presence>
+          <div ref={slotRef} className="turn-control-cluster__dice-slot relative">
             {isReplay ? (
               <div
                 role="group"
@@ -305,7 +283,7 @@ export function TurnStatusStrip({
             mode === "replay" && showTimerChip ? "text-left" : "justify-center text-center"
           )}
         >
-          {step?.text ? <TurnPromptText step={step} /> : statusText}
+          {step?.text ? <TurnPromptText key={statusLines.owner?.playerId} step={step} /> : statusText}
         </div>
       ) : null}
       {showTimerChip ? (

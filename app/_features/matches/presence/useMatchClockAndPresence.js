@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { normalizeTimerSnapshot } from "./timerSnapshot";
 import { getActiveDisconnectStateByPlayerId, readPresenceSnapshot } from "./disconnectPresence";
 import { getActiveIdleStateByPlayerId, readIdlePresenceSnapshot } from "./idlePresence";
 import { getLobbyServerOrigin } from "../session/serverOrigins";
+
+const useClockLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 // Pushed snapshots are authoritative. Only a missing timer prop permits the
 // one-time HTTP seed; an explicit null intentionally clears the timer.
@@ -24,14 +26,15 @@ export function useMatchClockAndPresence({
   const [idlePresence, setIdlePresence] = useState(null);
   const [nowMs, setNowMs] = useState(Date.now());
 
-  useEffect(() => {
+  useClockLayoutEffect(() => {
     setTimerSnapshot(null);
     setTimerSeeded(false);
     setDisconnectPresence(null);
     setIdlePresence(null);
   }, [matchID]);
 
-  useEffect(() => {
+  // Install the clock from this board update before its new prompt paints.
+  useClockLayoutEffect(() => {
     if (
       pushedTimerSnapshot === undefined &&
       timerServerTimeMs === undefined

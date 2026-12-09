@@ -567,7 +567,7 @@ export function MobilePlayerCockpit({
               >
                 <span className="flex min-w-0 max-w-full items-center justify-center gap-ui-2 drop-shadow-[0_1px_1px_rgba(15,23,42,0.45)]">
                   {passiveStep?.text ? (
-                    <TurnPromptText step={passiveStep} />
+                    <TurnPromptText key={turnStatusLines.owner?.playerId} step={passiveStep} />
                   ) : (
                     <span className="min-w-0 overflow-hidden whitespace-normal [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2]">
                       {passiveCommandLabel}

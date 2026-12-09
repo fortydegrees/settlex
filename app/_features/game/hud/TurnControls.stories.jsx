@@ -166,9 +166,9 @@ export const RetainedDiceAcrossRolls = {
 };
 
 const ownerLines = {
-  mine: { owner: { text: "Your turn", isViewer: true, playerId: "0", colourHex: "#4b92db" }, step: { text: "Roll dice", tone: "act" } },
-  theirs: { owner: { text: "Ben's turn", isViewer: false, playerId: "1", colourHex: "#d52a2a" }, step: { name: "Ben", text: "to roll", tone: "default" } },
-  act: { owner: { text: "Ben's turn", isViewer: false, playerId: "1", colourHex: "#d52a2a" }, step: { text: "Discard 5 cards", tone: "act" } },
+  mine: { owner: { text: "Your turn", isViewer: true, playerId: "0" }, step: { text: "Roll dice", tone: "act" } },
+  theirs: { owner: { text: "Ben's turn", isViewer: false, playerId: "1" }, step: { name: "Ben", text: "to roll", tone: "default" } },
+  act: { owner: { text: "Ben's turn", isViewer: false, playerId: "1" }, step: { text: "Discard 5 cards", tone: "act" } },
 };
 
 // Each prompt fits the current viewer and action.
@@ -196,30 +196,39 @@ export const StatusLines = {
     const screen = within(canvasElement);
     expect(screen.getByText("Roll dice")).toBeInTheDocument();
     expect(screen.getByText("to roll")).toBeInTheDocument();
-    expect(screen.getByText("Discard 5 cards")).toHaveAttribute("data-step-tone", "act");
+    expect(screen.getByText("Discard 5 cards").closest("[data-step-tone]")).toHaveAttribute("data-step-tone", "act");
     screen.getByTestId("control-result").textContent = "All control assertions passed";
   },
 };
 
-// The dice rest beside whoever's turn it is and travel when the turn changes
-// hands; coming back to you, a short "Your turn" tag rides in with them.
+// The returning dice and the roll prompt announce the handover.
 function DiceHandoverFixture() {
-  const [seat, setSeat] = React.useState("self");
-  const mine = seat === "self";
+  const [phase, setPhase] = React.useState("self");
+  const mine = phase === "self";
+  const lines = phase === "ending"
+    ? { ...ownerLines.theirs, step: { name: "Ben", nameSuffix: "'s", text: "turn", tone: "default" } }
+    : mine ? ownerLines.mine : ownerLines.theirs;
+
+  // A fast bot can finish its post-roll stage before the next paint.
+  React.useEffect(() => {
+    if (phase !== "ending") return;
+    const frame = requestAnimationFrame(() => setPhase("self"));
+    return () => cancelAnimationFrame(frame);
+  }, [phase]);
   return (
     <div className="relative min-h-screen p-ui-8">
       <div data-opponent-count="1" className="absolute left-ui-8 top-ui-8 flex items-center gap-ui-4">
         <div className="settlehex-hud-glass flex h-[5rem] w-[18rem] items-center justify-center rounded-panel type-hud-nameplate">Ben</div>
         {mine ? null : <span data-turn-dice-anchor="opponent" className="opponent-player-box__dice-dock" />}
       </div>
-      <button type="button" className="absolute left-1/2 top-1/2 -translate-x-1/2" onClick={() => setSeat(mine ? "opponent" : "self")}>
+      <button type="button" className="absolute left-1/2 top-1/2 -translate-x-1/2" onClick={() => setPhase(mine ? "opponent" : "ending")}>
         Pass the turn
       </button>
       <div className="absolute bottom-ui-8 right-ui-8">
         <TurnControlCluster
           mode={mine ? "roll" : "inactive"}
-          statusLines={mine ? ownerLines.mine : ownerLines.theirs}
-          diceSeat={seat}
+          statusLines={lines}
+          diceSeat={mine ? "self" : "opponent"}
           diceTone={mine ? "live" : "stale"}
           onRoll={fn()}
           rollContent={<><MiniDiceFace value={3} aria-hidden="true" /><MiniDiceFace value={5} aria-hidden="true" /></>}
@@ -240,9 +249,19 @@ export const DiceHandover = {
     await userEvent.click(screen.getByRole("button", { name: "Pass the turn" }));
     await waitFor(() => expect(travel()).toHaveAttribute("data-dice-seat", "opponent"));
     expect(screen.getByRole("button", { name: "Dice result" })).toBeDisabled();
-    await userEvent.click(screen.getByRole("button", { name: "Pass the turn" }));
-    await waitFor(() => expect(travel()).toHaveAttribute("data-dice-seat", "self"));
-    expect(await screen.findByText("Your turn", { selector: ".turn-control-cluster__handover-tag" })).toBeInTheDocument();
+    const prompt = canvasElement.querySelector(".turn-control-strip__status");
+    const seen = [];
+    const changes = new MutationObserver(() => seen.push(prompt.textContent));
+    changes.observe(prompt, { childList: true, characterData: true, subtree: true });
+    try {
+      await userEvent.click(screen.getByRole("button", { name: "Pass the turn" }));
+      await waitFor(() => expect(travel()).toHaveAttribute("data-dice-seat", "self"));
+      expect(seen).not.toContain("Ben's turn");
+    } finally {
+      changes.disconnect();
+    }
+    expect(screen.getByText("Roll dice")).toBeInTheDocument();
+    expect(screen.queryByText("Your turn")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Roll dice" })).toBeEnabled();
     screen.getByTestId("control-result").textContent = "All control assertions passed";
   },

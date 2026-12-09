@@ -100,7 +100,7 @@ export const PhoneTheirTurn = {
     <PhoneFixture
       turnRole="waiting"
       turnStatusLines={{
-        owner: { text: "Ben's turn", isViewer: false, playerId: "1", colourHex: "#d52a2a" },
+        owner: { text: "Ben's turn", isViewer: false, playerId: "1" },
         step: { name: "Ben", text: "to roll", tone: "default" },
       }}
     />
@@ -119,7 +119,7 @@ export const PhoneDiscardOnTheirTurn = {
       turnRole="act"
       stage="robberDiscard"
       turnStatusLines={{
-        owner: { text: "Ben's turn", isViewer: false, playerId: "1", colourHex: "#d52a2a" },
+        owner: { text: "Ben's turn", isViewer: false, playerId: "1" },
         step: { text: "Discard 3 cards", tone: "act" },
       }}
     />

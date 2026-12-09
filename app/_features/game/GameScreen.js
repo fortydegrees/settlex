@@ -128,7 +128,6 @@ import {
   resolveThemeId,
 } from "../theme/themes";
 import { SETTLEHEX_TABLE_BACKGROUND } from "../theme/backgrounds";
-import { getPlayerNameHex } from "../theme/playerColors";
 import { TurnTableGlow } from "./hud/TurnTableGlow";
 import {
   clearLastActiveMatch,
@@ -1307,21 +1306,12 @@ export function GameScreen(bgioProps) {
       Math.floor((Array.isArray(view.resources) ? view.resources.length : 0) / 2),
     ])
   );
-  const rawTurnStatusLines = getTurnStatusLines(rawGameStatus, {
+  const turnStatusLines = getTurnStatusLines(rawGameStatus, {
     turnState,
     viewerPlayerId: isReplay ? null : playerID,
     playerMap: nameMap,
     discardCountByPlayerId,
   });
-  const turnStatusLines = rawTurnStatusLines.owner
-    ? {
-        ...rawTurnStatusLines,
-        owner: {
-          ...rawTurnStatusLines.owner,
-          colourHex: getPlayerNameHex(effectiveColorByPlayerId?.[rawTurnStatusLines.owner.playerId]) ?? null,
-        },
-      }
-    : rawTurnStatusLines;
   const diceSeat = getDiceSeat(turnState, bottomOpponent?.id ?? playerID);
   const diceTone = getDiceTone({ turnState, turnPhase: coreTurn?.phase, canRoll });
   const localIdlePresence =
