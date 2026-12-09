@@ -5,7 +5,8 @@ import { PageFrame, PageHeader, PageSection } from "../../ui/PageFrame";
 import { PageState } from "../../ui/PageState";
 import { PlayerAvatarEmoji } from "../account/PlayerAvatarEmoji";
 import { getPlayerColorOption } from "../theme/playerColors";
-import { LeaderboardLoadMore, LeaderboardViewPicker } from "./LeaderboardControls";
+import { RouteFilterSection } from "../../ui/RouteFilterSection";
+import { LeaderboardLoadMore } from "./LeaderboardControls";
 import { RatingTrend } from "./RatingTrend";
 
 const FIND_GAME_LINK = "/?playOnline=1";
@@ -133,11 +134,11 @@ function RankedPlayers({ rows, total, viewerRating, yourPlace, view, links }) {
   const displayed = pinned ? [pinned, ...rows] : rows;
 
   return (
-    <PageSection
-      title={title}
-      description={description}
-      flush
-      actions={viewerRating?.rank && (around || total > 7) ? <LeaderboardViewPicker view={view} {...links} /> : null}
+    <RouteFilterSection title={title} description={description} label="Leaderboard view" value={view}
+      options={viewerRating?.rank && (around || total > 7) ? [
+        { value: "top", label: "Top players", href: links.topHref },
+        { value: "around", label: "Around me", href: links.aroundHref },
+      ] : []}
     >
       <DataList
         label={title}
@@ -156,7 +157,7 @@ function RankedPlayers({ rows, total, viewerRating, yourPlace, view, links }) {
       ) : (
         <LeaderboardLoadMore shown={rows.length} total={total} href={links.moreHref} />
       )}
-    </PageSection>
+    </RouteFilterSection>
   );
 }
 

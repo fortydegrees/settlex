@@ -40,6 +40,7 @@ export function LobbyRoom({
   notice = "",
   onJoin,
   onSendMessage,
+  chatAccount = null,
   onStart,
   onConfigure,
   onUpdateSeat,
@@ -61,11 +62,12 @@ export function LobbyRoom({
   const isClosed = view === "closed";
   const you = lobby?.seats?.find((seat) => seat.isYou) ?? null;
   const busy = Object.values(pending).some(Boolean);
+  const seatControlsBusy = busy && !pending.seat;
   const starting = Boolean(lobby?.starting);
   const isSeated = view === "host" || view === "guest";
   const departing = pending.leave;
-  const blocked = Boolean(pending.join || pending.start || pending.seat || pending.remove || departing || starting);
-  const settingsBlocked = Boolean(creation) || blocked;
+  const blocked = Boolean(pending.join || pending.start || pending.remove || departing || starting);
+  const settingsBlocked = Boolean(creation || pending.seat) || blocked;
   const creationStatus = creation?.pending ? "Opening your lobby…" : "The lobby couldn’t be opened.";
   const { title, hint } = describeLobbyHeadline(lobby);
 
@@ -83,7 +85,7 @@ export function LobbyRoom({
       case "guest":
         return (
           <Button heavy variant={you?.ready ? "secondary" : "primary"} size="xl" className="w-full sm:w-auto"
-            pending={starting} pendingLabel="Starting…" disabled={Boolean(departing || pending.seat)}
+            pending={starting} pendingLabel="Starting…" disabled={seatControlsBusy || starting}
             onClick={() => onUpdateSeat?.({ ready: !you?.ready, settingsKey: lobby.settingsKey })}>
             {you?.ready ? "Not ready" : <><CheckIcon aria-hidden="true" className="h-6 w-6" />I&apos;m ready</>}
           </Button>
@@ -125,7 +127,8 @@ export function LobbyRoom({
 
           {!isClosed && lobby ? (
             <>
-              <LobbyFaceOff lobby={lobby} view={view} onJoin={onJoin} onRemove={kick} joining={pending.join || pending.arrive} pending={busy || starting || Boolean(creation)}
+              <LobbyFaceOff lobby={lobby} view={view} onJoin={onJoin} onRemove={kick} joining={pending.join || pending.arrive}
+                pending={busy || starting || Boolean(creation)} colourDisabled={seatControlsBusy || starting || Boolean(creation)}
                 onPickColour={(color) => onUpdateSeat?.({ color })} />
               <LobbyRuleTiles lobby={lobby} canEdit={view === "host" && !starting} pending={settingsBlocked} onConfigure={onConfigure} />
             </>
@@ -149,7 +152,7 @@ export function LobbyRoom({
         </Panel>
         {!isClosed && !creation && (
           <aside ref={chatRef} className={styles.chat} aria-label="Lobby chat" aria-live="polite" aria-relevant="additions">
-            <LobbyChat key={lobby.id} lobby={lobby} onSend={onSendMessage} onKick={kick} />
+            <LobbyChat key={lobby.id} lobby={lobby} account={chatAccount} onSend={onSendMessage} onKick={kick} />
           </aside>
         )}
       </div>

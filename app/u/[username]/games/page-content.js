@@ -1,6 +1,7 @@
 import { createElement as h } from "react";
 import { notFound, redirect } from "next/navigation";
 import { getPlayerGameHistory } from "../../../../lib/server/profiles/getPlayerGameHistory.js";
+import { RouteFilterError } from "../../../ui/RouteFilterError.jsx";
 import { GameHistoryView } from "../../../_features/profile/GameHistoryView.jsx";
 import { getViewerAccountId } from "../../../_features/profile/viewerAccount.js";
 import { SiteAccountControl } from "../../../_features/account/SiteAccountMenu.jsx";
@@ -17,12 +18,18 @@ export const createGameHistoryPage = ({
   async function GameHistoryPage({ params, searchParams }) {
     const username = (await params)?.username;
     const query = (await searchParams) ?? {};
-    const [history, viewerAccountId] = await Promise.all([
-      // The first page only: older games load in place from the games API.
-      loadHistory(username, { opponents: first(query.opponents) }),
-      getViewerAccountIdImpl(),
-    ]);
-
+    let history, viewerAccountId;
+    try {
+      [history, viewerAccountId] = await Promise.all([
+        loadHistory(username, { opponents: first(query.opponents) }),
+        getViewerAccountIdImpl(),
+      ]);
+    } catch (error) {
+      console.error("Failed to load game history", error);
+      return h(RouteFilterError, {
+        title: "Game history didn’t load", currentPath: historyHref(username), account: h(SiteAccountControl),
+      });
+    }
     if (!history) {
       return notFoundImpl();
     }

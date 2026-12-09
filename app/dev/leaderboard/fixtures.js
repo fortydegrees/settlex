@@ -40,7 +40,7 @@ const allRows = players.map(([username, avatarEmoji, avatarColor, rating, ratedG
   return { accountId: username, username, avatarEmoji, avatarColor, rating, ratedGames, rank: index + 1, trend: { points, change } };
 });
 
-export const LEADERBOARD_PRESETS = ["populated", "inline", "sparse", "empty", "guest", "new", "inactive"];
+export const LEADERBOARD_PRESETS = ["populated", "inline", "sparse", "empty", "guest", "new", "inactive", "filter-failure"];
 
 export function leaderboardFixture(preset, { limit, view, settlingLimit }) {
   const sparse = preset === "sparse";

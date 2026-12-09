@@ -53,27 +53,3 @@ export function resolveOpenSeatSelection({
     ? current
     : String(openSeats[0].id);
 }
-
-export function buildInterruptedDuelLeavePayload({
-  matchID,
-  playerID,
-  credentials,
-}) {
-  return {
-    matchID,
-    playerID,
-    credentials,
-    intent: "matchmaking_cancel",
-  };
-}
-
-export function resolveInterruptedDuelLeaveFailure(error) {
-  if (error?.code === "MATCH_FOUND") {
-    return { refreshMatch: true, message: "" };
-  }
-
-  return {
-    refreshMatch: false,
-    message: error?.message || "Failed to leave the interrupted duel.",
-  };
-}

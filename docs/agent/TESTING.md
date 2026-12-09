@@ -54,6 +54,21 @@ Presentation-only tuning should use the sandbox, effects lab, viewport wall,
 Storybook, or focused browser checks. Add a regression test when presentation
 work changes shared logic, event wiring, cleanup, ownership, or state flow.
 
+### Server-backed controls
+
+Hold the response open and check the visible state **before** releasing it. For
+a reversible choice, click twice and complete replies out of order. For a write,
+test both a rejection and a committed write whose reply is lost. Where a stream
+also delivers the result, deliver the echo before and after the HTTP reply.
+Check that a retry targets the original account, seat or message, and that
+recovering an older request preserves the latest choice.
+
+The local `/dev/leaderboard?preset=filter-failure` fixture lets you click
+**Around me** and verify restoration of **Top players**. Use network throttling
+to check the selected segment and the busy results before the route resolves.
+For lobby Leave, check the first home paint with a cold and warm destination
+and hold the leave request open across both.
+
 ## UI Verification Matrix
 
 Use this matrix to choose the smallest check that proves a UI change. It does not replace focused tests for logic, event wiring, or regressions.

@@ -19,6 +19,29 @@ describe("lobby departure reconciliation", () => {
     await expect(confirmLobbyDeparture({ ...departure, request })).resolves.toEqual({ status: "done" });
   });
 
+  it("recognises a fresh visit even if that visit has already started a game", async () => {
+    const request = vi.fn().mockRejectedValueOnce(new Error("Network error")).mockResolvedValueOnce({
+      status: "started", viewer: { seated: true }, seats: [{ isYou: true, seatKey: "new" }],
+    });
+    await expect(confirmLobbyDeparture({ ...departure, seatKey: "old", request })).resolves.toEqual({ status: "done" });
+    expect(request.mock.calls[0][1].body).toEqual({ accountId: "acct_1", seatKey: "old" });
+  });
+
+  it("keeps recovery for the original visit during a reload grace period", async () => {
+    const request = vi.fn().mockRejectedValueOnce(new Error("Network error")).mockResolvedValueOnce({
+      status: "open", viewer: { seated: false, reconnectSeatKey: "old" }, seats: [],
+    });
+    await expect(confirmLobbyDeparture({ ...departure, seatKey: "old", request })).resolves.toEqual({ status: "error", message: "Network error" });
+  });
+
+  it("retains recovery when an unidentified session cannot see the original visit", async () => {
+    const request = vi.fn().mockRejectedValueOnce(new Error("Network error")).mockResolvedValueOnce({
+      status: "open", viewer: { seated: false }, seats: [],
+    });
+    await expect(confirmLobbyDeparture({ ...departure, accountId: null, seatKey: "old", request }))
+      .resolves.toEqual({ status: "error", message: "Network error" });
+  });
+
   it("recovers the seat if the game started first", async () => {
     const request = vi.fn().mockRejectedValueOnce({ code: "LOBBY_STARTED" })
       .mockResolvedValueOnce({ status: "started", viewer: { seated: true } });

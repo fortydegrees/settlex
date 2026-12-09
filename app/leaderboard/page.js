@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { getSessionAccount } from "../../lib/server/accounts/getSessionAccount.js";
 import { getLeaderboard } from "../../lib/server/ratings/getLeaderboard.js";
 import { SiteAccountControl } from "../_features/account/SiteAccountMenu.jsx";
+import { RouteFilterError } from "../ui/RouteFilterError";
 import { LeaderboardView } from "../_features/leaderboard/LeaderboardView.jsx";
 import { leaderboardLinks, readLeaderboardQuery } from "../_features/leaderboard/leaderboardNavigation.js";
 
@@ -15,9 +16,15 @@ export const metadata = {
 
 export default async function LeaderboardPage({ searchParams }) {
   const query = readLeaderboardQuery(await searchParams);
-  const sessionAccount = await getSessionAccount({ headers: await headers() });
-  const account = sessionAccount?.account ?? null;
-  const leaderboard = await getLeaderboard({ ...query, viewerAccountId: account?.id });
+  let account, leaderboard;
+  try {
+    const sessionAccount = await getSessionAccount({ headers: await headers() });
+    account = sessionAccount?.account ?? null;
+    leaderboard = await getLeaderboard({ ...query, viewerAccountId: account?.id });
+  } catch (error) {
+    console.error("Failed to load leaderboard", error);
+    return <RouteFilterError title="Leaderboard didn’t load" currentPath="/leaderboard" account={<SiteAccountControl initialAccount={account} />} />;
+  }
 
   return (
     <LeaderboardView

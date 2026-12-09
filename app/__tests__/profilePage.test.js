@@ -8,9 +8,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
 }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
-// The filter is a client control over SegmentedControl (JSX in a .js file the
-// node test runner cannot load); this suite covers the server-rendered page.
-vi.mock("../_features/profile/GameHistoryFilter.jsx", () => ({ GameHistoryFilter: () => null }));
+vi.mock("../ui/SegmentedControl", () => ({ SegmentedControl: () => null }));
 // The page kit's Button and wordmark are .js files with JSX too.
 vi.mock("../ui/Button", () => ({
   Button: ({ children, pending, pendingLabel, pendingFocusable, variant, size, ...props }) =>

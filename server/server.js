@@ -18,6 +18,7 @@ import { createGameAnalysisRunnerFromEnv } from "./archive/analysis/createGameAn
 import { installMatchWipeCleanup } from "./archive/cleanupArchivedMatch.js"
 import { MatchChatStore } from "./chat/MatchChatStore.js"
 import { FinishedMatchRetentionManager } from "./lifecycle/FinishedMatchRetentionManager.js"
+import { getInterruptedDuelStatus } from "./lifecycle/interruptedDuelStatus.js"
 import { resolveListenAddress, resolveServerPorts } from "./runtimeConfig.js"
 import { generateMatchPlayerCredentials } from "../lib/server/matches/matchmakingMutation.js"
 import { installGameSocketGuard } from "./transport/gameSocketGuard.js"
@@ -210,6 +211,19 @@ server.router.post("/idle/:matchID/ack", koaBody(), async (ctx) => {
   } catch (error) {
     ctx.status = error?.status ?? 500
     ctx.body = { error: error?.message ?? "idle acknowledge failed" }
+  }
+})
+
+// Internal lobby API. Caddy only exposes the public timer and idle routes.
+server.router.post("/internal/interrupted-duel/:matchID", koaBody(), async (ctx) => {
+  try {
+    const status = await getInterruptedDuelStatus(server, {
+      ...ctx.request.body, matchID: ctx.params.matchID,
+    })
+    ctx.body = { status }
+  } catch (error) {
+    ctx.status = error?.status ?? 500
+    ctx.body = { error: "Couldn’t verify the duel." }
   }
 })
 

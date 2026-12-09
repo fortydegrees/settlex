@@ -54,7 +54,8 @@ export const HostWaiting = { args: { lobby: lobby() } };
 function SeatedChatExample(args) {
   const [messages, setMessages] = useState(args.lobby.messages);
   const send = ({ text, requestId }) => {
-    setMessages((rows) => [...rows, { id: requestId, name: hostSeat.name, color: hostSeat.color, emoji: hostSeat.emoji, text }]);
+    setMessages((rows) => [...rows, { id: requestId, requestId, isYou: true, name: hostSeat.name, color: hostSeat.color, emoji: hostSeat.emoji, text }]);
+    return { id: requestId };
   };
   return <LobbyRoom {...args} lobby={{ ...args.lobby, messages }} onSendMessage={send} />;
 }

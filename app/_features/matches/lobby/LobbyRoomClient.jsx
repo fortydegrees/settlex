@@ -11,6 +11,7 @@ import { playPressSound } from "../../../ui/pressSounds";
 import { getChatMessageCueDecision } from "../../game/effects/chatMessageCue";
 import { tabAttention } from "../../../../lib/client/tabAttention.js";
 import { detectLobbyArrival } from "./lobbyPresentation";
+import { OpeningHomeTable } from "../../home/OpeningHomeTable";
 import { LobbyRoom } from "./LobbyRoom";
 import { AccountPlaceholder, SiteAccountMenu } from "../../account/SiteAccountMenu";
 import { ensurePlayAccount } from "../../account/accountSession";
@@ -43,7 +44,11 @@ export function LobbyRoomClient({ lobbyId }) {
   const accountControl = account.accountReady || account.hasIdentity
     ? <SiteAccountMenu account={account} /> : <AccountPlaceholder />;
   const [notice, setNotice] = useState("");
-  const navigate = useCallback((path) => router.push(path), [router]);
+  const [openingHome, setOpeningHome] = useState(false);
+  const navigate = useCallback((path) => {
+    if (path === "/") setOpeningHome(true);
+    router.push(path);
+  }, [router]);
   useEffect(() => { router.prefetch("/"); router.prefetch("/lobbies"); }, [router]);
 
   const room = useLobbyRoom({
@@ -100,10 +105,11 @@ export function LobbyRoomClient({ lobbyId }) {
     if (returnToList) router.replace(kickCount >= 2 ? "/lobbies?notice=final-kick" : "/lobbies?notice=kicked");
   }, [returnToList, kickCount, router]);
 
+  if (openingHome) return <OpeningHomeTable account={accountControl} />;
   if (returnToList) return null;
   if (!room.lobby) {
     if (room.loadError?.status === 404) {
-      return <LobbyMessage accountControl={accountControl} title="Lobby not found" body="Check the link, or ask for a new one." onBack={() => router.push("/")} />;
+      return <LobbyMessage accountControl={accountControl} title="Lobby not found" body="Check the link, or ask for a new one." onBack={() => navigate("/")} />;
     }
     if (room.loadError) {
       return <LobbyMessage accountControl={accountControl} title="Couldn’t open the lobby" body="Check your connection and try again."
@@ -137,6 +143,7 @@ export function LobbyRoomClient({ lobbyId }) {
       pending={room.pending}
       error={room.error}
       notice={notice}
+      chatAccount={account.account}
       onSendMessage={room.sendMessage}
       onJoin={room.join}
       onStart={room.start}
@@ -144,7 +151,7 @@ export function LobbyRoomClient({ lobbyId }) {
       onUpdateSeat={room.updateSeat}
       onRemove={room.remove}
       onLeave={room.leave}
-      onBack={() => router.push("/")}
+      onBack={() => navigate("/")}
       onBrowse={() => (room.view === "closed" && room.lobby?.viewer?.seated ? room.leave("/lobbies") : router.push("/lobbies"))}
     />
   );

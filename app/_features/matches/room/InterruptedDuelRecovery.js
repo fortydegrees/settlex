@@ -6,7 +6,7 @@ import { Panel } from "../../../ui/Panel";
 import { SETTLEHEX_TABLE_BACKGROUND } from "../../theme/backgrounds";
 
 export function InterruptedDuelRecovery({
-  pending,
+  pendingAction,
   error,
   onReturnToLobby,
   onLookAgain,
@@ -39,14 +39,18 @@ export function InterruptedDuelRecovery({
             <Button
               variant="secondary"
               className="w-full"
-              disabled={pending}
+              pending={pendingAction === "lobby"}
+              pendingLabel="Returning…"
+              disabled={Boolean(pendingAction)}
               onClick={onReturnToLobby}
             >
               Return to lobby
             </Button>
-            <Button pending={pending} pendingLabel="Checking duel…"
+            <Button
+              pending={pendingAction === "search"}
+              pendingLabel="Checking duel…"
               className="w-full"
-              disabled={pending}
+              disabled={Boolean(pendingAction)}
               onClick={onLookAgain}
             >
               Look again

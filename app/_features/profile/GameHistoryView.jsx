@@ -1,10 +1,16 @@
 import React from "react";
-import { PageFrame, PageHeader, PageSection } from "../../ui/PageFrame.jsx";
+import { PageFrame, PageHeader } from "../../ui/PageFrame.jsx";
 import { PageState } from "../../ui/PageState.jsx";
-import { GameHistoryFilter } from "./GameHistoryFilter";
+import { RouteFilterSection } from "../../ui/RouteFilterSection";
 import { GameHistoryList } from "./GameHistoryList";
 import { ProfileLinkButton } from "./ProfileParts";
 import { formatGameCount, historyHref, profileHref } from "./profileFormat";
+
+const FILTERS = [
+  { value: "all", label: "All" },
+  { value: "people", label: "People" },
+  { value: "bots", label: "Bots" },
+];
 
 const EMPTY_FILTER_COPY = {
   people: "No finished games against people yet",
@@ -24,10 +30,9 @@ export function GameHistoryView({ history, isOwnProfile = false, accountControl 
         description={`${formatGameCount(summary.totalGames)} · ${summary.wins} win${summary.wins === 1 ? "" : "s"}. Newest first; open one to watch its replay.`}
       />
 
-      <PageSection
-        title="Finished games"
-        flush
-        actions={hasGames ? <GameHistoryFilter username={username} value={opponents} /> : null}
+      <RouteFilterSection
+        title="Finished games" label="Opponents" density="compact" value={opponents}
+        options={hasGames ? FILTERS.map(option => ({ ...option, href: historyHref(username, { opponents: option.value }) })) : []}
       >
         {history.games.length === 0 ? (
           <PageState
@@ -47,7 +52,7 @@ export function GameHistoryView({ history, isOwnProfile = false, accountControl 
             now={now.toISOString()}
           />
         )}
-      </PageSection>
+      </RouteFilterSection>
     </PageFrame>
   );
 }

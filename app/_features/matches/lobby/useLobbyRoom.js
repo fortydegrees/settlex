@@ -1,11 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { writeBrowserStorage } from "../../../../lib/client/browserStorage.js";
 import { getCredentialsStorageKey, writeLastActiveMatch } from "../session/activeMatchStorage";
 import { applyLobbyPreview, resolveLobbyView } from "./lobbyPresentation";
+import { createLobbyChatSender } from "./lobbyChatOutbox";
 import { requestLobbyJson } from "./lobbyRequests";
 import { departLobby } from "./lobbyDeparture";
+import { createLobbySeatChanges, previewLobbySeat } from "./lobbySeatChanges";
 import { clearCreatedLobby } from "./useLobbyCreation";
 
 const LOBBY_FALLBACK_POLL_MS = 1500;
@@ -36,8 +38,8 @@ export function useLobbyRoom({ lobbyId, initialLobby = null, ensureIdentity, nav
   const [live, setLive] = useState(false);
   const [streamEpoch, setStreamEpoch] = useState(0);
   const [patches, setPatches] = useState([]);
-  const [readyPreview, setReadyPreview] = useState(null);
-  const nextReady = useRef(null);
+  const [seatIntents, setSeatIntents] = useState([]);
+  const seatChanges = useRef(null);
   const queue = useRef([]);
   const version = useRef(0);
   const streamVersion = useRef(0);
@@ -53,11 +55,7 @@ export function useLobbyRoom({ lobbyId, initialLobby = null, ensureIdentity, nav
   }, []);
 
   const base = `/api/lobbies/${encodeURIComponent(lobbyId)}`;
-  let lobby = patches.reduce(applyLobbyPreview, confirmedLobby);
-  if (readyPreview && lobby?.settingsKey === readyPreview.settingsKey && !lobby.starting) {
-    lobby = { ...lobby, seats: lobby.seats.map((seat) => seat.isYou && !seat.isHost && seat.seatKey === readyPreview.seatKey
-      ? { ...seat, ready: readyPreview.ready } : seat) };
-  }
+  const lobby = previewLobbySeat(patches.reduce(applyLobbyPreview, confirmedLobby), seatIntents);
   const view = lobby ? resolveLobbyView(lobby) : null;
   const watching = view === "host" || view === "guest" || view === "visitor";
 
@@ -220,28 +218,22 @@ export function useLobbyRoom({ lobbyId, initialLobby = null, ensureIdentity, nav
     if (!confirmedLobby.viewer?.seated && !confirmedLobby.viewer?.reconnectSeatKey) void act("arrive");
   }, [act, confirmedLobby]);
 
-  // Keep the latest click visible while writes run in order. A reversal can
-  // arrive while its predecessor is in flight.
-  const setReady = async (patch) => {
-    if (!guestSeatKey || leaving.current || (mutation.current && mutation.current !== "ready")) return;
-    const intent = { ...patch, seatKey: guestSeatKey };
-    nextReady.current = intent;
-    setReadyPreview(intent);
-    if (mutation.current) return;
-    begin("ready");
+  const updateSeat = async (patch) => {
+    if (!mounted.current || leaving.current || (mutation.current && mutation.current !== "seat")) return;
+    const changes = seatChanges.current ?? createLobbySeatChanges({
+      lobby: confirmedLobby,
+      active: () => mounted.current && !leaving.current,
+      write: (body) => requestLobbyJson(`${base}/seat`, { method: "POST", body }),
+      read: () => requestLobbyJson(base, { accountId }),
+      onConfirm: setLobby, onPreview: setSeatIntents, onError: setError,
+    });
+    if (!changes.select(patch, lobby) || seatChanges.current) return;
+    seatChanges.current = changes;
+    begin("seat");
     try {
-      while (nextReady.current && !leaving.current) {
-        const body = nextReady.current;
-        nextReady.current = null;
-        const next = await requestLobbyJson(`${base}/seat`, { method: "POST", body });
-        if (!leaving.current) setLobby(next);
-        if (nextReady.current?.ready === body.ready) nextReady.current = null;
-      }
-    } catch (err) {
-      if (!leaving.current) setError(err?.message || "Couldn't update Ready.");
+      await changes.flush();
     } finally {
-      nextReady.current = null;
-      setReadyPreview(null);
+      seatChanges.current = null;
       finish();
     }
   };
@@ -286,12 +278,12 @@ export function useLobbyRoom({ lobbyId, initialLobby = null, ensureIdentity, nav
   };
 
   const exit = (action, destination = "/") => {
-    if (leaving.current || (mutation.current && !["settings", "ready"].includes(mutation.current))) return;
+    if (leaving.current || (mutation.current && !["settings", "seat"].includes(mutation.current))) return;
     leaving.current = true;
     version.current += 1;
     queue.current = [];
     setPending({ [action]: true });
-    departLobby({ lobbyId, action, accountId });
+    departLobby({ lobbyId, action, accountId, seatKey: lobby?.seats?.find((seat) => seat.isYou)?.seatKey });
     navigate(destination);
   };
 
@@ -318,6 +310,11 @@ export function useLobbyRoom({ lobbyId, initialLobby = null, ensureIdentity, nav
     setPending({});
   };
 
+  const sendMessage = useMemo(() => createLobbyChatSender({
+    accountId, ensureIdentity,
+    post: (body) => requestLobbyJson(`${base}/chat`, { method: "POST", body }),
+  }), [accountId, base, ensureIdentity]);
+
   return {
     lobby,
     confirmedLobby,
@@ -329,11 +326,8 @@ export function useLobbyRoom({ lobbyId, initialLobby = null, ensureIdentity, nav
     join: () => act("join"),
     rejoin: () => act("rejoin"),
     start,
-    sendMessage: async (body) => {
-      if (!accountId) await ensureIdentity();
-      return requestLobbyJson(`${base}/chat`, { method: "POST", body });
-    },
-    updateSeat: (patch) => patch.ready == null ? act("seat", patch) : setReady(patch),
+    sendMessage,
+    updateSeat,
     configure,
     remove: (seatKey) => act("remove", { seatKey }),
     leave: (destination) => exit("leave", destination),

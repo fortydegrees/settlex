@@ -1,7 +1,7 @@
 "use client";
-import { readBrowserStorage, writeBrowserStorage, removeBrowserStorage } from "../../../../lib/client/browserStorage.js";
+import { readBrowserStorage, writeBrowserStorage } from "../../../../lib/client/browserStorage.js";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Client } from "boardgame.io/react";
 import { SocketIO } from "boardgame.io/multiplayer";
@@ -16,21 +16,18 @@ import { PageFrame } from "../../../ui/PageFrame";
 import { SiteAccountControl } from "../../account/SiteAccountMenu";
 import { PageState } from "../../../ui/PageState";
 import { ensurePlayAccount, loadCurrentAccount } from "../../account/accountSession";
+import { subscribeAccountChanged } from "../../account/accountEvents";
 import {
-  clearLastActiveMatch,
   getCredentialsStorageKey,
-  readLastActiveMatch,
   writeLastActiveMatch
 } from "../session/activeMatchStorage";
 import { sanitizeDisplayName } from "../../../../lib/shared/playerIdentity";
 import {
   getGameServerOrigin,
 } from "../session/serverOrigins";
-import { isInterruptedCredentialedDuel } from "./interruptedDuel";
+import { clearReleasedDuel, isInterruptedCredentialedDuel, recoverInterruptedDuel } from "./interruptedDuel";
 import {
-  buildInterruptedDuelLeavePayload,
   createMatchRoomRefresh,
-  resolveInterruptedDuelLeaveFailure,
   resolveLiveMatchClientMode,
   resolveOpenSeatSelection,
 } from "./matchRoomState";
@@ -90,7 +87,9 @@ export function MatchPageClient({
   const [playerID, setPlayerID] = useState(initialPlayerID ?? "");
   const [credentials, setCredentials] = useState(initialCredentials ?? null);
   const [joinPending, setJoinPending] = useState(false);
-  const [recoveryPending, setRecoveryPending] = useState(false);
+  const [filledSeat, setFilledSeat] = useState(null);
+  const [recoveryAction, setRecoveryAction] = useState(null);
+  const recoveryRequest = useRef(null);
   const [spectatorMode, setSpectatorMode] = useState(false);
 
   const gameServer = useMemo(() => getGameServerOrigin(), []);
@@ -106,7 +105,10 @@ export function MatchPageClient({
   const { refresh: refreshMatch, cancel: cancelMatchRefresh } = useMemo(() =>
     createMatchRoomRefresh({
       loadMatch: (signal) => appRequest({ route: `/api/matches/${matchID}`, init: { signal } }),
-      onMatch: (data) => setMatch(normalizeMatch(data)),
+      onMatch: (data) => {
+        setMatch(normalizeMatch(data));
+        setFilledSeat(null);
+      },
       onLoading: setIsLoadingMatch,
       onError: setMatchError,
     }),
@@ -142,7 +144,7 @@ export function MatchPageClient({
   }, [credentials, matchID, playerID]);
 
   useEffect(() => {
-    if (!credentials) return;
+    if (!credentials || recoveryRequest.current?.released) return;
     if (playerID == null || playerID === "") return;
 
     const seatedPlayer = match?.players?.find(
@@ -172,7 +174,9 @@ export function MatchPageClient({
   // An old friend invite that was never accepted can't be joined any more.
   const isEndedInvite = Boolean(match && isFriendChallengeMatch(match) && !isFullMatch);
   const isSpectating = !credentials && (spectatorMode || isFullMatch);
-  const interruptedDuel = isInterruptedCredentialedDuel({
+  const confirmedFilled = filledSeat?.matchID === matchID && filledSeat?.playerID === playerID &&
+    filledSeat?.credentials === credentials;
+  const interruptedDuel = !confirmedFilled && isInterruptedCredentialedDuel({
     match,
     playerID,
     credentials,
@@ -255,59 +259,79 @@ export function MatchPageClient({
     router.replace(`/g/${matchID}`);
   }, [matchID, router]);
 
-  const leaveInterruptedDuel = async ({ lookAgain = false } = {}) => {
-    setRecoveryPending(true);
+  useEffect(() => {
+    const reset = () => {
+      recoveryRequest.current = null;
+      setRecoveryAction(null);
+    };
+    reset();
+    const unsubscribe = subscribeAccountChanged(reset);
+    return () => {
+      recoveryRequest.current = null;
+      unsubscribe();
+    };
+  }, [matchID, playerID, credentials]);
+
+  const leaveInterruptedDuel = async (action) => {
+    if (recoveryRequest.current) return;
+    const operation = {};
+    const isCurrent = () => recoveryRequest.current === operation;
+    recoveryRequest.current = operation;
+    setRecoveryAction(action);
     setError("");
+    cancelMatchRefresh();
+
+    const accountId = match?.players?.find(player => String(player?.id) === String(playerID))?.data?.accountId;
     try {
-      await appRequest({
-        route: "/api/matches/leave",
-        init: {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(buildInterruptedDuelLeavePayload({
-            matchID,
-            playerID,
-            credentials,
-          })),
-        },
+      const status = await recoverInterruptedDuel({
+        seat: { matchID, playerID },
+        isCurrent,
+        request: checkOnly => appRequest({
+          route: "/api/matches/leave",
+          init: {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ matchID, playerID, accountId, credentials, checkOnly }),
+            signal: AbortSignal.timeout(15_000),
+          },
+        }),
       });
-
-      try {
-        removeBrowserStorage(window.localStorage,
-          getCredentialsStorageKey({ matchID, playerID })
-        );
-        const activeMatch = readLastActiveMatch(window.localStorage);
-        if (
-          activeMatch?.matchID === matchID &&
-          activeMatch?.playerID === String(playerID)
-        ) {
-          clearLastActiveMatch(window.localStorage);
-        }
-      } catch (err) {
-        /* Local cleanup is best-effort after the server releases the seat. */
-      }
-
-      setCredentials(null);
-      router.replace(lookAgain ? "/?playOnline=1" : "/");
-    } catch (error) {
-      const failure = resolveInterruptedDuelLeaveFailure(error);
-      if (failure.refreshMatch) {
-        await refreshMatch();
+      if (!isCurrent()) return;
+      if (status === "filled") {
+        // Stay on /g/:matchID with the authenticated seat. A document reload
+        // could pick a stale credential cookie for a different seat.
+        setFilledSeat({ matchID, playerID, credentials });
+        recoveryRequest.current = null;
+        setRecoveryAction(null);
+        void refreshMatch();
         return;
       }
-      setError(failure.message);
-    } finally {
-      setRecoveryPending(false);
+      if (status !== "released") throw new Error("seat retained");
+      operation.released = true;
+      try {
+        clearReleasedDuel(window.localStorage, { matchID, playerID, credentials });
+      } catch {
+        /* Local cleanup is best-effort after the server releases the seat. */
+      }
+      router.replace(action === "search" ? "/?playOnline=1" : "/");
+      // Keep this action busy until navigation commits.
+    } catch (err) {
+      if (!isCurrent()) return;
+      recoveryRequest.current = null;
+      setRecoveryAction(null);
+      setError(err?.status === 401 || err?.status === 403
+        ? "Use the account that joined this duel and try again."
+        : "Couldn’t confirm you left the duel. Try again.");
     }
   };
 
   if (clientMode === "interrupted") {
     return (
       <InterruptedDuelRecovery
-        pending={recoveryPending}
+        pendingAction={recoveryAction}
         error={error || matchError}
-        onReturnToLobby={() => leaveInterruptedDuel()}
-        onLookAgain={() => leaveInterruptedDuel({ lookAgain: true })}
+        onReturnToLobby={() => leaveInterruptedDuel("lobby")}
+        onLookAgain={() => leaveInterruptedDuel("search")}
       />
     );
   }

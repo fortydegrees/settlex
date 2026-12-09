@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useRef } from "react";
+import { Fragment, useEffect, useState, useSyncExternalStore } from "react";
 import {
   AdjustmentsHorizontalIcon, ArrowLeftStartOnRectangleIcon, ArrowsRightLeftIcon, CheckCircleIcon,
   ClockIcon, CubeIcon, GlobeAltIcon, HandRaisedIcon, InformationCircleIcon, LockClosedIcon,
@@ -11,6 +11,7 @@ import { cn } from "../../../ui/cn";
 import { FeedTokenRow } from "../../game/feed/FeedTokenRow";
 import { ChatPanel } from "../../game/feed/ChatPanel";
 import { LOBBY_SETTING_KEYS } from "../../../../lib/shared/lobbySettings";
+import { createLobbyChatOutbox, visibleLobbyChat } from "./lobbyChatOutbox";
 
 const settingChanges = new Set([...LOBBY_SETTING_KEYS, "rules", "public", "private"]);
 
@@ -22,9 +23,22 @@ const activityIcons = {
   discardLimit: Squares2X2Icon, firstPlayer: ArrowsRightLeftIcon, rules: AdjustmentsHorizontalIcon,
 };
 
-export function LobbyChat({ lobby, onSend, onKick }) {
-  const attempt = useRef(null);
-  const messages = lobby.messages ?? [];
+export function LobbyChat({ account, ...props }) {
+  const accountId = account?.id ?? null;
+  const [viewer, setViewer] = useState({ accountId, generation: 0 });
+  if (viewer.accountId !== accountId) {
+    // Initial guest provisioning belongs to the same composer. Signing out or
+    // switching an established account clears its draft, failures and retries.
+    setViewer({ accountId, generation: viewer.generation + (viewer.accountId ? 1 : 0) });
+  }
+  return <LobbyChatFeed key={viewer.generation} account={account} {...props} />;
+}
+
+function LobbyChatFeed({ lobby, account, onSend, onKick }) {
+  const [outbox] = useState(createLobbyChatOutbox);
+  const outgoing = useSyncExternalStore(outbox.subscribe, outbox.getSnapshot, outbox.getSnapshot);
+  const messages = visibleLobbyChat(lobby.messages ?? [], outgoing);
+  useEffect(() => outbox.reconcile(lobby.messages ?? []), [outbox, lobby.messages, outgoing]);
   // Use the sender's name, emoji and colour at the time of each message,
   // including after a player changes colour or leaves the room.
   const chatMessages = messages.map(({ id, text, kind }) => ({ id, sender: id, payload: text, kind }));
@@ -34,6 +48,14 @@ export function LobbyChat({ lobby, onSend, onKick }) {
   const renderEntry = (id, content) => {
     const entry = playerMap[id];
     if (!entry) return content;
+    if (entry.status === "pending") return <>{content} <span className="type-caption text-ink-muted">Sending…</span></>;
+    if (entry.status === "unknown") return <>{content} <span role="status" className="type-caption text-ink-secondary">
+      Delivery unknown. Too old to retry.
+    </span> <Button type="button" size="sm" variant="ghost" onClick={() => outbox.dismiss(entry.requestId)}>Dismiss</Button></>;
+    if (entry.status === "failed") return <>{content} <span role="status" className="type-caption text-ink-danger">
+      Couldn’t confirm delivery.
+    </span> <Button type="button" size="sm" variant="ghost" title={entry.error}
+      disabled={lobby.starting || !onSend} onClick={() => outbox.retry(entry.requestId)}>Retry</Button></>;
     const Icon = entry.kind === "activity" ? activityIcons[entry.event] ?? InformationCircleIcon : null;
     const canKick = entry.kickKey && latestKickRow.get(entry.kickKey) === id;
     if (!Icon && !canKick) return content;
@@ -50,10 +72,13 @@ export function LobbyChat({ lobby, onSend, onKick }) {
       </span>
     </div>;
   };
-  const send = async (text) => {
-    if (attempt.current?.text !== text) attempt.current = { text, requestId: crypto.randomUUID() };
-    await onSend(attempt.current);
-    attempt.current = null;
+  const send = (text) => {
+    const seat = lobby.seats?.find((entry) => entry.isYou);
+    outbox.send(text, {
+      name: seat?.name ?? account?.currentUsername ?? "You",
+      color: seat?.color ?? account?.avatarColor,
+      emoji: seat?.emoji ?? account?.avatarEmoji,
+    }, onSend, lobby.messages?.at(-1)?.id);
   };
   return (
     <ChatPanel playerID="self" themeId="classic" chatMessages={chatMessages} playerMap={playerMap}
