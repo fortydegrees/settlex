@@ -2,6 +2,7 @@ import { useState } from "react";
 import { expect, fn, userEvent, waitFor, within } from "@storybook/test";
 import { applyLobbySettingsPatch, resolveLobbyPreset } from "../../../../lib/shared/lobbySettings.js";
 import { presentLobby } from "../../../../lib/shared/lobbyState.js";
+import { Button } from "../../../ui/Button";
 import { LobbyBrowser } from "./LobbyBrowser";
 import { LobbyRoom } from "./LobbyRoom";
 
@@ -162,6 +163,26 @@ export const Browser = {
       }}
     />
   ),
+};
+function UpdatingDirectory() {
+  const [visible, setVisible] = useState(true);
+  return <>
+    <Button onClick={() => setVisible((shown) => !shown)}>Toggle public lobby</Button>
+    <LobbyBrowser {...browserArgs} lists={{ open: visible ? [listed()] : [], live: [] }} />
+  </>;
+}
+
+export const BrowserLiveUpdates = {
+  render: () => <UpdatingDirectory />,
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement);
+    const toggle = screen.getByRole("button", { name: "Toggle public lobby" });
+    const join = screen.getByRole("button", { name: /Join HarbourFox/ });
+    await userEvent.click(toggle);
+    await waitFor(() => expect(join).not.toBeInTheDocument());
+    await userEvent.click(toggle);
+    await expect(await screen.findByRole("button", { name: /Join HarbourFox/ })).toBeEnabled();
+  },
 };
 export const BrowserEmpty = { render: () => <LobbyBrowser {...browserArgs} lists={{ open: [], live: [] }} /> };
 export const BrowserLoading = { render: () => <LobbyBrowser {...browserArgs} listsLoaded={false} lists={{ open: [], live: [] }} /> };

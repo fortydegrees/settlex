@@ -13,7 +13,7 @@ import { tabAttention } from "../../../../lib/client/tabAttention.js";
 import { detectLobbyArrival } from "./lobbyPresentation";
 import { LobbyBrowserClient } from "./LobbyBrowserClient";
 import { useTableNavigation } from "./TableNavigation";
-import { LobbyArrival } from "./LobbyArrival";
+import { LobbyArrival, lobbyFromListing } from "./LobbyArrival";
 import { LobbyRoom } from "./LobbyRoom";
 import { AccountPlaceholder, SiteAccountMenu } from "../../account/SiteAccountMenu";
 import { ensurePlayAccount } from "../../account/accountSession";
@@ -111,6 +111,7 @@ export function LobbyRoomClient({ lobbyId, listing, initialAccount, initialLobby
   }, [returnToList, kickCount, router]);
 
   if (returnToList) return null;
+  const displayLobby = room.lobby ?? lobbyFromListing(listing, account.account);
   if (!room.lobby) {
     if (room.loadError?.status === 404) {
       return <LobbyMessage accountControl={accountControl} title="Lobby not found" body="Check the link, or ask for a new one." onBack={() => navigate("/lobbies")} />;
@@ -119,7 +120,7 @@ export function LobbyRoomClient({ lobbyId, listing, initialAccount, initialLobby
       return <LobbyMessage accountControl={accountControl} title="Couldn’t open the lobby" body="Check your connection and try again."
         onRetry={room.retryLoad} retrying={Boolean(room.pending.load)} />;
     }
-    return <LobbyArrival listing={listing} account={account.account} accountControl={accountControl} />;
+    if (!displayLobby) return <LobbyArrival accountControl={accountControl} />;
   }
   if (kicked && room.pending.rejoin) return <LobbyArrival accountControl={accountControl} />;
   if (kicked) {
@@ -144,18 +145,19 @@ export function LobbyRoomClient({ lobbyId, listing, initialAccount, initialLobby
   return (
     <LobbyRoom
       accountControl={accountControl}
-      lobby={room.lobby}
+      lobby={displayLobby}
+      arrivalPreview={!room.lobby}
       pending={room.pending}
-      joining={room.joining}
+      joining={!room.lobby || room.joining}
       error={room.error}
       notice={notice}
       chatAccount={account.account}
-      onSendMessage={room.sendMessage}
+      onSendMessage={room.lobby ? room.sendMessage : undefined}
       onJoin={room.join}
       onStart={room.start}
       onConfigure={room.configure}
       onUpdateSeat={room.updateSeat}
-      onRemove={room.remove}
+      onRemove={room.lobby ? room.remove : undefined}
       onLeave={room.leave}
       onBack={() => navigate("/lobbies")}
       onBrowse={() => (room.view === "closed" && room.lobby?.viewer?.seated ? room.leave() : router.push("/lobbies"))}

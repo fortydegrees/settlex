@@ -19,12 +19,17 @@ const prefersReducedMotion = () =>
 export function Presence({
   show,
   collapse = false,
+  appear = true,
   as: Tag = "div",
   className = "",
   children = null,
+  onExited,
   ...rest
 }) {
-  const [stage, setStage] = useState(show ? "entering" : "closed");
+  const [stage, setStage] = useState(() => {
+    if (!show) return "closed";
+    return appear ? "entering" : "open";
+  });
   const keptChildren = useRef(children);
   if (show) keptChildren.current = children;
 
@@ -38,6 +43,10 @@ export function Presence({
     const timer = window.setTimeout(() => setStage(settlePresenceStage), delay);
     return () => window.clearTimeout(timer);
   }, [stage]);
+
+  useEffect(() => {
+    if (!show && stage === "closed") onExited?.();
+  }, [show, stage, onExited]);
 
   if (!show && stage === "closed") return null;
 

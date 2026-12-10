@@ -159,7 +159,7 @@ export function LobbyRoom({
         </Panel>
         {!isClosed && (
           <aside ref={chatRef} className={styles.chat} aria-label="Lobby chat" aria-live="polite" aria-relevant="additions">
-            <LobbyChat key={lobby.id} lobby={lobby} account={chatAccount} onSend={onSendMessage} composerDisabled={provisional} onKick={kick} />
+            <LobbyChat key={lobby.id} lobby={lobby} account={chatAccount} onSend={onSendMessage} composerDisabled={provisional || expectingSeat} onKick={kick} />
           </aside>
         )}
       </div>

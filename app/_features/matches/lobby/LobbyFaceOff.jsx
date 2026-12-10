@@ -169,7 +169,7 @@ export function LobbyFaceOff({ lobby, view, pending, colourDisabled = pending, o
     slots[firstOpen] = { name: account?.currentUsername, emoji: account?.avatarEmoji, isYou: true };
   }
   const seatFor = (seat, index) => (seat ? (
-    <SeatCard key={`seat-${seat.seatKey ?? seat.name}`} seat={seat} seats={lobby.seats} canPickColour={canPickColour || joining}
+    <SeatCard key={seat.isYou ? "self" : `seat-${seat.name}`} seat={seat} seats={lobby.seats} canPickColour={canPickColour || joining}
       pending={pending} colourDisabled={colourDisabled} onPickColour={onPickColour} onRemove={view === "host" ? onRemove : undefined} />
   ) : (
     <OpenSeat key={`open-${index}`} lobby={lobby}

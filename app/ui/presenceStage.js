@@ -13,3 +13,20 @@ export function settlePresenceStage(stage) {
   if (stage === "exiting") return "closed";
   return stage;
 }
+
+// When a poll adds and removes records together, a departing row stays with
+// its next surviving neighbour until its space finishes collapsing.
+export function mergePresenceKeys(previous, current) {
+  const live = new Set(current);
+  const exitsBefore = new Map();
+  let exits = [];
+  for (const key of previous) {
+    if (!live.has(key)) {
+      exits.push(key);
+    } else if (exits.length) {
+      exitsBefore.set(key, exits);
+      exits = [];
+    }
+  }
+  return current.flatMap((key) => [...(exitsBefore.get(key) ?? []), key]).concat(exits);
+}

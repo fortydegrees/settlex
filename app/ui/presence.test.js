@@ -2,7 +2,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { Presence } from "./Presence";
-import { nextPresenceStage, settlePresenceStage } from "./presenceStage";
+import { mergePresenceKeys, nextPresenceStage, settlePresenceStage } from "./presenceStage";
 
 describe("presence stages", () => {
   it("enters from closed, settles open, exits and settles closed", () => {
@@ -20,6 +20,18 @@ describe("presence stages", () => {
     expect(nextPresenceStage("closed", false)).toBe("closed");
     expect(nextPresenceStage("open", true)).toBe("open");
     expect(settlePresenceStage("open")).toBe("open");
+  });
+});
+
+describe("live list presence", () => {
+  it("keeps exiting rows with their neighbours as another row arrives above them", () => {
+    expect(mergePresenceKeys(["A", "B", "C", "D"], ["X", "A", "C"])).toEqual(["X", "A", "B", "C", "D"]);
+  });
+
+  it("retains the last rows until their exits settle and can reverse removal without duplicates", () => {
+    const exiting = mergePresenceKeys(["A", "B"], []);
+    expect(exiting).toEqual(["A", "B"]);
+    expect(mergePresenceKeys(exiting, ["B"])).toEqual(["A", "B"]);
   });
 });
 

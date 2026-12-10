@@ -1,5 +1,7 @@
 import React from "react";
 import Link from "next/link";
+import { Presence } from "./Presence";
+import { PresenceList } from "./PresenceList";
 import { cn } from "./cn";
 import { groupRows, resolveColumns, skeletonWidth } from "./pageKit";
 
@@ -81,6 +83,7 @@ export function DataList({
   groupLabel = (key) => key,
   currentKey,
   currentTag = null,
+  live = false,
   loading = false,
   skeletonRows = 5,
   empty = null,
@@ -93,31 +96,37 @@ export function DataList({
     "--data-list-columns-phone": layout.phoneTemplate,
   };
 
-  if (!loading && rows.length === 0) return empty;
+  const isEmpty = !loading && rows.length === 0;
+  if (!live && isEmpty) return empty;
+  const Rows = live ? PresenceList : React.Fragment;
 
-  return (
+  const header = (
+    <div role="rowgroup">
+      <div role="row" className="settlehex-ui-data-head">
+        {layout.columns.map((column) => (
+          <span
+            key={column.key}
+            role="columnheader"
+            data-phone={column.phone}
+            data-align={column.align}
+            className="settlehex-ui-data-cell type-caption text-ink-secondary"
+          >
+            {column.header}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+  const table = (
     <div
       role="table"
       aria-label={label}
+      aria-hidden={isEmpty || undefined}
       aria-busy={loading || undefined}
       className={cn("settlehex-ui-data-list grid min-w-0", className)}
       style={gridStyle}
     >
-      <div role="rowgroup">
-        <div role="row" className="settlehex-ui-data-head">
-          {layout.columns.map((column) => (
-            <span
-              key={column.key}
-              role="columnheader"
-              data-phone={column.phone}
-              data-align={column.align}
-              className="settlehex-ui-data-cell type-caption text-ink-secondary"
-            >
-              {column.header}
-            </span>
-          ))}
-        </div>
-      </div>
+      {live ? <Presence show={!isEmpty} appear={false} collapse>{header}</Presence> : header}
       {loading ? (
         <div aria-hidden="true">
           {Array.from({ length: skeletonRows }, (_, rowIndex) => (
@@ -143,7 +152,7 @@ export function DataList({
                 </span>
               </div>
             ) : null}
-            {group.rows.map((row) => {
+            <Rows>{group.rows.map((row) => {
               const key = rowKey(row);
               const href = rowHref?.(row) ?? null;
               const activate = !href && onRowActivate ? () => onRowActivate(row) : null;
@@ -198,13 +207,14 @@ export function DataList({
                   ))}
                 </div>
               );
-            })}
+            })}</Rows>
           </div>
         ))
       )}
       {loading ? <span className="sr-only">Loading…</span> : null}
     </div>
   );
+  return live ? <>{table}<Presence collapse show={isEmpty} appear={false}>{empty}</Presence></> : table;
 }
 
 // LoadMore is a client component (it keeps keyboard focus as pages arrive);

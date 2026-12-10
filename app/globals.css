@@ -705,8 +705,8 @@
   .settlehex-ui-presence[data-open="false"], .settlehex-ui-presence-collapse[data-open="false"] { opacity: 0; transform: translateY(calc(-1 * var(--settlehex-ui-motion-travel))); transition-duration: var(--settlehex-ui-motion-exit); transition-timing-function: var(--settlehex-ui-motion-exit-ease); }
   .settlehex-ui-presence-collapse[data-open="false"] { grid-template-rows: 0fr; }
   @starting-style {
-    .settlehex-ui-presence, .settlehex-ui-presence-collapse { opacity: 0; transform: translateY(calc(-1 * var(--settlehex-ui-motion-travel))); }
-    .settlehex-ui-presence-collapse { grid-template-rows: 0fr; }
+    :is(.settlehex-ui-presence, .settlehex-ui-presence-collapse):where(:not([data-stage="open"])) { opacity: 0; transform: translateY(calc(-1 * var(--settlehex-ui-motion-travel))); }
+    .settlehex-ui-presence-collapse:where(:not([data-stage="open"])) { grid-template-rows: 0fr; }
   }
   /* Arrive-only: content that swaps in place (no exit to wait for). */
   .settlehex-ui-motion-arrive { transition-property: opacity, transform, filter; transition-duration: var(--settlehex-ui-motion-update); transition-timing-function: var(--settlehex-ui-motion-settle); }

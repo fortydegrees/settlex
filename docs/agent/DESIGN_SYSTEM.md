@@ -181,6 +181,11 @@ kit owns frame, material, row feel and page states.
   group labels: Load more can split a group. A primary column's `lead(row)`
   (an avatar) sits before its content, so on phones the caption line starts
   under the name, not under the avatar.
+  Use `DataList live` for a flat list whose membership changes while the player
+  watches. Give each record a stable key. The first paint is settled. Later
+  additions open space and removals become inert immediately while their space
+  closes. Repeated refreshes keep the same rows mounted. Test a removal from
+  the middle and the last row disappearing, including with reduced motion.
 - **States** (`app/ui/PageState.jsx`): `PageState` replaces a section's content
   when there is nothing to show: `empty`, `error` (announced; `onRetry` gives a
   Try again that waits in place) and `signedOut` (`onSignIn`). If older content

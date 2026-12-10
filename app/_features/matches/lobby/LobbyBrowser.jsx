@@ -3,6 +3,7 @@
 import { PlusIcon } from "@heroicons/react/20/solid";
 import { Banner } from "../../../ui/Banner";
 import { Button } from "../../../ui/Button";
+import { Presence } from "../../../ui/Presence";
 import { DataList } from "../../../ui/DataList";
 import { PageFrame, PageHeader, PageSection } from "../../../ui/PageFrame";
 import { PageState } from "../../../ui/PageState";
@@ -106,37 +107,41 @@ export function LobbyBrowser({
       <Banner show={Boolean(createError)} variant="danger" title="Couldn't open a lobby" body={createError} />
       <Banner show={Boolean(listError) && !failed} variant="danger" title="Lobbies didn't refresh" body={listError} />
 
-      {mine.length > 0 && (
-        <PageSection flush title={mine.length === 1 ? "Your lobby" : "Your lobbies"}>
-          <DataList label="Your lobbies" columns={ownColumns} rows={mine} />
-        </PageSection>
-      )}
+      <div>
+        <Presence show={mine.length > 0} collapse appear={false}>
+          <div className="pb-ui-6">
+            <PageSection flush title={mine.length === 1 ? "Your lobby" : "Your lobbies"}>
+              <DataList live label="Your lobbies" columns={ownColumns} rows={mine} />
+            </PageSection>
+          </div>
+        </Presence>
 
-      <PageSection flush title="Waiting for an opponent"
-        description={listsLoaded && lists.open.length > 0 ? `${lists.open.length} open` : null}>
-        {failed ? (
-          <PageState variant="error" title="Lobbies didn't load" onRetry={onRetry} retrying={retrying} />
-        ) : (
-          <DataList
-            label="Open lobbies"
-            columns={openColumns}
-            rows={lists.open}
-            loading={!listsLoaded}
-            skeletonRows={3}
-            empty={
-              <PageState
-                title={mine.length ? "No other open lobbies" : "No open lobbies right now"}
-                body={mine.length ? undefined : "Open one and it shows here for anyone to join. You can make it private inside."}
-                actions={!mine.length && <OpenLobbyButton size="sm" pending={createPending} disabled={createDisabled} onCreate={onCreate} />}
-              />
-            }
-          />
-        )}
-      </PageSection>
+        <PageSection flush title="Waiting for an opponent"
+          description={listsLoaded ? `${lists.open.length} open` : null}>
+          {failed ? (
+            <PageState variant="error" title="Lobbies didn't load" onRetry={onRetry} retrying={retrying} />
+          ) : (
+            <DataList live
+              label="Open lobbies"
+              columns={openColumns}
+              rows={lists.open}
+              loading={!listsLoaded}
+              skeletonRows={3}
+              empty={
+                <PageState
+                  title={mine.length ? "No other open lobbies" : "No open lobbies right now"}
+                  body={mine.length ? undefined : "Open one and it shows here for anyone to join. You can make it private inside."}
+                  actions={!mine.length && <OpenLobbyButton size="sm" pending={createPending} disabled={createDisabled} onCreate={onCreate} />}
+                />
+              }
+            />
+          )}
+        </PageSection>
+      </div>
 
       {failed ? null : (
         <PageSection flush title="Live games" description="Public games being played now. Anyone can watch.">
-          <DataList
+          <DataList live
             label="Live games"
             columns={liveColumns}
             rows={lists.live}

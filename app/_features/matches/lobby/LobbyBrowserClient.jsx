@@ -98,6 +98,7 @@ export function LobbyBrowserClient({ initialAccount, initialLists }) {
   return (
     <>
       <LobbyBrowser
+        key={listOwner.current ?? "signed-out"}
         accountControl={accountControl}
         lists={lists}
         listsLoaded={listsLoaded}
