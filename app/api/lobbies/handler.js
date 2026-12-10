@@ -49,7 +49,10 @@ export const createLobbyListRoute =
     try {
       const account = await readSessionAccount(request, getSessionAccountImpl);
       const lists = await readLobbyDirectory(getService(), account, now());
-      return NextResponse.json(lists, { headers: { "Cache-Control": "private, no-store" } });
+      return NextResponse.json(lists, { headers: {
+        "Cache-Control": "private, no-store",
+        ...(account && { "X-SettleHex-Account": account.id }),
+      } });
     } catch (error) {
       return lobbyErrorResponse(error, "Failed to load lobbies.");
     }

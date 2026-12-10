@@ -11,6 +11,8 @@ import { playPressSound } from "../../../ui/pressSounds";
 import { getChatMessageCueDecision } from "../../game/effects/chatMessageCue";
 import { tabAttention } from "../../../../lib/client/tabAttention.js";
 import { detectLobbyArrival } from "./lobbyPresentation";
+import { getLobbyDeparture } from "./lobbyDeparture";
+import { directoryForReturn, fetchDirectory, hasDirectoryFor, rememberDirectory } from "./lobbyDirectorySnapshot";
 import { LobbyBrowserClient } from "./LobbyBrowserClient";
 import { useTableNavigation } from "./TableNavigation";
 import { LobbyArrival, lobbyFromListing } from "./LobbyArrival";
@@ -49,12 +51,25 @@ export function LobbyRoomClient({ lobbyId, listing, initialAccount, initialLobby
   const openTable = useTableNavigation();
   const navigate = useCallback((path) => {
     if (path === "/lobbies" && openTable) {
-      openTable(path, <LobbyBrowserClient initialAccount={account.account} />, { replace: true });
+      const departure = getLobbyDeparture();
+      const leavingId = departure?.status === "pending" && departure.accountId === account.account?.id
+        ? departure.lobbyId : null;
+      const lists = directoryForReturn(account.account?.id, leavingId);
+      openTable(path, <LobbyBrowserClient initialAccount={account.account} returnLists={lists} />, { replace: true });
     } else {
       router.push(path);
     }
   }, [account.account, openTable, router]);
-  useEffect(() => { router.prefetch("/lobbies"); }, [router]);
+  useEffect(() => {
+    router.prefetch("/lobbies");
+    // Direct invites and Play a Friend can enter a room before visiting the directory.
+    if (hasDirectoryFor(account.account?.id)) return;
+    const request = new AbortController();
+    void fetchDirectory(request.signal).then(({ lists, accountId }) => {
+      if (!request.signal.aborted) rememberDirectory(lists, accountId);
+    }).catch(() => {}); // A cold return still has the directory’s normal retry path.
+    return () => request.abort();
+  }, [account.account?.id, router]);
 
   const room = useLobbyRoom({
     lobbyId,

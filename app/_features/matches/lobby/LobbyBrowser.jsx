@@ -72,6 +72,7 @@ function OpenLobbyButton({ pending, disabled, onCreate, size = "md" }) {
 export function LobbyBrowser({
   lists,
   listsLoaded,
+  leaving = false,
   listError = "",
   retrying = false,
   createPending = false,
@@ -82,7 +83,7 @@ export function LobbyBrowser({
   accountControl = null,
 }) {
   const mine = lists.mine ?? [];
-  const createDisabled = !listsLoaded || mine.length > 0;
+  const createDisabled = leaving || !listsLoaded || mine.length > 0;
   const failed = Boolean(listError) && !listsLoaded;
   const lobbyColumns = [
     { key: "host", header: "Host", primary: true, lead: (lobby) => <Avatars players={(lobby.players ?? []).slice(0, 1)} />, render: (lobby) => nameCell(hostLabel(lobby)) },
@@ -108,7 +109,7 @@ export function LobbyBrowser({
       <Banner show={Boolean(listError) && !failed} variant="danger" title="Lobbies didn't refresh" body={listError} />
 
       <div>
-        <Presence show={mine.length > 0} collapse appear={false}>
+        <Presence key={String(listsLoaded)} show={mine.length > 0} collapse appear={false}>
           <div className="pb-ui-6">
             <PageSection flush title={mine.length === 1 ? "Your lobby" : "Your lobbies"}>
               <DataList live label="Your lobbies" columns={ownColumns} rows={mine} />
@@ -121,7 +122,7 @@ export function LobbyBrowser({
           {failed ? (
             <PageState variant="error" title="Lobbies didn't load" onRetry={onRetry} retrying={retrying} />
           ) : (
-            <DataList live
+            <DataList live={listsLoaded}
               label="Open lobbies"
               columns={openColumns}
               rows={lists.open}
@@ -141,7 +142,7 @@ export function LobbyBrowser({
 
       {failed ? null : (
         <PageSection flush title="Live games" description="Public games being played now. Anyone can watch.">
-          <DataList live
+          <DataList live={listsLoaded}
             label="Live games"
             columns={liveColumns}
             rows={lists.live}

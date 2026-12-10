@@ -41,6 +41,7 @@ describe("lobby API routes", () => {
       new Request("http://localhost/api/lobbies")
     );
     const own = await list(signedIn);
+    expect(own.headers.get("X-SettleHex-Account")).toBe(account.id);
     expect(own.headers.get("cache-control")).toContain("no-store");
     expect(await own.json()).toEqual({ mine: [{ id: "private" }, open[0]], open: [open[1]], live: [] });
     expect(await (await list(signedOut)).json()).toEqual({ mine: [], open, live: [] });

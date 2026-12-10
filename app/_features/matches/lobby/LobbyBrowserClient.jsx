@@ -9,6 +9,7 @@ import { useSiteAccount } from "../../account/useSiteAccount";
 import { LobbyRoomClient } from "./LobbyRoomClient";
 import { useTableNavigation } from "./TableNavigation";
 import { getLobbyDeparture, subscribeLobbyDeparture } from "./lobbyDeparture";
+import { fetchDirectory, rememberDirectory } from "./lobbyDirectorySnapshot";
 import { LobbyBrowser } from "./LobbyBrowser";
 import { OpeningLobbyRoom } from "./OpeningLobbyRoom";
 import { useLobbyCreation } from "./useLobbyCreation";
@@ -16,7 +17,7 @@ import { useLobbyCreation } from "./useLobbyCreation";
 const LIST_REFRESH_MS = 5000;
 const EMPTY_LISTS = { open: [], live: [], mine: [] };
 
-export function LobbyBrowserClient({ initialAccount, initialLists }) {
+export function LobbyBrowserClient({ initialAccount, initialLists, returnLists }) {
   const router = useRouter();
   const openTable = useTableNavigation();
   const account = useSiteAccount({ initialAccount, refreshOnChange: true });
@@ -29,8 +30,8 @@ export function LobbyBrowserClient({ initialAccount, initialLists }) {
     url.searchParams.delete("notice");
     window.history.replaceState(null, "", url);
   };
-  const [lists, setLists] = useState(initialLists ?? EMPTY_LISTS);
-  const [listsLoaded, setListsLoaded] = useState(Boolean(initialLists));
+  const [lists, setLists] = useState(initialLists ?? returnLists ?? EMPTY_LISTS);
+  const [listsLoaded, setListsLoaded] = useState(Boolean(initialLists ?? returnLists));
   const [listError, setListError] = useState("");
   const [retrying, setRetrying] = useState(false);
   const { creation, open, back } = useLobbyCreation("public");
@@ -39,16 +40,20 @@ export function LobbyBrowserClient({ initialAccount, initialLists }) {
   const accountId = account.account?.id;
   const listOwner = useRef(initialAccount?.id);
   const departure = useSyncExternalStore(subscribeLobbyDeparture, getLobbyDeparture, () => null);
+  // The server-rendered first visit can be followed immediately by a room visit.
+  useEffect(() => {
+    if (initialLists) rememberDirectory(initialLists, initialAccount?.id);
+  }, [initialLists, initialAccount?.id]);
+  const waitingForLeave = departure?.status === "pending" && departure.accountId === accountId;
   const refreshLists = useCallback(async () => {
     if (listRequest.current) return;
     const request = new AbortController();
     listRequest.current = request;
     try {
-      const response = await fetch("/api/lobbies", { cache: "no-store", signal: request.signal });
-      const body = await response.json().catch(() => null);
+      const result = await fetchDirectory(request.signal);
       if (request.signal.aborted) return;
-      if (!response.ok) throw new Error(body?.error || "Failed to load lobbies.");
-      setLists({ open: body?.open ?? [], live: body?.live ?? [], mine: body?.mine ?? [] });
+      rememberDirectory(result.lists, result.accountId);
+      setLists(result.accountId === (accountId ?? null) ? result.lists : { ...result.lists, mine: [] });
       setListsLoaded(true);
       setListError("");
     } catch (err) {
@@ -57,7 +62,7 @@ export function LobbyBrowserClient({ initialAccount, initialLists }) {
     } finally {
       if (listRequest.current === request) listRequest.current = null;
     }
-  }, []);
+  }, [accountId]);
 
   useEffect(() => {
     if (listOwner.current !== accountId) {
@@ -65,6 +70,7 @@ export function LobbyBrowserClient({ initialAccount, initialLists }) {
       setLists(EMPTY_LISTS);
       setListsLoaded(false);
     }
+    if (waitingForLeave) return;
     void refreshLists();
     window.addEventListener("focus", refreshLists);
     const interval = setInterval(refreshLists, LIST_REFRESH_MS);
@@ -74,7 +80,7 @@ export function LobbyBrowserClient({ initialAccount, initialLists }) {
       clearInterval(interval);
       window.removeEventListener("focus", refreshLists);
     };
-  }, [accountId, departure, refreshLists]);
+  }, [accountId, waitingForLeave, refreshLists]);
 
   const retry = async () => {
     setRetrying(true);
@@ -102,6 +108,7 @@ export function LobbyBrowserClient({ initialAccount, initialLists }) {
         accountControl={accountControl}
         lists={lists}
         listsLoaded={listsLoaded}
+        leaving={waitingForLeave}
         listError={listError}
         retrying={retrying}
         onCreate={open}
