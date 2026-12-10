@@ -40,6 +40,8 @@ export const createLobbyActionRoute =
       const lobbyId = requireLobbyId(resolved?.lobbyID);
       const account = await readSessionAccount(request, getSessionAccount);
       if (!account) return lobbyUnauthorizedResponse();
+      const expectedAccount = request.headers.get("X-SettleHex-Account");
+      if (expectedAccount && expectedAccount !== account.id) throw lobbyErrors.accountChanged();
       const body = action.body || (action.departure && request.body !== null) ? await readMatchRequestBody(request) : undefined;
       if ((action.departure || resolved.action === "chat") && body?.accountId != null && body.accountId !== account.id) {
         throw lobbyErrors.accountChanged();

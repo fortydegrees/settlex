@@ -50,8 +50,8 @@ export function departLobby({ lobbyId, action, accountId, seatKey }) {
   if (current?.status === "pending" && current.lobbyId === lobbyId && current.seatKey === seatKey &&
       current.accountId === accountId && current.action === action) return;
   const pending = { lobbyId, action, accountId, seatKey, status: "pending" };
-  publish(pending);
-  void confirmLobbyDeparture(pending).then((result) => {
+  pending.settled = confirmLobbyDeparture(pending).then((result) => {
     if (current === pending) publish(result.status === "done" ? null : { ...pending, ...result });
   });
+  publish(pending);
 }

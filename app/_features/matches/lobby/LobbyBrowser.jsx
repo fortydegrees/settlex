@@ -44,24 +44,11 @@ const ruleColumns = [
   { key: "timer", header: "Timer", width: "6rem", phone: "meta", render: (lobby) => timerLabel(lobby.settings?.timer), metaRender: (lobby) => `${timerLabel(lobby.settings?.timer)} timer` },
 ];
 
-const actionColumn = (verb, labelFor, onOpen, kind) => ({
-  key: "action",
-  header: <span className="sr-only">Action</span>,
-  width: "5.5rem",
-  align: "end",
-  render: (lobby) => (
-    <Button type="button" size="sm" variant={kind === "open" ? "primary" : "secondary"}
-      aria-label={`${verb} ${labelFor(lobby)}`} onClick={() => onOpen(lobby, kind)}>
-      {verb}
-    </Button>
-  ),
-});
-
-function OpenLobbyButton({ pending, disabled, onCreate, size = "md" }) {
+function CreateLobbyButton({ pending, disabled, onCreate }) {
   return (
-    <Button type="button" variant="primary" size={size} disabled={disabled || pending} onClick={onCreate}>
+    <Button type="button" variant="primary" size="md" disabled={disabled || pending} onClick={onCreate}>
       <PlusIcon className="h-5 w-5" aria-hidden="true" />
-      Open a lobby
+      Create lobby
     </Button>
   );
 }
@@ -83,75 +70,56 @@ export function LobbyBrowser({
   accountControl = null,
 }) {
   const mine = lists.mine ?? [];
+  const mineIds = new Set(mine.map((room) => room.id));
+  const rooms = [...mine, ...lists.open.filter((room) => !mineIds.has(room.id))];
   const createDisabled = leaving || !listsLoaded || mine.length > 0;
   const failed = Boolean(listError) && !listsLoaded;
   const lobbyColumns = [
     { key: "host", header: "Host", primary: true, lead: (lobby) => <Avatars players={(lobby.players ?? []).slice(0, 1)} />, render: (lobby) => nameCell(hostLabel(lobby)) },
     ...ruleColumns,
   ];
-  const openColumns = [...lobbyColumns, actionColumn("Join", (lobby) => `${hostLabel(lobby)}’s lobby`, onOpenLobby, "open")];
-  const ownColumns = [...lobbyColumns, actionColumn("Return", (lobby) => `to ${hostLabel(lobby)}’s lobby`, onOpenLobby, "open")];
   const liveColumns = [
     { key: "players", header: "Players", primary: true, lead: (lobby) => <Avatars players={lobby.players ?? []} />, render: (lobby) => nameCell(matchLabel(lobby)) },
     ...ruleColumns,
-    actionColumn("Watch", matchLabel, onOpenLobby, "live"),
   ];
 
   return (
     <PageFrame currentPath="/lobbies" account={accountControl}>
       <PageHeader
         title="Lobbies"
-        description="Join a waiting player, watch a live game, or open a lobby and set the rules yourself."
-        actions={<OpenLobbyButton pending={createPending} disabled={createDisabled} onCreate={onCreate} />}
+        actions={<CreateLobbyButton pending={createPending} disabled={createDisabled} onCreate={onCreate} />}
       />
 
-      <Banner show={Boolean(createError)} variant="danger" title="Couldn't open a lobby" body={createError} />
+      <Banner show={Boolean(createError)} variant="danger" title="Couldn't create lobby" body={createError} />
       <Banner show={Boolean(listError) && !failed} variant="danger" title="Lobbies didn't refresh" body={listError} />
 
-      <div>
-        <Presence key={String(listsLoaded)} show={mine.length > 0} collapse appear={false}>
-          <div className="pb-ui-6">
-            <PageSection flush title={mine.length === 1 ? "Your lobby" : "Your lobbies"}>
-              <DataList live label="Your lobbies" columns={ownColumns} rows={mine} />
-            </PageSection>
-          </div>
-        </Presence>
-
-        <PageSection flush title="Waiting for an opponent"
-          description={listsLoaded ? `${lists.open.length} open` : null}>
-          {failed ? (
-            <PageState variant="error" title="Lobbies didn't load" onRetry={onRetry} retrying={retrying} />
-          ) : (
-            <DataList live={listsLoaded}
-              label="Open lobbies"
-              columns={openColumns}
-              rows={lists.open}
-              loading={!listsLoaded}
-              skeletonRows={3}
-              empty={
-                <PageState
-                  title={mine.length ? "No other open lobbies" : "No open lobbies right now"}
-                  body={mine.length ? undefined : "Open one and it shows here for anyone to join. You can make it private inside."}
-                  actions={!mine.length && <OpenLobbyButton size="sm" pending={createPending} disabled={createDisabled} onCreate={onCreate} />}
-                />
-              }
-            />
-          )}
-        </PageSection>
-      </div>
-
-      {failed ? null : (
-        <PageSection flush title="Live games" description="Public games being played now. Anyone can watch.">
+      <PageSection flush title="Open lobbies">
+        {failed ? (
+          <PageState variant="error" title="Lobbies didn't load" onRetry={onRetry} retrying={retrying} />
+        ) : (
           <DataList live={listsLoaded}
-            label="Live games"
-            columns={liveColumns}
-            rows={lists.live}
+            label="Open lobbies"
+            columns={lobbyColumns}
+            rows={rooms}
+            rowHref={(room) => room.lobbyUrl}
+            rowLabel={(room) => `${mineIds.has(room.id) ? "Return to" : "Join"} ${hostLabel(room)}’s lobby`}
+            onRowActivate={(room) => onOpenLobby(room, mineIds.has(room.id) ? "mine" : "open")}
+            rowCurrent={(room) => mineIds.has(room.id)}
+            currentTag="Your lobby"
             loading={!listsLoaded}
-            skeletonRows={2}
-            empty={<PageState title="No public games right now" body="Games from public lobbies show here while they're played." />}
+            skeletonRows={3}
+            empty={<PageState title="No open lobbies right now" />}
           />
+        )}
+      </PageSection>
+
+      <Presence show={lists.live.length > 0 && !failed} collapse appear={false}>
+        <PageSection flush title="Live games" description="Public games being played now. Anyone can watch.">
+          <DataList live label="Live games" columns={liveColumns} rows={lists.live}
+            rowHref={(room) => room.gameMatchID ? `/g/${room.gameMatchID}` : room.lobbyUrl}
+            rowLabel={(room) => `Watch ${matchLabel(room)}`} />
         </PageSection>
-      )}
+      </Presence>
     </PageFrame>
   );
 }

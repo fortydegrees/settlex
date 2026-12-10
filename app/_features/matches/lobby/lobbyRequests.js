@@ -24,7 +24,7 @@ export const requestLobbyJson = async (route, { method = "GET", body, keepalive,
 // without another write. Keep the original failure if the read is inconclusive.
 export async function requestLobbyAdmission(base, action, accountId, request = requestLobbyJson) {
   try {
-    return await request(`${base}/${action}`, { method: "POST" });
+    return await request(`${base}/${action}`, { method: "POST", accountId });
   } catch (error) {
     if (error.status && error.status < 500) throw error;
     const room = await request(base, { accountId }).catch(() => null);

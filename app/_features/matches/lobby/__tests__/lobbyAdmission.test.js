@@ -8,7 +8,7 @@ describe("lobby admission", () => {
     const room = { viewer: { seated: true } };
     const request = vi.fn().mockRejectedValueOnce(new TypeError("lost reply")).mockResolvedValueOnce(room);
     await expect(requestLobbyAdmission(base, "arrive", "original", request)).resolves.toBe(room);
-    expect(request.mock.calls).toEqual([[`${base}/arrive`, { method: "POST" }], [base, { accountId: "original" }]]);
+    expect(request.mock.calls).toEqual([[`${base}/arrive`, { method: "POST", accountId: "original" }], [base, { accountId: "original" }]]);
   });
 
   it.each([null, { viewer: { seated: false } }])("retains the failure when the original seat cannot be confirmed", async room => {

@@ -860,11 +860,12 @@
   }
   .settlehex-ui-data-row[data-interactive="true"]:active::before { opacity: 1; background: var(--settlehex-ui-surface-row-wash-press); transition-duration: var(--settlehex-ui-motion-press); }
   .settlehex-ui-data-target { min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; text-decoration: none; cursor: pointer; }
+  .settlehex-ui-data-target:empty { position: absolute; inset: 0; z-index: 1; }
   .settlehex-ui-data-target::after { content: ""; position: absolute; inset: 0; border-radius: var(--settlehex-ui-radius-small); }
   .settlehex-ui-data-target:focus-visible { outline: none; }
   .settlehex-ui-data-target:focus-visible::after { outline: 2px var(--settlehex-ui-focus-style, solid) var(--settlehex-ui-focus); outline-offset: 2px; }
   /* Controls inside a linked row sit above its stretched target. */
-  .settlehex-ui-data-cell :is(a, button, input, select, label):not(.settlehex-ui-data-target) { position: relative; z-index: 1; }
+  .settlehex-ui-data-cell :is(a, button, input, select, label):not(.settlehex-ui-data-target) { position: relative; z-index: 2; }
 
   .settlehex-ui-skeleton { background: var(--settlehex-ui-border-default); animation: settlehex-ui-skeleton-pulse 1.6s var(--settlehex-ui-motion-settle) infinite alternate; }
   .settlehex-ui-page-state-icon { background: var(--settlehex-ui-surface-inset); color: var(--settlehex-ui-text-brand); }

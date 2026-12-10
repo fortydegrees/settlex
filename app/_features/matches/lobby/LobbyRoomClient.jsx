@@ -11,7 +11,6 @@ import { playPressSound } from "../../../ui/pressSounds";
 import { getChatMessageCueDecision } from "../../game/effects/chatMessageCue";
 import { tabAttention } from "../../../../lib/client/tabAttention.js";
 import { detectLobbyArrival } from "./lobbyPresentation";
-import { getLobbyDeparture } from "./lobbyDeparture";
 import { directoryForReturn, fetchDirectory, hasDirectoryFor, rememberDirectory } from "./lobbyDirectorySnapshot";
 import { LobbyBrowserClient } from "./LobbyBrowserClient";
 import { useTableNavigation } from "./TableNavigation";
@@ -42,19 +41,17 @@ function LobbyMessage({ accountControl, title, body, onBack, onRetry, retrying }
   );
 }
 
-export function LobbyRoomClient({ lobbyId, listing, initialAccount, initialLobby = null }) {
+export function LobbyRoomClient({ lobbyId, listing, claimOnOpen = false, initialAccount, initialLobby = null }) {
   const router = useRouter();
   const account = useSiteAccount({ initialAccount });
   const accountControl = initialAccount !== undefined || account.accountReady || account.hasIdentity
     ? <SiteAccountMenu account={account} /> : <AccountPlaceholder />;
   const [notice, setNotice] = useState("");
   const openTable = useTableNavigation();
-  const navigate = useCallback((path) => {
+  const navigate = useCallback((path, departingRoom) => {
     if (path === "/lobbies" && openTable) {
-      const departure = getLobbyDeparture();
-      const leavingId = departure?.status === "pending" && departure.accountId === account.account?.id
-        ? departure.lobbyId : null;
-      const lists = directoryForReturn(account.account?.id, leavingId);
+      const lists = directoryForReturn(account.account?.id, departingRoom);
+      if (lists && departingRoom) rememberDirectory(lists, account.account?.id);
       openTable(path, <LobbyBrowserClient initialAccount={account.account} returnLists={lists} />, { replace: true });
     } else {
       router.push(path);
@@ -73,7 +70,8 @@ export function LobbyRoomClient({ lobbyId, listing, initialAccount, initialLobby
 
   const room = useLobbyRoom({
     lobbyId,
-    initialLobby: initialLobby ?? getCreatedLobby(lobbyId),
+    initialLobby: initialLobby ?? (listing ? null : getCreatedLobby(lobbyId)),
+    claimOnOpen,
     ensureIdentity: ensurePlayAccount,
     navigate,
     accountId: account.account?.id,
@@ -126,7 +124,7 @@ export function LobbyRoomClient({ lobbyId, listing, initialAccount, initialLobby
   }, [returnToList, kickCount, router]);
 
   if (returnToList) return null;
-  const displayLobby = room.lobby ?? lobbyFromListing(listing, account.account);
+  const displayLobby = room.lobby ?? lobbyFromListing(listing, claimOnOpen ? null : account.account);
   if (!room.lobby) {
     if (room.loadError?.status === 404) {
       return <LobbyMessage accountControl={accountControl} title="Lobby not found" body="Check the link, or ask for a new one." onBack={() => navigate("/lobbies")} />;
@@ -174,7 +172,7 @@ export function LobbyRoomClient({ lobbyId, listing, initialAccount, initialLobby
       onUpdateSeat={room.updateSeat}
       onRemove={room.lobby ? room.remove : undefined}
       onLeave={room.leave}
-      onBack={() => navigate("/lobbies")}
+      onBack={() => navigate("/lobbies", room.confirmedLobby)}
       onBrowse={() => (room.view === "closed" && room.lobby?.viewer?.seated ? room.leave() : router.push("/lobbies"))}
     />
   );

@@ -89,10 +89,10 @@ export function LobbyBrowserClient({ initialAccount, initialLists, returnLists }
   };
 
   const openLobby = (lobby, kind) => {
-    if (kind === "open" && openTable) {
-      openTable(lobby.lobbyUrl, <LobbyRoomClient key={lobby.id} lobbyId={lobby.id} listing={lobby} initialAccount={account.account} />);
+    if (openTable) {
+      openTable(lobby.lobbyUrl, <LobbyRoomClient key={lobby.id} lobbyId={lobby.id} listing={lobby} claimOnOpen={kind === "open"} initialAccount={account.account} />);
     } else {
-      router.push(kind === "live" && lobby.gameMatchID ? `/g/${lobby.gameMatchID}` : lobby.lobbyUrl);
+      router.push(lobby.lobbyUrl);
     }
   };
 

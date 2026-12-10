@@ -1,7 +1,7 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- shipped game-piece SVGs are already sized. */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CheckIcon, EllipsisHorizontalIcon, PlusIcon, UserCircleIcon, UserMinusIcon } from "@heroicons/react/20/solid";
 import { PlayerAvatarEmoji } from "../../account/PlayerAvatarEmoji";
 import { profileHref } from "../../profile/profileFormat";
@@ -141,6 +141,16 @@ function SeatCard({ seat, seats, canPickColour, pending, colourDisabled, onPickC
 
 // An empty seat: seated players get the invite link, a visitor takes it.
 function OpenSeat({ lobby, mode, pending, onJoin }) {
+  const joining = mode === "joining";
+  const [showProgress, setShowProgress] = useState(false);
+  useEffect(() => {
+    if (!joining) {
+      setShowProgress(false);
+      return;
+    }
+    const timer = setTimeout(() => setShowProgress(true), 500);
+    return () => clearTimeout(timer);
+  }, [joining]);
   const joinable = mode === "join";
   const Container = joinable ? "button" : "div";
   return (
@@ -151,6 +161,14 @@ function OpenSeat({ lobby, mode, pending, onJoin }) {
       </span>
       <span className="grid min-w-0 flex-1 content-center gap-ui-2 text-left">
         <span className="type-title text-ink-secondary">Open seat</span>
+        {joining && <>
+          <span role="status" className="flex items-center gap-ui-1 type-caption text-ink-secondary">
+            <span className={`inline-flex items-center gap-ui-1 rounded-pill px-ui-2.5 py-ui-0.5 ${showProgress ? "" : "invisible"}`}>
+              <span aria-hidden="true" className="settlehex-ui-spinner" />Joining…
+            </span>
+          </span>
+          <span aria-hidden="true" className="h-11" />
+        </>}
         {mode === "invite" && <CopyInviteButton path={lobby.id ? `/lobby/${lobby.id}` : null} />}
       </span>
     </Container>
@@ -159,21 +177,17 @@ function OpenSeat({ lobby, mode, pending, onJoin }) {
 
 // The players face each other across the table. Seat count stays general:
 // two seats get the VS badge, more seats sit in a grid.
-export function LobbyFaceOff({ lobby, view, pending, colourDisabled = pending, onPickColour, onJoin, onRemove, joining, account }) {
-  const canPickColour = view === "host" || view === "guest";
-  const isSeated = canPickColour;
+export function LobbyFaceOff({ lobby, view, pending, kickDisabled = pending, colourDisabled = pending, onPickColour, onJoin, onRemove, joining }) {
+  const isSeated = view === "host" || view === "guest";
   const slots = Array.from({ length: lobby.seatCount }, (_, index) => lobby.seats[index] ?? null);
-  // Show the visitor which open seat they will take.
   const firstOpen = slots.indexOf(null);
-  if (joining && firstOpen >= 0) {
-    slots[firstOpen] = { name: account?.currentUsername, emoji: account?.avatarEmoji, isYou: true };
-  }
+  const openMode = joining ? "joining" : isSeated ? "invite" : "join";
   const seatFor = (seat, index) => (seat ? (
-    <SeatCard key={seat.isYou ? "self" : `seat-${seat.name}`} seat={seat} seats={lobby.seats} canPickColour={canPickColour || joining}
-      pending={pending} colourDisabled={colourDisabled} onPickColour={onPickColour} onRemove={view === "host" ? onRemove : undefined} />
+    <SeatCard key={seat.isYou ? "self" : `seat-${seat.name}`} seat={seat} seats={lobby.seats} canPickColour={isSeated}
+      pending={kickDisabled} colourDisabled={colourDisabled} onPickColour={onPickColour} onRemove={view === "host" ? onRemove : undefined} />
   ) : (
     <OpenSeat key={`open-${index}`} lobby={lobby}
-      mode={isSeated ? "invite" : view === "visitor" && index === firstOpen ? "join" : "none"} onJoin={onJoin} pending={pending} />
+      mode={index === firstOpen || isSeated ? openMode : "none"} onJoin={onJoin} pending={pending} />
   ));
   return (
     <section aria-labelledby="lobby-seats-heading" className={styles.stage} data-seats={lobby.seatCount}>

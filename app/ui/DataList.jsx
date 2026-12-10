@@ -36,7 +36,10 @@ function RowTarget({ href, onActivate, label, children }) {
   const content = beside ? null : children;
   if (href) {
     return (
-      <Link href={href} aria-label={beside ? label : undefined} className="settlehex-ui-data-target">
+      <Link href={href} onNavigate={onActivate ? (event) => {
+        event.preventDefault();
+        onActivate();
+      } : undefined} aria-label={beside ? label : undefined} className="settlehex-ui-data-target">
         {content}
       </Link>
     );
@@ -82,6 +85,7 @@ export function DataList({
   groupBy,
   groupLabel = (key) => key,
   currentKey,
+  rowCurrent,
   currentTag = null,
   live = false,
   loading = false,
@@ -155,8 +159,8 @@ export function DataList({
             <Rows>{group.rows.map((row) => {
               const key = rowKey(row);
               const href = rowHref?.(row) ?? null;
-              const activate = !href && onRowActivate ? () => onRowActivate(row) : null;
-              const current = currentKey !== undefined && currentKey !== null && key === currentKey;
+              const activate = onRowActivate ? () => onRowActivate(row) : null;
+              const current = rowCurrent ? rowCurrent(row) : currentKey != null && key === currentKey;
               const targetLabel = rowLabel && (href || activate) ? rowLabel(row) : undefined;
               return (
                 <div

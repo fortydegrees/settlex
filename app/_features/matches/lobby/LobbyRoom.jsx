@@ -136,8 +136,8 @@ export function LobbyRoom({
 
           {!isClosed && lobby ? (
             <>
-              <LobbyFaceOff lobby={lobby} view={view} onJoin={onJoin} onRemove={onRemove && kick} joining={expectingSeat} account={chatAccount}
-                pending={busy || starting} colourDisabled={seatControlsBusy || starting}
+              <LobbyFaceOff lobby={lobby} view={view} onJoin={onJoin} onRemove={onRemove && kick} joining={expectingSeat}
+                pending={busy || starting} kickDisabled={settingsBlocked} colourDisabled={seatControlsBusy || starting}
                 onPickColour={(color) => onUpdateSeat?.({ color })} />
               <LobbyRuleTiles lobby={lobby} canEdit={view === "host" && !starting} pending={settingsBlocked} onConfigure={onConfigure} />
             </>

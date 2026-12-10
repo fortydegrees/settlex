@@ -7,7 +7,7 @@ import { applyLobbyPreview, resolveLobbyView } from "./lobbyPresentation";
 import { createLobbyChatSender } from "./lobbyChatOutbox";
 import { requestLobbyAdmission, requestLobbyJson } from "./lobbyRequests";
 import { useLobbyPagePresence } from "./useLobbyPagePresence";
-import { departLobby } from "./lobbyDeparture";
+import { departLobby, getLobbyDeparture } from "./lobbyDeparture";
 import { createLobbySeatChanges, previewLobbySeat } from "./lobbySeatChanges";
 import { clearCreatedLobby } from "./useLobbyCreation";
 
@@ -31,7 +31,7 @@ const rememberGameSeat = (game, playerName) => {
   }
 };
 
-export function useLobbyRoom({ lobbyId, initialLobby = null, ensureIdentity, navigate, accountId }) {
+export function useLobbyRoom({ lobbyId, initialLobby = null, claimOnOpen = false, ensureIdentity, navigate, accountId }) {
   const [confirmedLobby, setLobby] = useState(initialLobby);
   const [loadError, setLoadError] = useState(null);
   const [pending, setPending] = useState({});
@@ -45,6 +45,7 @@ export function useLobbyRoom({ lobbyId, initialLobby = null, ensureIdentity, nav
   const [seatIntents, setSeatIntents] = useState([]);
   const seatChanges = useRef(null);
   const queue = useRef([]);
+  const queuedRemoval = useRef(null);
   const version = useRef(0);
   const streamVersion = useRef(0);
   const mutation = useRef(null);
@@ -80,9 +81,9 @@ export function useLobbyRoom({ lobbyId, initialLobby = null, ensureIdentity, nav
   }, [base, lobbyId]);
 
   useEffect(() => {
-    void refresh();
+    if (!claimOnOpen) void refresh();
     return () => { version.current += 1; };
-  }, [refresh]);
+  }, [claimOnOpen, refresh]);
 
   useEffect(() => {
     if (!watching || typeof EventSource === "undefined") return undefined;
@@ -143,15 +144,15 @@ export function useLobbyRoom({ lobbyId, initialLobby = null, ensureIdentity, nav
       });
   }, [base, lobby, navigate, view]);
 
-  const begin = useCallback((key) => {
+  const begin = useCallback((key, preserveError = false) => {
     version.current += 1;
     mutation.current = key;
     setPending({ [key]: true });
     setAdmissionError("");
-    setError("");
+    if (!preserveError) setError("");
   }, []);
 
-  const finish = useCallback(() => {
+  const finish = useCallback((reread = true) => {
     mutation.current = null;
     if (leaving.current || !mounted.current) return;
     // Reopen the stream from server truth. Frames queued on the old stream
@@ -159,23 +160,27 @@ export function useLobbyRoom({ lobbyId, initialLobby = null, ensureIdentity, nav
     streamVersion.current += 1;
     setStreamEpoch((epoch) => epoch + 1);
     setPending({});
-    void refresh();
+    if (reread) void refresh();
   }, [refresh]);
 
-  const act = useCallback(async (key, body) => {
+  const act = useCallback(async (key, body, preserveError = false) => {
     if (mutation.current || leaving.current) return;
-    begin(key);
+    begin(key, preserveError);
     const admission = ["arrive", "join", "rejoin"].includes(key);
     let expectedAccount = accountId;
+    let admissionConfirmed = false;
     try {
-      if (key === "join" || key === "arrive") {
-        const identity = await ensureIdentity();
-        expectedAccount = identity?.account?.id ?? expectedAccount;
+      if (admission) {
+        const departure = getLobbyDeparture();
+        if (departure?.status === "pending" && departure.lobbyId === lobbyId) await departure.settled;
+        if (!mounted.current || leaving.current) return;
+        if (!expectedAccount && key !== "rejoin") expectedAccount = (await ensureIdentity())?.account?.id;
         if (!mounted.current || leaving.current) return;
       }
       const next = admission
         ? await requestLobbyAdmission(base, key, expectedAccount)
         : await requestLobbyJson(`${base}/${key}`, { method: "POST", body });
+      admissionConfirmed = admission;
       if (mounted.current && !leaving.current) setLobby(next.lobby ?? next);
       else if (["arrive", "join", "rejoin"].includes(key) && next.viewer?.seated) {
         const seat = next.seats.find((seat) => seat.isYou);
@@ -190,16 +195,22 @@ export function useLobbyRoom({ lobbyId, initialLobby = null, ensureIdentity, nav
         report(err?.message || "Something went wrong.");
       }
     } finally {
-      finish();
+      finish(!admissionConfirmed);
     }
-  }, [accountId, base, begin, ensureIdentity, finish]);
+  }, [accountId, base, begin, ensureIdentity, finish, lobbyId]);
 
   // Try once per visit. A spectator can choose an open seat later.
   useEffect(() => {
-    if (arrived.current || confirmedLobby?.status !== "open" || confirmedLobby.starting) return;
+    if (arrived.current) return;
+    if (!confirmedLobby && claimOnOpen) {
+      arrived.current = true;
+      void act("arrive");
+      return;
+    }
+    if (confirmedLobby?.status !== "open" || confirmedLobby.starting) return;
     arrived.current = true;
     if (!confirmedLobby.viewer?.seated && !confirmedLobby.viewer?.reconnectSeatKey) void act("arrive");
-  }, [act, confirmedLobby]);
+  }, [act, claimOnOpen, confirmedLobby]);
 
   const updateSeat = async (patch) => {
     if (!mounted.current || leaving.current || (mutation.current && mutation.current !== "seat")) return;
@@ -222,7 +233,7 @@ export function useLobbyRoom({ lobbyId, initialLobby = null, ensureIdentity, nav
   };
 
   const configure = async (patch) => {
-    if (leaving.current || (mutation.current && mutation.current !== "settings")) return;
+    if (leaving.current || queuedRemoval.current || (mutation.current && mutation.current !== "settings")) return;
     queue.current.push(patch);
     setPatches([...queue.current]);
     if (mutation.current) return;
@@ -257,7 +268,22 @@ export function useLobbyRoom({ lobbyId, initialLobby = null, ensureIdentity, nav
       queue.current.shift();
       if (!leaving.current) setPatches([...queue.current]);
     }
-    finish();
+    const seatKey = queuedRemoval.current;
+    queuedRemoval.current = null;
+    if (seatKey && mounted.current && !leaving.current) {
+      mutation.current = null;
+      await act("remove", { seatKey }, true);
+    } else {
+      finish();
+    }
+  };
+
+  const remove = (seatKey) => {
+    if (mutation.current !== "settings") return act("remove", { seatKey });
+    if (!queuedRemoval.current) {
+      queuedRemoval.current = seatKey;
+      setPending({ settings: true, remove: true });
+    }
   };
 
   const leave = () => {
@@ -265,9 +291,12 @@ export function useLobbyRoom({ lobbyId, initialLobby = null, ensureIdentity, nav
     leaving.current = true;
     version.current += 1;
     queue.current = [];
+    clearCreatedLobby(lobbyId);
     setPending({ leave: true });
     departLobby({ lobbyId, action: "leave", accountId, seatKey: lobby?.seats?.find((seat) => seat.isYou)?.seatKey });
-    navigate("/lobbies");
+    // A pending switch to private must also hide this room on return.
+    const departingRoom = lobby.visibility === "private" ? { ...confirmedLobby, visibility: "private" } : confirmedLobby;
+    navigate("/lobbies", departingRoom);
   };
 
   const start = async () => {
@@ -313,7 +342,7 @@ export function useLobbyRoom({ lobbyId, initialLobby = null, ensureIdentity, nav
     sendMessage,
     updateSeat,
     configure,
-    remove: (seatKey) => act("remove", { seatKey }),
+    remove,
     leave,
   };
 }

@@ -75,6 +75,16 @@ describe("lobby API routes", () => {
     expect(await refused.json()).toEqual({ error: "Only the host can do that.", code: "NOT_HOST" });
   });
 
+  it("keeps a directory click from claiming a seat under a different account", async () => {
+    const { createLobbyActionRoute } = await load("app", "api", "lobbies", "[lobbyID]", "[action]", "handler.js");
+    const service = { join: vi.fn() };
+    const route = createLobbyActionRoute({ getSessionAccount: signedIn, getService: () => service });
+    const request = new Request("http://localhost/x", { method: "POST", headers: { "X-SettleHex-Account": "previous-account" } });
+    const response = await route(request, { params: Promise.resolve({ lobbyID: "abcdef123", action: "arrive" }) });
+    expect(await response.json()).toMatchObject({ code: "ACCOUNT_CHANGED" });
+    expect(service.join).not.toHaveBeenCalled();
+  });
+
   it("rejects chat from a composer belonging to a different signed-in account", async () => {
     const { createLobbyActionRoute } = await load("app", "api", "lobbies", "[lobbyID]", "[action]", "handler.js");
     const service = { sendMessage: vi.fn(async () => ({ id: "m" })) };

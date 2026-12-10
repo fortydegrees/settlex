@@ -151,7 +151,8 @@ export const Browser = {
     <LobbyBrowser
       {...browserArgs}
       lists={{
-        open: [listed(), listed({ id: "o2", hostName: "Linus_T", players: [{ name: "Linus_T", emoji: "🐢", color: "green" }], settings: custom, preset: "custom" })],
+        mine: [listed()],
+        open: [listed({ id: "o2", lobbyUrl: "/lobby/o2", hostName: "Linus_T", players: [{ name: "Linus_T", emoji: "🐢", color: "green" }], settings: custom, preset: "custom" })],
         live: [listed({
           id: "l1",
           players: [{ name: "HarbourFox", emoji: "🦊", color: "orange" }, { name: "Grace_H", emoji: "😀", color: "royal" }],
@@ -177,11 +178,11 @@ export const BrowserLiveUpdates = {
   play: async ({ canvasElement }) => {
     const screen = within(canvasElement);
     const toggle = screen.getByRole("button", { name: "Toggle public lobby" });
-    const join = screen.getByRole("button", { name: /Join HarbourFox/ });
+    const join = screen.getByRole("link", { name: /Join HarbourFox/ });
     await userEvent.click(toggle);
     await waitFor(() => expect(join).not.toBeInTheDocument());
     await userEvent.click(toggle);
-    await expect(await screen.findByRole("button", { name: /Join HarbourFox/ })).toBeEnabled();
+    await expect(await screen.findByRole("link", { name: /Join HarbourFox/ })).toBeVisible();
   },
 };
 export const BrowserEmpty = { render: () => <LobbyBrowser {...browserArgs} lists={{ open: [], live: [] }} /> };
