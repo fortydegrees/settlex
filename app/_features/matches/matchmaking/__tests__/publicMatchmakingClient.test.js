@@ -21,11 +21,13 @@ describe("public matchmaking client contract", () => {
         body: JSON.stringify(identity),
       },
     });
-    expect(buildCancelPublicMatchmakingRequest(identity)).toEqual({
+    expect(buildCancelPublicMatchmakingRequest({ ...identity, accountId: "acct1" })).toEqual({
       route: "/api/matches/matchmake",
       init: {
         method: "DELETE",
-        headers: { "Content-Type": "application/json" },
+        signal: expect.any(AbortSignal),
+        keepalive: true,
+        headers: { "Content-Type": "application/json", "X-SettleHex-Account": "acct1" },
         body: JSON.stringify(identity),
       },
     });

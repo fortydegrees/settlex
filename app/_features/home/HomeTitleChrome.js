@@ -95,13 +95,6 @@ function HomeMetaChrome({
 
 function SystemActionButton({ action, disabled, isActive, onSelectMode }) {
   const Icon = action.icon;
-  const activeLabel =
-    action.id.startsWith("bot")
-      ? "Starting…"
-      : action.id === "friend"
-      ? "Creating…"
-      : "Finding…";
-  const label = isActive ? activeLabel : action.label;
   const pressSound = usePressSound("hi75-soft", { enabled: !disabled });
 
   return (
@@ -109,6 +102,7 @@ function SystemActionButton({ action, disabled, isActive, onSelectMode }) {
       className={modeStyles.button}
       faceClassName={`settlehex-ui-button settlehex-ui-button-${action.variant} ${modeStyles.face}`}
       disabled={disabled}
+      aria-busy={isActive || undefined}
       data-active={isActive ? "true" : undefined}
       onClick={() => onSelectMode(action.id)}
       {...pressSound}
@@ -123,7 +117,7 @@ function SystemActionButton({ action, disabled, isActive, onSelectMode }) {
             action.tileLabel
           )}
         </span>
-        <span className={modeStyles.label}>{label}</span>
+        <span className={modeStyles.label}>{isActive && action.id.startsWith("bot") ? "Starting…" : action.label}</span>
         <span className={modeStyles.marker} aria-hidden={action.badge === "+"}>
           {action.badge}
         </span>

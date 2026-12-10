@@ -115,7 +115,7 @@ export const SignedOutIdle = {
     );
     expect(args.onSelectMode).toHaveBeenCalledWith("queue");
     await waitFor(() =>
-      expect(screen.getByText("Finding…")).toBeVisible()
+      expect(screen.getByRole("button", { name: /Play Online/ })).toHaveAttribute("aria-busy", "true")
     );
   },
 };

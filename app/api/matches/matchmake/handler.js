@@ -99,6 +99,11 @@ export const createPublicMatchmakingCancelRoute =
       });
       if (!sessionAccount?.account) return unauthorizedResponse();
 
+      const expectedAccount = request.headers.get("X-SettleHex-Account");
+      if (expectedAccount && expectedAccount !== sessionAccount.account.id) {
+        return NextResponse.json({ code: "ACCOUNT_CHANGED", error: "Switch back to the account that started this search." }, { status: 409 });
+      }
+
       const payload = await request.json();
       const creationMode = resolvePublicMatchmakingMode(payload?.modeId ?? "duel");
       const result = await cancelPublicMatchmakingForAccountImpl({

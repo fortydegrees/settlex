@@ -11,7 +11,8 @@ import { playPressSound } from "../../../ui/pressSounds";
 import { getChatMessageCueDecision } from "../../game/effects/chatMessageCue";
 import { tabAttention } from "../../../../lib/client/tabAttention.js";
 import { detectLobbyArrival } from "./lobbyPresentation";
-import { OpeningHomeTable } from "../../home/OpeningHomeTable";
+import { HomeTableClient } from "../../home/HomeTableClient";
+import { useTableNavigation } from "./TableNavigation";
 import { LobbyArrival } from "./LobbyArrival";
 import { LobbyRoom } from "./LobbyRoom";
 import { AccountPlaceholder, SiteAccountMenu } from "../../account/SiteAccountMenu";
@@ -45,11 +46,14 @@ export function LobbyRoomClient({ lobbyId, listing, initialAccount = null, initi
   const accountControl = account.accountReady || account.hasIdentity
     ? <SiteAccountMenu account={account} /> : <AccountPlaceholder />;
   const [notice, setNotice] = useState("");
-  const [openingHome, setOpeningHome] = useState(false);
+  const openTable = useTableNavigation();
   const navigate = useCallback((path) => {
-    if (path === "/") setOpeningHome(true);
-    router.push(path);
-  }, [router]);
+    if (path === "/" && openTable) {
+      openTable("/", <HomeTableClient initialAccount={account.account} />);
+    } else {
+      router.push(path);
+    }
+  }, [account.account, openTable, router]);
   useEffect(() => { router.prefetch("/"); router.prefetch("/lobbies"); }, [router]);
 
   const room = useLobbyRoom({
@@ -106,7 +110,6 @@ export function LobbyRoomClient({ lobbyId, listing, initialAccount = null, initi
     if (returnToList) router.replace(kickCount >= 2 ? "/lobbies?notice=final-kick" : "/lobbies?notice=kicked");
   }, [returnToList, kickCount, router]);
 
-  if (openingHome) return <OpeningHomeTable account={accountControl} />;
   if (returnToList) return null;
   if (!room.lobby) {
     if (room.loadError?.status === 404) {
@@ -118,6 +121,7 @@ export function LobbyRoomClient({ lobbyId, listing, initialAccount = null, initi
     }
     return <LobbyArrival listing={listing} account={account.account} accountControl={accountControl} />;
   }
+  if (kicked && room.pending.rejoin) return <LobbyArrival accountControl={accountControl} />;
   if (kicked) {
     const back = () => router.replace("/lobbies");
     return (
@@ -126,7 +130,7 @@ export function LobbyRoomClient({ lobbyId, listing, initialAccount = null, initi
           description={canRejoin ? "You can rejoin this lobby once." : "This lobby is no longer open."}
           actions={<>
             <Button variant="secondary" onClick={back}>Back to lobbies</Button>
-            {canRejoin && <Button onClick={room.rejoin} pending={Boolean(room.pending.rejoin)} pendingLabel="Rejoining…">Rejoin lobby</Button>}
+            {canRejoin && <Button onClick={room.rejoin}>Rejoin lobby</Button>}
           </>}>
           {room.error && <p role="alert" className="type-body-small text-ink-danger">{room.error}</p>}
         </Dialog>

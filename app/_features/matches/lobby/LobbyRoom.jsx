@@ -118,8 +118,8 @@ export function LobbyRoom({
               ) : !isClosed && lobby ? <VisibilityTag visibility={lobby.visibility} /> : null}
               {view === "visitor" && lobby.seats.length >= lobby.seatCount && <span className="type-label text-ink-secondary">Spectating</span>}
               {!isClosed ? (
-                <Button type="button" variant="secondary" size="sm" pending={Boolean(departing)} pendingLabel="Leaving…"
-                  disabled={provisional || (blocked && !departing)} onClick={isSeated ? () => onLeave?.("/") : onBack}>
+                <Button type="button" variant="secondary" size="sm"
+                  disabled={blocked || provisional} onClick={isSeated ? () => onLeave?.("/") : onBack}>
                   <ArrowLeftStartOnRectangleIcon aria-hidden="true" className="h-5 w-5" />Leave
                 </Button>
               ) : null}

@@ -68,13 +68,25 @@ site-wide sweep tracks the gaps.
 
 A click should visibly acknowledge the player's intent on the next paint. Choose
 the feedback that matches the action and keep the server authoritative.
+Opening, joining and leaving a lobby should feel like navigation. Paint the
+destination with known information and enable seat-dependent actions when the
+server confirms them. A background request alone needs no spinner.
+Use `useTableNavigation` when the destination can render and check its own
+data. It keeps the screen mounted as the URL changes, so a click on the
+destination during navigation still counts exactly once.
+
+Reserve spinners for waits the player expects, such as account creation,
+setting up a bot game or finding an opponent. For ranked search, keep **Play
+Online** as the label and swap its icon for a spinner for the whole search.
+Put phase changes such as **Match found** in the dialog. Stop the search
+indicator as soon as the player cancels.
 
 | Interaction | Reuse | What a slow or failed response should do |
 | --- | --- | --- |
 | URL-backed result filter | `RouteFilterSection` with `RouteFilterError` at the data loader | Select immediately, keep further choices available, mark old rows busy, and restore the previous URL on failure. |
 | Reversible seat choice | `createLobbySeatChanges` for Ready and colour | Preview the player's own choice. Preserve their last edit through a delayed reply. Verify the seat, rules and edit version before retrying. |
 | Append a chat message | `createLobbyChatOutbox` | Show the outgoing row immediately. Match the stream and the reply by request ID. Retry the original send while the server can deduplicate it. |
-| Navigation with a background write | `departLobby` and the destination's status slot | Show the destination immediately. Keep enough identity to verify the departure and offer recovery after navigation. |
+| Navigation with a background write | `TableNavigationProvider`, `departLobby` and the destination's status slot | Show the destination immediately. Keep enough identity to verify the departure and offer recovery after navigation. |
 | An outcome only the server can decide | `Button` with `pending` on the clicked action | Acknowledge the click in place, guard competing actions, then proceed when the server confirms the result. |
 
 Button weights follow the job, not the colour:

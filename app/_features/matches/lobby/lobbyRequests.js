@@ -19,3 +19,16 @@ export const requestLobbyJson = async (route, { method = "GET", body, keepalive,
   }
   return details;
 };
+
+// If a seat claim loses its reply, the authenticated room can confirm it
+// without another write. Keep the original failure if the read is inconclusive.
+export async function requestLobbyAdmission(base, action, accountId, request = requestLobbyJson) {
+  try {
+    return await request(`${base}/${action}`, { method: "POST" });
+  } catch (error) {
+    if (error.status && error.status < 500) throw error;
+    const room = await request(base, { accountId }).catch(() => null);
+    if (room?.viewer?.seated) return room;
+    throw error;
+  }
+}

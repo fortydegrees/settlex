@@ -1,10 +1,11 @@
 import { act, startTransition, Suspense, use, useLayoutEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { PathnameContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime";
+import { TableNavigationProvider, useTableNavigation } from "../lobby/TableNavigation";
 import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { expect, fn, waitFor, within } from "@storybook/test";
 import { useLobbyHomeActions } from "../lobby/useLobbyHomeActions";
 import { HomeTableClient } from "../../home/HomeTableClient";
-import { buildSystemActions, HomeGameModeDock } from "../../home/HomeTitleChrome";
 import { MatchAlertContext } from "../alerts/MatchAlertProvider";
 import { matchAlertFixtures } from "../../dev/storybook/accountFixtures";
 import { readLastActiveMatch, writeLastActiveMatch } from "../session/activeMatchStorage";
@@ -54,9 +55,30 @@ function PendingRoute({ children, router, ready }) {
   return <output>{path}</output>;
 }
 
+function LeaveForHome() {
+  const open = useTableNavigation();
+  return <button onClick={() => open("/", <HomeTableClient initialAccount={account} initialBotOpponents={[]} />)}>Leave</button>;
+}
+
+function DelayedHomeRoute({ router, ready }) {
+  const [path, setPath] = useState("/lobby/fixture");
+  useLayoutEffect(() => {
+    router.push.mockImplementation(href => startTransition(async () => {
+      await ready;
+      startTransition(() => setPath(href));
+    }));
+  }, [ready, router]);
+  return <PathnameContext.Provider value={path}>
+    <output data-testid="committed-path">{path}</output>
+    <TableNavigationProvider>
+      {path === "/" ? <HomeTableClient initialAccount={account} initialBotOpponents={[]} /> : <LeaveForHome />}
+    </TableNavigationProvider>
+  </PathnameContext.Provider>;
+}
+
 async function withLobby(canvasElement, exercise, {
-  initialAccount = account, home = false, routeReady = null,
-  initialBotOpponents = [], restoredAccount = null, restoredBotOpponents = [],
+  initialAccount = account, home = false, routeReady = null, returnReady = null,
+  initialBotOpponents = [], restoredAccount = initialAccount, restoredBotOpponents = [],
 } = {}) {
   const host = within(canvasElement).getByTestId("public-search-root");
   const root = createRoot(host);
@@ -105,14 +127,6 @@ async function withLobby(canvasElement, exercise, {
   });
   function Probe() {
     lobby = useLobbyHomeActions({ initialAccount, onGameStartTransition: markGameStart });
-    if (routeReady) {
-      return <HomeGameModeDock
-        actions={buildSystemActions({ botEnabled: true })}
-        activeActionId={lobby.activeActionId}
-        isBusy={lobby.isBusy}
-        onSelectMode={id => id === "friend" ? lobby.actions.playFriend() : lobby.actions.playBot()}
-      />;
-    }
     const controls = {
       "Find online": lobby.actions.playOnline,
       "Play vs Bot": lobby.actions.playBot,
@@ -140,10 +154,10 @@ async function withLobby(canvasElement, exercise, {
     await act(async () => root.render(
       <AppRouterContext.Provider value={router}>
         <MatchAlertContext.Provider value={alerts}>
-          {routeReady ? (
+          {returnReady ? <DelayedHomeRoute router={router} ready={returnReady} /> : routeReady ? (
             <Suspense fallback={null}>
               <PendingRoute router={router} ready={routeReady}>
-                <Probe />
+                <HomeTableClient initialAccount={initialAccount} initialBotOpponents={initialBotOpponents} />
               </PendingRoute>
             </Suspense>
           ) : home ? <HomeTableClient initialAccount={initialAccount} initialBotOpponents={initialBotOpponents} /> : <Probe />}
@@ -166,7 +180,7 @@ export const CreateWhileNavigating = {
   play: reportPlay(async ({ canvasElement }) => {
     for (const [label, route, response, href] of [
       [/^Play vs Bot/, "/api/matches/create", { matchID: "created-match", playerID: "0", playerCredentials: "test-seat" }, "/g/created-match"],
-      [/^Play a Friend/, "/api/lobbies", { lobbyId: "created-lobby", lobbyUrl: "/lobby/created-lobby" }, "/lobby/created-lobby"],
+      [/^Play a Friend/, "/api/lobbies", { lobby: { id: "created-lobby", seats: [], settings: {} }, lobbyUrl: "/lobby/created-lobby" }, "/lobby/created-lobby"],
     ]) {
       const ready = deferred();
       await withLobby(canvasElement, async view => {
@@ -174,15 +188,57 @@ export const CreateWhileNavigating = {
         const control = within(canvasElement).getByRole("button", { name: label });
         await act(async () => control.click());
         expect(view.router.push).toHaveBeenCalledWith(href);
-        expect(control).toBeDisabled();
+        if (route === "/api/lobbies") expect(control).not.toBeInTheDocument();
+        else expect(control).toBeDisabled();
         await act(async () => control.click());
         expect(view.requests.filter(request => request.route === route)).toHaveLength(1);
         await view.settle(() => ready.resolve());
         expect(within(canvasElement).getByText(href)).toBeVisible();
-      }, { routeReady: ready.promise });
+      }, { routeReady: ready.promise, initialBotOpponents: [nativeBot] });
     }
   }),
 };
+export const SearchWhileReturningHome = {
+  play: reportPlay(async ({ canvasElement }) => {
+    const route = deferred();
+    await withLobby(canvasElement, async view => {
+      const screen = within(canvasElement.ownerDocument.body);
+      await view.click("Leave");
+      const online = screen.getByRole("button", { name: /Play Online/ });
+      await act(async () => online.click());
+      expect(screen.getByTestId("committed-path")).toHaveTextContent("/lobby/fixture");
+      await waitFor(() => expect(screen.getByRole("dialog", { name: /Finding a table/ })).toBeVisible());
+      await view.settle(() => route.resolve());
+      expect(screen.getByTestId("committed-path").textContent).toBe("/");
+      expect(online).toBeInTheDocument();
+      expect(online).toHaveAttribute("aria-busy", "true");
+      await waitFor(() => expect(screen.getByRole("dialog", { name: /Finding a table/ })).toBeVisible());
+      expect(view.requests.filter(request => request.method === "POST")).toHaveLength(1);
+    }, { returnReady: route.promise });
+  }),
+};
+
+export const DelayedLobbyCreation = {
+  play: reportPlay(async ({ canvasElement }) => withLobby(canvasElement, async view => {
+    const screen = within(canvasElement.ownerDocument.body);
+    const response = deferred();
+    view.api.respond = () => response.promise;
+    await act(async () => screen.getByRole("button", { name: /Play a Friend/ }).click());
+    expect(screen.getByRole("heading", { name: "Ada’s lobby" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Start game" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Copy invite link" })).toBeDisabled();
+    expect(screen.getByRole("complementary", { name: "Lobby chat" })).toBeVisible();
+    expect(screen.queryByText("Opening your lobby…")).not.toBeInTheDocument();
+    const first = view.requests.find(request => request.route === "/api/lobbies");
+    await view.settle(() => response.reject(new TypeError("connection lost")));
+    await waitFor(() => expect(screen.getByText("connection lost")).toBeVisible());
+    view.api.respond = () => ({ lobby: { id: "created-lobby", seats: [], settings: {} }, lobbyUrl: "/lobby/created-lobby" });
+    await act(async () => screen.getByRole("button", { name: "Try again" }).click());
+    expect(view.requests.at(-1).body.requestId).toBe(first.body.requestId);
+    expect(view.router.push).toHaveBeenCalledWith("/lobby/created-lobby");
+  }, { home: true })),
+};
+
 async function withClock(exercise) {
   const old = { now: Date.now, setInterval: window.setInterval, clearInterval: window.clearInterval, setTimeout: window.setTimeout, clearTimeout: window.clearTimeout };
   let now = 1000;
@@ -286,6 +342,7 @@ export const CommittedAndAmbiguousResults = {
           view.events.push(["navigate", href]);
         });
         await view.click("Find online");
+        expect(view.lobby.searchState.phase).toBe("matchFound");
         expect(view.events).toEqual([["mark", "filled-duel"], ["navigate", "/g/filled-duel"]]);
         expect(view.requests.map(request => request.method)).toEqual(lostResponse ? ["POST", "DELETE"] : ["POST"]);
         expect(view.requests[0]).toMatchObject({ route: "/api/matches/matchmake", body: { modeId: "duel" } });
@@ -307,7 +364,7 @@ export const CommittedAndAmbiguousResults = {
         expect(await view.actionResult).toBe(false);
         expect(view.lobby.searchState).not.toBeNull();
         expect(view.lobby.isBusy).toBe(true);
-        expect(view.lobby.error).toContain("Could not confirm");
+        expect(view.lobby.searchState.phase).toBe("cancelUnconfirmed");
         expect(view.requests.map(request => request.method)).toEqual(["POST", "DELETE", "DELETE"]);
         expect(view.requests.every(request => request.route === "/api/matches/matchmake")).toBe(true);
         expect(view.router.push).not.toHaveBeenCalled();
@@ -377,15 +434,18 @@ export const CancellationRacesAndStorage = {
 
 export const IdentityAndCleanup = {
   play: reportPlay(async ({ canvasElement, step }) => withClock(async clock => {
-    await step("Missing identity opens the entry flow without matchmaking", async () => withLobby(canvasElement, async view => {
+    await step("Search waits for a player identity before sending matchmaking", async () => withLobby(canvasElement, async view => {
+      const identity = deferred();
+      view.api.restoreAccount = () => identity.promise;
       await view.click("Find online");
-      expect(view.lobby.entryModal).toMatchObject({ open: true, mode: "play-username", intent: "online" });
       expect(view.requests).toEqual([]);
+      await view.settle(() => identity.resolve(account));
+      expect(view.requests.map(request => request.method)).toEqual(["POST"]);
     }, { initialAccount: null }));
     await step("A failed account bootstrap clears search without sending a matchmaking mutation", async () => withLobby(canvasElement, async view => {
       view.api.restoreAccount = async () => { throw new TypeError("account service offline"); };
       await view.click("Find online");
-      expect(view.lobby.error).toBe("Pick a username first.");
+      expect(view.lobby.error).toBe("account service offline");
       expect(view.lobby.searchState).toBeNull();
       expect(view.lobby.activeActionId).toBeNull();
       expect(view.requests).toEqual([]);
@@ -514,7 +574,7 @@ export const NewerSearchCancellationOwnership = {
           await view.settle(() => newer.resolve({}));
           expect(await newCancellation).toBe(false);
           expect(view.lobby.isSearchCancelPending).toBe(false);
-          expect(view.lobby.error).toContain("Could not confirm");
+          expect(view.lobby.searchState.phase).toBe("cancelUnconfirmed");
           view.api.respond = async () => ({ status: "cancelled" });
           await view.click("Cancel search");
           expect(await view.actionResult).toBe(true);
@@ -530,13 +590,45 @@ export const NewerSearchCancellationOwnership = {
 export const ProductionLobby = {
   play: reportPlay(async ({ canvasElement }) => withLobby(canvasElement, async view => {
     const screen = within(canvasElement.ownerDocument.body);
-    const online = await screen.findByRole("button", { name: /play online|find.*match|play.*human|online/i });
-    await act(async () => online.click());
-    expect(await screen.findByRole("button", { name: "Cancel", exact: true })).toBeVisible();
-    expect(view.requests[0].route).toBe("/api/matches/matchmake");
-    await act(async () => screen.getByRole("button", { name: "Cancel", exact: true }).click());
-    expect(screen.queryByRole("button", { name: "Cancel", exact: true })).not.toBeInTheDocument();
+    const online = await screen.findByRole("button", { name: /Play Online/ });
+    const pending = deferred();
+    let reply = pending.promise;
+    view.api.respond = async (_route, init, body) => init.method === "DELETE" ? reply : waitingSeat(body);
+    const click = button => act(async () => button.click());
+
+    await click(online);
+    expect(view.requests.at(-1)).toMatchObject({ route: "/api/matches/matchmake", method: "POST" });
+    expect(online).toHaveTextContent("Play Online");
+    expect(online).toHaveAttribute("aria-busy", "true");
+    await click(await screen.findByRole("button", { name: "Cancel", exact: true }));
+    expect(online).not.toHaveAttribute("aria-busy");
+    // Hold DELETE open beyond the dialog's normal exit animation.
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("Cancelling search…")).toBeVisible(), { timeout: 2000 });
+    expect(online).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Play a Friend/ })).toBeDisabled();
     expect(view.requests.map(request => request.method)).toEqual(["POST", "DELETE"]);
+    await view.settle(() => pending.reject(new TypeError("lost reply")));
+    const retry = await screen.findByRole("button", { name: "Retry cancellation" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(online).toBeDisabled();
+    const retryReply = deferred();
+    reply = retryReply.promise;
+    await click(retry);
+    expect(view.requests[2].body).toEqual(view.requests[1].body);
+    await view.settle(() => retryReply.resolve({ status: "cancelled" }));
+    await waitFor(() => expect(online).toBeEnabled());
+    expect(readLastActiveMatch()).toBeNull();
+
+    const filled = deferred();
+    reply = filled.promise;
+    await click(online);
+    expect(view.requests.at(-1)).toMatchObject({ route: "/api/matches/matchmake", method: "POST" });
+    await click(await screen.findByRole("button", { name: "Cancel", exact: true }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await view.settle(() => filled.resolve({ status: "match_found", ...filledMatch }));
+    expect(view.router.push).toHaveBeenCalledWith("/g/filled-duel");
+    expect(readLastActiveMatch()).toMatchObject({ matchID: "filled-duel", playerID: "1" });
   }, { home: true })),
 };
 
