@@ -226,7 +226,9 @@ describe.skipIf(!url)("ratings through the real PostgreSQL archive", () => {
     const username = `Test_${players[0].slice(0, 8)}`;
     const firstProfile = await getPublicProfile(username, { pool });
     const firstBoard = await getLeaderboard({ pool, viewerAccountId: players[0] });
-    expect(firstProfile).toBeNull();
+    expect(firstProfile.rating).toMatchObject({
+      accountId: players[0], claimed: false, label: "1607?", rank: null, ratedGames: 1,
+    });
     expect(firstBoard.viewerRating).toMatchObject({ label: "1607?", rank: null, trend: { change: 107 } });
 
     await transferAccountProfile({ pool, fromAccountId: players[0], toAccountId: claimedId });
