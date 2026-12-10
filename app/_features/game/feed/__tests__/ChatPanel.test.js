@@ -42,6 +42,11 @@ describe("ChatPanel", () => {
     expect(markup).toContain('placeholder="Message..."');
   });
 
+  it("reserves a disabled composer while the lobby is opening", () => {
+    const markup = renderToStaticMarkup(React.createElement(ChatPanel, { playerID: "self", composerDisabled: true }));
+    expect(markup).toMatch(/<input\b[^>]*\bdisabled/);
+  });
+
   it.each([null, "1"])("omits the composer when sending is unavailable (player %s)", (playerID) => {
     const markup = renderToStaticMarkup(
       React.createElement(ChatPanel, {

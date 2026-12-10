@@ -11,7 +11,7 @@ import { playPressSound } from "../../../ui/pressSounds";
 import { getChatMessageCueDecision } from "../../game/effects/chatMessageCue";
 import { tabAttention } from "../../../../lib/client/tabAttention.js";
 import { detectLobbyArrival } from "./lobbyPresentation";
-import { HomeTableClient } from "../../home/HomeTableClient";
+import { LobbyBrowserClient } from "./LobbyBrowserClient";
 import { useTableNavigation } from "./TableNavigation";
 import { LobbyArrival } from "./LobbyArrival";
 import { LobbyRoom } from "./LobbyRoom";
@@ -34,27 +34,27 @@ function LobbyMessage({ accountControl, title, body, onBack, onRetry, retrying }
             </Button>
           </div>
         ) : null}
-        {onBack ? <div><Button type="button" variant="secondary" onClick={onBack}>Back to home</Button></div> : null}
+        {onBack ? <div><Button type="button" variant="secondary" onClick={onBack}>Back to lobbies</Button></div> : null}
       </Panel>
     </PageFrame>
   );
 }
 
-export function LobbyRoomClient({ lobbyId, listing, initialAccount = null, initialLobby = null }) {
+export function LobbyRoomClient({ lobbyId, listing, initialAccount, initialLobby = null }) {
   const router = useRouter();
   const account = useSiteAccount({ initialAccount });
-  const accountControl = account.accountReady || account.hasIdentity
+  const accountControl = initialAccount !== undefined || account.accountReady || account.hasIdentity
     ? <SiteAccountMenu account={account} /> : <AccountPlaceholder />;
   const [notice, setNotice] = useState("");
   const openTable = useTableNavigation();
   const navigate = useCallback((path) => {
-    if (path === "/" && openTable) {
-      openTable("/", <HomeTableClient initialAccount={account.account} />);
+    if (path === "/lobbies" && openTable) {
+      openTable(path, <LobbyBrowserClient initialAccount={account.account} />, { replace: true });
     } else {
       router.push(path);
     }
   }, [account.account, openTable, router]);
-  useEffect(() => { router.prefetch("/"); router.prefetch("/lobbies"); }, [router]);
+  useEffect(() => { router.prefetch("/lobbies"); }, [router]);
 
   const room = useLobbyRoom({
     lobbyId,
@@ -113,7 +113,7 @@ export function LobbyRoomClient({ lobbyId, listing, initialAccount = null, initi
   if (returnToList) return null;
   if (!room.lobby) {
     if (room.loadError?.status === 404) {
-      return <LobbyMessage accountControl={accountControl} title="Lobby not found" body="Check the link, or ask for a new one." onBack={() => navigate("/")} />;
+      return <LobbyMessage accountControl={accountControl} title="Lobby not found" body="Check the link, or ask for a new one." onBack={() => navigate("/lobbies")} />;
     }
     if (room.loadError) {
       return <LobbyMessage accountControl={accountControl} title="Couldn’t open the lobby" body="Check your connection and try again."
@@ -157,8 +157,8 @@ export function LobbyRoomClient({ lobbyId, listing, initialAccount = null, initi
       onUpdateSeat={room.updateSeat}
       onRemove={room.remove}
       onLeave={room.leave}
-      onBack={() => navigate("/")}
-      onBrowse={() => (room.view === "closed" && room.lobby?.viewer?.seated ? room.leave("/lobbies") : router.push("/lobbies"))}
+      onBack={() => navigate("/lobbies")}
+      onBrowse={() => (room.view === "closed" && room.lobby?.viewer?.seated ? room.leave() : router.push("/lobbies"))}
     />
   );
 }

@@ -260,14 +260,14 @@ export function useLobbyRoom({ lobbyId, initialLobby = null, ensureIdentity, nav
     finish();
   };
 
-  const exit = (action, destination = "/") => {
+  const leave = () => {
     if (leaving.current || (mutation.current && !["settings", "seat"].includes(mutation.current))) return;
     leaving.current = true;
     version.current += 1;
     queue.current = [];
-    setPending({ [action]: true });
-    departLobby({ lobbyId, action, accountId, seatKey: lobby?.seats?.find((seat) => seat.isYou)?.seatKey });
-    navigate(destination);
+    setPending({ leave: true });
+    departLobby({ lobbyId, action: "leave", accountId, seatKey: lobby?.seats?.find((seat) => seat.isYou)?.seatKey });
+    navigate("/lobbies");
   };
 
   const start = async () => {
@@ -314,6 +314,6 @@ export function useLobbyRoom({ lobbyId, initialLobby = null, ensureIdentity, nav
     updateSeat,
     configure,
     remove: (seatKey) => act("remove", { seatKey }),
-    leave: (destination) => exit("leave", destination),
+    leave,
   };
 }

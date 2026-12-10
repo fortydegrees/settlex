@@ -79,7 +79,9 @@ export function LobbyRoom({
     switch (expectingSeat ? "guest" : view) {
       case "host":
         return (
-          <Button heavy size="xl" className="w-full sm:w-auto" variant={lobby.canStart ? "primary" : "secondary"} pending={Boolean(pending.start && lobby.canStart) || starting} pendingLabel="Starting…"
+          <Button heavy size="xl" className="w-full sm:w-auto" variant={lobby.canStart ? "primary" : "secondary"}
+            pending={Boolean(creation?.showProgress || (pending.start && lobby.canStart)) || starting}
+            pendingLabel={creation ? "Opening…" : "Starting…"}
             disabled={busy || starting} onClick={async () => {
               if (await onStart?.() === "waiting") chatRef.current?.scrollIntoView({ block: "nearest" });
             }}>
@@ -105,7 +107,8 @@ export function LobbyRoom({
     // A lobby belongs to the Lobbies section, private ones included, so the
     // site header points back there and to Play.
     <PageFrame currentPath="/lobbies" width="wide" className={styles.roomPage} account={accountControl}>
-      <div className={styles.roomLayout}>
+      {creation?.pending && <p role="status" className="sr-only">Opening your lobby…</p>}
+      <div className={styles.roomLayout} inert={creation?.pending || undefined}>
         <Panel bodyClassName="grid gap-ui-5 p-ui-4 sm:p-ui-6">
           <header className="grid gap-x-ui-4 gap-y-ui-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
             <h1 className="flex min-w-0 whitespace-nowrap type-page text-ink-primary" title={title} aria-label={title}>
@@ -119,7 +122,7 @@ export function LobbyRoom({
               {view === "visitor" && lobby.seats.length >= lobby.seatCount && <span className="type-label text-ink-secondary">Spectating</span>}
               {!isClosed ? (
                 <Button type="button" variant="secondary" size="sm"
-                  disabled={blocked || provisional} onClick={isSeated ? () => onLeave?.("/") : onBack}>
+                  disabled={blocked || provisional} onClick={isSeated ? () => onLeave?.() : onBack}>
                   <ArrowLeftStartOnRectangleIcon aria-hidden="true" className="h-5 w-5" />Leave
                 </Button>
               ) : null}

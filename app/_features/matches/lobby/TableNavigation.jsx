@@ -22,9 +22,12 @@ export function TableNavigationProvider({ children }) {
     if (destination) window.scrollTo({ top: 0, behavior: "instant" });
   }, [destination]);
 
-  const open = useCallback((path, screen) => {
+  const open = useCallback((path, screen, { replace = false } = {}) => {
     setDestination({ from: pathname, path, screen });
-    startNavigation(() => router.push(path));
+    startNavigation(() => {
+      if (replace) router.replace(path);
+      else router.push(path);
+    });
   }, [pathname, router]);
 
   return <TableNavigation.Provider value={open}>

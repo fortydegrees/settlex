@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "../../../ui/Button";
 import { Dialog } from "../../../ui/Dialog";
@@ -8,6 +8,7 @@ import { AccountPlaceholder, SiteAccountMenu } from "../../account/SiteAccountMe
 import { useSiteAccount } from "../../account/useSiteAccount";
 import { LobbyRoomClient } from "./LobbyRoomClient";
 import { useTableNavigation } from "./TableNavigation";
+import { getLobbyDeparture, subscribeLobbyDeparture } from "./lobbyDeparture";
 import { LobbyBrowser } from "./LobbyBrowser";
 import { OpeningLobbyRoom } from "./OpeningLobbyRoom";
 import { useLobbyCreation } from "./useLobbyCreation";
@@ -15,11 +16,11 @@ import { useLobbyCreation } from "./useLobbyCreation";
 const LIST_REFRESH_MS = 5000;
 const EMPTY_LISTS = { open: [], live: [], mine: [] };
 
-export function LobbyBrowserClient() {
+export function LobbyBrowserClient({ initialAccount, initialLists }) {
   const router = useRouter();
   const openTable = useTableNavigation();
-  const account = useSiteAccount({ refreshOnChange: true });
-  const accountControl = account.accountReady || account.hasIdentity
+  const account = useSiteAccount({ initialAccount, refreshOnChange: true });
+  const accountControl = initialAccount !== undefined || account.accountReady || account.hasIdentity
     ? <SiteAccountMenu account={account} /> : <AccountPlaceholder />;
   const notice = useSearchParams().get("notice");
   const kicked = notice === "kicked" || notice === "final-kick";
@@ -28,14 +29,16 @@ export function LobbyBrowserClient() {
     url.searchParams.delete("notice");
     window.history.replaceState(null, "", url);
   };
-  const [lists, setLists] = useState(EMPTY_LISTS);
-  const [listsLoaded, setListsLoaded] = useState(false);
+  const [lists, setLists] = useState(initialLists ?? EMPTY_LISTS);
+  const [listsLoaded, setListsLoaded] = useState(Boolean(initialLists));
   const [listError, setListError] = useState("");
   const [retrying, setRetrying] = useState(false);
   const { creation, open, back } = useLobbyCreation("public");
 
   const listRequest = useRef(null);
   const accountId = account.account?.id;
+  const listOwner = useRef(initialAccount?.id);
+  const departure = useSyncExternalStore(subscribeLobbyDeparture, getLobbyDeparture, () => null);
   const refreshLists = useCallback(async () => {
     if (listRequest.current) return;
     const request = new AbortController();
@@ -57,8 +60,11 @@ export function LobbyBrowserClient() {
   }, []);
 
   useEffect(() => {
-    setLists(EMPTY_LISTS);
-    setListsLoaded(false);
+    if (listOwner.current !== accountId) {
+      listOwner.current = accountId;
+      setLists(EMPTY_LISTS);
+      setListsLoaded(false);
+    }
     void refreshLists();
     window.addEventListener("focus", refreshLists);
     const interval = setInterval(refreshLists, LIST_REFRESH_MS);
@@ -68,7 +74,7 @@ export function LobbyBrowserClient() {
       clearInterval(interval);
       window.removeEventListener("focus", refreshLists);
     };
-  }, [accountId, refreshLists]);
+  }, [accountId, departure, refreshLists]);
 
   const retry = async () => {
     setRetrying(true);

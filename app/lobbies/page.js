@@ -1,8 +1,21 @@
+import { getPageAccount } from "../../lib/server/accounts/getPageAccount.js";
+import { getDefaultLobbyService, readLobbyDirectory } from "../api/lobbies/handler.js";
 import { LobbyBrowserClient } from "../_features/matches/lobby/LobbyBrowserClient";
 
 export const metadata = { title: "Lobbies", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
-export default function LobbiesPage() {
-  return <LobbyBrowserClient />;
+async function getInitialLists(account) {
+  try {
+    return await readLobbyDirectory(getDefaultLobbyService(), account, new Date());
+  } catch {
+    // The directory retries in the browser, where it also offers a manual retry.
+    return null;
+  }
+}
+
+export default async function LobbiesPage() {
+  const account = await getPageAccount();
+  const lists = await getInitialLists(account);
+  return <LobbyBrowserClient initialAccount={account} initialLists={lists} />;
 }

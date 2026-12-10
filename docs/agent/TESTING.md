@@ -66,9 +66,8 @@ recovering an older request preserves the latest choice.
 The local `/dev/leaderboard?preset=filter-failure` fixture lets you click
 **Around me** and verify restoration of **Top players**. Use network throttling
 to check the selected segment and the busy results before the route resolves.
-For lobby Leave, check the first home paint with a cold and warm destination
-and hold the leave request open across both. Start a search on the first home
-paint, then release navigation and verify the same search is still open.
+For lobby Leave, check the first lobby-list paint with a cold and warm destination
+and hold the leave request open across both.
 Hold create and join open to check the room layout, disabled seat controls,
 rejection and a competing player taking the final seat. For ranked search,
 release the initial POST while the opponent is absent: the Play Online icon
