@@ -34,7 +34,7 @@ export function LobbyChat({ account, ...props }) {
   return <LobbyChatFeed key={viewer.generation} account={account} {...props} />;
 }
 
-function LobbyChatFeed({ lobby, account, onSend, onKick }) {
+function LobbyChatFeed({ lobby, account, onSend, composerDisabled, onKick }) {
   const [outbox] = useState(createLobbyChatOutbox);
   const outgoing = useSyncExternalStore(outbox.subscribe, outbox.getSnapshot, outbox.getSnapshot);
   const messages = visibleLobbyChat(lobby.messages ?? [], outgoing);
@@ -48,7 +48,6 @@ function LobbyChatFeed({ lobby, account, onSend, onKick }) {
   const renderEntry = (id, content) => {
     const entry = playerMap[id];
     if (!entry) return content;
-    if (entry.status === "pending") return <>{content} <span className="type-caption text-ink-muted">Sending…</span></>;
     if (entry.status === "unknown") return <>{content} <span role="status" className="type-caption text-ink-secondary">
       Delivery unknown. Too old to retry.
     </span> <Button type="button" size="sm" variant="ghost" onClick={() => outbox.dismiss(entry.requestId)}>Dismiss</Button></>;
@@ -82,6 +81,7 @@ function LobbyChatFeed({ lobby, account, onSend, onKick }) {
   };
   return (
     <ChatPanel playerID="self" themeId="classic" chatMessages={chatMessages} playerMap={playerMap}
+      composerDisabled={composerDisabled}
       sendChatMessage={lobby.starting || !onSend ? undefined : send}
       renderEntry={renderEntry}
       rootClassName="w-full min-w-0 xl:absolute xl:inset-0"

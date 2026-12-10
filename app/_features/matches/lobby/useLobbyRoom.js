@@ -6,6 +6,7 @@ import { getCredentialsStorageKey, writeLastActiveMatch } from "../session/activ
 import { applyLobbyPreview, resolveLobbyView } from "./lobbyPresentation";
 import { createLobbyChatSender } from "./lobbyChatOutbox";
 import { requestLobbyJson } from "./lobbyRequests";
+import { useLobbyPagePresence } from "./useLobbyPagePresence";
 import { departLobby } from "./lobbyDeparture";
 import { createLobbySeatChanges, previewLobbySeat } from "./lobbySeatChanges";
 import { clearCreatedLobby } from "./useLobbyCreation";
@@ -59,37 +60,7 @@ export function useLobbyRoom({ lobbyId, initialLobby = null, ensureIdentity, nav
   const view = lobby ? resolveLobbyView(lobby) : null;
   const watching = view === "host" || view === "guest" || view === "visitor";
 
-  const guestSeatKey = view === "guest" ? lobby.seats.find((seat) => seat.isYou)?.seatKey : lobby?.viewer?.reconnectSeatKey;
-
-  useEffect(() => {
-    if (!guestSeatKey) return;
-    let pageId;
-    const report = (open) => {
-      if (!pageId) return;
-      void requestLobbyJson(`${base}/presence`, {
-        method: "POST", keepalive: !open, body: { seatKey: guestSeatKey, pageId, open },
-      }).catch(() => {}); // A lost departure still falls back to the seat timeout.
-    };
-    const arrive = () => {
-      if (pageId) return;
-      pageId = crypto.randomUUID();
-      report(true);
-    };
-    const depart = () => {
-      report(false);
-      pageId = null;
-    };
-    arrive();
-    const heartbeat = window.setInterval(() => report(true), 60_000);
-    window.addEventListener("pagehide", depart);
-    window.addEventListener("pageshow", arrive);
-    return () => {
-      window.clearInterval(heartbeat);
-      window.removeEventListener("pagehide", depart);
-      window.removeEventListener("pageshow", arrive);
-      depart();
-    };
-  }, [base, guestSeatKey]);
+  useLobbyPagePresence(confirmedLobby);
 
   const refresh = useCallback(async () => {
     if (leaving.current || mutation.current) return;
@@ -198,7 +169,7 @@ export function useLobbyRoom({ lobbyId, initialLobby = null, ensureIdentity, nav
       const next = await requestLobbyJson(`${base}/${key}`, { method: "POST", body });
       if (mounted.current && !leaving.current) setLobby(next.lobby ?? next);
       else if (["arrive", "join", "rejoin"].includes(key) && next.viewer?.seated) {
-        const seat = next.seats.find((seat) => seat.isYou && !seat.isHost);
+        const seat = next.seats.find((seat) => seat.isYou);
         if (seat) await requestLobbyJson(`${base}/presence`, { method: "POST", keepalive: true,
           body: { seatKey: seat.seatKey, pageId: crypto.randomUUID(), open: false } });
       }
@@ -318,6 +289,7 @@ export function useLobbyRoom({ lobbyId, initialLobby = null, ensureIdentity, nav
   return {
     lobby,
     confirmedLobby,
+    joining: Boolean(pending.join || pending.arrive || (!arrived.current && view === "visitor" && !confirmedLobby?.viewer?.reconnectSeatKey)),
     view,
     loadError,
     retryLoad,

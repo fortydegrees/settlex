@@ -34,7 +34,7 @@ function SiteNav({ links, currentPath, className, label }) {
 export function SiteHeader({ nav = SITE_NAV_LINKS, currentPath, account = null, className = "" }) {
   return (
     <header className={cn("relative z-30 px-ui-3 pt-ui-3 sm:px-ui-6 sm:pt-ui-6", className)}>
-      <div className="flex min-h-[3rem] items-center gap-ui-3 sm:gap-ui-6">
+      <div className="flex min-h-[3rem] items-center gap-ui-3 sm:min-h-[3.25rem] sm:gap-ui-6">
         <Link
           href="/"
           aria-label="SettleHex home"

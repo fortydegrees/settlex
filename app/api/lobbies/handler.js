@@ -35,10 +35,18 @@ export const createLobbyCreateRoute =
   };
 
 export const createLobbyListRoute =
-  ({ getService = getDefaultLobbyService, now = () => new Date() } = {}) =>
-  async () => {
+  ({ getSessionAccount: getSessionAccountImpl, getService = getDefaultLobbyService, now = () => new Date() } = {}) =>
+  async (request) => {
     try {
-      return NextResponse.json(await getService().listPublic({ now: now() }));
+      const service = getService();
+      const time = now();
+      const [publicLists, mine] = await Promise.all([
+        service.listPublic({ now: time }),
+        readSessionAccount(request, getSessionAccountImpl).then((account) => service.listAccountRooms({ account, now: time })),
+      ]);
+      const ids = new Set(mine.map((room) => room.id));
+      return NextResponse.json({ ...publicLists, open: publicLists.open.filter((room) => !ids.has(room.id)), mine },
+        { headers: { "Cache-Control": "private, no-store" } });
     } catch (error) {
       return lobbyErrorResponse(error, "Failed to load lobbies.");
     }

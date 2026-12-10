@@ -1,5 +1,17 @@
 # Project record and provenance
 
+## 9 December 2026 — lobby seats across tabs
+
+Opening a lobby returns the account’s existing room when it already holds a
+seat. An account-scoped PostgreSQL transaction serializes competing create
+requests. The directory shows the viewer’s open rooms first, including private
+and full rooms, with a Return action.
+
+Host and guest tabs request the native close warning. Each tab reports its own
+presence. Once the last tab departs, the host has six seconds to reload before
+the next seated player inherits the room or the empty room closes. A lost
+departure falls back to the five-minute seat timeout.
+
 ## 8 December 2026 — feedback for server-backed controls
 
 Lobby seat edits carry the seat visit and an expected edit version. A confirmed
@@ -503,8 +515,8 @@ Review fixes (3 Dec 2026):
 - Ready carries the `settingsKey` the guest was shown; a stale key is refused.
 - The public list leaves out stale and full lobbies in SQL, before its limit;
   abandoned lobbies are closed in bulk at most once a minute; the list is shared
-  for 3 s and liveness for 30 s. An account may host 3 open lobbies and open 20
-  an hour. Guest accounts are still free to make, so a per-IP limit is still
+  for 3 s and liveness for 30 s. The original limit was three open lobbies per host. The
+  hourly creation limit is 20. Guest accounts are still free to make, so a per-IP limit is still
   open.
 - `/api/matches/join` refuses lobby games: their lobby hands out the seats.
 
@@ -534,10 +546,10 @@ finished games; never email, provider, last seen, chat or live games. The
 rating slot (`ratingSlot` prop) is reserved for the leaderboards work and
 renders nothing today.
 
-David's decisions: only claimed accounts have a public profile. A guest's
-`/u/<name>` is a 404, guest opponents are named but not linked, and the
-account menu offers "Your profile" to claimed accounts only. There is no
-option to hide game history.
+Updated 9 December 2026. Every player account has a public profile and
+finished-game history at `/u/<name>`. Lobby cards, archived opponents and
+the account menu link to that profile for guests and claimed players alike.
+There is no option to hide game history.
 
 Duration: `ArchiveManager` records when play first leaves `preGame` and
 `archiveFinishedMatch` stores it as `started_at` and

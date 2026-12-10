@@ -12,7 +12,7 @@ const people = {
   ottoline: { kind: "human", name: "Ottoline", username: "Ottoline", avatarEmoji: "🦉", avatarColor: "gold" },
   pike: { kind: "human", name: "Pike", username: "Pike", avatarEmoji: "🐙", avatarColor: "red" },
   wren: { kind: "human", name: "Wren", username: "Wren", avatarEmoji: "🐦", avatarColor: "sky" },
-  // A guest is named but has no public profile to link to.
+  // A removed account has only its archived name.
   tidewater: { kind: "human", name: "Tidewater", username: null, avatarEmoji: "🌊", avatarColor: "teal" },
   harbour: { kind: "bot", name: "Harbour", username: null, avatarEmoji: null, avatarColor: null },
 };

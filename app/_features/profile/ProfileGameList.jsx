@@ -18,7 +18,7 @@ import { ProfileAvatar, ResultChip } from "./ProfileParts";
 const NAME_CLASS = "min-w-0 truncate type-action-small text-ink-primary";
 
 // A person with a public profile is a link; the kit lifts it above the row's
-// replay link. Bots, guests and removed accounts are plain names. The avatar
+// replay link. Bots and removed accounts are plain names. The avatar
 // is the column's `lead`, so the phone caption lines up under the name.
 function OpponentName({ opponent }) {
   const name = opponent?.name ?? "Unknown opponent";

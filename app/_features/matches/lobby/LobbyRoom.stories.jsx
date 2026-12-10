@@ -8,8 +8,8 @@ import { LobbyRoom } from "./LobbyRoom";
 // Stories build lobbies with the same presenter the API uses, so their data
 // can't drift from what the room really receives.
 const now = new Date("2026-12-03T12:00:00Z");
-const hostSeat = { accountId: "a1", name: "HarbourFox", emoji: "🦊", color: "orange", joinedAt: now, seenAt: now, ready: false };
-const guestSeat = { accountId: "a2", name: "Grace_H", emoji: "😀", color: "royal", joinedAt: now, seenAt: now, ready: false };
+const hostSeat = { accountId: "a1", seatKey: "host-visit", name: "HarbourFox", emoji: "🦊", color: "orange", joinedAt: now, seenAt: now, ready: false };
+const guestSeat = { accountId: "a2", seatKey: "guest-visit", name: "Grace_H", emoji: "😀", color: "royal", joinedAt: now, seenAt: now, ready: false };
 
 const lobby = ({ viewer = "a1", seats = [hostSeat], settings = resolveLobbyPreset("duel"), ...record } = {}) =>
   presentLobby(

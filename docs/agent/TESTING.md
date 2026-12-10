@@ -71,6 +71,12 @@ and hold the leave request open across both.
 
 ## UI Verification Matrix
 
+For navigation that previews its destination, hold the data request open and
+compare the first destination frame with the confirmed page on desktop and
+phone. In the lobby, measure the seats, rules, chat and footer during create,
+join from the list and direct invite entry. Include a new player whose name
+arrives after the click.
+
 Use this matrix to choose the smallest check that proves a UI change. It does not replace focused tests for logic, event wiring, or regressions.
 
 | Change type | Canonical surface | First viewport/state | Verification default |

@@ -135,20 +135,14 @@ export function SystemAccountMenu({
       className="w-64 p-ui-3"
     >
       <div className="mb-ui-2 border-b border-edge-subtle pb-ui-2">
-        {isGuestProfile ? (
-          <>
-            <div className="px-ui-2 type-caption text-ink-secondary">Playing as guest</div>
-            <div className={profileRowClassName}>{profileRow}</div>
-          </>
-        ) : (
-          <Link
-            href={profileHref}
-            className={`${profileRowClassName} settlehex-ui-focus hover:bg-surface-inset`}
-            onClick={() => setIsOpen(false)}
-          >
-            {profileRow}
-          </Link>
-        )}
+        {isGuestProfile && <div className="px-ui-2 type-caption text-ink-secondary">Playing as guest</div>}
+        <Link
+          href={profileHref}
+          className={`${profileRowClassName} settlehex-ui-focus hover:bg-surface-inset`}
+          onClick={() => setIsOpen(false)}
+        >
+          {profileRow}
+        </Link>
       </div>
       <div className="grid gap-ui-0.5">
         {accountMenuItems.map((item) => {

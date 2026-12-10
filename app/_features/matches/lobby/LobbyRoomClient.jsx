@@ -12,6 +12,7 @@ import { getChatMessageCueDecision } from "../../game/effects/chatMessageCue";
 import { tabAttention } from "../../../../lib/client/tabAttention.js";
 import { detectLobbyArrival } from "./lobbyPresentation";
 import { OpeningHomeTable } from "../../home/OpeningHomeTable";
+import { LobbyArrival } from "./LobbyArrival";
 import { LobbyRoom } from "./LobbyRoom";
 import { AccountPlaceholder, SiteAccountMenu } from "../../account/SiteAccountMenu";
 import { ensurePlayAccount } from "../../account/accountSession";
@@ -38,9 +39,9 @@ function LobbyMessage({ accountControl, title, body, onBack, onRetry, retrying }
   );
 }
 
-export function LobbyRoomClient({ lobbyId }) {
+export function LobbyRoomClient({ lobbyId, listing, initialAccount = null, initialLobby = null }) {
   const router = useRouter();
-  const account = useSiteAccount();
+  const account = useSiteAccount({ initialAccount });
   const accountControl = account.accountReady || account.hasIdentity
     ? <SiteAccountMenu account={account} /> : <AccountPlaceholder />;
   const [notice, setNotice] = useState("");
@@ -53,7 +54,7 @@ export function LobbyRoomClient({ lobbyId }) {
 
   const room = useLobbyRoom({
     lobbyId,
-    initialLobby: getCreatedLobby(lobbyId),
+    initialLobby: initialLobby ?? getCreatedLobby(lobbyId),
     ensureIdentity: ensurePlayAccount,
     navigate,
     accountId: account.account?.id,
@@ -115,7 +116,7 @@ export function LobbyRoomClient({ lobbyId }) {
       return <LobbyMessage accountControl={accountControl} title="Couldn’t open the lobby" body="Check your connection and try again."
         onRetry={room.retryLoad} retrying={Boolean(room.pending.load)} />;
     }
-    return <LobbyMessage accountControl={accountControl} title="Opening the lobby…" />;
+    return <LobbyArrival listing={listing} account={account.account} accountControl={accountControl} />;
   }
   if (kicked) {
     const back = () => router.replace("/lobbies");
@@ -141,6 +142,7 @@ export function LobbyRoomClient({ lobbyId }) {
       accountControl={accountControl}
       lobby={room.lobby}
       pending={room.pending}
+      joining={room.joining}
       error={room.error}
       notice={notice}
       chatAccount={account.account}

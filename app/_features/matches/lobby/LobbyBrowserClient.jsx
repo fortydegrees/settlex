@@ -1,19 +1,26 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "../../../ui/Button";
 import { Dialog } from "../../../ui/Dialog";
-import { SiteAccountControl } from "../../account/SiteAccountMenu";
+import { AccountPlaceholder, SiteAccountMenu } from "../../account/SiteAccountMenu";
+import { useSiteAccount } from "../../account/useSiteAccount";
+import { LobbyRoomClient } from "./LobbyRoomClient";
+import { useTableNavigation } from "./TableNavigation";
 import { LobbyBrowser } from "./LobbyBrowser";
 import { OpeningLobbyRoom } from "./OpeningLobbyRoom";
 import { useLobbyCreation } from "./useLobbyCreation";
 
 const LIST_REFRESH_MS = 5000;
-const EMPTY_LISTS = { open: [], live: [] };
+const EMPTY_LISTS = { open: [], live: [], mine: [] };
 
 export function LobbyBrowserClient() {
   const router = useRouter();
+  const openTable = useTableNavigation();
+  const account = useSiteAccount({ refreshOnChange: true });
+  const accountControl = account.accountReady || account.hasIdentity
+    ? <SiteAccountMenu account={account} /> : <AccountPlaceholder />;
   const notice = useSearchParams().get("notice");
   const kicked = notice === "kicked" || notice === "final-kick";
   const dismissNotice = () => {
@@ -27,24 +34,41 @@ export function LobbyBrowserClient() {
   const [retrying, setRetrying] = useState(false);
   const { creation, open, back } = useLobbyCreation("public");
 
+  const listRequest = useRef(null);
+  const accountId = account.account?.id;
   const refreshLists = useCallback(async () => {
+    if (listRequest.current) return;
+    const request = new AbortController();
+    listRequest.current = request;
     try {
-      const response = await fetch("/api/lobbies", { cache: "no-store" });
+      const response = await fetch("/api/lobbies", { cache: "no-store", signal: request.signal });
       const body = await response.json().catch(() => null);
+      if (request.signal.aborted) return;
       if (!response.ok) throw new Error(body?.error || "Failed to load lobbies.");
-      setLists({ open: body?.open ?? [], live: body?.live ?? [] });
+      setLists({ open: body?.open ?? [], live: body?.live ?? [], mine: body?.mine ?? [] });
       setListsLoaded(true);
       setListError("");
     } catch (err) {
+      if (request.signal.aborted) return;
       setListError(err?.message || "Failed to load lobbies.");
+    } finally {
+      if (listRequest.current === request) listRequest.current = null;
     }
   }, []);
 
   useEffect(() => {
+    setLists(EMPTY_LISTS);
+    setListsLoaded(false);
     void refreshLists();
+    window.addEventListener("focus", refreshLists);
     const interval = setInterval(refreshLists, LIST_REFRESH_MS);
-    return () => clearInterval(interval);
-  }, [refreshLists]);
+    return () => {
+      listRequest.current?.abort();
+      listRequest.current = null;
+      clearInterval(interval);
+      window.removeEventListener("focus", refreshLists);
+    };
+  }, [accountId, refreshLists]);
 
   const retry = async () => {
     setRetrying(true);
@@ -52,22 +76,30 @@ export function LobbyBrowserClient() {
     setRetrying(false);
   };
 
+  const openLobby = (lobby, kind) => {
+    if (kind === "open" && openTable) {
+      openTable(lobby.lobbyUrl, <LobbyRoomClient key={lobby.id} lobbyId={lobby.id} listing={lobby} initialAccount={account.account} />);
+    } else {
+      router.push(kind === "live" && lobby.gameMatchID ? `/g/${lobby.gameMatchID}` : lobby.lobbyUrl);
+    }
+  };
+
   if (creation) {
-    return <OpeningLobbyRoom creation={creation} visibility="public" accountControl={<SiteAccountControl />}
+    return <OpeningLobbyRoom creation={creation} visibility="public" account={account.account} accountControl={accountControl}
       onRetry={open} onBack={back} />;
   }
 
   return (
     <>
       <LobbyBrowser
-        accountControl={<SiteAccountControl />}
+        accountControl={accountControl}
         lists={lists}
         listsLoaded={listsLoaded}
         listError={listError}
         retrying={retrying}
         onCreate={open}
         onRetry={retry}
-        onOpenLobby={(lobby, kind) => router.push(kind === "live" && lobby.gameMatchID ? `/g/${lobby.gameMatchID}` : lobby.lobbyUrl)}
+        onOpenLobby={openLobby}
       />
       <Dialog open={kicked} title="You were kicked from the lobby"
         description={notice === "final-kick" ? "This was your second kick. You can’t rejoin this lobby." : "You can use the invite to rejoin once."}

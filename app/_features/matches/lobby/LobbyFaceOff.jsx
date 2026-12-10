@@ -2,9 +2,9 @@
 
 /* eslint-disable @next/next/no-img-element -- shipped game-piece SVGs are already sized. */
 import { useState } from "react";
-import { CheckIcon, PlusIcon } from "@heroicons/react/20/solid";
+import { CheckIcon, EllipsisHorizontalIcon, PlusIcon, UserCircleIcon, UserMinusIcon } from "@heroicons/react/20/solid";
 import { PlayerAvatarEmoji } from "../../account/PlayerAvatarEmoji";
-import { Button } from "../../../ui/Button";
+import { profileHref } from "../../profile/profileFormat";
 import { Popover } from "../../../ui/Popover";
 import { SwatchPicker } from "../../../ui/SwatchPicker";
 import { TooltipProvider } from "../../../ui/Tooltip";
@@ -73,18 +73,52 @@ function Tag({ children, tone = "neutral" }) {
   return <span className={`inline-flex items-center gap-ui-1 rounded-pill px-ui-2.5 py-ui-0.5 type-caption ${toneClass}`}>{children}</span>;
 }
 
+const playerActionClassName = "settlehex-ui-focus settlehex-ui-motion-feedback flex min-h-[2.75rem] items-center gap-ui-2.5 rounded-small px-ui-3 text-left type-action-small hover:bg-surface-inset";
+
+function SeatActions({ seat, onKick, pending }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="absolute right-ui-1 top-ui-1">
+      <Popover open={open} onOpenChange={setOpen} align="end" sideOffset={4}
+        triggerAriaLabel={`Player options for ${seat.name}`}
+        triggerClassName="settlehex-ui-button-ghost grid h-11 w-11 place-items-center rounded-pill text-ink-secondary"
+        triggerContent={<EllipsisHorizontalIcon className="h-5 w-5" aria-hidden="true" />}
+        className="!p-ui-1">
+        <div className="grid">
+          <a href={profileHref(seat.name)} target="_blank" rel="noopener noreferrer"
+            className={`${playerActionClassName} text-ink-primary`} onClick={() => setOpen(false)}>
+            <UserCircleIcon className="h-5 w-5 text-ink-secondary" aria-hidden="true" />
+            View profile<span className="sr-only"> (opens in a new tab)</span>
+          </a>
+          {onKick && (
+            <button type="button" disabled={pending} className={`${playerActionClassName} text-ink-danger disabled:opacity-50`}
+              onClick={() => {
+                setOpen(false);
+                onKick(seat.seatKey, seat.name, seat.previouslyKicked);
+              }}>
+              <UserMinusIcon className="h-5 w-5" aria-hidden="true" />
+              Kick from lobby
+            </button>
+          )}
+        </div>
+      </Popover>
+    </div>
+  );
+}
+
 function SeatCard({ seat, seats, canPickColour, pending, colourDisabled, onPickColour, onRemove }) {
   const colour = getPlayerColorOption(seat.color);
+  const onKick = !seat.isYou && !seat.isHost && seat.seatKey ? onRemove : undefined;
   return (
-    <div className={styles.seat}>
+    <div className={`relative ${styles.seat}`}>
       <span aria-hidden="true" className={styles.avatar}>
-        <span className={`${styles.avatarFace} settlehex-ui-avatar-profile rounded-pill bg-gradient-to-t ${colour.gradient}`}>
-          <span><PlayerAvatarEmoji emoji={seat.emoji || seat.name?.slice(0, 1) || "?"} /></span>
+        <span className={`${styles.avatarFace} settlehex-ui-avatar-profile rounded-pill ${seat.color ? `bg-gradient-to-t ${colour.gradient}` : "settlehex-ui-skeleton"}`}>
+          <span><PlayerAvatarEmoji emoji={seat.emoji || seat.name?.slice(0, 1)} /></span>
         </span>
-        <img className={styles.avatarPiece} src={getPieceSvgPath("settlement", seat.color)} alt="" />
+        {seat.color && <img className={styles.avatarPiece} src={getPieceSvgPath("settlement", seat.color)} alt="" />}
       </span>
       <div className="grid min-w-0 flex-1 content-center gap-ui-2">
-        <div title={seat.name} className="truncate type-title text-ink-primary">{seat.name}</div>
+        <div title={seat.name} className="truncate pr-ui-8 type-title text-ink-primary">{seat.name || (seat.isYou ? "You" : "")}</div>
         <div className="flex flex-wrap items-center gap-ui-1">
           {seat.isHost ? <Tag>Host</Tag> : null}
           {seat.awaitingReturn ? <Tag>Not back yet</Tag> : null}
@@ -95,20 +129,18 @@ function SeatCard({ seat, seats, canPickColour, pending, colourDisabled, onPickC
               : <Tag>Not ready</Tag>
           ) : null}
         </div>
-        {onRemove && !seat.isHost && (
-          <Button type="button" variant="ghost" size="sm" className="w-fit" aria-label={`Kick ${seat.name}`}
-            disabled={pending} onClick={() => onRemove(seat.seatKey, seat.name, seat.previouslyKicked)}>Kick</Button>
-        )}
         {seat.isYou && canPickColour ? (
-          <ColourPicker seat={seat} seats={seats} disabled={colourDisabled} onPick={onPickColour} />
+          seat.color ? <ColourPicker seat={seat} seats={seats} disabled={colourDisabled} onPick={onPickColour} />
+            : <span aria-hidden="true" className="settlehex-ui-skeleton h-11 w-20 rounded-pill" />
         ) : null}
       </div>
+      {seat.name && <SeatActions seat={seat} onKick={onKick} pending={pending} />}
     </div>
   );
 }
 
 // An empty seat: seated players get the invite link, a visitor takes it.
-function OpenSeat({ lobby, mode, pending, joining, onJoin }) {
+function OpenSeat({ lobby, mode, pending, onJoin }) {
   const joinable = mode === "join";
   const Container = joinable ? "button" : "div";
   return (
@@ -118,8 +150,8 @@ function OpenSeat({ lobby, mode, pending, joining, onJoin }) {
         <span className={styles.avatarOpen}><PlusIcon className="h-1/2 w-1/2" /></span>
       </span>
       <span className="grid min-w-0 flex-1 content-center gap-ui-2 text-left">
-        <span className="type-title text-ink-secondary">{joining ? "Joining…" : "Open seat"}</span>
-        {mode === "invite" && lobby.id && <CopyInviteButton path={`/lobby/${lobby.id}`} />}
+        <span className="type-title text-ink-secondary">Open seat</span>
+        {mode === "invite" && <CopyInviteButton path={lobby.id ? `/lobby/${lobby.id}` : null} />}
       </span>
     </Container>
   );
@@ -127,18 +159,21 @@ function OpenSeat({ lobby, mode, pending, joining, onJoin }) {
 
 // The players face each other across the table. Seat count stays general:
 // two seats get the VS badge, more seats sit in a grid.
-export function LobbyFaceOff({ lobby, view, pending, colourDisabled = pending, onPickColour, onJoin, onRemove, joining }) {
+export function LobbyFaceOff({ lobby, view, pending, colourDisabled = pending, onPickColour, onJoin, onRemove, joining, account }) {
   const canPickColour = view === "host" || view === "guest";
   const isSeated = canPickColour;
   const slots = Array.from({ length: lobby.seatCount }, (_, index) => lobby.seats[index] ?? null);
   // Show the visitor which open seat they will take.
   const firstOpen = slots.indexOf(null);
+  if (joining && firstOpen >= 0) {
+    slots[firstOpen] = { name: account?.currentUsername, emoji: account?.avatarEmoji, isYou: true };
+  }
   const seatFor = (seat, index) => (seat ? (
-    <SeatCard key={`seat-${index}`} seat={seat} seats={lobby.seats} canPickColour={canPickColour}
+    <SeatCard key={`seat-${seat.seatKey ?? seat.name}`} seat={seat} seats={lobby.seats} canPickColour={canPickColour || joining}
       pending={pending} colourDisabled={colourDisabled} onPickColour={onPickColour} onRemove={view === "host" ? onRemove : undefined} />
   ) : (
     <OpenSeat key={`open-${index}`} lobby={lobby}
-      mode={isSeated ? "invite" : view === "visitor" && index === firstOpen ? "join" : "none"} onJoin={onJoin} pending={pending} joining={joining} />
+      mode={isSeated ? "invite" : view === "visitor" && index === firstOpen ? "join" : "none"} onJoin={onJoin} pending={pending} />
   ));
   return (
     <section aria-labelledby="lobby-seats-heading" className={styles.stage} data-seats={lobby.seatCount}>

@@ -30,6 +30,22 @@ describe("lobby API routes", () => {
     expect(service.create).toHaveBeenCalledWith(expect.objectContaining({ account, options: { visibility: "public", preset: "standard" } }));
   });
 
+  it("lists the viewer’s rooms once and keeps private rooms out of other viewers’ responses", async () => {
+    const { createLobbyListRoute } = await load("app", "api", "lobbies", "handler.js");
+    const open = [{ id: "public" }, { id: "other" }];
+    const service = {
+      listPublic: async () => ({ open, live: [] }),
+      listAccountRooms: async ({ account: viewer }) => viewer?.id === account.id ? [{ id: "private" }, open[0]] : [],
+    };
+    const list = (session) => createLobbyListRoute({ getSessionAccount: session, getService: () => service })(
+      new Request("http://localhost/api/lobbies")
+    );
+    const own = await list(signedIn);
+    expect(own.headers.get("cache-control")).toContain("no-store");
+    expect(await own.json()).toEqual({ mine: [{ id: "private" }, open[0]], open: [open[1]], live: [] });
+    expect(await (await list(signedOut)).json()).toEqual({ mine: [], open, live: [] });
+  });
+
   it("lets anyone with the link look at a lobby, signed in or not", async () => {
     const { createLobbyViewRoute } = await load("app", "api", "lobbies", "[lobbyID]", "handler.js");
     const service = { get: vi.fn(async ({ account: viewer }) => ({ id: "abcdef123", viewer: { seated: Boolean(viewer) } })) };

@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { CheckIcon, ChevronDownIcon } from "@heroicons/react/20/solid";
-import { LOBBY_PRESETS } from "../../../../lib/shared/lobbySettings";
 import { Button } from "../../../ui/Button";
 import { AlertDialog } from "../../../ui/AlertDialog";
 import { Tooltip, TooltipProvider } from "../../../ui/Tooltip";
@@ -54,7 +53,6 @@ const RULES = [
     label: "Points to win",
     range: LOBBY_VICTORY_POINTS_RANGE,
     unit: "points",
-    description: "The first player to reach this many points wins.",
     display: (value) => `${value}`,
     art: () => <PointsArt />,
   },
@@ -63,7 +61,6 @@ const RULES = [
     label: "Discard limit",
     range: LOBBY_DISCARD_LIMIT_RANGE,
     unit: "cards",
-    description: "Hold more cards than this when a 7 is rolled and you discard half.",
     display: (value) => `${value} cards`,
     art: () => <DiscardArt />,
   },
@@ -101,10 +98,8 @@ function RuleTile({ rule, lobby, seats, canEdit, pending, changed, onConfigure }
   const [open, setOpen] = useState(false);
   const value = lobby.settings[rule.key];
   const display = displayOf(rule, value);
-  const description = rule.description ?? choiceOf(rule.choices ?? [], value)?.description;
   const set = (next) => onConfigure({ settings: { [rule.key]: next } });
-  const baseline = changed ? `${describeLobbyPreset(lobby.basePreset)} default: ${displayOf(rule, LOBBY_PRESETS[lobby.basePreset][rule.key])}` : "";
-  const label = [`${rule.label}: ${display}`, baseline].filter(Boolean).join(". ");
+  const label = `${rule.label}: ${display}${changed ? ". Modified" : ""}`;
 
   const content = <>
     <span aria-hidden="true" className={styles.changed} data-changed={changed} />
@@ -114,11 +109,15 @@ function RuleTile({ rule, lobby, seats, canEdit, pending, changed, onConfigure }
     <span className="max-w-full truncate type-caption text-ink-secondary">{rule.label}</span>
   </>;
 
-  if (!canEdit) return (
-    <Tooltip label={[description, baseline].filter(Boolean).join(" ")} triggerAriaLabel={[label, description].filter(Boolean).join(". ")} className="max-w-[min(16rem,calc(100vw-2rem))]">
-      <div role="group" tabIndex={0} className={`settlehex-ui-focus ${styles.tile}`}>{content}</div>
-    </Tooltip>
-  );
+  if (!canEdit) {
+    const description = choiceOf(rule.choices ?? [], value)?.description;
+    if (!description) return <div role="group" aria-label={label} className={styles.tile}>{content}</div>;
+    return (
+      <Tooltip label={description} triggerAriaLabel={`${label}. ${description}`} className="max-w-[min(16rem,calc(100vw-2rem))]">
+        <div role="group" tabIndex={0} className={`settlehex-ui-focus ${styles.tile}`}>{content}</div>
+      </Tooltip>
+    );
+  }
 
   return (
     <Popover
@@ -130,7 +129,6 @@ function RuleTile({ rule, lobby, seats, canEdit, pending, changed, onConfigure }
       className="max-w-[min(24rem,calc(100vw-2rem))]"
     >
       <div className="grid gap-ui-3">
-        {baseline && <div className="px-ui-1 type-caption text-ink-link">{baseline}</div>}
         {!rule.range && <div className="px-ui-1 type-label text-ink-secondary">{rule.label}</div>}
         {rule.choices ? (
           <RuleChoices rule={rule} value={value} seats={seats} pending={pending}
@@ -139,9 +137,8 @@ function RuleTile({ rule, lobby, seats, canEdit, pending, changed, onConfigure }
               if (next !== value) set(next);
             }} />
         ) : (
-          <div className="grid gap-ui-3 px-ui-1 pb-ui-1">
+          <div className="w-72 max-w-full px-ui-1 pb-ui-1">
             <Slider label={rule.label} unit={rule.unit} value={value} {...rule.range} disabled={pending} onCommit={set} />
-            {description ? <p className="type-body-small text-ink-secondary">{description}</p> : null}
           </div>
         )}
       </div>

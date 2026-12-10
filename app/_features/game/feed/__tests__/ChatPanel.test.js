@@ -4,6 +4,11 @@ import { describe, expect, it } from "vitest";
 import { ChatPanel } from "../ChatPanel";
 
 describe("ChatPanel", () => {
+  it("keeps the composer visible and disabled while a lobby opens", () => {
+    const markup = renderToStaticMarkup(React.createElement(ChatPanel, { composerDisabled: true }));
+    expect(markup).toMatch(/<input\b[^>]*\bdisabled=""/);
+  });
+
   it("renders a caller-owned draft in the writable composer", () => {
     const markup = renderToStaticMarkup(React.createElement(ChatPanel, {
       playerID: "0", sendChatMessage: () => {},

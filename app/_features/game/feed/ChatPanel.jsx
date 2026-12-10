@@ -25,6 +25,7 @@ const ChatPanelComponent = ({
   arrivalMode = "live",
   renderEntry,
   sendChatMessage,
+  composerDisabled = false,
   draft: controlledDraft,
   onDraftChange,
   rootClassName = "w-full",
@@ -53,11 +54,11 @@ const ChatPanelComponent = ({
     return liveRows.length > 0 ? liveRows : emptyRows;
   }, [chatMessages, playerMap]);
 
-  const footer = canSend ? (
+  const footer = canSend || composerDisabled ? (
     <form
       onSubmit={async (event) => {
         event.preventDefault();
-        if (sending) return;
+        if (sending || composerDisabled) return;
         setSendError("");
         try {
           let result = submitChatDraft({ draft, playerID, sendChatMessage });
@@ -81,6 +82,7 @@ const ChatPanelComponent = ({
         value={draft}
         placeholder="Message..."
         readOnly={sending}
+        disabled={composerDisabled}
         enterKeyHint="send"
         maxLength={280}
         onChange={(event) => setDraft?.(event.target.value)}

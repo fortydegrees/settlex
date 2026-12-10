@@ -1,9 +1,11 @@
 "use client";
 
 import { LOBBY_PRESETS } from "../../../../lib/shared/lobbySettings";
+import { useLobbyPagePresence } from "./useLobbyPagePresence";
 import { LobbyRoom } from "./LobbyRoom";
 
 export function OpeningLobbyRoom({ creation, visibility, account, accountControl, onRetry, onBack }) {
+  useLobbyPagePresence(creation.lobby);
   const host = creation.account ?? account;
   const lobby = creation.lobby ?? {
     id: null,

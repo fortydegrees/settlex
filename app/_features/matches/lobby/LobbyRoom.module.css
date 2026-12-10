@@ -128,7 +128,7 @@ button.seatOpen:is(:hover, :focus-visible) {
   .tile { height: 10rem; padding: var(--settlehex-ui-space-3); }
 }
 @media (hover: hover) {
-  button.tile:hover { transform: translateY(-2px); box-shadow: 0 1px 0 rgb(15 23 42 / .06), 0 16px 28px -16px rgb(15 23 42 / .45); }
+  button.tile:is(:hover, [data-popup-open]) { transform: translateY(-2px); box-shadow: 0 1px 0 rgb(15 23 42 / .06), 0 16px 28px -16px rgb(15 23 42 / .45); }
 }
 button.tile:active { transform: scale(.97); }
 button.tile[data-popup-open] { box-shadow: 0 0 0 3px rgb(59 130 246 / .9), 0 10px 24px -18px rgb(15 23 42 / .45); }

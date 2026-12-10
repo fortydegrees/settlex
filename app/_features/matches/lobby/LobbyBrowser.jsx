@@ -56,9 +56,9 @@ const actionColumn = (verb, labelFor, onOpen, kind) => ({
   ),
 });
 
-function OpenLobbyButton({ pending, onCreate, size = "md" }) {
+function OpenLobbyButton({ pending, disabled, onCreate, size = "md" }) {
   return (
-    <Button type="button" variant="primary" size={size} pending={pending} pendingLabel="Opening…" disabled={pending} onClick={onCreate}>
+    <Button type="button" variant="primary" size={size} pending={pending} pendingLabel="Opening…" disabled={disabled || pending} onClick={onCreate}>
       <PlusIcon className="h-5 w-5" aria-hidden="true" />
       Open a lobby
     </Button>
@@ -80,12 +80,15 @@ export function LobbyBrowser({
   onOpenLobby,
   accountControl = null,
 }) {
+  const mine = lists.mine ?? [];
+  const createDisabled = !listsLoaded || mine.length > 0;
   const failed = Boolean(listError) && !listsLoaded;
-  const openColumns = [
+  const lobbyColumns = [
     { key: "host", header: "Host", primary: true, lead: (lobby) => <Avatars players={(lobby.players ?? []).slice(0, 1)} />, render: (lobby) => nameCell(hostLabel(lobby)) },
     ...ruleColumns,
-    actionColumn("Join", (lobby) => `${hostLabel(lobby)}'s game`, onOpenLobby, "open"),
   ];
+  const openColumns = [...lobbyColumns, actionColumn("Join", (lobby) => `${hostLabel(lobby)}’s lobby`, onOpenLobby, "open")];
+  const ownColumns = [...lobbyColumns, actionColumn("Return", (lobby) => `to ${hostLabel(lobby)}’s lobby`, onOpenLobby, "open")];
   const liveColumns = [
     { key: "players", header: "Players", primary: true, lead: (lobby) => <Avatars players={lobby.players ?? []} />, render: (lobby) => nameCell(matchLabel(lobby)) },
     ...ruleColumns,
@@ -97,11 +100,17 @@ export function LobbyBrowser({
       <PageHeader
         title="Lobbies"
         description="Join a waiting player, watch a live game, or open a lobby and set the rules yourself."
-        actions={<OpenLobbyButton pending={createPending} onCreate={onCreate} />}
+        actions={<OpenLobbyButton pending={createPending} disabled={createDisabled} onCreate={onCreate} />}
       />
 
       <Banner show={Boolean(createError)} variant="danger" title="Couldn't open a lobby" body={createError} />
       <Banner show={Boolean(listError) && !failed} variant="danger" title="Lobbies didn't refresh" body={listError} />
+
+      {mine.length > 0 && (
+        <PageSection flush title={mine.length === 1 ? "Your lobby" : "Your lobbies"}>
+          <DataList label="Your lobbies" columns={ownColumns} rows={mine} />
+        </PageSection>
+      )}
 
       <PageSection flush title="Waiting for an opponent"
         description={listsLoaded && lists.open.length > 0 ? `${lists.open.length} open` : null}>
@@ -116,9 +125,9 @@ export function LobbyBrowser({
             skeletonRows={3}
             empty={
               <PageState
-                title="No open lobbies right now"
-                body="Open one and it shows here for anyone to join. You can make it private inside."
-                actions={<OpenLobbyButton size="sm" pending={createPending} onCreate={onCreate} />}
+                title={mine.length ? "No other open lobbies" : "No open lobbies right now"}
+                body={mine.length ? undefined : "Open one and it shows here for anyone to join. You can make it private inside."}
+                actions={!mine.length && <OpenLobbyButton size="sm" pending={createPending} disabled={createDisabled} onCreate={onCreate} />}
               />
             }
           />

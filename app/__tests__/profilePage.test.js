@@ -77,7 +77,7 @@ describe("public profile page", () => {
     expect(html).toContain('aria-label="Last 2, newest first: won, lost"');
   });
 
-  it("links people with a public profile, but not bots or guests", async () => {
+  it("links people with a public profile, but not bots or removed accounts", async () => {
     const Page = createProfilePage({ getPublicProfile: async () => profile, getViewerAccountId: async () => null });
     const html = await render(Page, { params: params("Ada Lovelace") });
 
