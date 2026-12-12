@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { applyLobbySettingsPatch, resolveLobbyPreset } from "../../../../../lib/shared/lobbySettings.js";
 import { presentLobby } from "../../../../../lib/shared/lobbyState.js";
+import { describeLobbyFailure } from "../lobbyRequests.js";
 import {
   describeLobbyHeadline,
   describeLobbyPreset,
@@ -106,17 +107,28 @@ describe("join cue", () => {
 describe("switching presets", () => {
   it("asks before a preset replaces custom settings, naming what changes", () => {
     const settings = applyLobbySettingsPatch(resolveLobbyPreset("duel"), { victoryPoints: 12, timer: "fast" });
-    expect(describePresetSwitch(view({ settings }), "duel")).toEqual({
-      title: "Reset to Duel defaults?",
-      description: "Your turn timer and points to win go back to Duel's settings.",
-      confirmLabel: "Reset rules",
-    });
-    expect(describePresetSwitch(view({ settings }), "standard").description).toBe("Your board, dice, turn timer, points to win and discard limit go back to Standard's settings.");
+    const reset = describePresetSwitch(view({ settings }), "duel");
+    expect(reset.description).toMatch(/turn timer.*points to win/);
+    expect(reset.description).not.toMatch(/discard limit/);
+    const change = describePresetSwitch(view({ settings }), "standard");
+    expect(change.description).toMatch(/board.*dice.*turn timer.*points to win.*discard limit/);
+    expect(change.confirmLabel).not.toBe(reset.confirmLabel);
   });
 
   it("doesn't ask when nothing custom would be lost", () => {
     expect(describePresetSwitch(view(), "standard")).toBeNull();
     const identical = view({ settings: resolveLobbyPreset("standard"), rulePreferences: { basePreset: "duel" } });
     expect(describePresetSwitch(identical, "standard")).toBeNull();
+  });
+});
+
+describe("lobby feedback", () => {
+  it("preserves an actionable rejection and hides unconfirmed server details", () => {
+    const fallback = "Check your lobby.";
+    const refused = { status: 429, message: "Please wait before opening another lobby." };
+    expect(describeLobbyFailure(refused, fallback)).toBe(refused.message);
+    expect(describeLobbyFailure({ status: 500, message: "Internal Server Error" }, fallback)).toBe(fallback);
+    expect(describeLobbyFailure(new Error("HTTP 500 Internal Server Error"), fallback)).toBe(fallback);
+    expect(describeLobbyFailure(new TypeError("Failed to fetch"), fallback)).not.toContain("Failed to fetch");
   });
 });

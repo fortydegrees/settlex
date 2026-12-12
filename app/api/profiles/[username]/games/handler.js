@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getPlayerGameHistory } from "../../../../../lib/server/profiles/getPlayerGameHistory.js";
 import { decodeHistoryCursor } from "../../../../../lib/server/profiles/profileGames.js";
+import { usernameFromParam } from "../../../../../lib/shared/username.js";
 
 // Public, read-only: a player's finished games, a page at a time. Pass the
 // previous page's `nextCursor` as `?cursor=` for the next one. The account's
@@ -24,7 +25,7 @@ export const toPublicGameHistory = ({ account, summary, opponents, pageSize, tot
 export const createProfileGamesRoute =
   ({ getPlayerGameHistory: loadHistory = getPlayerGameHistory } = {}) =>
   async (request, { params } = {}) => {
-    const username = (await params)?.username;
+    const username = usernameFromParam((await params)?.username);
     if (!username) {
       return NextResponse.json({ error: "username is required" }, { status: 400 });
     }

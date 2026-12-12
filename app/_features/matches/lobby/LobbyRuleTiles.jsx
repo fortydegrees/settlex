@@ -179,7 +179,6 @@ function PresetControl({ lobby, canEdit, pending, onConfigure }) {
         title={confirming?.title ?? ""}
         description={confirming?.description}
         confirmLabel={confirming?.confirmLabel}
-        cancelLabel="Keep my settings"
         confirmVariant="primary"
         onConfirm={() => applyPreset(confirming.preset)}
       />

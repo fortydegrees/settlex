@@ -1,4 +1,4 @@
-import { requestLobbyJson } from "./lobbyRequests";
+import { describeLobbyFailure, requestLobbyJson } from "./lobbyRequests";
 
 const isGone = (error) => error?.code === "LOBBY_NOT_FOUND" || error?.code === "LOBBY_CLOSED";
 
@@ -10,6 +10,7 @@ export async function confirmLobbyDeparture({ lobbyId, action, accountId, seatKe
   } catch (error) {
     if (isGone(error)) return { status: "done" };
     if (error?.code === "ACCOUNT_CHANGED") return { status: "error", message: error.message };
+    const message = describeLobbyFailure(error, "Try again or open the lobby to check your seat.");
 
     try {
       const lobby = await request(path, { accountId });
@@ -17,14 +18,14 @@ export async function confirmLobbyDeparture({ lobbyId, action, accountId, seatKe
       if (action === "leave") {
         const visit = lobby.seats?.find((seat) => seat.isYou)?.seatKey ?? lobby.viewer.reconnectSeatKey;
         if (accountId && (seatKey ? visit !== seatKey : !lobby.viewer.seated)) return { status: "done" };
-        if (seatKey && visit !== seatKey) return { status: "error", message: error?.message };
+        if (seatKey && visit !== seatKey) return { status: "error", message };
       }
       if (lobby.status === "started" && lobby.viewer.seated) return { status: "started" };
     } catch (refreshError) {
       if (isGone(refreshError)) return { status: "done" };
       if (refreshError?.code === "ACCOUNT_CHANGED") return { status: "error", message: refreshError.message };
     }
-    return { status: "error", message: error?.message };
+    return { status: "error", message };
   }
 }
 

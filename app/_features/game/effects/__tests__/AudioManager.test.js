@@ -32,6 +32,7 @@ vi.mock("howler", () => ({
         });
       },
       rate: vi.fn(),
+      seek: vi.fn(),
       volume: vi.fn(),
       unload: vi.fn()
     };
@@ -92,6 +93,105 @@ describe("AudioManager", () => {
     } finally {
       audio.destroy();
     }
+  });
+
+  it("does not fetch muted cues, releases the opening gate, and keeps the unlock across toggles", () => {
+    const bus = createEffectBus();
+    const audio = createAudioManager({ bus, settings: { muted: true } });
+    const onComplete = vi.fn();
+    try {
+      audio.unlock();
+      audio.preload();
+      bus.emit({ type: "cue", payload: { name: "game:start", onComplete } });
+      expect(onComplete).toHaveBeenCalledOnce();
+      expect(howlInstances).toHaveLength(0);
+
+      audio.setMuted(false);
+      bus.emit({ type: "cue", payload: { name: "build:road" } });
+      audio.preload();
+      const count = howlInstances.length;
+      expect(count).toBeGreaterThan(1);
+      audio.setMuted(true);
+      bus.emit({ type: "cue", payload: { name: "game:win" } });
+      audio.setMuted(false);
+      audio.preload();
+      bus.emit({ type: "cue", payload: { name: "build:road" } });
+      expect(playLog).toEqual(["/sounds/road.mp3", "/sounds/road.mp3"]);
+      expect(howlInstances).toHaveLength(count);
+    } finally {
+      audio.destroy();
+    }
+  });
+
+  it("loads only the award or outcome that actually plays, even before idle preload", () => {
+    const bus = createEffectBus();
+    const audio = createAudioManager({ bus });
+    try {
+      audio.unlock();
+      const cue = (name) => bus.emit({ type: "cue", payload: { name } });
+      cue("award:claim:road");
+      audio.preload();
+      cue("award:claim:road");
+      cue("game:lose");
+      const rare = howlInstances.flatMap(({ config }) => config.src)
+        .filter(src => /\/(award-|game-|trade-offer)/.test(src));
+      expect(rare).toEqual(["/sounds/award-road.mp3", "/sounds/game-lose.mp3"]);
+      expect(playLog).toEqual(["/sounds/award-road.mp3", "/sounds/award-road.mp3", "/sounds/game-lose.mp3"]);
+    } finally {
+      audio.destroy();
+    }
+    const before = howlInstances.length;
+    audio.preload();
+    expect(howlInstances).toHaveLength(before);
+  });
+
+  it("skips the quiet lead-in only for a card played from your own hand", () => {
+    const bus = createEffectBus();
+    const audio = createAudioManager({ bus });
+    audio.unlock();
+    try {
+      for (const card of ["monopoly", "knight", "roadBuilding", "yearOfPlenty"]) {
+        for (const action of ["play", "flip", "resolve"]) {
+          bus.emit({ type: "cue", payload: { name: `devcard:${card}:${action}` } });
+        }
+      }
+      bus.emit({ type: "cue", payload: { name: "resource:travel:start" } });
+      expect(howlInstances).toHaveLength(1);
+      expect(howlInstances[0].seek).toHaveBeenCalledTimes(4);
+      expect(howlInstances[0].seek).toHaveBeenCalledWith(0.13, 1);
+    } finally {
+      audio.destroy();
+    }
+  });
+
+  it("softens and lowers successive discards without affecting another hand or a trade", () => {
+    const bus = createEffectBus();
+    const audio = createAudioManager({ bus });
+    audio.unlock();
+    try {
+      const name = "resource:travel:out";
+      for (const sequenceIndex of [0, 1, 5, 50, 0, undefined]) {
+        bus.emit({ type: "cue", payload: { name, sequenceIndex } });
+      }
+      const [howl] = howlInstances;
+      const levels = howl.volume.mock.calls.map(([level]) => level);
+      expect(levels[1]).toBeLessThan(levels[0]);
+      expect(levels[2]).toBeLessThan(levels[1]);
+      expect(levels[3]).toBeGreaterThan(0);
+      expect(levels.slice(-2)).toEqual([levels[0], levels[0]]);
+      expect(howl.rate.mock.calls.map(([rate]) => rate)).toEqual([1, 0.994, 0.95, 0.93, 1, 1]);
+    } finally {
+      audio.destroy();
+    }
+  });
+
+  it("plans only the audible remainder when a timed clip skips its lead-in", () => {
+    const src = "/sounds/card_woosh.mp3";
+    const audio = createAudioManager({ theme: {
+      card: { src, startMs: 130, durationMsBySrc: { [src]: 335 } }
+    } });
+    expect(audio.planCue("card").totalDurationMs).toBe(205);
+    audio.destroy();
   });
 
   it("replaces one whole cue while omitted cues keep their default sound", () => {

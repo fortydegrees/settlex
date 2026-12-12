@@ -1,3 +1,13 @@
+// Rejections can explain what to change. A missing or failed response
+// cannot tell us whether a write reached the server.
+export function describeLobbyFailure(error, fallback) {
+  if (error instanceof TypeError || error?.name === "TimeoutError" || error?.name === "AbortError") {
+    return "Couldn’t reach SettleHex. Check your connection and try again.";
+  }
+  if (error?.status >= 500 || !error?.message || /^HTTP \d{3}\b/.test(error.message)) return fallback;
+  return error.message;
+}
+
 export const requestLobbyJson = async (route, { method = "GET", body, keepalive, accountId } = {}) => {
   const response = await fetch(route, {
     method,

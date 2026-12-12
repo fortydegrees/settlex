@@ -37,7 +37,7 @@ function normalizeMatch(raw) {
 // stay with the caller. This owner keeps the public queue's state and lifetime.
 export function usePublicMatchmaking({
   request,
-  ensureAccountSession,
+  onRankedAccountRequired,
   currentAccount,
   persistJoinedSeat,
   commitGameStartNavigation,
@@ -133,14 +133,14 @@ export function usePublicMatchmaking({
     return resolvePublicMatchmakingCancellation(response);
   }, [request]);
 
-  const play = useCallback(async () => {
+  const play = useCallback(async function startSearch(account) {
+    if (!mountedRef.current) return;
     const startedAt = Date.now();
     const generation = advanceSearchGeneration(searchGenerationRef);
     activeSearchMutationRef.current = null;
     searchCancelPendingRef.current = false;
     setIsSearchCancelPending(false);
     let mutation = null;
-    let account = null;
     clearScheduledMatchAnnouncement({ announcementTimerRef });
     announcedMatchIDRef.current = null;
     setSearchElapsedSeconds(0);
@@ -155,16 +155,6 @@ export function usePublicMatchmaking({
     });
 
     try {
-      account = await ensureAccountSession();
-      if (
-        !isSearchGenerationCurrent({ searchGenerationRef, generation })
-      ) {
-        return;
-      }
-      if (!account?.id) {
-        throw new Error("Pick a username first.");
-      }
-
       mutation = {
         ...createMatchmakingMutationIdentity(),
         accountId: account.id,
@@ -239,6 +229,12 @@ export function usePublicMatchmaking({
         return;
       }
       clearScheduledMatchAnnouncement({ announcementTimerRef });
+      if (err?.code === "RANKED_ACCOUNT_REQUIRED") {
+        activeSearchMutationRef.current = null;
+        setSearchState(null);
+        onRankedAccountRequired(startSearch);
+        return;
+      }
       if (mutation) {
         let cancellation;
         try {
@@ -290,7 +286,7 @@ export function usePublicMatchmaking({
       }
     }
   }, [
-    ensureAccountSession,
+    onRankedAccountRequired,
     cancelPublicSearchRequest,
     onGameStartTransition,
     persistJoinedSeat,

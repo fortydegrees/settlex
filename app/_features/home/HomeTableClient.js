@@ -1,5 +1,5 @@
 "use client";
-import { readBrowserStorage } from "../../../lib/client/browserStorage.js";
+import { readStoredMute, soundUrl } from "../../../lib/client/audio.js";
 
 import { LazyDialog } from "../../ui/LazyDialog";
 
@@ -64,8 +64,8 @@ const useGameStartSound = () => {
     if (audioRef.current) return;
     if (typeof window === "undefined") return;
     try {
-      if (readBrowserStorage(window.localStorage, "settlehex:audioMuted") === "true") return;
-      const audio = new window.Audio("/sounds/game-start.mp3");
+      if (readStoredMute()) return;
+      const audio = new window.Audio(soundUrl("/sounds/game-start.mp3"));
       audio.preload = "auto";
       audioRef.current = audio;
     } catch (err) {
@@ -233,7 +233,7 @@ function HomeTableBoard({ initialAccount, initialBotOpponents }) {
   useEffect(() => {
     const intent = consumePlayOnlineIntent({
       href: window.location.href,
-      accountReady: lobby.accountReady,
+      accountReady: lobby.accountReady && !lobby.showIdentity,
       alreadyHandled: handledPlayOnlineQueryRef.current,
     });
     handledPlayOnlineQueryRef.current = intent.handled;
@@ -241,7 +241,7 @@ function HomeTableBoard({ initialAccount, initialBotOpponents }) {
 
     router.replace(intent.nextHref, { scroll: false });
     lobby.actions.playOnline();
-  }, [lobby.accountReady, lobby.actions, router]);
+  }, [lobby.accountReady, lobby.showIdentity, lobby.actions, router]);
 
   const startBotDuel = (botKey) => {
     setPickerAccountId(null);
@@ -250,6 +250,7 @@ function HomeTableBoard({ initialAccount, initialBotOpponents }) {
   };
 
   const handleSelectMode = (mode) => {
+    if (mode !== "friend" && lobby.friendLobby.creation?.error) lobby.friendLobby.dismiss();
     if (mode === "queue") {
       gameStartSound.prime();
       lobby.actions.playOnline();
@@ -296,10 +297,10 @@ function HomeTableBoard({ initialAccount, initialBotOpponents }) {
     };
   }, []);
 
-  if (lobby.friendLobby.creation) {
-    return <OpeningLobbyRoom creation={lobby.friendLobby.creation} visibility="private"
-      account={lobby.account} accountControl={<SiteAccountMenu account={lobby.siteAccount} />}
-      onRetry={lobby.friendLobby.open} onBack={lobby.friendLobby.back} />;
+  const friend = lobby.friendLobby;
+  if (friend.creation && !friend.creation.error) {
+    return <OpeningLobbyRoom creation={friend.creation} visibility="private"
+      account={lobby.account} accountControl={<SiteAccountMenu account={lobby.siteAccount} />} />;
   }
 
   return (
@@ -315,7 +316,7 @@ function HomeTableBoard({ initialAccount, initialBotOpponents }) {
         placementRoadLayerRef={placementRoadLayerRef}
         isBoardMeasured={isBoardMeasured}
         onBoardMeasuredChange={setIsBoardMeasured}
-        isBusy={lobby.isBusy}
+        isBusy={lobby.isBusy || Boolean(friend.creation?.pending)}
         activeActionId={lobby.searchState
           ? (lobby.searchState.phase === "searching" && !lobby.isSearchCancelPending ? "queue" : null)
           : lobby.activeActionId}
@@ -326,8 +327,10 @@ function HomeTableBoard({ initialAccount, initialBotOpponents }) {
         onSelectMode={handleSelectMode}
       />
       <HomeErrorBanner
-        error={lobby.error}
-        onDismiss={lobby.actions.dismissError}
+        error={friend.creation?.error || lobby.error}
+        onDismiss={friend.creation?.error ? friend.dismiss : lobby.actions.dismissError}
+        onRetry={friend.creation?.error && !lobby.isBusy ? friend.open : undefined}
+        retrying={Boolean(friend.creation?.pending)}
       />
 
       <LazyDialog

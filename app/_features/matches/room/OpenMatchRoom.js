@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { getMatchSetupData } from "../../../../lib/server/matches/matchSetupData.js";
 import { Banner } from "../../../ui/Banner";
 import { Button } from "../../../ui/Button";
 import { Panel } from "../../../ui/Panel";
@@ -87,7 +88,9 @@ export function OpenMatchRoom({
               <h2 className="settlehex-ui-heading mb-ui-4">Join Seat</h2>
               <form className="space-y-ui-3" onSubmit={onJoin}>
                 <p className="type-body-small text-ink-secondary">
-                  {playerName ? `Joining as ${playerName}` : "You’ll join with a generated guest profile."}
+                  {getMatchSetupData(match)?.matchKind === "public"
+                    ? "Ranked 1v1 requires a signed-in account."
+                    : playerName ? `Joining as ${playerName}` : "You’ll join with a generated guest profile."}
                 </p>
                 <div>
                   <label

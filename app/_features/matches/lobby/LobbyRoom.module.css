@@ -1,19 +1,18 @@
 /* Face-off lobby room: the seats face each other on a stage, the rules are
    tiles of game art, and one heavy button starts or readies the game. */
 
-.roomLayout {
-  display: grid;
-  gap: var(--settlehex-ui-space-4);
+.roomContent {
   width: 100%;
   max-width: 61rem;
   margin-inline: auto;
-  align-items: start;
 }
+.roomLayout { display: grid; gap: var(--settlehex-ui-space-4); align-items: start; }
 .chat { width: min(100%, 41rem); }
 @media (min-width: 1280px) {
   .roomPage > main { max-width: 86rem; }
   .chat { align-self: stretch; min-height: 0; position: relative; }
-  .roomLayout:has(.chat) { max-width: none; grid-template-columns: minmax(0, 1fr) clamp(20rem, 25vw, 22rem); }
+  .roomContent:has(.chat) { max-width: none; }
+  .roomLayout:has(.chat) { grid-template-columns: minmax(0, 1fr) clamp(20rem, 25vw, 22rem); }
 }
 
 /* The stage the seats sit on: a soft blue table under the two cards. */

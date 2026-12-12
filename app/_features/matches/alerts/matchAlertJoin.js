@@ -172,6 +172,12 @@ export async function joinAlertMatch({
     if (verified.status === "stale") return joinResult("stale");
     if (verified.status !== "open") return joinResult("error");
 
+    if (currentGame?.opponentType === "bot" && verified.match.setupData?.matchKind === "public") {
+      // Check eligibility before giving up the current seat.
+      const session = await fetchImpl("/api/account/me", { cache: "no-store" });
+      if (!session.ok) return joinResult("error");
+      if ((await session.json())?.account?.status !== "claimed") return joinResult("accountRequired");
+    }
     const leftBotMatch = await leaveActiveBotMatch({
       currentGame,
       storage,
@@ -195,6 +201,9 @@ export async function joinAlertMatch({
       response.status === 410
     ) {
       return joinResult("stale");
+    }
+    if ([401, 403].includes(response.status) && verified.match.setupData?.matchKind === "public") {
+      return joinResult("accountRequired");
     }
     if (!response.ok) return joinResult("error");
 

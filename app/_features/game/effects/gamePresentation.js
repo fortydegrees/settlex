@@ -59,7 +59,15 @@ export function createGamePresentation({
 
   return {
     run,
-    emitCue: (name) => { if (!silent) emitCue?.(name); },
+    // Follow-up beats share normal timeline cancellation and silent resume.
+    after(seconds, callback) {
+      if (silent) return;
+      if (finishing || isHidden() || seconds <= 0) return callback();
+      run(() => {
+        gsap.to({}, { duration: seconds, onComplete: () => { if (!silent) callback(); } });
+      });
+    },
+    emitCue: (...args) => { if (!silent) emitCue?.(...args); },
     afterPaint,
     finish,
     destroy() {

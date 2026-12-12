@@ -2,11 +2,9 @@ import {
   ArrowRightOnRectangleIcon,
   ClockIcon,
   Cog6ToothIcon,
-  UserCircleIcon,
 } from "@heroicons/react/24/outline";
 
-// Personal pages live here rather than in the site nav. Only claimed accounts
-// have a public profile and game history; guests do not.
+// The signed-in player’s personal pages and session actions.
 const SYSTEM_ACCOUNT_MENU_ITEMS = [
   {
     label: "Your games",
@@ -26,17 +24,4 @@ const SYSTEM_ACCOUNT_MENU_ITEMS = [
 ];
 
 export const getSystemAccountMenuItems = (accountStatus) =>
-  accountStatus !== "claimed"
-    ? [
-        {
-          label: "Sign up",
-          icon: UserCircleIcon,
-          action: "saveProfile",
-        },
-        {
-          label: "Sign out",
-          icon: ArrowRightOnRectangleIcon,
-          action: "signOut",
-        },
-      ]
-    : SYSTEM_ACCOUNT_MENU_ITEMS;
+  accountStatus === "claimed" ? SYSTEM_ACCOUNT_MENU_ITEMS : [];

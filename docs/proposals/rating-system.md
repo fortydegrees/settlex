@@ -195,7 +195,10 @@ ordinary loss. The count comes from the final state when the game is rated
 
 ### Guests
 
-Rate guests the same as claimed accounts so that a claimed player's games
+Updated 11 December 2026. New ranked seats require a signed-in account.
+Existing guest results and ratings still transfer when the player signs up.
+
+The original launch decision was to rate guests the same as claimed accounts so that a claimed player's games
 against guests still count, but **list only claimed accounts on the
 leaderboard**. Claiming a guest account keeps its rating. The smurfing risk
 (farming throwaway guests) is small with Glicko-2, because beating a new player

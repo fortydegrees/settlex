@@ -1,6 +1,7 @@
 import { expect, fn, userEvent, waitFor, within } from "@storybook/test";
 import { AccountPageView } from "./AccountPageView";
 import { SampleAccount } from "../dev/page-kit/PageKitSamples.jsx";
+import { guestIdentity } from "../dev/storybook/accountFixtures";
 
 // The /account page in each account state. The header carries the sample
 // account control; the real page wires both to one useSiteAccount state.
@@ -21,9 +22,9 @@ const authOptions = {
 
 const guestAccount = {
   status: "guest",
-  currentUsername: "BoldTraderYM",
-  avatarEmoji: "😉",
-  avatarColor: "teal",
+  currentUsername: guestIdentity.name,
+  avatarEmoji: guestIdentity.emoji,
+  avatarColor: guestIdentity.color,
 };
 
 const claimedAccount = {

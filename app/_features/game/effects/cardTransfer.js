@@ -304,7 +304,10 @@ export function createCardTransferRunner({
           ease: "back.out(1.8)"
         });
       }
-      timeline.call(() => emitCue?.(cue))
+      timeline.call(() => {
+        if (transfer.toKind === "discard") emitCue?.(cue, { sequenceIndex: index });
+        else emitCue?.(cue);
+      })
         .to(el, {
           x: to.x,
           y: to.y,

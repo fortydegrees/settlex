@@ -4,18 +4,14 @@ import React from "react";
 import { Input } from "../../ui/Input";
 import { Presence } from "../../ui/Presence";
 import { SwatchPicker } from "../../ui/SwatchPicker";
-import { ToggleButton } from "../../ui/ToggleButton";
+import { AvatarEmojiPicker } from "./AvatarEmojiPicker";
 import { MAX_USERNAME_LENGTH as USERNAME_MAX_LENGTH, USERNAME_PATTERN } from "../../../lib/shared/username";
 import { PLAYER_COLOR_PICKER_OPTIONS } from "../theme/playerColors";
-import { PlayerAvatarEmoji } from "./PlayerAvatarEmoji";
-import { EMOJI_OPTIONS } from "./playerIdentityStorage";
 
-// The pieces of the one profile editor: what other players see of you (emoji
-// on your colour, and your username). "Edit profile" shows them all; choosing a
-// username before a first game tucks the emoji and colour behind the avatar.
+// Signup offers a username and emoji. Account settings also offer colour.
 
 export { USERNAME_MAX_LENGTH };
-export const USERNAME_HINT = `Letters, numbers and underscores, up to ${USERNAME_MAX_LENGTH}.`;
+export const USERNAME_HINT = `Up to ${USERNAME_MAX_LENGTH} letters, numbers or underscores.`;
 
 // The server's username rules (lib/server/accounts/normalizeUsername.js), said
 // before the round trip. Returns the message to show, or "" when it's fine.
@@ -33,35 +29,21 @@ export function getUsernameProblem(name) {
 
 // Emoji and colour, chosen in place. Both are toggle groups that mark the
 // current choice with the same swatch ring.
-export function ProfileAppearance({ emoji, color, onEmojiChange, onColorChange }) {
+export function ProfileAppearance({ emoji, color, onEmojiChange, onColorChange, onBrowse, browseRef }) {
   return (
     <div className="grid gap-ui-4">
-      <fieldset className="grid gap-ui-2">
-        <legend className="mb-ui-2 type-label text-ink-secondary">Emoji</legend>
-        <div className="grid grid-cols-8 gap-ui-1">
-          {EMOJI_OPTIONS.map((option) => (
-            <ToggleButton
-              key={option}
-              pressed={emoji === option}
-              onPressedChange={() => onEmojiChange(option)}
-              aria-label={`Emoji ${option}`}
-              appearance="swatch"
-              className="grid aspect-square w-full max-w-[2.75rem] place-items-center justify-self-center rounded-small"
-            >
-              <span className="settlehex-ui-emoji-option" aria-hidden="true"><PlayerAvatarEmoji emoji={option} /></span>
-            </ToggleButton>
-          ))}
-        </div>
-      </fieldset>
-      <fieldset className="grid gap-ui-2">
-        <legend className="mb-ui-2 type-label text-ink-secondary">Colour</legend>
-        <SwatchPicker
-          compact
-          options={PLAYER_COLOR_PICKER_OPTIONS}
-          value={color}
-          onChange={onColorChange}
-        />
-      </fieldset>
+      <AvatarEmojiPicker value={emoji} onChange={onEmojiChange} onBrowse={onBrowse} browseRef={browseRef} />
+      {onColorChange ? (
+        <fieldset className="grid gap-ui-2">
+          <legend className="mb-ui-2 type-label text-ink-secondary">Colour</legend>
+          <SwatchPicker
+            compact
+            options={PLAYER_COLOR_PICKER_OPTIONS}
+            value={color}
+            onChange={onColorChange}
+          />
+        </fieldset>
+      ) : null}
     </div>
   );
 }

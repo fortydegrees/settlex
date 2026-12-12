@@ -420,6 +420,10 @@
   .settlehex-ui-field[aria-invalid="true"] { border-color: #be123c; }
   .settlehex-ui-field:disabled { background: #e2e8f0; color: #64748b; cursor: not-allowed; }
   .settlehex-ui-dialog-viewport { padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); }
+  /* Base UI sometimes focuses the scroll container (including on touch).
+     Only actionable elements inside the popup get a keyboard ring. */
+  .settlehex-ui-dialog-popup:focus { outline: none; }
+  .settlehex-ui-prompt-actions > button { flex: 1 0 auto; max-width: 100%; white-space: normal; }
   .settlehex-ui-dialog-surface { max-height: 100%; overflow-y: auto; overscroll-behavior: contain; padding: var(--settlehex-ui-space-6); }
   .settlehex-ui-popover { max-width: calc(100vw - 2rem); max-height: var(--available-height, calc(100dvh - 2rem)); overflow-y: auto; border-radius: var(--settlehex-ui-radius-control); }
   .settlehex-ui-tooltip { border-radius: var(--settlehex-ui-radius-small); }
@@ -819,6 +823,7 @@
   .settlehex-ui-sky-ink { color: var(--settlehex-ui-text-home-chrome); }
   .settlehex-ui-sky-ink-muted { color: var(--settlehex-ui-text-home-chrome-muted); }
   .settlehex-ui-site-brand { color: var(--settlehex-ui-text-hud-on-glass); font-size: 1.5rem; line-height: 1; filter: drop-shadow(0 1px 2px rgb(17 69 112 / .45)); }
+  .settlehex-ui-site-brand > .settlehex-ui-wordmark { transform: translateY(var(--settlehex-ui-space-0-5)); }
   @media (min-width: 640px) { .settlehex-ui-site-brand { font-size: 1.875rem; } }
   .settlehex-ui-site-link { color: var(--settlehex-ui-text-home-chrome); transition: color var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle), text-decoration-color var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle), background-color var(--settlehex-ui-motion-selection) var(--settlehex-ui-motion-settle), transform var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle); }
   .settlehex-ui-site-link:hover { color: var(--settlehex-ui-text-hud-on-glass); }

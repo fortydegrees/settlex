@@ -1,5 +1,56 @@
 # Project record and provenance
 
+## 12 December 2026 — lobby recovery and avatar choices
+
+A failed lobby creation returns the player to Play or Lobbies with a
+dismissible retry banner. Retry keeps the attempt ID so the server can
+return an already-created room. The directory explains removal inline.
+Following an invite still checks whether the server allows another visit.
+
+Profile setup and editing share the same emoji picker. All emoji loads the
+local Unicode catalogue on demand. A choice stores the complete sequence
+in the existing avatar field. The picker and saved avatars share the same
+artwork. We keep the original SVGs and use local Fluent sheets for other
+matches, with device emoji for uncovered sequences. See
+[notices](../third-party-notices.md).
+
+## 12 December 2026 — choosing a profile at signup
+
+After email signup or a new provider login, the player can replace the
+suggested username and choose an emoji. The account already owns the
+suggested name, so a name conflict only retries the profile update. Closing
+the editor keeps the saved identity and cancels any pending ranked search.
+Saving continues that search. Returning players skip setup.
+
+## 12 December 2026 — game audio delivery
+
+Sound themes keep plain file paths so dice timing and custom overrides
+continue to use stable keys. The browser adds a per-file content hash at
+the point of loading. Next grants a year of immutable caching only when
+the path and hash match. The board preloads common cues while idle, skips
+loading when muted and requests award and result clips on first use.
+Changing mute keeps the same audio manager and its decoded buffers.
+
+## 11 December 2026 — numbered guests
+
+New guests get a server-assigned name such as `Guest 4821` and the 👤 avatar.
+The header shows that face and name beside a separate Sign up button.
+`PlayerAvatarEmoji` uses the same SettleHex artwork in the lobby, on the
+board and on the profile. The seat colour stays separate. Repeated name
+collisions allow five or six digits. The space is reserved for generated
+guest names.
+
+Signing up replaces the guest number with an editable player name in the same
+transaction that transfers the profile. Existing guest names from before this
+change stay intact because players could previously choose their own names.
+
+## 11 December 2026 — ranked 1v1 requires a signed-in account
+
+Play Online asks visitors and browser guests to sign in or create an account.
+Successful authentication continues their search. Dismissing the prompt creates
+no guest or seat. Both the public queue and direct ranked seat admission check
+the account. Bot games and friend lobbies still support browser guests.
+
 ## 9 December 2026 — lobby seats across tabs
 
 Opening a lobby returns the account’s existing room when it already holds a

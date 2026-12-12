@@ -66,6 +66,7 @@ export function NumberToken({ number, style, size }) {
         width: size / 1.75,
         height: size / 1.75,
         marginTop: size / 1.66,
+        ...style,
       }}
     >
       <div className="select-none flex flex-col items-center cursor-default">

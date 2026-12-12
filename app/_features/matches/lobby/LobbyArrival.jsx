@@ -1,6 +1,6 @@
 "use client";
 
-import { PageFrame } from "../../../ui/PageFrame";
+import { PageBack, PageFrame } from "../../../ui/PageFrame";
 import { Panel } from "../../../ui/Panel";
 import styles from "./LobbyRoom.module.css";
 
@@ -23,7 +23,8 @@ export function lobbyFromListing(listing, account) {
 
 export function LobbyArrival({ accountControl }) {
   return <PageFrame currentPath="/lobbies" width="wide" className={styles.roomPage} account={accountControl}>
-    <div className={styles.roomLayout} aria-busy="true" aria-label="Game lobby">
+    <div className={`-mt-ui-4 ${styles.roomContent}`} aria-busy="true" aria-label="Game lobby">
+      <PageBack label="Back to lobbies" disabled />
       <Panel bodyClassName="grid gap-ui-5 p-ui-4 sm:p-ui-6">
         <h1 className="type-page text-ink-primary">Game lobby</h1>
         <div aria-hidden="true" className={styles.stage} data-seats="2">

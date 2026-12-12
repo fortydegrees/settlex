@@ -3,6 +3,8 @@ import { createGuestAccount } from "../../../../lib/server/accounts/createGuestA
 import { updateGuestIdentity } from "../../../../lib/server/accounts/updateGuestIdentity.js";
 import { getPool } from "../../../../lib/server/db/getPool.js";
 import { getCurrentPlayer } from "../../../../lib/server/players/getCurrentPlayer.js";
+import { isNumberedGuestUsername } from "../../../../lib/shared/guestUsername.js";
+import { GUEST_AVATAR_EMOJI } from "../../../../lib/shared/playerIdentity.js";
 
 const toErrorResponse = (error) => {
   const status = error?.status ?? 500;
@@ -30,9 +32,10 @@ export const createAccountGuestRoute =
           pool: resolvedPool,
           accountId: current.user.id,
           status: current.user.isAnonymous ? "guest" : "claimed",
+          username: current.user.isAnonymous && isNumberedGuestUsername(current.user.name) ? current.user.name : undefined,
           usernameSource: "generated",
           generateUsername,
-          avatarEmoji: "😀",
+          avatarEmoji: current.user.isAnonymous ? GUEST_AVATAR_EMOJI : "😀",
           avatarColor: "royal",
         });
         return NextResponse.json({ account });

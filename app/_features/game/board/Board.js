@@ -115,6 +115,7 @@ export function CatanBoard({
   playerColorMap,
   playerNames,
   boardRef,
+  effectsBus,
   placementLayerRef,
   placementRoadLayerRef,
   // Replays only: SettleGraph's read of the shown position (ReplayAnalysisOverlay).
@@ -475,9 +476,14 @@ export function CatanBoard({
 
   useEffect(() => clearBoardFlashTimeouts, [clearBoardFlashTimeouts]);
 
-  // placePiece effects keep state updates delayed; use active effect to suppress overlaps
+  const flashBlockedTiles = useCallback((tileIds) => {
+    if (isDocumentHidden() || !tileIds?.length) return;
+    setBlockedFlashingTiles(tileIds);
+    scheduleBoardFlashClear(() => setBlockedFlashingTiles([]), 1500);
+  }, [scheduleBoardFlashClear]);
 
-  
+  useEffect(() => effectsBus?.on("resource:blocked", ({ payload }) => flashBlockedTiles(payload)),
+    [effectsBus, flashBlockedTiles]);
 
   useEffectListener(
     "distributeCardsFromTile",
@@ -487,19 +493,12 @@ export function CatanBoard({
       }
       // payload can be: { cards, blockedTileIds } or just cards array (legacy)
       const cards = Array.isArray(payload) ? payload : payload.cards || [];
-      const blockedTileIds = Array.isArray(payload) ? [] : payload.blockedTileIds || [];
-
-      // Flash all tiles simultaneously (producing + blocked)
+      // Live blocks arrive with the sound after payout. Replays have no effects bus.
+      if (!effectsBus) flashBlockedTiles(payload.blockedTileIds);
       setFlashingTiles(cards.map((c) => c.tileId));
-      setBlockedFlashingTiles(blockedTileIds);
-
-      // Clear flashing after buffer
-      scheduleBoardFlashClear(() => {
-        setFlashingTiles([]);
-        setBlockedFlashingTiles([]);
-      }, cards.length * 10 + 1500);
+      scheduleBoardFlashClear(() => setFlashingTiles([]), cards.length * 10 + 1500);
     },
-    [scheduleBoardFlashClear]
+    [effectsBus, flashBlockedTiles, scheduleBoardFlashClear]
   );
 
   // Keep robberBlocked listener for standalone blocked scenarios (no distributions)
@@ -507,14 +506,9 @@ export function CatanBoard({
     "robberBlocked",
     (blockedTileIds) => {
       // Only handle if not already handled by distributeCardsFromTile
-      if (blockedFlashingTiles.length === 0) {
-        setBlockedFlashingTiles(blockedTileIds);
-        scheduleBoardFlashClear(() => {
-          setBlockedFlashingTiles([]);
-        }, 1500);
-      }
+      if (blockedFlashingTiles.length === 0) flashBlockedTiles(blockedTileIds);
     },
-    [blockedFlashingTiles, scheduleBoardFlashClear]
+    [blockedFlashingTiles, flashBlockedTiles]
   );
 
   //for displaying actionNodes based on stage the player is in (e.g. moving robber)

@@ -3,7 +3,6 @@
 import React from "react";
 import { LazyDialog } from "../../ui/LazyDialog";
 import { AlertDialog } from "../../ui/AlertDialog";
-import { Button } from "../../ui/Button";
 import { StatusBanner } from "../../ui/StatusBanner";
 import { SystemAccountMenu } from "../home/SystemAccountMenu";
 import { useMatchAlerts } from "../matches/alerts/useMatchAlerts.js";
@@ -26,8 +25,8 @@ const LazyIdentityModal = React.lazy(() =>
 export const preloadAccountDialogs = () => Promise.all([loadAccountEntryModal(), loadIdentityModal()]);
 
 // The site header's account control, wired: Sign in when nobody is signed in;
-// otherwise the avatar pill and its menu (profile, games, account, sign out;
-// guests get sign up). It owns the sign-in and profile dialogs, so
+// guests can sign up, and signed-in players get their account menu.
+// It owns the sign-in and profile dialogs, so
 // any page with the control can sign people in. `account` is a useSiteAccount
 // result. `showErrors` = false leaves error display to the page (the
 // homepage's own banner already shows the same error).
@@ -46,6 +45,7 @@ export function SiteAccountMenu({ account, showErrors = true }) {
         identity={account.identity}
         accountStatus={account.account?.status}
         hasIdentity={account.hasIdentity}
+        signingOut={account.signingOut}
         matchAlertDisplay={matchAlerts.display}
         matchAlertLoading={matchAlerts.loading}
         matchAlertError={matchAlerts.error}
@@ -60,18 +60,20 @@ export function SiteAccountMenu({ account, showErrors = true }) {
         component={LazyAccountEntryModal}
         open={account.entryModal.open}
         mode={account.entryModal.mode}
+        ranked={account.entryModal.ranked}
         authOptions={account.authOptions}
         onClose={account.overlays.closeEntryModal}
         onEmailSignIn={account.overlays.handleAuthEmailSignIn}
         onEmailSignUp={account.overlays.handleAuthEmailSignUp}
         onSignInProvider={account.actions.signInWithProvider}
-        onContinueAsGuest={account.hasIdentity ? undefined : account.actions.continueAsGuest}
         onUseExistingAccount={account.actions.openAccountSwitch}
       />
 
       <LazyDialog
         component={LazyIdentityModal}
         open={account.showIdentity}
+        setup={account.identityModal?.setup}
+        ranked={account.identityModal?.ranked}
         onSubmit={account.overlays.handleIdentitySubmit}
         onClose={account.overlays.closeIdentity}
         initialName={account.identity.name}
@@ -82,10 +84,10 @@ export function SiteAccountMenu({ account, showErrors = true }) {
       <AlertDialog
         open={Boolean(account.confirmAccountSwitch)}
         onOpenChange={(open) => { if (!open) account.overlays.closeAccountSwitch?.(); }}
-        title="Switch to an existing account?"
-        description="Your guest games stay with this guest profile. Signing out ends access to this profile from this browser. Sign up first if you want to keep access to those games."
-        confirmLabel="Sign out and sign in"
-        cancelLabel="Keep playing as guest"
+        title="Switch accounts?"
+        description="You’ll lose access to this guest profile unless you sign up first."
+        confirmLabel="Switch accounts"
+        cancelLabel="Stay here"
         confirmVariant="primary"
         onConfirm={account.overlays.handleAccountSwitch}
       />
@@ -95,14 +97,9 @@ export function SiteAccountMenu({ account, showErrors = true }) {
           show={Boolean(account.error)}
           overlay
           variant="danger"
-          title="Account error"
-          body={account.error}
+          title={account.error}
           className="max-w-md"
-          actions={
-            <Button variant="subtle" size="sm" onClick={account.actions.dismissError}>
-              Dismiss
-            </Button>
-          }
+          onDismiss={account.actions.dismissError}
         />
       ) : null}
     </>

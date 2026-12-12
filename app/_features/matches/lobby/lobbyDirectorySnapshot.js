@@ -29,6 +29,6 @@ export function directoryForReturn(accountId, departingRoom) {
 export async function fetchDirectory(signal) {
   const response = await fetch("/api/lobbies", { cache: "no-store", signal });
   const lists = await response.json().catch(() => null);
-  if (!response.ok || !lists) throw new Error(lists?.error || "Failed to load lobbies.");
+  if (!response.ok || !lists) throw Object.assign(new Error(lists?.error), { status: response.status });
   return { lists, accountId: response.headers.get("X-SettleHex-Account") };
 }

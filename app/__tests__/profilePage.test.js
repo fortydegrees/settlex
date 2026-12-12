@@ -61,6 +61,19 @@ const render = async (Page, props) => renderToStaticMarkup(await Page(props));
 const params = (username) => Promise.resolve({ username });
 
 describe("public profile page", () => {
+  it("looks up a numbered guest from the encoded profile and game history URLs", async () => {
+    const guest = { ...profile, account: { ...profile.account, currentUsername: "Guest 4821" } };
+    const getPublicProfile = vi.fn().mockResolvedValue(guest);
+    const getPlayerGameHistory = vi.fn().mockResolvedValue({ ...guest, opponents: "all", total: 0, games: [] });
+    const getViewerAccountId = async () => null;
+    const route = { params: params("Guest%204821") };
+    const html = await render(createProfilePage({ getPublicProfile, getViewerAccountId }), route);
+    expect(getPublicProfile).toHaveBeenCalledWith("Guest 4821");
+    expect(html).toContain('href="/u/Guest%204821/games"');
+    await render(createGameHistoryPage({ getPlayerGameHistory, getViewerAccountId }), route);
+    expect(getPlayerGameHistory).toHaveBeenCalledWith("Guest 4821", { opponents: undefined });
+  });
+
   it("loads the profile by username and links each recent game to its replay", async () => {
     const getPublicProfile = vi.fn().mockResolvedValue(profile);
     const Page = createProfilePage({ getPublicProfile, getViewerAccountId: async () => null });

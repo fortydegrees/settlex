@@ -1,6 +1,7 @@
 import { gsap } from "gsap";
 import { afterEach, expect, it, vi } from "vitest";
 import { createCardTransferRunner } from "../cardTransfer";
+import { buildDiscardTransfers } from "../cardTransferPayloads";
 
 function cardElement() {
   return {
@@ -29,6 +30,26 @@ function runTrade(reducedMotion = false, givenCard = {}) {
 }
 
 afterEach(() => { gsap.globalTimeline.clear(); vi.unstubAllGlobals(); });
+
+it("numbers each discard from its own first card even when two players overlap", () => {
+  const cards = [];
+  const emitCue = vi.fn();
+  vi.stubGlobal("document", { createElement: cardElement });
+  vi.stubGlobal("window", { innerWidth: 900, innerHeight: 700 });
+  const run = createCardTransferRunner({
+    getLayerEl: () => ({ appendChild: card => cards.push(card) }),
+    getEndpointEl: () => ({ getBoundingClientRect: () => ({ left: 0, top: 0, width: 44, height: 62 }) }),
+    emitCue
+  });
+  for (const playerId of ["0", "1"]) {
+    run({ transfers: buildDiscardTransfers({ playerId, resources: ["Ore", "Ore"] }) });
+  }
+  const flights = cards.map(card => gsap.getTweensOf(card)[0].parent.pause());
+  for (const i of [0, 2, 1, 3]) flights[i].progress(1);
+  expect(emitCue.mock.calls).toEqual([0, 0, 1, 1].map(sequenceIndex =>
+    ["resource:travel:out", { sequenceIndex }]
+  ));
+});
 
 it("flies the local icon from its slot and keeps hidden transfers face down", () => {
   const discardSlot = { face: cardElement(), src: "/svgs/icon_ore.svg", rect: { left: 0, top: 0, width: 32, height: 32 } };

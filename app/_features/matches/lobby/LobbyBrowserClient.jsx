@@ -2,14 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Button } from "../../../ui/Button";
-import { Dialog } from "../../../ui/Dialog";
 import { AccountPlaceholder, SiteAccountMenu } from "../../account/SiteAccountMenu";
 import { useSiteAccount } from "../../account/useSiteAccount";
 import { LobbyRoomClient } from "./LobbyRoomClient";
 import { useTableNavigation } from "./TableNavigation";
 import { getLobbyDeparture, subscribeLobbyDeparture } from "./lobbyDeparture";
 import { fetchDirectory, rememberDirectory } from "./lobbyDirectorySnapshot";
+import { describeLobbyFailure } from "./lobbyRequests";
 import { LobbyBrowser } from "./LobbyBrowser";
 import { OpeningLobbyRoom } from "./OpeningLobbyRoom";
 import { useLobbyCreation } from "./useLobbyCreation";
@@ -34,7 +33,7 @@ export function LobbyBrowserClient({ initialAccount, initialLists, returnLists }
   const [listsLoaded, setListsLoaded] = useState(Boolean(initialLists ?? returnLists));
   const [listError, setListError] = useState("");
   const [retrying, setRetrying] = useState(false);
-  const { creation, open, back } = useLobbyCreation("public");
+  const { creation, open, dismiss } = useLobbyCreation("public");
 
   const listRequest = useRef(null);
   const accountId = account.account?.id;
@@ -58,7 +57,7 @@ export function LobbyBrowserClient({ initialAccount, initialLists, returnLists }
       setListError("");
     } catch (err) {
       if (request.signal.aborted) return;
-      setListError(err?.message || "Failed to load lobbies.");
+      setListError(describeLobbyFailure(err, "We’ll try again in a few seconds."));
     } finally {
       if (listRequest.current === request) listRequest.current = null;
     }
@@ -96,29 +95,27 @@ export function LobbyBrowserClient({ initialAccount, initialLists, returnLists }
     }
   };
 
-  if (creation) {
-    return <OpeningLobbyRoom creation={creation} visibility="public" account={account.account} accountControl={accountControl}
-      onRetry={open} onBack={back} />;
+  if (creation && !creation.error) {
+    return <OpeningLobbyRoom creation={creation} visibility="public" account={account.account} accountControl={accountControl} />;
   }
 
   return (
-    <>
-      <LobbyBrowser
-        key={listOwner.current ?? "signed-out"}
-        accountControl={accountControl}
-        lists={lists}
-        listsLoaded={listsLoaded}
-        leaving={waitingForLeave}
-        listError={listError}
-        retrying={retrying}
-        onCreate={open}
-        onRetry={retry}
-        onOpenLobby={openLobby}
-      />
-      <Dialog open={kicked} title="You were kicked from the lobby"
-        description={notice === "final-kick" ? "This was your second kick. You can’t rejoin this lobby." : "You can use the invite to rejoin once."}
-        onOpenChange={(open) => { if (!open) dismissNotice(); }}
-        actions={<Button onClick={dismissNotice}>Got it</Button>} />
-    </>
+    <LobbyBrowser
+      key={listOwner.current ?? "signed-out"}
+      accountControl={accountControl}
+      lists={lists}
+      listsLoaded={listsLoaded}
+      leaving={waitingForLeave}
+      listError={listError}
+      retrying={retrying}
+      removalNotice={kicked ? notice : null}
+      onDismissNotice={dismissNotice}
+      createError={creation?.error}
+      createPending={Boolean(creation?.pending)}
+      onDismissError={dismiss}
+      onCreate={open}
+      onRetry={retry}
+      onOpenLobby={openLobby}
+    />
   );
 }

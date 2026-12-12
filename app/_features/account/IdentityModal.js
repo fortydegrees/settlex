@@ -3,9 +3,11 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Button } from "../../ui/Button";
 import { Dialog } from "../../ui/Dialog";
+import { GUEST_AVATAR_EMOJI } from "../../../lib/shared/playerIdentity";
 import { normalizePlayerColorId } from "../theme/playerColors";
+import { EmojiBrowser } from "./AvatarEmojiPicker";
 import { ProfileAvatar } from "../profile/ProfileParts.jsx";
-import { buildSuggestedGuestIdentity } from "./playerIdentityStorage";
+import { buildSuggestedPlayerIdentity } from "./playerIdentityStorage";
 import {
   ProfileAppearance,
   InlineFormError,
@@ -14,10 +16,12 @@ import {
   getUsernameProblem,
 } from "./ProfileFields";
 
-function ProfileEditForm({ onSubmit, initialName, initialEmoji, initialColor }) {
-  const suggestedIdentity = useRef(buildSuggestedGuestIdentity()).current;
+function ProfileEditForm({ onSubmit, initialName, initialEmoji, initialColor, setup, ranked }) {
+  const [suggestedIdentity] = useState(buildSuggestedPlayerIdentity);
   const [name, setName] = useState(initialName || suggestedIdentity.name);
-  const [emoji, setEmoji] = useState(() => initialEmoji || suggestedIdentity.emoji);
+  const [emoji, setEmoji] = useState(() =>
+    setup && initialEmoji === GUEST_AVATAR_EMOJI ? "😀" : initialEmoji || suggestedIdentity.emoji
+  );
   const [color, setColor] = useState(
     () => (initialColor ? normalizePlayerColorId(initialColor) : "") || suggestedIdentity.color
   );
@@ -25,16 +29,39 @@ function ProfileEditForm({ onSubmit, initialName, initialEmoji, initialColor }) 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const inputRef = useRef(null);
+  const browseRef = useRef(null);
+  const [emojiGroups, setEmojiGroups] = useState(null);
+  const returningFromBrowser = useRef(false);
   const trimmedName = name.trim();
   // A typed mistake shows straight away; an empty field only once Save is pressed.
   const problem = attempted || trimmedName ? getUsernameProblem(name) : "";
 
   useEffect(() => {
-    inputRef.current?.focus();
-  }, []);
+    if (setup) inputRef.current?.select();
+    else inputRef.current?.focus();
+  }, [setup]);
+
+  useEffect(() => {
+    if (!emojiGroups && returningFromBrowser.current) {
+      returningFromBrowser.current = false;
+      browseRef.current?.focus();
+    }
+  }, [emojiGroups]);
+
+  // Keep the profile draft here while the catalogue replaces the form.
+  // Searching or picking an emoji must never submit the profile.
+  if (emojiGroups) {
+    const back = () => {
+      returningFromBrowser.current = true;
+      setEmojiGroups(null);
+    };
+    return <EmojiBrowser groups={emojiGroups} value={emoji} onBack={back}
+      onPick={(next) => { setEmoji(next); back(); }} />;
+  }
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    if (saving) return;
     setAttempted(true);
     if (getUsernameProblem(name)) {
       inputRef.current?.focus();
@@ -56,27 +83,31 @@ function ProfileEditForm({ onSubmit, initialName, initialEmoji, initialColor }) 
 
   return (
     <form className="grid gap-ui-5" onSubmit={handleSubmit} noValidate>
-      <div className="flex items-start gap-ui-4">
-        {/* Live preview: the same avatar the profile page and menu show. */}
-        <ProfileAvatar emoji={emoji} color={color} className="mt-ui-6" />
-        <UsernameField
-          ref={inputRef}
-          value={name}
-          onChange={setName}
-          problem={problem}
-          className="min-w-0 flex-1"
-        />
-      </div>
+      <fieldset className="grid min-w-0 gap-ui-5" disabled={saving}>
+        <div className="flex items-start gap-ui-4">
+          {/* Live preview: the same avatar the profile page and menu show. */}
+          <ProfileAvatar emoji={emoji} color={color} className="mt-ui-6" />
+          <UsernameField
+            ref={inputRef}
+            value={name}
+            onChange={setName}
+            problem={problem}
+            className="min-w-0 flex-1"
+          />
+        </div>
 
-      <ProfileAppearance
-        emoji={emoji}
-        color={color}
-        onEmojiChange={setEmoji}
-        onColorChange={(next) => setColor(normalizePlayerColorId(next))}
-      />
+        <ProfileAppearance
+          emoji={emoji}
+          color={color}
+          onEmojiChange={setEmoji}
+          browseRef={browseRef}
+          onBrowse={setEmojiGroups}
+          onColorChange={setup ? undefined : (next) => setColor(normalizePlayerColorId(next))}
+        />
+      </fieldset>
 
       <Button type="submit" size="lg" className="w-full" pending={saving} pendingLabel="Saving…" disabled={saving}>
-        Save
+        {ranked ? "Save and play" : setup ? "Done" : "Save"}
       </Button>
 
       <InlineFormError message={error} />
@@ -84,20 +115,20 @@ function ProfileEditForm({ onSubmit, initialName, initialEmoji, initialColor }) 
   );
 }
 
-// Profile editing in account settings.
+// New player setup and profile editing in account settings.
 // `onSubmit` saves and closes; if it throws, the message shows in the form.
-export function IdentityModal({ open = true, onClose, ...props }) {
+export function IdentityModal({ open = true, onClose, setup = false, ...props }) {
   return (
     <Dialog
       open={open}
       onOpenChange={(next) => {
         if (!next) onClose?.();
       }}
-      title="Edit profile"
-      description="This is how other players see you."
+      title={setup ? "Your profile" : "Edit profile"}
+      showClose
       maxWidthClassName="max-w-md"
     >
-      <ProfileEditForm {...props} />
+      <ProfileEditForm {...props} setup={setup} />
     </Dialog>
   );
 }

@@ -8,7 +8,6 @@ const callbacks = {
   onEmailSignIn: fn(),
   onEmailSignUp: fn(),
   onSignInProvider: fn(),
-  onContinueAsGuest: fn(),
   onUseExistingAccount: fn(),
 };
 
@@ -32,10 +31,23 @@ const meta = {
 
 export default meta;
 
-export const SignInOrGuest = { args: { mode: "auth-first" } };
+export const SignIn = { args: { mode: "auth-first" } };
 
 export const EmailOnly = {
   args: { mode: "auth-first", authOptions: { emailPassword: true, socialProviders: [] } },
+};
+
+export const RankedGuest = {
+  args: { mode: "save-profile", ranked: true },
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement.ownerDocument.body);
+    const dialog = within(await screen.findByRole("dialog", { name: "Play ranked 1v1" }));
+    expect(dialog.getByRole("button", { name: "Sign up" })).toBeVisible();
+    expect(dialog.getByRole("button", { name: "Sign in to an existing account" })).toBeVisible();
+    expect(dialog.queryByRole("button", { name: "Continue as guest" })).not.toBeInTheDocument();
+    await userEvent.click(dialog.getByRole("button", { name: "Not now" }));
+    expect(callbacks.onClose).toHaveBeenCalled();
+  },
 };
 
 export const SaveGuestProfile = { args: { mode: "save-profile" } };

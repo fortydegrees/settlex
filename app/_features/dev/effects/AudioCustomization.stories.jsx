@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { EffectsBoardWrapper } from "bgio-effects/react";
 import { Howl } from "howler";
 import { expect, waitFor, within } from "@storybook/test";
+import { soundUrl } from "../../../../lib/client/audio.js";
 import { GameEffects } from "../../game/effects/GameEffects";
 import { createEffectBus } from "../../game/effects/EffectBus";
 import { markGameStartTransition } from "../../game/effects/gameStartTransition";
@@ -24,6 +25,9 @@ export const OverrideResetAndCleanup = {
     const bus = createEffectBus();
     const plays = [];
     const unloaded = [];
+    const road = soundUrl("/sounds/road.mp3");
+    const city = soundUrl("/sounds/city.mp3");
+    const settlement = soundUrl("/sounds/settle.mp3");
     const oldAct = globalThis.IS_REACT_ACT_ENVIRONMENT;
     const originalPlay = Howl.prototype.play;
     const originalUnload = Howl.prototype.unload;
@@ -36,25 +40,24 @@ export const OverrideResetAndCleanup = {
     const render = soundOverrides => act(async () => root.render(
       <Effects plugins={{}} effectsBus={bus} soundOverrides={soundOverrides} />
     ));
-    const unlock = () => window.dispatchEvent(new Event("pointerdown"));
     const cue = name => bus.emit({ type: "cue", payload: { name } });
     try {
       status.textContent = "Running audio assertions";
       await render({ "build:settlement": { src: "/sounds/road.mp3" } });
-      unlock();
+      window.dispatchEvent(new Event("pointerdown"));
       cue("build:settlement");
       cue("build:city");
-      expect(plays).toEqual(["/sounds/road.mp3", "/sounds/settle.mp3"]);
+      expect(plays).toEqual([road, city]);
       await render();
-      expect(unloaded).toEqual(["/sounds/road.mp3", "/sounds/settle.mp3"]);
-      unlock();
+      expect(unloaded).toEqual([road, city]);
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
       cue("build:settlement");
-      expect(plays).toEqual(["/sounds/road.mp3", "/sounds/settle.mp3", "/sounds/settle.mp3"]);
+      expect(plays).toEqual([road, city, settlement]);
       await act(async () => root.unmount());
       mounted = false;
       cue("build:settlement");
       expect(plays).toHaveLength(3);
-      expect(unloaded).toEqual(["/sounds/road.mp3", "/sounds/settle.mp3", "/sounds/settle.mp3"]);
+      expect(unloaded).toEqual([road, city, settlement]);
       status.textContent = "All audio assertions passed";
     } catch (error) {
       status.textContent = `Audio assertion failed: ${error.message}`;

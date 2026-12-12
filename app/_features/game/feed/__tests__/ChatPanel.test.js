@@ -2,6 +2,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { ChatPanel } from "../ChatPanel";
+import { PlayerAvatarEmoji } from "../../../account/PlayerAvatarEmoji";
 
 describe("ChatPanel", () => {
   it("keeps the composer visible and disabled while a lobby opens", () => {
@@ -36,7 +37,11 @@ describe("ChatPanel", () => {
 
     expect(markup).toContain("Chat");
     expect(markup).toContain("Ada");
-    expect(markup).toContain("🦊");
+    for (const emoji of ["🦊", "🐻"]) {
+      const artwork = renderToStaticMarkup(React.createElement(PlayerAvatarEmoji, { emoji }));
+      expect(artwork).not.toBe("");
+      expect(markup).toContain(artwork);
+    }
     expect(markup).toContain("Ready to play?");
     expect(markup).toContain("Let&#x27;s go!");
     expect(markup).toContain('placeholder="Message..."');

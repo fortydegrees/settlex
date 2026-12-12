@@ -100,8 +100,7 @@ export const GuestResumeFailed = {
     await waitFor(() => {
       const menu = screen.getByRole("dialog");
       const dialog = within(menu);
-      expect(dialog.getByText("Playing as guest")).toBeVisible();
-      expect(dialog.getByText("BoldTraderYM")).toBeVisible();
+      expect(screen.getByRole("button", { name: "Sign up" })).toBeVisible();
       expect(dialog.getByText("Paused during game")).toBeVisible();
       expect(dialog.getByRole("button", { name: "Resume" })).toBeVisible();
       expect(dialog.getByRole("alert")).toHaveTextContent(

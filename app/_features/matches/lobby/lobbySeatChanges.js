@@ -1,5 +1,6 @@
 import { lobbyColorsConflict } from "../../../../lib/shared/lobbyColors";
 import { PLAYER_COLOR_OPTIONS } from "../../theme/playerColors";
+import { describeLobbyFailure } from "./lobbyRequests";
 
 const ownSeat = (lobby) => lobby?.seats?.find((seat) => seat.isYou);
 const MAX_WRITES_PER_CHOICE = 2;
@@ -94,7 +95,7 @@ export function createLobbySeatChanges({ lobby, write, read, active, onConfirm, 
           if (active()) {
             choices.clear();
             publish();
-            onError(readError.message || "Couldn’t confirm your seat. Try again.");
+            onError(describeLobbyFailure(readError, "Couldn’t confirm your seat. Try again."));
           }
           return;
         }
@@ -109,7 +110,7 @@ export function createLobbySeatChanges({ lobby, write, read, active, onConfirm, 
           discard(intent, "Your seat changed. Check your selection and try again.");
         } else if ((definite && !(error.code === "SEAT_CHANGED" && predecessorWon)) ||
             intent.writes >= MAX_WRITES_PER_CHOICE) {
-          discard(intent, error.message || "Couldn’t update your seat.");
+          discard(intent, describeLobbyFailure(error, "Couldn’t update your seat. Try again."));
         }
       }
     }

@@ -98,9 +98,9 @@ Everything is in **D major**, built from the Glasslift game-start anchor.
 | resource:travel:out | card-woosh-out.mp3 | table layer: the same woosh tilted darker; a card leaving a hand (discards, a trade's given cards, Monopoly) |
 | resource:steal | card-woosh-steal.mp3 | table layer: the same woosh tilted brighter, which brings its own high partials forward as a small chime; a robber steal, heard by both players |
 | devcard:reveal:face | devcard-reveal.mp3 | "this is what you got": a short rising noise swish into an open A-over-D chord with a little room, as a bought card's face turns up; the buyer only; doesn't resolve |
-| devcard:knight:face | devcard-knight.mp3 | "Stand": felt piano; a B grace note into an open low A–E–A chord on a thump, soldiers standing to; no tune, just weight; both players |
-| devcard:roadBuilding:face | devcard-road-building.mp3 | "Two roads": felt piano; two little two-note steps, F♯–A then B–C♯, one road and then the next; stops on C♯, "act now"; both players |
-| devcard:yearOfPlenty:face | devcard-year-of-plenty.mp3 | "Two gifts, lower": felt piano; two soft two-note chords, D/F♯ then G/B, one per card, in the middle-low register so it isn't a fanfare; both players |
+| devcard:knight:face | devcard-knight.mp3 | A short B pickup into a low, open A–E–A on felt piano. A muted drum reinforces the attack. Both players hear it. |
+| devcard:roadBuilding:face | devcard-road-building.mp3 | Two short pairs of felt-piano notes, F♯–A then B–C♯, moving slightly left to right. The last note hangs on C♯. Both players hear it. |
+| devcard:yearOfPlenty:face | devcard-year-of-plenty.mp3 | A soft felt-piano chord opens from D and low A through F♯ to B. The upper notes fan out gently. Both players hear it. |
 | devcard:monopoly:face | devcard-monopoly.mp3 | "Flurry": felt piano; a fast low run A–B–D–E–F♯ that hangs on B, scooped up all at once; both players |
 | chat:message | chat-message.mp3 | the first 7 ms of a soft recorded mouse click (Button Sounds), darkened: a tiny tick, the quietest cue; only for someone else's new message, one per quick run of messages |
 | timer:low / timer:critical | timer-low/critical.mp3 | tick + half-tick per second; critical rises a fourth; local player's clock only |
@@ -121,6 +121,16 @@ with ±10% pitch.
 | End turn, desktop and phone | `button-sounds/low-thumps.mp3` (6 samples), volume 0.5 | press, then release when the pointer or key lets go; on phone the hold fill sits between them; `turn:end`'s Full Stop follows at the hand-off, so audition the two together when retuning |
 | Homepage play buttons | `button-sounds/hi75-soft.mp3` (7 samples), volume 0.4 | lighter, so the game-start jingle stays the event |
 
+Both button files use variable-bitrate MP3 to reduce the cost of the
+silence between samples. Keep the sample positions when re-encoding.
+
+The board preloads common effects when idle. `preload: false` reserves a
+clip for first use. Awards and results only load for the viewer who hears
+them. The opening jingle has its own home-screen prime, and the unused
+trade-offer cue stays out of the idle preload. Muting also skips preloads.
+After changing an MP3, restart the dev server to refresh its URL version.
+See [sound customization](../../../customization/themes-and-sounds.md).
+
 Wiring lives in `app/_features/game/effects/soundThemes.js` (theme map; unknown cue
 names no-op; every cue remains eligible in background tabs, subject to mute,
 audio unlock and browser suspension) and
@@ -138,6 +148,19 @@ out first, then its received cards come in. A transfer's `stagger` sets the
 gap between cards leaving a hand, picked by ear on 2026-12-03: 110 ms for a
 trade's given cards, so each reads, and 80 ms for discards and Monopoly. Audition with a port trade in
 `/dev/sandbox` (roll, add cards with *Quick resources*, then *Trade*).
+
+The discard audition agreed on 11 December 2026 keeps the first card at
+full level, then softens and lowers the remaining wooshes. Each hand starts
+its own sequence. The outgoing clip's peak stays on the 80 ms beat as its
+rate falls. Trades and cards taken by Monopoly keep their original levels.
+Try *Discard after a seven* in the sandbox.
+
+For a mixed roll, `effects/rollDistribution.js` releases the payout log at
+the last landing, then gives the blocked tile its flash and sound 300 ms
+later. A blocked-only roll waits for the dice. Check the live timing at
+`/dev/sandbox?preset=production-eight-current`. The other production-eight
+preset has a separate experiment with number-token highlights.
+
 The robber landing has two emitters, because the mover never sees the hop
 animation: `effects/robberMove.js` fires on the hop's squash frame (~0.94 s)
 for everyone else, or immediately when reduced motion skips the hop, and
@@ -164,18 +187,24 @@ swish before the chord) earlier, so the chord lands on the face. If the flip's
 speed or ease changes, the chime follows. Audition it by buying a card in
 `/dev/sandbox`.
 A played dev card names itself as its face shows (`effects/devCardPlay.js`,
-`devcard:<cardType>:face`, picked 2026-12-03): your own card is face up from
+`devcard:<cardType>:face`): your own card is face up from
 the start, so its sound lands `LOCAL_FACE_CUE_AT` (0.2 s) in, once it has
-mostly popped out of your hand; an opponent's sounds in the same frame its
-face swaps in at the flip's midpoint (about 1.01 s after the flip woosh).
+mostly popped out of your hand. The four local play cues skip 130 ms of
+quiet lead-in so the swish peaks about 78 ms into the play, before the
+first piano note. An opponent's card sounds as its face swaps in at the
+flip's midpoint (about 1.01 s after the untrimmed flip woosh).
 Under reduced motion it plays straight away. The four share one felt-piano
 voice, so "a dev card was played" is one colour and the tune says which, and
 they are levelled to the same loudness (K about -24). Audition the opponent
-side with *Opponent Plays …* in `/dev/sandbox`. Your own play only reaches
-the runner through boardgame.io's `devCardPlayStarted` effect, which the
-sandbox doesn't deliver, so check that side in a real game or by sending the
-sandbox's `settlehex:dev-sandbox:devcard-play` event with your own player id
-(with a dev card in hand, so the card has somewhere to come from).
+side with *Opponent Plays …* in `/dev/sandbox`. For your own play, use the
+*Dev-card ready* preset and click Monopoly in your hand.
+
+The 12 December 2026 revision of Knight, Road Building and Year of Plenty
+uses original synthesis with the SettleHex sound kit and a reconstruction
+of the felt piano. No third-party samples or credits are involved. Monopoly
+keeps its 3 December recording. All four measure −24.2 LUFS at maximum
+momentary loudness with their respective theme volumes applied.
+
 A chat message clicks for whoever receives it (`effects/chatMessageCue.js`,
 used in `GameScreen.js`): messages already there when the game opens, and
 your own, stay silent, and after a click further messages are silent for

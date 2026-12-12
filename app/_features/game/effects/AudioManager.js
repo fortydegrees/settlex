@@ -1,4 +1,5 @@
 import { Howl } from "howler";
+import { soundUrl } from "../../../../lib/client/audio.js";
 import { DEFAULT_THEME } from "./soundThemes";
 
 export function createAudioManager({ bus, theme = DEFAULT_THEME, soundOverrides, settings = {} } = {}) {
@@ -9,16 +10,17 @@ export function createAudioManager({ bus, theme = DEFAULT_THEME, soundOverrides,
   const variantState = new Map();
   const pendingTimeouts = new Set();
   let unlocked = false;
+  let muted = Boolean(settings.muted);
   let lastPlay = null;
   let destroyed = false;
 
   const getVariantHowl = (src, entry) => {
-    if (!src) return null;
+    if (!src || muted || destroyed) return null;
     if (!variantHowls.has(src)) {
       variantHowls.set(
         src,
         new Howl({
-          src: [src],
+          src: [soundUrl(src)],
           volume: entry.volume ?? 1,
           format: entry.format
         })
@@ -71,33 +73,29 @@ export function createAudioManager({ bus, theme = DEFAULT_THEME, soundOverrides,
     return indices;
   };
 
-  const resolveRandomize = (entry) => {
-    const randomize = entry.randomize;
-    const resolved = {
-      rate: 1,
-      volume: entry.volume ?? 1,
-      hasRate: false
-    };
-    if (!randomize) return resolved;
-
-    if (Array.isArray(randomize.rate) && randomize.rate.length === 2) {
+  const resolvePlayback = (entry, sequenceIndex) => {
+    const { randomize, sequence } = entry;
+    const step = sequenceIndex == null ? null : sequence?.[Math.min(sequenceIndex, sequence.length - 1)];
+    let rate = step?.rate ?? 1;
+    let volume = (entry.volume ?? 1) * (step?.gain ?? 1);
+    let hasRate = Boolean(sequence?.length);
+    if (Array.isArray(randomize?.rate) && randomize.rate.length === 2) {
       const [minRate, maxRate] = randomize.rate;
-      const rate = minRate + Math.random() * (maxRate - minRate);
-      resolved.rate = rate;
-      resolved.hasRate = true;
+      rate *= minRate + Math.random() * (maxRate - minRate);
+      hasRate = true;
     }
 
-    if (Array.isArray(randomize.volume) && randomize.volume.length === 2) {
+    if (Array.isArray(randomize?.volume) && randomize.volume.length === 2) {
       const [minVolume, maxVolume] = randomize.volume;
-      const multiplier = minVolume + Math.random() * (maxVolume - minVolume);
-      const baseVolume = entry.volume ?? 1;
-      resolved.volume = baseVolume * multiplier;
+      volume *= minVolume + Math.random() * (maxVolume - minVolume);
     }
 
-    return resolved;
+    // At lower rates trim a little silence to keep successive peaks on beat.
+    const startMs = entry.startMs ?? Math.max(0, (entry.peakMs ?? 0) * (1 - rate));
+    return { rate, volume, hasRate, startMs };
   };
 
-  const applyResolvedRandomize = (howl, soundId, resolved) => {
+  const applyPlayback = (howl, soundId, resolved) => {
     if (!howl || soundId == null || !resolved) return;
     if (resolved.hasRate) {
       howl.rate(resolved.rate, soundId);
@@ -106,6 +104,7 @@ export function createAudioManager({ bus, theme = DEFAULT_THEME, soundOverrides,
     if (resolved.volume != null) {
       howl.volume(resolved.volume, soundId);
     }
+    if (resolved.startMs > 0) howl.seek(resolved.startMs / 1000, soundId);
   };
 
   const getLayerDelayMs = (entry, layerIndex) => {
@@ -125,16 +124,15 @@ export function createAudioManager({ bus, theme = DEFAULT_THEME, soundOverrides,
     return 0;
   };
 
-  const getDurationMs = (entry, src, resolvedRandomize) => {
+  const getDurationMs = (entry, src, playback) => {
     if (!src) return null;
     const durationMs = entry.durationMsBySrc?.[src] ?? null;
     if (durationMs == null) return null;
-    const playbackRate = resolvedRandomize?.rate || 1;
-    return Math.max(0, Math.round(durationMs / playbackRate));
+    return Math.max(0, Math.round((durationMs - playback.startMs) / (playback.rate || 1)));
   };
 
-  const createPlannedLayer = ({ src, entry, delayMs = 0 }) => {
-    const randomize = resolveRandomize(entry);
+  const createPlannedLayer = ({ src, entry, delayMs = 0, sequenceIndex }) => {
+    const randomize = resolvePlayback(entry, sequenceIndex);
     const durationMs = getDurationMs(entry, src, randomize);
     const startDelayPortion = Number(entry.startDelayPortion);
     const startDelayMs =
@@ -158,7 +156,7 @@ export function createAudioManager({ bus, theme = DEFAULT_THEME, soundOverrides,
     };
   };
 
-  const planCue = (cueName) => {
+  const planCue = (cueName, sequenceIndex) => {
     const entry = sounds[cueName];
     if (!entry) return null;
 
@@ -203,11 +201,12 @@ export function createAudioManager({ bus, theme = DEFAULT_THEME, soundOverrides,
         createPlannedLayer({
           src: entry.variants[index],
           entry,
+          sequenceIndex,
           delayMs: getLayerDelayMs(entry, layerIndex)
         })
       );
     } else if (entry.src) {
-      plan.layers = [createPlannedLayer({ src: entry.src, entry })];
+      plan.layers = [createPlannedLayer({ src: entry.src, entry, sequenceIndex })];
     }
 
     const layerEndTimes = plan.layers
@@ -229,7 +228,7 @@ export function createAudioManager({ bus, theme = DEFAULT_THEME, soundOverrides,
     const runPlay = () => {
       if (destroyed) return;
       const soundId = howl.play();
-      applyResolvedRandomize(howl, soundId, resolvedRandomize);
+      applyPlayback(howl, soundId, resolvedRandomize);
       onPlay?.({ howl, soundId, applied: resolvedRandomize });
     };
 
@@ -316,9 +315,9 @@ export function createAudioManager({ bus, theme = DEFAULT_THEME, soundOverrides,
     });
   };
 
-  const play = (cueName, providedPlan = null, onComplete = null) => {
+  const play = ({ name: cueName, plan: providedPlan, onComplete, sequenceIndex }) => {
     if (destroyed) return;
-    if (settings.muted || !unlocked) {
+    if (muted || !unlocked) {
       onComplete?.();
       return;
     }
@@ -327,7 +326,7 @@ export function createAudioManager({ bus, theme = DEFAULT_THEME, soundOverrides,
       onComplete?.();
       return;
     }
-    const plan = providedPlan ?? planCue(cueName);
+    const plan = providedPlan ?? planCue(cueName, sequenceIndex);
     if (!plan) {
       onComplete?.();
       return;
@@ -347,26 +346,25 @@ export function createAudioManager({ bus, theme = DEFAULT_THEME, soundOverrides,
   };
 
   const preload = () => {
+    if (muted || destroyed) return;
     const preloadEntry = (entry) => {
-      if (!entry) return;
+      if (!entry || entry.preload === false) return;
+      if (entry.leadIn) preloadEntry(entry.leadIn);
       if (entry.src) getVariantHowl(entry.src, entry);
       entry.variants?.forEach((src) => getVariantHowl(src, entry));
     };
 
-    Object.values(sounds).forEach((entry) => {
-      preloadEntry(entry?.leadIn);
-      preloadEntry(entry);
-    });
+    Object.values(sounds).forEach(preloadEntry);
   };
 
   const unsubscribe = bus?.on("cue", (event) => {
-    const cueName = event.payload?.name;
-    if (cueName) play(cueName, event.payload?.plan, event.payload?.onComplete);
+    if (event.payload?.name) play(event.payload);
   });
 
   return {
     planCue,
     preload,
+    setMuted: (value) => { muted = value; },
     unlock,
     destroy: () => {
       destroyed = true;

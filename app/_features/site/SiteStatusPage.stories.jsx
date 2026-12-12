@@ -17,7 +17,6 @@ export default meta;
 export const NotFound = {
   args: {
     variant: "notFound",
-    body: "The link may be old, or the game or lobby it pointed to has ended.",
     actions: <SiteStatusLinks />,
   },
 };

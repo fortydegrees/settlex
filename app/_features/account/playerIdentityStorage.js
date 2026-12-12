@@ -3,7 +3,7 @@ import {
   PLAYER_COLOR_PICKER_OPTIONS,
   normalizePlayerColorId,
 } from "../theme/playerColors";
-import { buildGeneratedGuestUsername } from "../../../lib/shared/guestUsername";
+import { buildGeneratedPlayerUsername } from "../../../lib/shared/guestUsername";
 
 export const STORAGE_KEY_NAME = "settlehex:lobby:playerName";
 export const STORAGE_KEY_EMOJI = "settlehex:lobby:playerEmoji";
@@ -70,8 +70,8 @@ const pickRandomEmoji = () => pickRandom(EMOJI_OPTIONS);
 const pickRandomColor = () =>
   pickRandom(PLAYER_COLOR_PICKER_OPTIONS.map((option) => option.id));
 
-export const buildSuggestedGuestIdentity = ({
-  buildUsername = buildGeneratedGuestUsername,
+export const buildSuggestedPlayerIdentity = ({
+  buildUsername = buildGeneratedPlayerUsername,
   pickEmoji = pickRandomEmoji,
   pickColor = pickRandomColor,
 } = {}) => ({

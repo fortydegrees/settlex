@@ -213,7 +213,12 @@ export function MatchPageClient({
     setJoinPending(true);
     setError("");
     try {
-      const { account } = await ensurePlayAccount();
+      const ranked = getMatchSetupData(match)?.matchKind === "public";
+      const { account } = ranked ? await loadCurrentAccount() : await ensurePlayAccount();
+      if (ranked && account?.status !== "claimed") {
+        setError("Sign in or create an account on the Account page, then return to take this seat.");
+        return;
+      }
       const joined = await appRequest({
         route: "/api/matches/join",
         init: {

@@ -12,6 +12,9 @@ export function StatusBanner({
   title,
   body = null,
   actions = null,
+  onDismiss,
+  onRetry,
+  retrying,
   className = "",
   overlay = false,
   overlayClassName = "",
@@ -20,23 +23,14 @@ export function StatusBanner({
   // `show` makes the banner arrive and leave instead of popping (see Banner).
   const [mounted, setMounted] = useState(false);
   const pageSlot = useSyncExternalStore(subscribeStatusSlot, getStatusSlot, () => null);
-  const banner = (
-    <Banner
-      variant={variant}
-      title={title}
-      body={body}
-      actions={actions}
-      className={className}
-      show={show}
-    />
-  );
+  const banner = { variant, title, body, actions, onDismiss, onRetry, retrying };
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
   if (!overlay) {
-    return banner;
+    return <Banner {...banner} className={className} show={show} />;
   }
 
   if (!mounted) {
@@ -51,10 +45,7 @@ export function StatusBanner({
     const slotBanner = (
       <div className="flex justify-center pt-ui-4">
         <Banner
-          variant={variant}
-          title={title}
-          body={body}
-          actions={actions}
+          {...banner}
           className={cn("w-full max-w-2xl", className)}
         />
       </div>
@@ -71,10 +62,7 @@ export function StatusBanner({
 
   const overlayBanner = (
     <Banner
-      variant={variant}
-      title={title}
-      body={body}
-      actions={actions}
+      {...banner}
       className={cn("pointer-events-auto w-full max-w-2xl", className)}
     />
   );

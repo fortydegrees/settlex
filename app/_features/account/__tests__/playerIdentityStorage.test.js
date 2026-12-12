@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  buildSuggestedGuestIdentity,
+  buildSuggestedPlayerIdentity,
   readStoredPlayerIdentity,
   writeStoredPlayerIdentity,
 } from "../playerIdentityStorage";
@@ -21,9 +21,9 @@ const createStorage = () => {
 };
 
 describe("playerIdentityStorage", () => {
-  it("builds a suggested guest identity from deterministic generators", () => {
+  it("builds a suggested player identity from deterministic generators", () => {
     expect(
-      buildSuggestedGuestIdentity({
+      buildSuggestedPlayerIdentity({
         buildUsername: () => "GoldenPort7K",
         pickEmoji: () => "🥳",
         pickColor: () => "white",

@@ -50,7 +50,7 @@ export function SiteHeader({ nav = SITE_NAV_LINKS, currentPath, account = null, 
             className="hidden items-center gap-ui-1 md:flex"
           />
         ) : null}
-        <div className="ml-auto flex shrink-0 items-center gap-ui-3">{account}</div>
+        <div className="ml-auto flex min-w-0 items-center gap-ui-3">{account}</div>
       </div>
       {nav.length > 0 ? (
         <SiteNav
@@ -109,21 +109,23 @@ export function PageFrame({
   );
 }
 
+// Leaving a seat needs a real button and the room's departure handler.
+// Ordinary detail pages keep link semantics in the same place.
+export function PageBack({ href, label, onClick, disabled }) {
+  const className = "settlehex-ui-sky-ink settlehex-ui-link settlehex-ui-focus mb-ui-2 inline-flex min-h-[2.75rem] items-center gap-ui-1.5 rounded-small type-label disabled:opacity-60";
+  const content = <><ArrowLeftIcon className="h-4 w-4 shrink-0" aria-hidden="true" />{label}</>;
+  return href
+    ? <Link href={href} className={className}>{content}</Link>
+    : <button type="button" className={className} disabled={disabled} onClick={onClick}>{content}</button>;
+}
+
 // Page title on the table itself, in the homepage's sky ink. `back` is an
 // optional { href, label } for detail pages.
 export function PageHeader({ title, eyebrow = null, description = null, actions = null, back = null }) {
   return (
     <div className="flex flex-col gap-ui-4 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
-        {back ? (
-          <Link
-            href={back.href}
-            className="settlehex-ui-sky-ink-muted settlehex-ui-link settlehex-ui-focus mb-ui-2 inline-flex min-h-[2.75rem] items-center gap-ui-1 rounded-small type-label"
-          >
-            <ArrowLeftIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
-            {back.label}
-          </Link>
-        ) : null}
+        {back ? <PageBack {...back} /> : null}
         {eyebrow ? <p className="settlehex-ui-sky-ink-muted type-label">{eyebrow}</p> : null}
         <h1 className={cn("settlehex-ui-sky-ink break-words type-page", eyebrow && "mt-ui-1")}>{title}</h1>
         {description ? (

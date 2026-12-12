@@ -5,6 +5,7 @@ describe("soundThemes", () => {
   it("routes board-ready game-start through the shared audio manager", () => {
     expect(DEFAULT_THEME["game:start"]).toEqual({
       src: "/sounds/game-start.mp3",
+      preload: false,
       volume: 0.7,
     });
   });

@@ -31,7 +31,6 @@ const matchAlerts = {
 const callbacks = {
   goToAccount: fn(),
   signInWithProvider: fn(),
-  continueAsGuest: fn(),
   signOut: fn(),
   handleIdentitySubmit: fn(),
   handleAuthEmailSignIn: fn(),
@@ -60,7 +59,6 @@ function useStoryAccount({ status, identity, error = "" }) {
       openSaveProfile: () => setEntryModal({ open: true, mode: "save-profile" }),
       goToAccount: callbacks.goToAccount,
       signInWithProvider: callbacks.signInWithProvider,
-      continueAsGuest: callbacks.continueAsGuest,
       signOut: callbacks.signOut,
       openAccountSwitch: () => setConfirmAccountSwitch(true),
       dismissError: () => setCurrentError(""),
@@ -120,12 +118,25 @@ export const SignedOut = {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole("button", { name: /sign in/i }));
     const body = within(canvasElement.ownerDocument.body);
-    await waitFor(() => expect(body.getByRole("dialog")).toBeVisible());
+    const dialog = await body.findByRole("dialog");
+    expect(within(dialog).queryByRole("button", { name: "Continue as guest" })).not.toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(body.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(canvas.getByRole("button", { name: "Sign in" })).toBeVisible();
   },
 };
 
 export const Guest = {
   args: { status: "guest", identity: guestIdentity },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const signUp = canvas.getByRole("button", { name: "Sign up" });
+    expect(canvas.getByText(guestIdentity.name)).toBeVisible();
+    expect(signUp).toHaveAccessibleDescription(guestIdentity.name);
+    await userEvent.click(signUp);
+    const dialog = await within(canvasElement.ownerDocument.body).findByRole("dialog", { name: "Sign up" });
+    expect(within(dialog).getByRole("button", { name: "Sign in to an existing account" })).toBeVisible();
+  },
 };
 
 export const SignedIn = {
@@ -147,6 +158,11 @@ export const AccountError = {
 };
 
 export const SignedOutPhone = {
+  parameters: { viewport: { defaultViewport: "settlehexMobile" } },
+};
+
+export const GuestPhone = {
+  args: { status: "guest", identity: { ...guestIdentity, name: "ExtraordinarilyBoldTraderYM" } },
   parameters: { viewport: { defaultViewport: "settlehexMobile" } },
 };
 

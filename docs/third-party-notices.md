@@ -4,6 +4,15 @@ Bundled third-party source, artwork and font notices are listed below, followed
 by authorship records for project assets. Package-manager dependencies retain
 their respective licenses.
 
+## Unicode emoji names and sequences
+
+[Emoji picker data](../app/_features/account/emojiData.json) is derived from
+[Unicode Emoji 17.0](https://www.unicode.org/Public/17.0.0/emoji/emoji-test.txt)
+under the [Unicode License v3](../LICENSES/Unicode-3.0.txt). It contains each
+fully qualified emoji and standalone component with its English name, grouped
+in source order. The picker uses the device’s emoji font outside the bundled
+Fluent artwork.
+
 ## Microsoft Fluent Emoji artwork
 
 This repository includes artwork from
@@ -51,6 +60,23 @@ is also served with the [avatar artwork](../public/svgs/avatars/LICENSE.txt).
 | `public/svgs/avatars/1f92a.svg` | `Zany face/Color/zany_face_color.svg` |
 | `public/svgs/avatars/1f916.svg` | `Robot/Color/robot_color.svg` |
 
+The [avatar sheets](../public/svgs/avatars/fluent/) contain 3,127 additional
+Color SVGs rasterised from that revision under the same Microsoft MIT
+licence. The [asset map](../app/_features/account/fluentAvatars.json) lists
+the emoji on each WebP sheet in row order. The [licence](../public/svgs/avatars/LICENSE.txt)
+is served alongside the artwork.
+
+To rebuild the sheets, match each upstream `metadata.json` field `unicode`
+or `unicodeSkintones` to the [picker data](../app/_features/account/emojiData.json),
+ignoring U+FE0F only. Skin tone folders run Default, Light, Medium-Light,
+Medium, Medium-Dark and Dark. For each category, split the picker data into
+pages of 24, then skip missing matches and standalone avatar SVGs, including
+the custom SettleHex guest. Omit empty sheets. Render the corresponding
+`Color` SVGs with Sharp 0.35.5 at density 288, contained in 96×96 pixels with
+4 transparent pixels on each side. Pack six 104-pixel cells per row, encode
+WebP at quality 90, alpha quality 100 and effort 4, and name each file for
+the first 12 hex digits of the encoded file’s SHA-256.
+
 `public/svgs/plus/circled_plus_green copy.svg` also retains path geometry from
 Fluent Emoji's Plus and Circled m artwork, with local composition and colour
 changes. The upstream notice applies to the retained Microsoft artwork.
@@ -93,9 +119,11 @@ notice for that source, not a selection of the overall project's license.
 
 ## Button Sounds press samples
 
-`public/sounds/button-sounds/low-thumps.mp3` and `hi75-soft.mp3` are unmodified
-sample sprites from [Button Sounds](https://buttons.joshwcomeau.com/)
-(npm `button-sounds` 1.0.0, `assets/`), copied on 3 December 2026.
+`public/sounds/button-sounds/low-thumps.mp3` and `hi75-soft.mp3` are sample
+sprites from [Button Sounds](https://buttons.joshwcomeau.com/)
+(npm `button-sounds` 1.0.0, `assets/`), copied on 3 December 2026. On
+12 December 2026 both were re-encoded as variable-bitrate MP3s with FFmpeg
+(`libmp3lame -q:a 2`). The sample positions are unchanged.
 Copyright (c) 2026-present Josh Comeau, under the MIT License; the complete
 [MIT notice](../LICENSES/button-sounds-MIT.txt) is retained. The package
 itself is not a dependency: `app/ui/pressSounds.js` plays the files with the

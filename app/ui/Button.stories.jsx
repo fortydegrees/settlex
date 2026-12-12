@@ -64,7 +64,7 @@ function ButtonFamilyPreview() {
           <HomeGameModeDock isBusy={false} activeActionId={null} onSelectMode={fn()} />
         </div>
       </section>
-      <AccountEntryModal open={accountOpen} mode="auth-first" onClose={() => setAccountOpen(false)} onContinueAsGuest={() => setAccountOpen(false)} onEmailSignIn={fn()} onEmailSignUp={fn()} />
+      <AccountEntryModal open={accountOpen} mode="auth-first" onClose={() => setAccountOpen(false)} onEmailSignIn={fn()} onEmailSignUp={fn()} />
     </main>
   );
 }

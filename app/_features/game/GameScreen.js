@@ -1,5 +1,6 @@
 "use client";
 import { readBrowserStorage, writeBrowserStorage } from "../../../lib/client/browserStorage.js";
+import { AUDIO_MUTE_STORAGE_KEY, readStoredMute } from "../../../lib/client/audio.js";
 import { MemoizedCatanBoard } from "./board/Board";
 import { createBoardMomentum } from "./board/boardMomentum";
 import {
@@ -188,18 +189,8 @@ const loadDeferredGameSurfaces = () =>
     loadDevCardPurchaseReveal()
   ]);
 
-const AUDIO_MUTE_STORAGE_KEY = "settlehex:audioMuted";
 const topUtilityButtonClassName =
   "settlehex-ui-game-utility h-10 w-10 sm:h-12 sm:w-12";
-
-const readStoredMute = () => {
-  if (typeof window === "undefined") return false;
-  try {
-    return readBrowserStorage(window.localStorage, AUDIO_MUTE_STORAGE_KEY) === "true";
-  } catch (err) {
-    return false;
-  }
-};
 
 const readStoredThemeId = () => {
   if (typeof window === "undefined") return resolveThemeId(null);
@@ -1877,6 +1868,7 @@ export function GameScreen(bgioProps) {
         <TransformComponent>
           <MemoizedCatanBoard
             boardRef={boardRef}
+            effectsBus={isReplay ? null : effectsBus}
             placementLayerRef={placementLayerRef}
             placementRoadLayerRef={placementRoadLayerRef}
             boardViewportScale={boardViewportScale}
@@ -2050,6 +2042,7 @@ export function GameScreen(bgioProps) {
           onReleaseLogRows={releaseLogRows}
           isWinner={isWinner}
           gameStartMatchID={matchID}
+          audioSettings={{ muted: isMuted }}
           presentRollDistribution={bgioProps.presentRollDistribution}
           preloadSounds
         />

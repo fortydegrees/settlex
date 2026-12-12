@@ -21,25 +21,25 @@ export function getMatchAlertDialogCopy({ state, alert, currentGame }) {
       description:
         currentGame?.opponentType === "bot"
           ? `Leave your bot game and join ${seekerName}?`
-          : "Take the open seat?",
+          : null,
     };
+  }
+  if (state === "accountRequired") {
+    return { title: "Play ranked 1v1", description: "Sign in or sign up to play ranked." };
   }
   if (state === "stale") {
     return {
       title: "That table has already filled",
-      description:
-        "Someone else got there first. Match alerts are still on, or we can find you another duel.",
+      description: "Match alerts are still on.",
     };
   }
   if (state === "error") {
     return {
       title: "We couldn’t join that table",
-      description: "Check your connection, or look for another open duel.",
     };
   }
   return {
     title: "Checking that table…",
-    description: "Making sure the seat is still open.",
   };
 }
 
@@ -78,8 +78,8 @@ export function MatchAlertDialog({
         matchID: alert.matchID,
         currentGame,
       });
-      if (result.status === "stale") {
-        setState("stale");
+      if (result.status === "stale" || result.status === "accountRequired") {
+        setState(result.status);
         return;
       }
       if (result.status !== "joined") {
@@ -116,12 +116,12 @@ export function MatchAlertDialog({
           Join duel
         </Button>
       </>
-    ) : state === "stale" || state === "error" ? (
+    ) : state === "stale" || state === "error" || state === "accountRequired" ? (
       <>
         <Button variant="secondary" onClick={close}>
           Not now
         </Button>
-        <Button onClick={keepLooking}>Keep looking</Button>
+        <Button onClick={keepLooking}>{state === "accountRequired" ? "Sign in or sign up" : "Keep looking"}</Button>
       </>
     ) : (
       <Button variant="secondary" onClick={close}>
@@ -135,6 +135,7 @@ export function MatchAlertDialog({
       onOpenChange={(nextOpen) => {
         if (!nextOpen) close();
       }}
+      maxWidthClassName="max-w-sm"
       title={title}
       description={description}
       actions={actions}

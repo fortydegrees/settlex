@@ -18,9 +18,7 @@ function ProfileRow({ account, actions }) {
       <ProfileAvatar emoji={account.avatarEmoji} color={account.avatarColor} size="header" />
       <div className="min-w-0 flex-1">
         <p className="break-words type-section text-ink-primary">{account.currentUsername}</p>
-        <p className="type-body-small text-ink-secondary">
-          {account.status === "claimed" ? "How other players see you." : "Guest profile on this browser."}
-        </p>
+        {account.status === "guest" && <p className="type-body-small text-ink-secondary">Guest profile</p>}
       </div>
       <div className="flex flex-wrap items-center gap-ui-2">{actions}</div>
     </div>
@@ -70,7 +68,7 @@ function LoadingAccount() {
 function SignedOutAccount({ authOptions, onEmailSignIn, onEmailSignUp, onSignInProvider }) {
   return (
     <>
-      <PageHeader title="Account" description="Sign in to see your profile and your games." />
+      <PageHeader title="Account" />
       <PageSection title="Sign in">
         <div className="max-w-md">
           <AccountAuthForm
@@ -95,7 +93,7 @@ function GuestAccount({ account, authOptions, onSignOut, onEmailSignUp, onSignIn
       </PageSection>
       <PageSection
         title="Sign up"
-        description="Keep your games and customise your username and emoji."
+        description="Keep your games and choose a username."
       >
         <div className="max-w-md">
           <AccountAuthForm
@@ -110,7 +108,7 @@ function GuestAccount({ account, authOptions, onSignOut, onEmailSignUp, onSignIn
       </PageSection>
       <PageSection
         title="Leave this guest profile"
-        description="Signing out of a guest profile you haven't saved removes it from this browser."
+        description="Signing out removes this guest profile from your browser."
         actions={<SignOutButton onSignOut={onSignOut} />}
       />
     </>

@@ -35,11 +35,20 @@ clip. Remove the prop to restore defaults. Reload/remount the sandbox after an
 edit, unlock audio with a click, and place the corresponding piece. Stable map
 identity matters: changing the map recreates and unloads the audio manager.
 This is a developer injection point, not a persisted sound-pack setting.
-`GameEffects` also accepts `audioSettings` for an embedding. Pass a stable object,
-such as a module-scope `const MUTED = { muted: true }`, for the same reason: an
-inline `{{ muted: true }}` is a new object on every render and recreates the audio
-manager each time. The normal GameScreen mute control uses Howler's global mute and stores
-`settlehex:audioMuted`.
+`GameEffects` reads `audioSettings.muted` without recreating the audio manager.
+Muting skips new playback and preloads. Unmuting resumes idle loading and
+retains the browser unlock. The GameScreen control also mutes Howler globally
+and saves the preference in `settlehex:audioMuted`.
+
+Next computes a version for every MP3 under `public/sounds/` at startup.
+Restart `pnpm dev` after adding or replacing an MP3 so the browser receives
+the new URL. Keep the plain path in the theme and in dice duration maps.
+The loader appends the content hash when it requests the file. Only the
+matching version receives a one-year immutable cache header.
+
+Set `preload: false` on a cue to load it on first use. This also skips its
+lead-in and variants during idle loading. A different cue that uses the same
+file can still preload it.
 
 The same map works with a standalone audio manager used by a preview:
 

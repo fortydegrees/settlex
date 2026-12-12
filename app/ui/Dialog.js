@@ -2,6 +2,8 @@
 
 import React from "react";
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
+import { XMarkIcon } from "@heroicons/react/20/solid";
+import { IconButton } from "./IconButton";
 import { cn } from "./cn";
 
 export function Dialog({
@@ -13,6 +15,7 @@ export function Dialog({
   title,
   titleClassName = "type-title text-ink-primary",
   dismissible = true,
+  showClose = false,
   description = null,
   actions = null,
   children = null,
@@ -20,6 +23,8 @@ export function Dialog({
   bodyClassName = "",
   maxWidthClassName = "max-w-md",
 }) {
+  const hasClose = dismissible && showClose;
+  const prompt = actions && !children;
   return (
     <BaseDialog.Root
       open={open}
@@ -46,12 +51,12 @@ export function Dialog({
               className
             )}
           >
-            <BaseDialog.Title className={titleClassName}>
+            <BaseDialog.Title className={cn(titleClassName, hasClose && "px-ui-8 text-center", prompt && "break-words text-balance text-center")}>
               {title}
             </BaseDialog.Title>
 
             {description ? (
-              <BaseDialog.Description className="mt-ui-2 type-body-small text-ink-secondary">
+              <BaseDialog.Description className={cn("mt-ui-2 type-body-small text-ink-secondary", (prompt || hasClose) && "text-balance text-center")}>
                 {description}
               </BaseDialog.Description>
             ) : null}
@@ -60,7 +65,16 @@ export function Dialog({
               <div className={cn("mt-ui-5", bodyClassName)}>{children}</div>
             ) : null}
 
-            {actions ? <div className="mt-ui-6 flex flex-wrap justify-end gap-ui-2">{actions}</div> : null}
+            {actions ? (
+              <div className={cn("mt-ui-6 flex flex-wrap gap-ui-2", prompt ? "settlehex-ui-prompt-actions" : "justify-end")}>
+                {actions}
+              </div>
+            ) : null}
+            {hasClose && (
+              <BaseDialog.Close render={<IconButton aria-label="Close" variant="ghost" className="!absolute right-ui-3 top-ui-3" />}>
+                <XMarkIcon aria-hidden="true" />
+              </BaseDialog.Close>
+            )}
           </BaseDialog.Popup>
         </BaseDialog.Viewport>
       </BaseDialog.Portal>

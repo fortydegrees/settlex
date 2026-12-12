@@ -38,7 +38,7 @@ describe("match API routes", () => {
     const makeHandler = async (service) => {
       const routes = await loadRoute("matchmake", "handler.js");
       const dependencies = {
-        getSessionAccount: async () => ({ account: { id: "acct_mode", currentUsername: "Ada" } }),
+        getSessionAccount: async () => ({ account: { id: "acct_mode", currentUsername: "Ada", status: "claimed" } }),
         matchmakePublicMatchForAccount: service,
         cancelPublicMatchmakingForAccount: service,
       };
@@ -221,6 +221,42 @@ describe("match API routes", () => {
     expect(createMatchForAccount).toHaveBeenCalledTimes(1);
   });
 
+  it.each([[null, 401], [{ id: "guest", status: "guest" }, 403]])(
+    "requires a signed-in account before starting ranked matchmaking",
+    async (account, status) => {
+      const { createPublicMatchmakingRoute } = await loadRoute("matchmake", "handler.js");
+      const matchmake = vi.fn();
+      const POST = createPublicMatchmakingRoute({
+        getSessionAccount: async () => account && ({ account }),
+        matchmakePublicMatchForAccount: matchmake,
+      });
+      const result = await POST(new Request("http://localhost/api/matches/matchmake", { method: "POST" }));
+      expect(result.status).toBe(status);
+      expect(await result.json()).toMatchObject({ code: "RANKED_ACCOUNT_REQUIRED" });
+      expect(matchmake).not.toHaveBeenCalled();
+    },
+  );
+
+  it("prevents a guest taking a ranked seat by room link", async () => {
+    const { createMatchJoinRoute } = await loadRoute("join", "handler.js");
+    const join = vi.fn();
+    const reserve = vi.fn();
+    const POST = createMatchJoinRoute({
+      getSessionAccount: async () => ({ account: { id: "guest", status: "guest" } }),
+      getLiveMatch: async () => ({ setupData: { matchKind: "public" } }),
+      withMatchMutationLock: ({ run }) => run(),
+      reserveAlertsBeforeHumanJoin: reserve,
+      joinMatchForAccount: join,
+    });
+    const result = await POST(new Request("http://localhost/api/matches/join", {
+      method: "POST", body: JSON.stringify({ matchID: "ranked", playerID: "1" }),
+    }));
+    expect(result.status).toBe(403);
+    expect(await result.json()).toMatchObject({ code: "RANKED_ACCOUNT_REQUIRED" });
+    expect(reserve).not.toHaveBeenCalled();
+    expect(join).not.toHaveBeenCalled();
+  });
+
   it("atomically matches public seekers and returns whichever seat the server assigned", async () => {
     const {
       createPublicMatchmakingRoute,
@@ -229,6 +265,7 @@ describe("match API routes", () => {
     const getSessionAccount = vi.fn().mockResolvedValue({
       account: {
         id: "acct_2",
+        status: "claimed",
         currentUsername: "Grace",
         avatarEmoji: "🐡",
         avatarColor: "lime",

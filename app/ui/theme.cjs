@@ -134,7 +134,7 @@ const variables = {
   '--settlehex-ui-avatar-small-glyph': '.875rem',
   '--settlehex-ui-avatar-header-glyph': '1.125rem',
   '--settlehex-ui-avatar-header-wide-glyph': '1.25rem',
-  '--settlehex-ui-emoji-option-glyph': '1.5rem',
+  '--settlehex-ui-emoji-option-glyph': '1.75rem',
   '--settlehex-ui-celebration-glyph': '2.25rem',
   '--settlehex-ui-hud-control-inset': '.45rem',
 };

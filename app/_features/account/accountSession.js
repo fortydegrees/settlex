@@ -15,6 +15,16 @@ export const appRequest = async ({ route, init }) => {
 export const loadCurrentAccount = () =>
   appRequest({ route: "/api/account/me", init: { cache: "no-store" } });
 
+export async function logoutCurrentAccount() {
+  try {
+    await appRequest({ route: "/api/account/logout", init: { method: "POST" } });
+  } catch (err) {
+    // The logout may have committed before the connection failed.
+    const session = await loadCurrentAccount().catch(() => null);
+    if (session?.account !== null || session?.email !== null) throw err;
+  }
+}
+
 export const provisionCurrentProfile = () =>
   appRequest({ route: "/api/account/guest", init: { method: "POST" } });
 

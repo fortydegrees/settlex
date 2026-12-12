@@ -2,9 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Dialog } from "../../../ui/Dialog";
 import { Panel } from "../../../ui/Panel";
-import { Button } from "../../../ui/Button";
 import { PageFrame } from "../../../ui/PageFrame";
 import { loadUiCue, playUiCue } from "../../../ui/uiCues";
 import { playPressSound } from "../../../ui/pressSounds";
@@ -15,31 +13,13 @@ import { directoryForReturn, fetchDirectory, hasDirectoryFor, rememberDirectory 
 import { LobbyBrowserClient } from "./LobbyBrowserClient";
 import { useTableNavigation } from "./TableNavigation";
 import { LobbyArrival, lobbyFromListing } from "./LobbyArrival";
+import { LobbyMessage } from "./LobbyMessage";
 import { LobbyRoom } from "./LobbyRoom";
 import { AccountPlaceholder, SiteAccountMenu } from "../../account/SiteAccountMenu";
 import { ensurePlayAccount } from "../../account/accountSession";
 import { useSiteAccount } from "../../account/useSiteAccount";
 import { getCreatedLobby } from "./useLobbyCreation";
 import { useLobbyRoom } from "./useLobbyRoom";
-
-function LobbyMessage({ accountControl, title, body, onBack, onRetry, retrying }) {
-  return (
-    <PageFrame currentPath="/lobbies" width="narrow" account={accountControl}>
-      <Panel bodyClassName="grid gap-ui-4 p-ui-6">
-        <h1 className="type-title text-ink-primary">{title}</h1>
-        {body ? <p className="type-body-small text-ink-secondary">{body}</p> : null}
-        {onRetry ? (
-          <div>
-            <Button variant="secondary" pending={retrying} pendingLabel="Retrying…" onClick={onRetry}>
-              Try again
-            </Button>
-          </div>
-        ) : null}
-        {onBack ? <div><Button type="button" variant="secondary" onClick={onBack}>Back to lobbies</Button></div> : null}
-      </Panel>
-    </PageFrame>
-  );
-}
 
 export function LobbyRoomClient({ lobbyId, listing, claimOnOpen = false, initialAccount, initialLobby = null }) {
   const router = useRouter();
@@ -82,7 +62,7 @@ export function LobbyRoomClient({ lobbyId, listing, claimOnOpen = false, initial
   useEffect(() => {
     const isHost = room.lobby?.viewer?.isHost;
     if (isHost == null || !room.lobby?.viewer?.seated) return;
-    if (wasHostRef.current === false && isHost) setNotice("The host left. You're the host now.");
+    if (wasHostRef.current === false && isHost) setNotice("You’re now the host.");
     wasHostRef.current = isHost;
   }, [room.lobby]);
 
@@ -127,32 +107,35 @@ export function LobbyRoomClient({ lobbyId, listing, claimOnOpen = false, initial
   const displayLobby = room.lobby ?? lobbyFromListing(listing, claimOnOpen ? null : account.account);
   if (!room.lobby) {
     if (room.loadError?.status === 404) {
-      return <LobbyMessage accountControl={accountControl} title="Lobby not found" body="Check the link, or ask for a new one." onBack={() => navigate("/lobbies")} />;
+      return <LobbyMessage accountControl={accountControl} variant="notFound" title="Lobby not found" body="Check the invite link." onBack={() => navigate("/lobbies")} />;
     }
     if (room.loadError) {
       return <LobbyMessage accountControl={accountControl} title="Couldn’t open the lobby" body="Check your connection and try again."
-        onRetry={room.retryLoad} retrying={Boolean(room.pending.load)} />;
+        onBack={() => navigate("/lobbies")} onRetry={room.retryLoad} retrying={Boolean(room.pending.load)} />;
     }
     if (!displayLobby) return <LobbyArrival accountControl={accountControl} />;
   }
-  if (kicked && room.pending.rejoin) return <LobbyArrival accountControl={accountControl} />;
   if (kicked) {
-    const back = () => router.replace("/lobbies");
     return (
-      <PageFrame currentPath="/lobbies" account={accountControl}>
-        <Dialog open title="You were kicked from the lobby" onOpenChange={(open) => { if (!open) back(); }}
-          description={canRejoin ? "You can rejoin this lobby once." : "This lobby is no longer open."}
-          actions={<>
-            <Button variant="secondary" onClick={back}>Back to lobbies</Button>
-            {canRejoin && <Button onClick={room.rejoin}>Rejoin lobby</Button>}
-          </>}>
-          {room.error && <p role="alert" className="type-body-small text-ink-danger">{room.error}</p>}
-        </Dialog>
-      </PageFrame>
+      <LobbyMessage accountControl={accountControl} variant="notFound"
+        title={canRejoin ? "Rejoin this lobby?" : "This lobby is no longer open"}
+        body={canRejoin ? "You can rejoin once." : null}
+        onBack={() => router.replace("/lobbies")}
+        onRetry={canRejoin ? room.rejoin : undefined} retrying={Boolean(room.pending.rejoin)}
+        actionLabel="Rejoin lobby" pendingLabel="Rejoining…" error={room.error} />
     );
   }
   if (room.view === "playing" || room.view === "spectating") {
-    return <LobbyMessage accountControl={accountControl} title={room.view === "playing" ? "Starting your game…" : "Opening the game…"} body={room.error || null} />;
+    return (
+      <PageFrame currentPath="/lobbies" width="narrow" account={accountControl}>
+        <Panel bodyClassName="grid gap-ui-4 p-ui-6">
+          <h1 aria-live="polite" className="type-title text-ink-primary">
+            {room.view === "playing" ? "Starting your game…" : "Opening the game…"}
+          </h1>
+          {room.error && <p role="alert" className="type-body-small text-ink-danger">{room.error}</p>}
+        </Panel>
+      </PageFrame>
+    );
   }
 
   return (

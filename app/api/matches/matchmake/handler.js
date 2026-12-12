@@ -1,3 +1,4 @@
+import { rankedAccountRequired } from "../../../../lib/server/matches/rankedAccountRequired.js";
 import { NextResponse } from "next/server";
 import { BOARD_SOURCE_IDS } from "../../../../lib/shared/gameModes.js";
 
@@ -53,7 +54,7 @@ export const createPublicMatchmakingRoute =
       const sessionAccount = await getSessionAccountImpl({
         cookieHeader: request.headers.get("cookie") ?? "",
       });
-      if (!sessionAccount?.account) return unauthorizedResponse();
+      if (sessionAccount?.account?.status !== "claimed") return rankedAccountRequired(sessionAccount?.account);
 
       const payload = await request.json();
       const creationMode = resolvePublicMatchmakingMode(payload?.modeId ?? "duel");

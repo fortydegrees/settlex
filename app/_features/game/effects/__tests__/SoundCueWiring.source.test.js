@@ -21,13 +21,6 @@ describe("family sound-cue wiring", () => {
     expect(source).toContain('awardType: "largestArmy"');
   });
 
-  it("emits resource:blocked when the robber blocks a paying tile", () => {
-    const source = read("../GameEffects.js");
-
-    expect(source).toContain("payload?.blockedTileIds?.length");
-    expect(source).toContain('{ name: "resource:blocked" }');
-  });
-
   it("emits turn:end on the local hand-off, never into game over", () => {
     const source = read("../GameEffects.js");
 

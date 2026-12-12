@@ -19,8 +19,8 @@ export const createAccountLogoutRoute =
         returnHeaders: true,
       });
       appendHeaders(response, result?.headers);
-    } catch (error) {
-      // Sign-out should be idempotent from the SettleHex UI's point of view.
+    } catch {
+      return NextResponse.json({ error: "Couldn’t sign out. Try again." }, { status: 503 });
     }
 
     clearSessionCookie(response);

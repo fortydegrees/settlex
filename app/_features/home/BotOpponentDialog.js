@@ -10,7 +10,7 @@ export function BotOpponentDialog({ open, onClose, onChoose, opponents }) {
       open={open}
       onOpenChange={(nextOpen) => { if (!nextOpen) onClose(); }}
       title="Choose an opponent"
-      description="If a hosted opponent can’t choose a move, the game makes one automatically."
+      description="If a bot stops responding, the game plays its move automatically."
       maxWidthClassName="max-w-sm"
       bodyClassName="grid gap-ui-2"
       actions={<Button variant="ghost" onClick={onClose}>Cancel</Button>}

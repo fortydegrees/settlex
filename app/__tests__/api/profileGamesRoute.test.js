@@ -25,6 +25,14 @@ const call = (route, url, username = "Ada") =>
   route(new Request(url), { params: Promise.resolve({ username }) });
 
 describe("GET /api/profiles/[username]/games", () => {
+  it.each(["Guest 4821", "Guest%204821"])("loads a guest's history with route parameter %s", async (param) => {
+    const getPlayerGameHistory = vi.fn().mockResolvedValue(history);
+    const route = createProfileGamesRoute({ getPlayerGameHistory });
+    const response = await call(route, "http://test/api/profiles/Guest%204821/games", param);
+    expect(response.status).toBe(200);
+    expect(getPlayerGameHistory).toHaveBeenCalledWith("Guest 4821", { after: null, opponents: undefined });
+  });
+
   it("passes the cursor and filter through and never returns the account id", async () => {
     const getPlayerGameHistory = vi.fn().mockResolvedValue(history);
     const route = createProfileGamesRoute({ getPlayerGameHistory });

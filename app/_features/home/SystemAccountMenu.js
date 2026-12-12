@@ -1,13 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useId, useState } from "react";
 import {
-  ChevronDownIcon,
+  BellIcon,
   UserCircleIcon,
+  ChevronDownIcon,
 } from "@heroicons/react/24/outline";
 import { Popover } from "../../ui/Popover";
 import { Button } from "../../ui/Button";
+import { GUEST_AVATAR_EMOJI } from "../../../lib/shared/playerIdentity";
 import { PlayerAvatarEmoji } from "../account/PlayerAvatarEmoji";
 import { EMOJI_OPTIONS } from "../account/playerIdentityStorage";
 import { MatchAlertControl } from "../matches/alerts/MatchAlertControl";
@@ -15,10 +17,19 @@ import { getPlayerColorOption } from "../theme/playerColors";
 import { getSystemAccountMenuItems } from "./systemAccountMenuModel";
 import styles from "./SystemAccountMenu.module.css";
 
+export function GuestFace({ emoji, className = "" }) {
+  return (
+    <span className={`${styles.guestAvatar} ${className}`} aria-hidden="true">
+      <PlayerAvatarEmoji emoji={emoji || GUEST_AVATAR_EMOJI} />
+    </span>
+  );
+}
+
 export function SystemAccountMenu({
   identity,
   accountStatus,
   hasIdentity,
+  signingOut = false,
   matchAlertDisplay,
   matchAlertLoading = false,
   matchAlertError = "",
@@ -32,6 +43,7 @@ export function SystemAccountMenu({
   onOpenSaveProfile,
   onSignOut,
 }) {
+  const guestIdentityId = useId();
   const [internalOpen, setInternalOpen] = useState(defaultOpen);
   const isControlled = open !== undefined;
   const isOpen = isControlled ? open : internalOpen;
@@ -42,7 +54,7 @@ export function SystemAccountMenu({
   const colorOption = getPlayerColorOption(identity.color || "gold");
   const displayName = identity.name || "Player";
   const displayEmoji = identity.emoji || EMOJI_OPTIONS[0];
-  const isGuestProfile = accountStatus !== "claimed";
+  const guest = hasIdentity && accountStatus === "guest";
   const accountMenuItems = getSystemAccountMenuItems(accountStatus);
   const avatar = (
     <span
@@ -78,35 +90,54 @@ export function SystemAccountMenu({
       return;
     }
 
-    if (action === "saveProfile") {
-      onOpenSaveProfile();
-      return;
-    }
-
     if (action === "signOut") {
       void onSignOut();
     }
-
   };
 
-  if (!hasIdentity) {
+  const alerts = (
+    <MatchAlertControl display={matchAlertDisplay} loading={matchAlertLoading} error={matchAlertError}
+      surface="menu" onAction={onMatchAlertAction} />
+  );
+
+  if (signingOut) {
+    return <Button size="sm" variant="secondary" pending pendingLabel="Signing out…" />;
+  }
+
+  if (accountStatus !== "claimed" || !hasIdentity) {
+    const showGuestAlerts = guest && matchAlertDisplay?.status &&
+      !["unconfigured", "unsupported"].includes(matchAlertDisplay.status);
     return (
-      <Button
-        type="button"
-        variant="utility"
-        size="sm"
-        className={styles.signedOutTrigger}
-        aria-label="Sign in"
-        onClick={onOpenSignIn}
-      >
-        <UserCircleIcon
-          className="h-5 w-5 shrink-0"
-          aria-hidden="true"
-        />
-        <span>
-          Sign in
-        </span>
-      </Button>
+      <div className="flex min-w-0 items-center gap-ui-2">
+        {showGuestAlerts && (
+          <Popover open={isOpen} onOpenChange={setIsOpen} align="end"
+            triggerAriaLabel="Match alerts"
+            triggerClassName={`${styles.guestAlerts} settlehex-ui-button settlehex-ui-button-utility settlehex-ui-button-secondary grid h-11 w-11 shrink-0 place-items-center`}
+            triggerContent={<BellIcon aria-hidden="true" className="h-5 w-5" />}
+            className="w-64 p-ui-2">
+            {alerts}
+          </Popover>
+        )}
+        {guest ? (
+          <div className={styles.guest}>
+            <div className={`${styles.guestIdentity} flex min-w-0 items-center gap-ui-1.5`}>
+              <GuestFace emoji={identity.emoji} className={displayName.length > 10 ? styles.longName : ""} />
+              <span id={guestIdentityId} className="truncate type-action-small" title={displayName}>
+                {displayName}
+              </span>
+            </div>
+            <Button size="sm" variant="utility" className={`${styles.signUp} shrink-0`}
+              aria-describedby={guestIdentityId} onClick={onOpenSaveProfile}>
+              Sign up
+            </Button>
+          </div>
+        ) : (
+          <Button size="sm" variant="utility" onClick={onOpenSignIn}>
+            <UserCircleIcon aria-hidden="true" className="h-5 w-5" />
+            Sign in
+          </Button>
+        )}
+      </div>
     );
   }
 
@@ -135,7 +166,6 @@ export function SystemAccountMenu({
       className="w-64 p-ui-3"
     >
       <div className="mb-ui-2 border-b border-edge-subtle pb-ui-2">
-        {isGuestProfile && <div className="px-ui-2 type-caption text-ink-secondary">Playing as guest</div>}
         <Link
           href={profileHref}
           className={`${profileRowClassName} settlehex-ui-focus hover:bg-surface-inset`}
@@ -164,13 +194,7 @@ export function SystemAccountMenu({
           );
         })}
       </div>
-      <MatchAlertControl
-        display={matchAlertDisplay}
-        loading={matchAlertLoading}
-        error={matchAlertError}
-        surface="menu"
-        onAction={onMatchAlertAction}
-      />
+      {alerts}
     </Popover>
   );
 }

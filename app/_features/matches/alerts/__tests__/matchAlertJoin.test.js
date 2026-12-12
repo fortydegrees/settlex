@@ -151,6 +151,15 @@ describe("resolveAlertMatch", () => {
 });
 
 describe("joinAlertMatch", () => {
+  it("keeps a guest in their bot game when a ranked notification is opened", async () => {
+    const fetchImpl = vi.fn()
+      .mockResolvedValueOnce(jsonResponse({ ...validWaitingMatch, metadata: { setupData: { modeId: "duel", matchKind: "public" } } }))
+      .mockResolvedValueOnce(jsonResponse({ account: { status: "guest" } }));
+    const result = await joinAlertMatch({ matchID: "match_1", currentGame: { matchID: "bot", opponentType: "bot" }, fetchImpl });
+    expect(result.status).toBe("accountRequired");
+    expect(fetchImpl.mock.calls.map(([url]) => url)).toEqual(["/api/matches/match_1", "/api/account/me"]);
+  });
+
   it("re-checks, leaves Puffer with the stored credential, joins, and persists the new seat", async () => {
     const activeBotMatch = {
       matchID: "bot_1",

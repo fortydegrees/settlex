@@ -158,6 +158,9 @@ kit owns frame, material, row feel and page states.
   (`settlehex-ui-sky-ink`), `type-page` title, optional eyebrow, description,
   `back` link and actions. Page-level actions are solid; at most one heavy zone
   per screen still applies.
+  Use `PageBack` above a detail panel for the same top-left return position.
+  Supply `href` for a link or `onClick` for a button when leaving changes state.
+  The lobby reserves “Leave lobby” for a player with a seat.
 - **Sections** (`PageSection`): the light pane with an `h2`, optional
   description and actions. `flush` lets a `DataList` run to the inner edge so
   row washes line up with the heading.
@@ -194,8 +197,9 @@ kit owns frame, material, row feel and page states.
   custom layouts. Skeletons pulse slowly and stay still with reduced motion.
   Its title is an h3 for a titled section; pass `headingLevel={2}` when it sits
   straight under the page's h1, and `headingLevel={1}` when the state is the
-  whole page. `notFound` is the site 404 (`SiteStatusPage`, used by
-  `app/not-found.jsx`; `app/error.jsx` uses `error`).
+  whole page. Use `notFound` for a missing record. The site 404 uses
+  `SiteStatusPage` with the missing tile illustration on the table.
+  `app/error.jsx` uses the `error` state with retry.
 - **More** (`LoadMore`): progress copy and a solid Load more that waits in
   place; appended rows stay still (bulk loads do not Arrive). With `error` it
   becomes Try again with the message beside it. No numbered pagination.
@@ -633,6 +637,15 @@ and whole-game gesture/performance qualification remain separate.
 
 
 ### Production overlay lifecycle
+
+Use a dismissible inline banner when the player can continue without a
+decision. Give `Banner` or `StatusBanner` a short title and `onDismiss`
+for a compact row. Add `onRetry` and `retrying` for recoverable failures.
+Keep confirmations to the question and actions when those explain the
+choice. A short `Dialog` with actions and no body centres the prompt.
+`AlertDialog` starts on the safe action. Keep keyboard focus visible on
+the controls and leave the popup surface unoutlined. Forms can use
+`showClose` for the shared close button.
 
 Keep Dialog/AlertDialog mounted and change their `open` prop. An outer
 `open && <Dialog ...>` bypasses the shared exit. For lazy imports use

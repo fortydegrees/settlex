@@ -199,6 +199,10 @@ export const DialogExitInteraction = {
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
       await expect(popup).toBeInTheDocument();
       await expect(popup.inert).toBe(true);
+      // Chrome clears the previous focus on its next render. Test whether
+      // the control can regain focus while the leaving popup is still mounted.
+      await waitFor(() => expect(close).not.toHaveFocus(), { interval: 10 });
+      await expect(popup).toBeInTheDocument();
       close.focus();
       await expect(close).not.toHaveFocus();
     }

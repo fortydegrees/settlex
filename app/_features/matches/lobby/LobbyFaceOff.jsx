@@ -97,7 +97,7 @@ function SeatActions({ seat, onKick, pending }) {
                 onKick(seat.seatKey, seat.name, seat.previouslyKicked);
               }}>
               <UserMinusIcon className="h-5 w-5" aria-hidden="true" />
-              Kick from lobby
+              Remove from lobby
             </button>
           )}
         </div>

@@ -1,10 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import { readBrowserStorage, removeBrowserStorage, writeBrowserStorage } from "../../../../lib/client/browserStorage";
 import { ensurePlayAccount } from "../../account/accountSession";
-import { requestLobbyJson } from "./lobbyRequests";
+import { describeLobbyFailure, requestLobbyJson } from "./lobbyRequests";
 
 const storageKeyFor = (visibility, accountId) => `settlehex:lobby:create:${visibility}:${accountId}`;
 
@@ -32,7 +31,6 @@ export const clearCreatedLobby = (id) => {
 };
 
 export function useLobbyCreation(visibility) {
-  const router = useRouter();
   const [creation, setCreation] = useState(null);
   const attemptRef = useRef(null);
 
@@ -43,7 +41,8 @@ export function useLobbyCreation(visibility) {
     if (attempt.pending) return;
     attempt.pending = true;
     attemptRef.current = attempt;
-    setCreation({ pending: true, account: attempt.account });
+    // A retry stays in the banner until the server confirms a room.
+    setCreation((current) => ({ ...current, pending: true, account: attempt.account }));
     try {
       const { account } = await ensurePlayAccount();
       if (attemptRef.current !== attempt) return;
@@ -52,7 +51,7 @@ export function useLobbyCreation(visibility) {
         attempt.requestId = readAttempt(key)?.requestId ?? crypto.randomUUID();
       }
       attempt.account = account;
-      setCreation({ pending: true, account });
+      setCreation((current) => ({ ...current, pending: true, account }));
       try {
         writeBrowserStorage(window.sessionStorage, key, JSON.stringify({ requestId: attempt.requestId }));
       } catch {
@@ -65,15 +64,17 @@ export function useLobbyCreation(visibility) {
       if (!created?.lobby?.id || !created?.lobbyUrl) throw new Error("Couldn't confirm the lobby was created.");
       if (attemptRef.current !== attempt) return;
       latestCreatedLobby = { lobby: created.lobby, key, requestId: attempt.requestId };
-      setCreation({ pending: true, account, lobby: created.lobby });
-      router.push(created.lobbyUrl);
+      setCreation({ account, lobby: created.lobby, lobbyUrl: created.lobbyUrl });
     } catch (error) {
       attempt.pending = false;
       if (attemptRef.current === attempt) {
-        setCreation({ error: error.message || "Couldn't open the lobby.", account: attempt.account });
+        setCreation({ error: describeLobbyFailure(error, "Couldn’t open your lobby."), account: attempt.account });
       }
     }
-  }, [router, visibility]);
+  }, [visibility]);
 
-  return { creation, open, back: () => setCreation(null) };
+  const dismiss = () => {
+    if (!attemptRef.current?.pending) setCreation(null);
+  };
+  return { creation, open, dismiss };
 }

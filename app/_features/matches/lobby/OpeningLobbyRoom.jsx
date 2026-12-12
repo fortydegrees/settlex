@@ -1,11 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { LobbyRoomClient } from "./LobbyRoomClient";
+import { useTableNavigation } from "./TableNavigation";
 import { LOBBY_PRESETS } from "../../../../lib/shared/lobbySettings";
 import { useLobbyPagePresence } from "./useLobbyPagePresence";
 import { LobbyRoom } from "./LobbyRoom";
 
-export function OpeningLobbyRoom({ creation, visibility, account, accountControl, onRetry, onBack }) {
+export function OpeningLobbyRoom({ creation, visibility, account, accountControl }) {
+  const router = useRouter();
+  const openTable = useTableNavigation();
+  const opened = useRef(null);
   useLobbyPagePresence(creation.lobby);
   const [showProgress, setShowProgress] = useState(false);
   useEffect(() => {
@@ -16,6 +22,17 @@ export function OpeningLobbyRoom({ creation, visibility, account, accountControl
     const timer = setTimeout(() => setShowProgress(true), 500);
     return () => clearTimeout(timer);
   }, [creation.pending]);
+
+  useLayoutEffect(() => {
+    if (!creation.lobbyUrl || opened.current === creation.lobbyUrl) return;
+    opened.current = creation.lobbyUrl;
+    if (openTable) {
+      openTable(creation.lobbyUrl, <LobbyRoomClient lobbyId={creation.lobby.id}
+        initialAccount={creation.account} initialLobby={creation.lobby} />);
+    } else {
+      router.push(creation.lobbyUrl);
+    }
+  }, [creation, openTable, router]);
 
   const host = creation.account ?? account;
   const lobby = creation.lobby ?? {
@@ -36,6 +53,5 @@ export function OpeningLobbyRoom({ creation, visibility, account, accountControl
     basePreset: "duel",
   };
 
-  return <LobbyRoom lobby={lobby} accountControl={accountControl} creation={{ ...creation, showProgress }}
-    error={creation.error} onRetryCreation={onRetry} onBack={onBack} />;
+  return <LobbyRoom lobby={lobby} accountControl={accountControl} creation={{ ...creation, showProgress }} />;
 }

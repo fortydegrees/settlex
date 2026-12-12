@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import { getSystemAccountMenuItems } from "../systemAccountMenuModel";
 
 describe("getSystemAccountMenuItems", () => {
-  it("returns only production guest actions", () => {
+  it("reserves the account menu for signed-in players", () => {
     expect(
       getSystemAccountMenuItems("guest").map((item) => item.action)
-    ).toEqual(["saveProfile", "signOut"]);
+    ).toEqual([]);
   });
 
   it("returns only production claimed-account actions", () => {

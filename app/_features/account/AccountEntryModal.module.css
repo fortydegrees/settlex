@@ -1,6 +1,0 @@
-/* The modal composes shared controls; only heading alignment belongs here. Button material lives in the shared palette. */
-.entry > h2,
-.entry > p {
-  text-align: center;
-  text-wrap: balance;
-}

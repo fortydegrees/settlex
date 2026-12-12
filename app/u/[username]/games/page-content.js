@@ -1,6 +1,7 @@
 import { createElement as h } from "react";
 import { notFound, redirect } from "next/navigation";
 import { getPlayerGameHistory } from "../../../../lib/server/profiles/getPlayerGameHistory.js";
+import { usernameFromParam } from "../../../../lib/shared/username.js";
 import { RouteFilterError } from "../../../ui/RouteFilterError.jsx";
 import { GameHistoryView } from "../../../_features/profile/GameHistoryView.jsx";
 import { getViewerAccountId } from "../../../_features/profile/viewerAccount.js";
@@ -16,7 +17,7 @@ export const createGameHistoryPage = ({
   redirectImpl = redirect,
 } = {}) =>
   async function GameHistoryPage({ params, searchParams }) {
-    const username = (await params)?.username;
+    const username = usernameFromParam((await params)?.username);
     const query = (await searchParams) ?? {};
     let history, viewerAccountId;
     try {

@@ -4,6 +4,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { ProfileAvatar } from "../profile/ProfileParts";
 import { EMOJI_OPTIONS } from "./playerIdentityStorage";
+import { GUEST_AVATAR_EMOJI } from "../../../lib/shared/playerIdentity";
+import sheets from "./fluentAvatars.json";
+import groups from "./emojiData.json";
 
 const avatar = (emoji) => renderToStaticMarkup(createElement(ProfileAvatar, { emoji, color: "red" }));
 const imageSources = (html) => [...html.matchAll(/<img\b[^>]*\bsrc="([^"]+)"/g)].map((match) => match[1]);
@@ -20,15 +23,29 @@ describe("player avatar artwork", () => {
     });
   });
 
-  it("uses local artwork for the bot avatar", () => {
-    const sources = imageSources(avatar("🤖"));
+  it.each([GUEST_AVATAR_EMOJI, "🤖"])("uses local artwork for the %s avatar", (emoji) => {
+    const sources = imageSources(avatar(emoji));
     expect(sources).toHaveLength(1);
+    expect(sources).not.toEqual(imageSources(avatar("😀")));
     expect(existsSync(`public${sources[0]}`)).toBe(true);
   });
 
-  it("keeps displaying older emoji that have no bundled artwork", () => {
-    const html = avatar("🦊");
+  it("ships distinct Fluent artwork for complete sequences in the catalogue", () => {
+    const symbols = Object.values(sheets).flat();
+    const choices = new Set(Object.values(groups).flat().map(([value]) => value.replaceAll("\uFE0F", "")));
+    expect(new Set(symbols).size).toBe(symbols.length);
+    expect(symbols.every((symbol) => choices.has(symbol))).toBe(true);
+    for (const sheet of Object.keys(sheets)) {
+      expect(existsSync(`public/svgs/avatars/fluent/${sheet}.webp`)).toBe(true);
+    }
+    for (const symbol of ["🦊", "👩🏽‍🚀", "👩‍🚀", "❤️"]) expect(avatar(symbol)).toContain("/svgs/avatars/fluent/");
+    expect(avatar("👩🏽‍🚀")).not.toEqual(avatar("👩‍🚀"));
+    expect(avatar("❤️")).toEqual(avatar("❤"));
+  });
+
+  it("keeps the original symbol when Fluent has no matching artwork", () => {
+    const html = avatar("🇬🇧");
     expect(imageSources(html)).toEqual([]);
-    expect(html).toContain("🦊");
+    expect(html).toContain("🇬🇧");
   });
 });

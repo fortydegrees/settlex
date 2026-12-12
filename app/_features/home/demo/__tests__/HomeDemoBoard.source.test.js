@@ -164,12 +164,4 @@ describe("Home demo board source", () => {
     expect(source).toContain("setAuthOptions");
     expect(source).toContain("socialProviders");
   });
-
-  it("signs out homepage identity through the server session before clearing local state", () => {
-    const source = readAppFile("app/_features/account/useSiteAccount.js");
-
-    expect(source).toContain('route: "/api/account/logout"');
-    expect(source).toContain("writeStoredPlayerIdentity(window.localStorage, {})");
-    expect(source).toContain("clearLastActiveMatch(window.localStorage)");
-  });
 });

@@ -101,8 +101,27 @@ describe("account guest API route", () => {
     expect(response.status).toBe(200);
     expect(json.account.id).toBe("user_ada");
     expect(json.account.status).toBe("guest");
-    expect(json.account.currentUsername).not.toBe("Ada");
+    expect(json.account.currentUsername).toMatch(/^Guest \d{4}$/);
+    expect(json.account.avatarEmoji).toBe("👤");
     expect(response.headers.get("set-cookie")).toBeNull();
+  });
+
+  it("gives a first-time signed-in player an editable, non-guest name", async () => {
+    const { createAccountGuestRoute, createAccountProfileUpdateRoute } = await loadRoute(guestRoutePath);
+    const { pool } = createFakeAccountsPool();
+    const auth = createAuth(createSession({ isAnonymous: false }));
+    const POST = createAccountGuestRoute({ pool, auth });
+    const PATCH = createAccountProfileUpdateRoute({ pool, auth });
+    const url = "http://localhost/api/account/guest";
+    const { account } = await (await POST(new Request(url, { method: "POST" }))).json();
+    expect(account.status).toBe("claimed");
+    expect(account.currentUsername).toMatch(/^[A-Za-z0-9_]{1,16}$/);
+    expect(account.avatarEmoji).toBe("😀");
+    const response = await PATCH(new Request(url, {
+      method: "PATCH",
+      body: JSON.stringify({ username: "Guest 4821", avatarEmoji: "😀", avatarColor: "royal" }),
+    }));
+    expect(response.status).toBe(400);
   });
 
   it("generates the guest profile on the server and keeps it on repeated provisioning", async () => {
@@ -111,7 +130,7 @@ describe("account guest API route", () => {
     const POST = createAccountGuestRoute({
       pool,
       auth: createAuth(createSession()),
-      generateUsername: () => "QuietOre9B",
+      generateUsername: () => "Guest 4821",
     });
     const provision = (username) => POST(new Request("http://localhost/api/account/guest", {
       method: "POST",
@@ -122,10 +141,10 @@ describe("account guest API route", () => {
     const second = await (await provision("Different")).json();
 
     expect(first.account).toMatchObject({
-      id: "user_1", currentUsername: "QuietOre9B", status: "guest",
+      id: "user_1", currentUsername: "Guest 4821", status: "guest",
     });
     expect(second.account).toMatchObject({ id: first.account.id, currentUsername: first.account.currentUsername, avatarEmoji: first.account.avatarEmoji, avatarColor: first.account.avatarColor });
-    expect(first.account.avatarEmoji).not.toBe("🤠");
+    expect(state.accounts[0].avatarEmoji).toBe("👤");
     expect(state.accounts).toHaveLength(1);
     expect(state.usernameHistory).toHaveLength(1);
   });
@@ -207,6 +226,15 @@ describe("account guest API route", () => {
     const auth = createAuth(createSession({ isAnonymous: false, email: "new@example.test" }));
     const response = await createAccountMeRoute({ pool, auth })(new Request("http://localhost/api/account/me"));
     expect(await response.json()).toEqual({ account: null, email: "new@example.test" });
+  });
+
+  it("reports a failed sign-out so the player can retry", async () => {
+    const { createAccountLogoutRoute } = await loadRoute(logoutRoutePath);
+    const auth = createAuth(createSession());
+    auth.api.signOut.mockRejectedValue(new Error("Session store offline"));
+    const response = await createAccountLogoutRoute({ authImpl: auth })(new Request("http://localhost/api/account/logout", { method: "POST" }));
+    expect(response.ok).toBe(false);
+    expect(await response.json()).toHaveProperty("error");
   });
 
   it("clears the guest session cookie on logout", async () => {

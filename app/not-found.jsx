@@ -9,7 +9,6 @@ export default function NotFound() {
   return (
     <SiteStatusPage
       variant="notFound"
-      body="The link may be old, or the game or lobby it pointed to has ended."
       account={<SiteAccountControl />}
       actions={<SiteStatusLinks />}
     />

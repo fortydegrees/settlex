@@ -63,7 +63,10 @@ export function LobbyBrowser({
   listError = "",
   retrying = false,
   createPending = false,
-  createError = "",
+  createError,
+  onDismissError,
+  removalNotice,
+  onDismissNotice,
   onCreate,
   onRetry,
   onOpenLobby,
@@ -90,12 +93,16 @@ export function LobbyBrowser({
         actions={<CreateLobbyButton pending={createPending} disabled={createDisabled} onCreate={onCreate} />}
       />
 
-      <Banner show={Boolean(createError)} variant="danger" title="Couldn't create lobby" body={createError} />
+      <Banner show={Boolean(createError) && mine.length === 0} variant="danger" title={createError}
+        onDismiss={onDismissError} onRetry={createDisabled ? undefined : onCreate} retrying={createPending} />
+      <Banner show={Boolean(removalNotice)}
+        title={removalNotice === "final-kick" ? "You can’t rejoin this lobby." : "Removed from the lobby"}
+        onDismiss={onDismissNotice} />
       <Banner show={Boolean(listError) && !failed} variant="danger" title="Lobbies didn't refresh" body={listError} />
 
       <PageSection flush title="Open lobbies">
         {failed ? (
-          <PageState variant="error" title="Lobbies didn't load" onRetry={onRetry} retrying={retrying} />
+          <PageState variant="error" title="Lobbies didn’t load" body={listError} onRetry={onRetry} retrying={retrying} />
         ) : (
           <DataList live={listsLoaded}
             label="Open lobbies"
@@ -114,7 +121,7 @@ export function LobbyBrowser({
       </PageSection>
 
       <Presence show={lists.live.length > 0 && !failed} collapse appear={false}>
-        <PageSection flush title="Live games" description="Public games being played now. Anyone can watch.">
+        <PageSection flush title="Live games">
           <DataList live label="Live games" columns={liveColumns} rows={lists.live}
             rowHref={(room) => room.gameMatchID ? `/g/${room.gameMatchID}` : room.lobbyUrl}
             rowLabel={(room) => `Watch ${matchLabel(room)}`} />

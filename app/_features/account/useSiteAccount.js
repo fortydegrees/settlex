@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "../../../lib/client/authClient";
-import { appRequest, ensurePlayAccount, loadCurrentAccount, provisionCurrentProfile } from "./accountSession";
+import { appRequest, ensurePlayAccount, loadCurrentAccount, logoutCurrentAccount, provisionCurrentProfile } from "./accountSession";
 export { appRequest };
 import { useMatchAlerts } from "../matches/alerts/useMatchAlerts.js";
 import { clearLastActiveMatch } from "../matches/session/activeMatchStorage";
@@ -90,7 +90,7 @@ export function useSiteAccount({
   } = useMatchAlerts();
   const [currentAccount, setCurrentAccount] = useState(initialAccount);
   const [error, setError] = useState("");
-  const [showIdentity, setShowIdentity] = useState(false);
+  const [identityModal, setIdentityModal] = useState({ open: false });
   const [confirmAccountSwitch, setConfirmAccountSwitch] = useState(false);
   const [entryModal, setEntryModal] = useState(CLOSED_ENTRY_MODAL);
   const [authOptions, setAuthOptions] = useState(DEFAULT_AUTH_OPTIONS);
@@ -99,7 +99,10 @@ export function useSiteAccount({
   const onSignedOutRef = useRef(onSignedOut);
   onSignedOutRef.current = onSignedOut;
   const selfRef = useRef({});
+  const rankedSearch = useRef(null);
   const switchingAccount = useRef(false);
+  const signOutRequest = useRef(null);
+  const [signingOut, setSigningOut] = useState(false);
 
   const hasIdentity = Boolean(currentAccount?.currentUsername?.trim());
 
@@ -133,7 +136,7 @@ export function useSiteAccount({
     writeStoredPlayerIdentity(window.localStorage, {});
     clearLastActiveMatch(window.localStorage);
     setCurrentAccount(null);
-    setShowIdentity(false);
+    setIdentityModal({ open: false });
     setEntryModal(CLOSED_ENTRY_MODAL);
   }, []);
 
@@ -192,18 +195,52 @@ export function useSiteAccount({
   );
 
   const closeEntryModal = useCallback(() => {
+    rankedSearch.current = null;
     setEntryModal((current) => ({ ...current, open: false }));
   }, []);
 
   const openSignIn = useCallback(() => {
+    rankedSearch.current = null;
     setEntryModal({ open: true, mode: "auth-first" });
   }, []);
 
   const openSaveProfile = useCallback(() => {
+    rankedSearch.current = null;
     setEntryModal({ open: true, mode: "save-profile" });
   }, []);
 
+  const openRankedEntry = useCallback((startSearch) => {
+    rankedSearch.current = startSearch;
+    const showPrompt = (account) => setEntryModal({
+      open: true, mode: account?.status === "guest" ? "save-profile" : "auth-first", ranked: true,
+    });
+    showPrompt(currentAccount);
+    if (currentAccount?.status === "claimed") {
+      // The queue rejected this cached session. Refresh the header and offer
+      // the right form if the browser now belongs to a guest.
+      void loadCurrentAccount().then(({ account }) => {
+        if (rankedSearch.current !== startSearch) return;
+        applyAccountIdentity(account);
+        showPrompt(account);
+      }).catch(() => {});
+    }
+  }, [applyAccountIdentity, currentAccount]);
+
+  const closeIdentity = useCallback((saved = false) => {
+    rankedSearch.current = null;
+    setIdentityModal((current) => ({ ...current, open: false }));
+    // A new provider login can return with a ranked game waiting. Only
+    // release that intent to the homepage when the player saves.
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("setupProfile") === "1") {
+      url.searchParams.delete("setupProfile");
+      if (!saved) url.searchParams.delete("playOnline");
+      window.history.replaceState(window.history.state, "", url);
+    }
+  }, []);
+
   const handleIdentitySubmit = useCallback(async ({ name, emoji, color }) => {
+    const pendingSearch = rankedSearch.current;
     const result = await appRequest({
       route: "/api/account/guest",
       init: {
@@ -214,16 +251,34 @@ export function useSiteAccount({
     });
     applyAccountIdentity(result.account);
     announceChange();
-    setShowIdentity(false);
     setError("");
-  }, [announceChange, applyAccountIdentity]);
+    if (rankedSearch.current !== pendingSearch) return;
+    closeIdentity(true);
+    if (pendingSearch) void pendingSearch(result.account);
+  }, [announceChange, applyAccountIdentity, closeIdentity]);
 
-  const closeIdentity = useCallback(() => {
-    setShowIdentity(false);
-  }, []);
+  const finishEmailAuth = useCallback(async (pendingSearch, { signUp = false } = {}) => {
+    const account = await restoreAccount();
+    if ((signUp || pendingSearch) && rankedSearch.current === pendingSearch && account?.status !== "claimed") {
+      throw new Error("Your account isn’t ready yet. Try signing in again.");
+    }
+    announceChange();
+    setError("");
+    if (rankedSearch.current !== pendingSearch) return;
+    if (signUp) {
+      // The profile already exists, so a taken name only retries the edit.
+      // Keep the pending search until this player confirms their identity.
+      setEntryModal((current) => ({ ...current, open: false }));
+      setIdentityModal({ open: true, setup: true, ranked: Boolean(pendingSearch) });
+      return;
+    }
+    closeEntryModal();
+    if (pendingSearch) void pendingSearch(account);
+  }, [announceChange, closeEntryModal, restoreAccount]);
 
   const handleAuthEmailSignIn = useCallback(
     async ({ email, password }) => {
+      const pendingSearch = rankedSearch.current;
       const result = await authClient.signIn.email({
         email,
         password,
@@ -233,16 +288,14 @@ export function useSiteAccount({
         throw new Error(result.error.message || "Unable to sign in.");
       }
 
-      await restoreAccount();
-      announceChange();
-      setError("");
-      closeEntryModal();
+      await finishEmailAuth(pendingSearch);
     },
-    [announceChange, closeEntryModal, restoreAccount]
+    [finishEmailAuth]
   );
 
   const handleAuthEmailSignUp = useCallback(
     async ({ email, password }) => {
+      const pendingSearch = rankedSearch.current;
       const result = await authClient.signUp.email({
         email,
         password,
@@ -256,34 +309,29 @@ export function useSiteAccount({
         throw new Error(result.error.message || "Unable to create account.");
       }
 
-      await restoreAccount();
-      announceChange();
-      setError("");
-      closeEntryModal();
+      await finishEmailAuth(pendingSearch, { signUp: true });
     },
-    [announceChange, currentAccount, closeEntryModal, restoreAccount]
+    [currentAccount, finishEmailAuth]
   );
 
   useEffect(() => {
     let cancelled = false;
 
     const restoreInitialAccount = async () => {
-      if (initialAccount?.id) {
-        await runAccountEstablishedLifecycle({
-          account: initialAccount,
-          applyAccountIdentity,
-          refreshMatchAlerts,
-        });
-        if (!cancelled) setAccountReady(true);
-        return;
-      }
-
+      let account;
       try {
-        await restoreAccount();
+        account = initialAccount?.id
+          ? await runAccountEstablishedLifecycle({ account: initialAccount, applyAccountIdentity, refreshMatchAlerts })
+          : await restoreAccount();
       } catch {
         // A failed read should never create a replacement guest.
       }
-      if (!cancelled) setAccountReady(true);
+      if (cancelled) return;
+      const params = new URL(window.location.href).searchParams;
+      if (account?.status === "claimed" && params.get("setupProfile") === "1") {
+        setIdentityModal({ open: true, setup: true, ranked: params.get("playOnline") === "1" });
+      }
+      setAccountReady(true);
     };
 
     void restoreInitialAccount();
@@ -304,38 +352,31 @@ export function useSiteAccount({
   }, [applyAccountIdentity, refreshMatchAlerts]);
 
   const openIdentity = useCallback(() => {
-    if (currentAccount?.status === "claimed") setShowIdentity(true);
+    if (currentAccount?.status === "claimed") setIdentityModal({ open: true });
   }, [currentAccount?.status]);
 
-  const signOut = useCallback(async () => {
+  const signOut = useCallback(() => {
+    if (signOutRequest.current) return signOutRequest.current;
+    setSigningOut(true);
     setError("");
-
-    try {
-      await runAccountSignOutLifecycle({
-        detachCurrentBrowser,
-        logout: () =>
-          appRequest({
-            route: "/api/account/logout",
-            init: { method: "POST" }
-          }),
-        completeMatchAlertSignOut,
-        refreshMatchAlerts,
-      });
-    } catch (err) {
+    signOutRequest.current = runAccountSignOutLifecycle({
+      detachCurrentBrowser,
+      logout: logoutCurrentAccount,
+      completeMatchAlertSignOut,
+    }).then(() => {
+      clearLocalAccount();
+      onSignedOutRef.current?.();
+      announceChange();
+      void refreshMatchAlerts();
+    }).catch((err) => {
       setError(err?.message || "Failed to sign out.");
       throw err;
-    }
-
-    clearLocalAccount();
-    onSignedOutRef.current?.();
-    announceChange();
-  }, [
-    announceChange,
-    clearLocalAccount,
-    completeMatchAlertSignOut,
-    detachCurrentBrowser,
-    refreshMatchAlerts,
-  ]);
+    }).finally(() => {
+      signOutRequest.current = null;
+      setSigningOut(false);
+    });
+    return signOutRequest.current;
+  }, [announceChange, clearLocalAccount, completeMatchAlertSignOut, detachCurrentBrowser, refreshMatchAlerts]);
 
   useEffect(() => {
     const url = new URL(window.location.href);
@@ -352,11 +393,18 @@ export function useSiteAccount({
     async (provider) => {
       setError("");
 
-      const errorUrl = new URL(window.location.href);
+      const callbackUrl = new URL(window.location.href);
+      const errorUrl = new URL(callbackUrl);
+      const pendingSearch = rankedSearch.current;
+      if (pendingSearch) callbackUrl.searchParams.set("playOnline", "1");
+      const newUserUrl = new URL(callbackUrl);
+      newUserUrl.searchParams.set("setupProfile", "1");
+      errorUrl.searchParams.delete("playOnline");
       errorUrl.searchParams.set("accountProviderError", "1");
       const result = await authClient.signIn.social({
         provider,
-        callbackURL: window.location.href,
+        callbackURL: callbackUrl.toString(),
+        newUserCallbackURL: newUserUrl.toString(),
         errorCallbackURL: errorUrl.toString(),
         disableRedirect: true
       });
@@ -368,36 +416,32 @@ export function useSiteAccount({
 
       const redirectUrl = result?.data?.url;
       if (!redirectUrl) throw new Error("The sign-in provider did not return a sign-in page.");
-      window.location.assign(redirectUrl);
+      if (rankedSearch.current === pendingSearch) window.location.assign(redirectUrl);
     },
     []
   );
 
-  const continueAsGuest = useCallback(async () => {
-    await ensureGeneratedGuestAccount();
-    setError("");
-    closeEntryModal();
-  }, [closeEntryModal, ensureGeneratedGuestAccount]);
-
   return {
     account: currentAccount,
     accountReady,
+    signingOut,
     error,
     setError,
     hasIdentity,
     identity: getAccountIdentity(currentAccount),
-    showIdentity,
+    showIdentity: identityModal.open,
+    identityModal,
     confirmAccountSwitch,
     entryModal,
     authOptions,
     ensureGeneratedGuestAccount,
     actions: {
       openIdentity,
+      openRankedEntry,
       openSignIn,
       openSaveProfile,
       signInWithProvider,
       goToAccount: () => router.push("/account"),
-      continueAsGuest,
       signOut: () => signOut().catch(() => {}),
       openAccountSwitch: () => setConfirmAccountSwitch(true),
       dismissError: () => setError("")
@@ -407,11 +451,13 @@ export function useSiteAccount({
       handleAccountSwitch: async () => {
         if (switchingAccount.current) return;
         switchingAccount.current = true;
+        const ranked = Boolean(rankedSearch.current);
+        setEntryModal(CLOSED_ENTRY_MODAL);
         try {
           await signOut();
-          openSignIn();
+          setEntryModal({ open: true, mode: "auth-first", ranked });
         } catch {
-          // signOut displays the failure and leaves the guest session available.
+          setEntryModal({ open: true, mode: "save-profile", ranked });
         } finally {
           switchingAccount.current = false;
         }

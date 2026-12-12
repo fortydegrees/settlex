@@ -1,6 +1,7 @@
 import { createElement as h } from "react";
 import { notFound, redirect } from "next/navigation";
 import { getPublicProfile } from "../../../lib/server/profiles/getPublicProfile.js";
+import { usernameFromParam } from "../../../lib/shared/username.js";
 import { PublicProfileView } from "../../_features/profile/PublicProfileView.jsx";
 import { getViewerAccountId } from "../../_features/profile/viewerAccount.js";
 import { profileHref } from "../../_features/profile/profileFormat.js";
@@ -13,7 +14,7 @@ export const createProfilePage = ({
   redirectImpl = redirect,
 } = {}) =>
   async function PublicProfilePage({ params }) {
-    const username = (await params)?.username;
+    const username = usernameFromParam((await params)?.username);
     const [profile, viewerAccountId] = await Promise.all([
       getPublicProfileImpl(username),
       getViewerAccountIdImpl(),

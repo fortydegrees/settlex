@@ -9,6 +9,7 @@ import { registerEffects } from "./registry";
 import { EffectLayer } from "./EffectLayer";
 import { createTurnStartCueGate, DEFAULT_TURN_START_STATE, getTurnStartCueDecision } from "./turnStartCue";
 import { buildDiceRollTimeline } from "./diceRollTimeline";
+import { createRollDistribution } from "./rollDistribution";
 import { playGameStartTransition } from "./gameStartTransition.js";
 import { getActionLogRows } from "../feed/animatedGameLog.js";
 import { resolveAwardCue } from "./awardCue";
@@ -43,8 +44,9 @@ export function GameEffects({
   const localLayerRef = useRef(null);
   const layerRef = effectLayerRef ?? localLayerRef;
   const presentation = useMemo(() => createGamePresentation({
-    emitCue: (name) => bus.emit({ type: "cue", payload: { name } })
+    emitCue: (name, details) => bus.emit({ type: "cue", payload: { name, ...details } })
   }), [bus]);
+  const distribution = useMemo(() => createRollDistribution({ bus, presentation }), [bus, presentation]);
   const { clear, flush, size } = useEffectQueue();
 
   useLayoutEffect(() => {
@@ -64,10 +66,14 @@ export function GameEffects({
       presentation.destroy();
     };
   }, [clear, flush, onReleaseLogRows, presentation]);
+  const muted = audioSettings?.muted ?? false;
   const audio = useMemo(
-    () => createAudioManager({ bus, settings: audioSettings, soundOverrides }),
-    [audioSettings, bus, soundOverrides]
+    () => createAudioManager({ bus, soundOverrides }),
+    [bus, soundOverrides]
   );
+  // Muting must keep the existing unlock and decoded sounds. Apply it before
+  // the opening transition or any other effects can request a clip.
+  useLayoutEffect(() => audio.setMuted(muted), [audio, muted]);
   const haptics = useMemo(() => createHapticManager({ bus }), [bus]);
   const turnStartRef = useRef({ ...DEFAULT_TURN_START_STATE });
   const gameOverCueRef = useRef(false);
@@ -125,7 +131,11 @@ export function GameEffects({
     };
     const unlockOptions = { once: true, capture: true };
     window.addEventListener("pointerdown", unlock, unlockOptions);
-    return () => window.removeEventListener("pointerdown", unlock, unlockOptions);
+    window.addEventListener("keydown", audio.unlock, unlockOptions);
+    return () => {
+      window.removeEventListener("pointerdown", unlock, unlockOptions);
+      window.removeEventListener("keydown", audio.unlock, unlockOptions);
+    };
   }, [audio, haptics]);
 
   useEffect(() => {
@@ -142,7 +152,7 @@ export function GameEffects({
   }, [audio, turnStartGate]);
 
   useEffect(() => {
-    if (!preloadSounds) return undefined;
+    if (!preloadSounds || muted) return undefined;
 
     const preload = () => audio.preload();
     if (typeof window.requestIdleCallback === "function") {
@@ -154,7 +164,7 @@ export function GameEffects({
 
     const timeoutId = window.setTimeout(preload, 1500);
     return () => window.clearTimeout(timeoutId);
-  }, [audio, preloadSounds]);
+  }, [audio, muted, preloadSounds]);
 
   useEffectListener(
     "distributeCardsFromTile",
@@ -162,18 +172,15 @@ export function GameEffects({
       const actionType = Array.isArray(payload) ? "build:settlement" : "roll";
       const { payoutIds } = getActionLogRows(props?.G?.gameLog, actionType) ?? {};
       const releaseRows = payoutIds?.length ? () => onReleaseLogRows?.(payoutIds) : undefined;
-      if (presentRollDistribution && actionType === "roll") {
+      if (actionType === "build:settlement") {
+        bus.emit({ type: "resource:distribution", payload, onComplete: releaseRows });
+      } else if (presentRollDistribution) {
         presentRollDistribution({ payload, bus, releaseRows });
-        return;
-      }
-      bus.emit({ type: "resource:distribution", payload, onComplete: releaseRows });
-      // The roll hit a paying number but the robber blocked the tile --
-      // pairs with the board's blocked-tile flash.
-      if (payload?.blockedTileIds?.length) {
-        bus.emit({ type: "cue", payload: { name: "resource:blocked" } });
+      } else {
+        distribution.present(payload, releaseRows);
       }
     },
-    [bus, onReleaseLogRows, presentRollDistribution]
+    [bus, distribution, onReleaseLogRows, presentRollDistribution]
   );
 
   useEffectListener(
@@ -188,17 +195,16 @@ export function GameEffects({
         ]);
       }
       const plan = audio.planCue("dice:roll");
+      const timeline = buildDiceRollTimeline({ plan });
+      distribution.beginRoll(plan?.totalDurationMs ?? timeline.totalDurationMs);
       bus.emit({ type: "cue", payload: { name: "dice:roll", plan } });
       bus.emit({
         type: "dice:roll:timeline",
         onComplete: resultIds.length ? () => onReleaseLogRows?.(resultIds) : undefined,
-        payload: {
-          dice,
-          timeline: buildDiceRollTimeline({ plan })
-        }
+        payload: { dice, timeline }
       });
     },
-    [animateDiceResult, audio, bus, onHoldLogRows, onReleaseLogRows]
+    [animateDiceResult, audio, bus, distribution, onHoldLogRows, onReleaseLogRows]
   );
 
   useEffectListener(

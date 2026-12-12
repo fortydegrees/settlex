@@ -104,7 +104,7 @@ export function useLobbyHomeActions({
     resetSearchAfterSignOut,
   } = usePublicMatchmaking({
     request: appRequest,
-    ensureAccountSession: ensureGeneratedGuestAccount,
+    onRankedAccountRequired: account.actions.openRankedEntry,
     currentAccount: account.account,
     persistJoinedSeat,
     commitGameStartNavigation,
@@ -158,7 +158,7 @@ export function useLobbyHomeActions({
     error: account.error,
     hasIdentity: account.hasIdentity,
     identity: account.identity,
-    isBusy: Boolean(searchState || activeActionId || isGameNavigationPending),
+    isBusy: Boolean(account.signingOut || searchState || activeActionId || isGameNavigationPending),
     activeActionId,
     showIdentity: account.showIdentity,
     entryModal: account.entryModal,
@@ -169,7 +169,10 @@ export function useLobbyHomeActions({
     authOptions: account.authOptions,
     actions: {
       ...account.actions,
-      playOnline: play,
+      playOnline: () => {
+        if (account.account?.status === "claimed") return play(account.account);
+        account.actions.openRankedEntry(play);
+      },
       playFriend: friendLobby.open,
       playBot: playAgainstBot
     },

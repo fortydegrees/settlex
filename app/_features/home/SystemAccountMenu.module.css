@@ -1,13 +1,63 @@
-.signedOutTrigger { user-select: none; }
-
-.signedOutTrigger:global(.settlehex-ui-button-utility) {
-  box-shadow:
-    inset 0 1px 0 var(--settlehex-ui-button-highlight),
-    0 0 0 1px rgb(255 255 255 / .72);
-}
-
 /* Base UI measures the trigger to position the popup. Keep that reference
  * stationary through hover and press while the popup is open. */
 .accountTrigger:global(.settlehex-ui-button-utility)[aria-expanded="true"]:not(:disabled) {
   transform: none;
+}
+
+.guest {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--settlehex-ui-space-4);
+  min-width: 0;
+}
+
+.guestIdentity {
+  color: var(--settlehex-ui-text-hud-on-glass);
+  text-shadow: 0 1px 2px rgb(17 69 112 / 69%), 0 1px 5px rgb(17 69 112 / 25%);
+}
+
+.guest .signUp { padding-inline: var(--settlehex-ui-space-3-5); }
+
+/* A small, anonymous face in the same circular frame as a player's emoji. */
+.guestAvatar {
+  width: 2rem;
+  aspect-ratio: 1;
+  border-radius: var(--settlehex-ui-radius-pill);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: linear-gradient(155deg, #7098ff 8%, #4059d7 82%);
+  box-shadow: inset 0 1px 1px rgb(255 255 255 / 35%), 0 0 0 1px rgb(255 255 255 / 88%);
+}
+
+.guestAvatar > :global(.settlehex-ui-avatar-emoji) {
+  width: 63%;
+  height: 63%;
+  filter: drop-shadow(0 2px 1px rgb(19 40 118 / 25%));
+}
+
+@media (max-width: 389px) {
+  .guest { gap: var(--settlehex-ui-space-2); }
+}
+
+/* Use the free end of the phone navigation row for the optional bell. */
+@media (max-width: 459px) {
+  header:has(:global(.settlehex-ui-site-nav-scroll)) .guestAlerts {
+    position: absolute;
+    right: var(--settlehex-ui-space-3);
+    bottom: 0;
+  }
+
+  header:has(.guestAlerts) :global(.settlehex-ui-site-nav-scroll) {
+    margin-right: var(--settlehex-ui-space-14);
+  }
+}
+
+@media (max-width: 379px) {
+  .guest .longName { display: none; }
+}
+
+@media (max-width: 359px) {
+  .guest .guestAvatar { display: none; }
+  .guest .signUp { padding-inline: var(--settlehex-ui-space-2-5); }
 }

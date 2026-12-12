@@ -1,3 +1,4 @@
+import { GUEST_AVATAR_EMOJI } from "../../../../lib/shared/playerIdentity";
 import {
   HUMAN_GAME_MATCH_ALERT_PAUSE_MESSAGE,
   getMatchAlertDisplayState,
@@ -6,8 +7,8 @@ import {
 const supported = { supported: true, permission: "granted" };
 
 export const guestIdentity = Object.freeze({
-  name: "BoldTraderYM",
-  emoji: "😉",
+  name: "Guest 4821",
+  emoji: GUEST_AVATAR_EMOJI,
   color: "teal",
 });
 

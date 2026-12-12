@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 22 22">
+  <!-- SettleHex guest face. The surrounding seat colour belongs to the player. -->
+  <defs>
+    <linearGradient id="face" x1="35%" y1="0%" x2="65%" y2="100%">
+      <stop offset=".3" stop-color="#fff"/>
+      <stop offset="1" stop-color="#cfdeff"/>
+    </linearGradient>
+  </defs>
+  <path fill="#a2bfff" d="M.8 11a10.2 10.2 0 0 1 20.4 0v4.7a5.8 5.8 0 0 1-5.8 5.8H6.6a5.8 5.8 0 0 1-5.8-5.8Z"/>
+  <path fill="url(#face)" d="M.8 11a10.2 10.2 0 0 1 20.4 0v2.7a5.8 5.8 0 0 1-5.8 5.8H6.6a5.8 5.8 0 0 1-5.8-5.8Z"/>
+  <g fill="#24356b">
+    <rect x="6.1" y="8" width="3.1" height="4.9" rx="1.55"/>
+    <rect x="13.4" y="8" width="3.1" height="4.9" rx="1.55"/>
+    <path d="M8.4 15.5q2.6 1.2 5.2 0c0 2.6-5.2 2.6-5.2 0"/>
+  </g>
+</svg>

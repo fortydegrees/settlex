@@ -39,7 +39,7 @@ const deferred = () => {
   return { promise, resolve, reject };
 };
 const jsonResponse = value => ({ ok: true, json: async () => value });
-const account = { id: "synthetic-account", currentUsername: "Ada", avatarEmoji: "😀", avatarColor: "teal" };
+const account = { id: "synthetic-account", status: "claimed", currentUsername: "Ada", avatarEmoji: "😀", avatarColor: "teal" };
 const waitingSeat = body => ({ matchID: "waiting-duel", playerID: "0", playerCredentials: body.requestedCredentials, createdNewPublicDuel: true });
 const filledMatch = { matchID: "filled-duel", playerID: "1", playerCredentials: "synthetic-assigned-seat", createdNewPublicDuel: false };
 
@@ -228,7 +228,9 @@ export const DelayedLobbyCreation = {
     expect(screen.getByRole("button", { name: "Start game" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Copy invite link" })).toBeDisabled();
     expect(screen.getByRole("complementary", { name: "Lobby chat" })).toBeVisible();
-    expect(screen.queryByText("Opening your lobby…")).not.toBeInTheDocument();
+    // Hold creation beyond the former delayed spinner. The room keeps its normal action.
+    await new Promise(resolve => setTimeout(resolve, 650));
+    expect(screen.getByRole("button", { name: "Start game" })).not.toHaveAttribute("aria-busy", "true");
     const first = view.requests.find(request => request.route === "/api/lobbies");
     await view.settle(() => response.reject(new TypeError("connection lost")));
     await waitFor(() => expect(screen.getByText("connection lost")).toBeVisible());
@@ -432,34 +434,57 @@ export const CancellationRacesAndStorage = {
   })),
 };
 
+// Simulate returning from a provider with a brand-new account, before
+// the first ranked game. No requests go to a real sign-in provider.
+export const RankedProfileSetup = {
+  play: reportPlay(async ({ canvasElement, step }) => {
+    const previousHref = window.location.href;
+    try {
+      for (const dismiss of [false, true]) {
+        const callback = new URL(previousHref);
+        callback.searchParams.set("setupProfile", "1");
+        callback.searchParams.set("playOnline", "1");
+        window.history.replaceState(window.history.state, "", callback);
+        await step(dismiss ? "Dismissing setup cancels ranked" : "Saving starts one ranked search", async () => {
+          await withLobby(canvasElement, async view => {
+            const screen = within(canvasElement.ownerDocument.body);
+            const dialog = within(await screen.findByRole("dialog", { name: "Your profile" }));
+            const queued = () => view.requests.filter(request => request.route === "/api/matches/matchmake");
+            expect(queued()).toHaveLength(0);
+            if (dismiss) {
+              await act(async () => dialog.getByRole("button", { name: "Close" }).click());
+            } else {
+              const pending = deferred();
+              const respond = view.api.respond;
+              view.api.respond = (route, init, body) =>
+                init.method === "PATCH" ? pending.promise : respond(route, init, body);
+              await act(async () => dialog.getByRole("button", { name: "Save and play" }).click());
+              expect(queued()).toHaveLength(0);
+              await view.settle(() => pending.resolve({ account }));
+            }
+            expect(new URL(window.location.href).searchParams.has("setupProfile")).toBe(false);
+            expect(queued()).toHaveLength(dismiss ? 0 : 1);
+          }, { home: true });
+        });
+      }
+    } finally {
+      window.history.replaceState(window.history.state, "", previousHref);
+    }
+  }),
+};
+
 export const IdentityAndCleanup = {
   play: reportPlay(async ({ canvasElement, step }) => withClock(async clock => {
-    await step("Search waits for a player identity before sending matchmaking", async () => withLobby(canvasElement, async view => {
-      const identity = deferred();
-      view.api.restoreAccount = () => identity.promise;
-      await view.click("Find online");
-      expect(view.requests).toEqual([]);
-      await view.settle(() => identity.resolve(account));
-      expect(view.requests.map(request => request.method)).toEqual(["POST"]);
-    }, { initialAccount: null }));
-    await step("A failed account bootstrap clears search without sending a matchmaking mutation", async () => withLobby(canvasElement, async view => {
-      view.api.restoreAccount = async () => { throw new TypeError("account service offline"); };
-      await view.click("Find online");
-      expect(view.lobby.error).toBe("account service offline");
-      expect(view.lobby.searchState).toBeNull();
-      expect(view.lobby.activeActionId).toBeNull();
-      expect(view.requests).toEqual([]);
-    }, { initialAccount: { currentUsername: "Ada" } }));
-    await step("Cancelling while identity resolves prevents a late bootstrap from starting a mutation", async () => withLobby(canvasElement, async view => {
-      const pending = deferred();
-      view.api.restoreAccount = async () => pending.promise;
-      await view.click("Find online");
-      await view.click("Cancel search");
-      await view.settle(() => pending.resolve(account));
-      expect(view.lobby.searchState).toBeNull();
-      expect(view.requests).toEqual([]);
-      expect(view.router.push).not.toHaveBeenCalled();
-    }, { initialAccount: { currentUsername: "Ada" } }));
+    for (const initialAccount of [null, { ...account, status: "guest" }]) {
+      await step("Playing ranked opens account entry before sending matchmaking", async () => withLobby(canvasElement, async view => {
+        await view.click("Find online");
+        expect(view.lobby.entryModal).toMatchObject({ open: true, ranked: true });
+        expect(view.lobby.searchState).toBeNull();
+        await view.settle(() => view.lobby.overlays.closeEntryModal());
+        expect(view.lobby.entryModal.open).toBe(false);
+        expect(view.requests).toEqual([]);
+      }, { initialAccount }));
+    }
     await step("Successful sign-out invalidates an in-flight search and clears its announcement", async () => withLobby(canvasElement, async view => {
       const pending = deferred();
       view.api.respond = async () => pending.promise;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef } from "react";
-import { readBrowserStorage } from "../../lib/client/browserStorage";
+import { readStoredMute, soundUrl } from "../../lib/client/audio.js";
 
 // Press and release sounds for heavy-weight buttons (interaction grammar,
 // "Press"; docs/agent/DESIGN_SYSTEM.md). Each file is a Button Sounds sprite:
@@ -18,7 +18,6 @@ export const PRESS_PITCH_VARIATION = 0.1;
 const PRESS_LENGTH_MS = 190;
 const RELEASE_OFFSET_MS = 200;
 const RELEASE_LENGTH_MS = 790;
-const AUDIO_MUTE_STORAGE_KEY = "settlehex:audioMuted";
 
 export function buildPressSprite(samples) {
   const sprite = {};
@@ -45,25 +44,16 @@ export function pickPressRate(variation = PRESS_PITCH_VARIATION, random = Math.r
 const howls = new Map();
 const lastSamples = new Map();
 
-function isAudioMuted() {
-  if (typeof window === "undefined") return true;
-  try {
-    return readBrowserStorage(window.localStorage, AUDIO_MUTE_STORAGE_KEY) === "true";
-  } catch {
-    return false;
-  }
-}
-
 export function loadPressSound(name) {
   const entry = PRESS_SOUNDS[name];
-  if (!entry || typeof window === "undefined") return null;
+  if (!entry || typeof window === "undefined" || readStoredMute()) return null;
   if (!howls.has(name)) {
     howls.set(
       name,
       import("howler").then(
         ({ Howl }) =>
           new Howl({
-            src: [entry.src],
+            src: [soundUrl(entry.src)],
             sprite: buildPressSprite(entry.samples),
             volume: entry.volume,
             format: ["mp3"],
@@ -76,14 +66,15 @@ export function loadPressSound(name) {
 
 export function playPressSound(name, phase = "press") {
   const entry = PRESS_SOUNDS[name];
-  if (!entry || isAudioMuted()) return;
+  const howl = loadPressSound(name);
+  if (!howl) return;
   const key = `${name}:${phase}`;
   const sample = pickPressSample(entry.samples, lastSamples.get(key));
   lastSamples.set(key, sample);
-  loadPressSound(name)
-    ?.then((howl) => {
-      const id = howl.play(`${phase === "press" ? "down" : "up"}${sample}`);
-      howl.rate(pickPressRate(), id);
+  howl
+    .then((sound) => {
+      const id = sound.play(`${phase === "press" ? "down" : "up"}${sample}`);
+      sound.rate(pickPressRate(), id);
     })
     .catch(() => {
       /* Sound is best-effort; a button never waits on it. */
@@ -99,7 +90,7 @@ export function usePressSound(name, { enabled = true } = {}) {
   const keyHeldRef = useRef(false);
 
   useEffect(() => {
-    if (enabled && !isAudioMuted()) loadPressSound(name);
+    if (enabled) loadPressSound(name);
   }, [enabled, name]);
 
   const onPointerDown = useCallback(

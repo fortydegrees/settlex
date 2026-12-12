@@ -40,7 +40,7 @@ export function describePresetSwitch(lobby, presetId) {
   if (!changing.length) return null;
   return {
     title: presetId === lobby.basePreset ? `Reset to ${label} defaults?` : `Switch to ${label}?`,
-    description: `Your ${listInWords(changing)} go back to ${label}'s settings.`,
+    description: `Resets ${listInWords(changing)}.`,
     confirmLabel: presetId === lobby.basePreset ? "Reset rules" : `Use ${label}`,
   };
 }

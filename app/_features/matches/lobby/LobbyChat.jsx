@@ -66,8 +66,8 @@ function LobbyChatFeed({ lobby, account, onSend, composerDisabled, onKick }) {
         {entry.parts?.map((part, index) => typeof part === "string"
           ? <ActivityText key={index}>{part}</ActivityText>
           : <FeedTokenRow key={index} token={{ kind: "player", name: part.name, color: part.color }} />) ?? <ActivityText>{content}</ActivityText>}
-        {canKick && <Button variant="ghost" size="sm" aria-label={`Kick ${entry.kickName}`}
-          onClick={() => onKick(entry.kickKey, entry.kickName, true)}>Kick</Button>}
+        {canKick && <Button variant="ghost" size="sm" aria-label={`Remove ${entry.kickName} from lobby`}
+          onClick={() => onKick(entry.kickKey, entry.kickName, true)}>Remove</Button>}
       </span>
     </div>;
   };

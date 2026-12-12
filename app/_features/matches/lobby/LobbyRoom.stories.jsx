@@ -52,6 +52,25 @@ const meta = {
 export default meta;
 
 export const HostWaiting = { args: { lobby: lobby() } };
+export const HostLeave = {
+  args: { lobby: lobby(), onLeave: fn(), onBack: fn() },
+  play: async ({ canvasElement, args }) => {
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "Leave lobby" }));
+    expect(args.onLeave).toHaveBeenCalledTimes(1);
+    expect(args.onBack).not.toHaveBeenCalled();
+  },
+};
+export const HostRemoveAgain = {
+  args: { lobby: lobby({ seats: [hostSeat, guestSeat], kicks: { a2: { count: 1, outside: false } } }), onRemove: fn() },
+  play: async ({ canvasElement, args }) => {
+    const screen = within(canvasElement.ownerDocument.body);
+    await userEvent.click(screen.getByRole("button", { name: "Player options for Grace_H" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Remove from lobby" }));
+    const dialog = within(await screen.findByRole("alertdialog", { name: "Remove Grace_H?" }));
+    await waitFor(() => expect(dialog.getByRole("button", { name: "Cancel" })).toHaveFocus());
+    expect(args.onRemove).not.toHaveBeenCalled();
+  },
+};
 function SeatedChatExample(args) {
   const [messages, setMessages] = useState(args.lobby.messages);
   const send = ({ text, requestId }) => {
@@ -106,11 +125,18 @@ export const GuestReady = { args: { lobby: lobby({ viewer: "a2", seats: [hostSea
 export const GuestWhileStarting = { args: { lobby: lobby({ viewer: "a2", seats: [hostSeat, { ...guestSeat, ready: true }], startingAt: now }) } };
 export const GuestBecameHost = {
   args: {
-    notice: "The host left. You're the host now.",
+    notice: "You’re now the host.",
     lobby: lobby({ viewer: "a2", hostAccountId: "a2", seats: [guestSeat], visibility: "public" }),
   },
 };
-export const InvitedVisitor = { args: { lobby: lobby({ viewer: null }) } };
+export const InvitedVisitor = {
+  args: { lobby: lobby({ viewer: null }), onLeave: fn(), onBack: fn() },
+  play: async ({ canvasElement, args }) => {
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "Back to lobbies" }));
+    expect(args.onBack).toHaveBeenCalledTimes(1);
+    expect(args.onLeave).not.toHaveBeenCalled();
+  },
+};
 export const SignedInVisitorPublic = {
   args: {
     lobby: lobby({ viewer: null, visibility: "public", settings: resolveLobbyPreset("standard") }),
@@ -186,6 +212,35 @@ export const BrowserLiveUpdates = {
   },
 };
 export const BrowserEmpty = { render: () => <LobbyBrowser {...browserArgs} lists={{ open: [], live: [] }} /> };
+export const BrowserRemoved = {
+  args: { onDismissNotice: fn() },
+  render: ({ onDismissNotice }) => <LobbyBrowser {...browserArgs} lists={{ open: [listed()], live: [] }}
+    removalNotice="kicked" onDismissNotice={onDismissNotice} />,
+  play: async ({ canvasElement, args }) => {
+    const screen = within(canvasElement);
+    expect(screen.getByRole("status")).toHaveTextContent(/removed/i);
+    expect(screen.getByRole("link", { name: /Join HarbourFox/ })).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    expect(args.onDismissNotice).toHaveBeenCalledOnce();
+  },
+};
+export const BrowserBlocked = {
+  render: () => <LobbyBrowser {...browserArgs} lists={{ open: [], live: [] }} removalNotice="final-kick" onDismissNotice={fn()} />,
+};
+export const CreationFailed = {
+  args: { onCreate: fn() },
+  render: ({ onCreate }) => (
+    <LobbyBrowser {...browserArgs} lists={{ open: [listed()], live: [] }} createError="Couldn’t open your lobby."
+      onCreate={onCreate} onDismissError={fn()} />
+  ),
+  play: async ({ canvasElement, args }) => {
+    const screen = within(canvasElement);
+    expect(screen.getByRole("alert")).toHaveTextContent("Couldn’t open your lobby");
+    expect(screen.getByRole("link", { name: /Join HarbourFox/ })).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(args.onCreate).toHaveBeenCalledOnce();
+  },
+};
 export const BrowserLoading = { render: () => <LobbyBrowser {...browserArgs} listsLoaded={false} lists={{ open: [], live: [] }} /> };
 export const BrowserFailed = {
   render: () => <LobbyBrowser {...browserArgs} listsLoaded={false} listError="Failed to load lobbies." lists={{ open: [], live: [] }} />,

@@ -11,17 +11,15 @@ import { Dialog } from "../../ui/Dialog";
 import { Input } from "../../ui/Input";
 import { EmailAuthModeToggle } from "./EmailAuthModeToggle";
 import { InlineFormError, describeFailure } from "./ProfileFields";
-import styles from "./AccountEntryModal.module.css";
 
 const MODE_COPY = Object.freeze({
   "auth-first": {
     title: "Sign in",
-    description: "Sign in to keep your name and games on any device.",
     authMode: "signIn",
   },
   "save-profile": {
     title: "Sign up",
-    description: "Keep your games and customise your username and emoji.",
+    description: "Keep your games and choose a username.",
     authMode: "signUp",
   },
 });
@@ -45,7 +43,6 @@ export function AccountAuthForm({
   onEmailSignIn,
   onEmailSignUp,
   onSignInProvider,
-  onContinueAsGuest,
   onUseExistingAccount,
   signupOnly = false,
 }) {
@@ -97,18 +94,6 @@ export function AccountAuthForm({
     }
   };
 
-  const handleGuest = async () => {
-    setSubmitting("guest");
-    setError("");
-    try {
-      await onContinueAsGuest();
-    } catch (err) {
-      setError(describeFailure(err, "Couldn't start a guest session. Try again."));
-    } finally {
-      setSubmitting("");
-    }
-  };
-
   return (
     <div className="grid gap-ui-4">
       {socialProviders.length > 0 ? (
@@ -142,7 +127,7 @@ export function AccountAuthForm({
 
       {hasEmail ? (
         <form className="grid gap-ui-3" onSubmit={handleEmailSubmit} noValidate>
-          {!signupOnly ? <EmailAuthModeToggle value={authMode} onChange={setAuthMode} /> : null}
+          {!signupOnly ? <EmailAuthModeToggle value={authMode} onChange={(next) => { setAuthMode(next); setError(""); }} disabled={Boolean(submitting)} /> : null}
 
           <label className="grid gap-ui-2 type-label text-ink-secondary">
             Email
@@ -200,33 +185,19 @@ export function AccountAuthForm({
           Sign in to an existing account
         </Button>
       ) : null}
-      {onContinueAsGuest ? (
-        <Button
-          type="button"
-          variant="ghost"
-          size="md"
-          className="w-full"
-          disabled={Boolean(submitting)}
-          pending={submitting === "guest"}
-          pendingLabel="Starting…"
-          onClick={handleGuest}
-        >
-          Continue as guest
-        </Button>
-      ) : null}
     </div>
   );
 }
 
 export function AccountEntryModal({
   open,
+  ranked = false,
   mode,
   authOptions = { emailPassword: true, socialProviders: [] },
   onClose,
   onEmailSignIn,
   onEmailSignUp,
   onSignInProvider,
-  onContinueAsGuest,
   onUseExistingAccount,
 }) {
   const copy = MODE_COPY[mode] ?? MODE_COPY["auth-first"];
@@ -240,10 +211,10 @@ export function AccountEntryModal({
     <Dialog
       open={open}
       onOpenChange={handleOpenChange}
-      title={copy.title}
-      description={copy.description}
+      title={ranked ? "Play ranked 1v1" : copy.title}
+      description={ranked ? "Sign in or sign up to play ranked." : copy.description}
       maxWidthClassName="max-w-md"
-      className={`p-ui-5 sm:p-ui-6 ${styles.entry}`}
+      showClose
     >
       <ResizeRegion>
         <AccountAuthForm
@@ -255,8 +226,8 @@ export function AccountEntryModal({
           onSignInProvider={onSignInProvider}
           signupOnly={signupOnly}
           onUseExistingAccount={signupOnly ? onUseExistingAccount : undefined}
-          onContinueAsGuest={signupOnly ? undefined : onContinueAsGuest}
         />
+        {ranked && <Button variant="ghost" className="mt-ui-2 w-full" onClick={onClose}>Not now</Button>}
       </ResizeRegion>
     </Dialog>
   );

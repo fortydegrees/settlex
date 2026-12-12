@@ -1,5 +1,67 @@
 # Current integration progress
 
+## 2026-12-12 main pages
+
+Chrome covered the 404, sign-in, profile edits, lobby navigation, removal
+and confirmation states at desktop and phone widths, including the emoji
+grid at 320×568. Touch WebKit covered the board tokens, removal banner and
+Fluent avatar selection. Delayed and intercepted API responses exercised
+public and private creation retries with the same request ID, lost leave
+and rejoin replies, a full lobby and a username conflict. Keyboard, pointer
+and reduced-motion checks covered confirmation focus and dismissal.
+
+## 2026-12-12 signup profile
+
+Chrome and WebKit covered guest signup, fresh signup on `/account`, the
+emoji picker, a taken username, persistence after reload and returning
+sign-in. The profile step fit at widths from 320 to 1440 px. With the
+queue endpoint stubbed, a delayed save sent one ranked request after
+success. A simulated provider return covered both Save and play and
+dismissal. Local Google and Discord sign-ins were unavailable.
+
+## 2026-12-12 audio loading
+
+Chrome at 1280×720 fetched 52,197 bytes of MP3s on `/` and 504,946 bytes
+at `/dev/sandbox?preset=pre-roll`, down from 181,521 and 913,114 bytes.
+Revisiting the board used the disk cache for all 29 files with no transfer.
+Muted visits to `/` and the `dev-card-ready` preset made no sound requests.
+
+At 1440×1080, Chrome played both award takeover sounds while ordinary
+preloads were held back. Unmuting restored Knight playback. After a muted
+reload, keyboard-only unmute and replay played both the road takeover and
+Knight cues. Resigning in the local sandbox loaded the loss cue alone.
+At 1440×900, WebKit played
+press and release samples on the homepage and the sandbox End turn button.
+
+## 2026-12-12 development card audio
+
+Played Knight, Road Building and Year of Plenty from the local hand and
+through the opponent replays at `/dev/sandbox?preset=dev-card-ready` in the
+1280×720 in-app browser. Checked the short local swish, the longer opponent
+flip and the unchanged Monopoly cue. Reset cleared the card between plays.
+The three decoded MP3s matched the approved takes at the game's volume settings.
+
+## 2026-12-11 numbered guest header
+
+Checked the shared header on `/` in Chrome and WebKit at 320×568, 360×704,
+375×780, 390×844, 768×760 and 1440×900. A fresh visitor opened a friend
+lobby at `/lobby/[id]` and kept the same number through a reload, profile,
+game history and dismissed ranked prompt. Email signup kept the profile
+and redirected its old numbered URL to the new name. Chrome also covered
+the optional alerts bell and long legacy guest names on narrow screens.
+Two fresh guests joined a private lobby and started a game in Chrome.
+Both used the guest face on the live board at 1440×900 and 390×844 with
+distinct seat colours. WebKit preserved the face through email signup.
+
+## 2026-12-11 gameplay audio
+
+In the 1280×720 in-app browser, `/dev/effects` played an ordinary payout.
+At `/dev/sandbox?preset=production-eight-current`, the two cards landed
+before the robber flash and sound. Reset during the gap cancelled the cue.
+The `discard` preset played a tapering five-card sequence. At `dev-card-ready`,
+local Monopoly had a clear swish before the piano, and the opponent retained
+the longer flip timing.
+
 ## 2026-12-04 public duel rating review
 
 `/leaderboard` shows the fresh database's empty board. Development fixtures at

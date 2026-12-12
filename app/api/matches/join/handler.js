@@ -1,3 +1,4 @@
+import { rankedAccountRequired } from "../../../../lib/server/matches/rankedAccountRequired.js";
 import { readMatchRequestBody, requireMatchID, requirePlayerID } from "../../../../lib/server/matches/matchRequest.js";
 import { NextResponse } from "next/server";
 import { getSessionAccount } from "../../../../lib/server/accounts/getSessionAccount.js";
@@ -110,6 +111,10 @@ export const createMatchJoinRoute =
                 { status: 409 }
               ),
             };
+          }
+
+          if (getMatchSetupData(liveMatch)?.matchKind === "public" && sessionAccount.account.status !== "claimed") {
+            return { response: rankedAccountRequired(sessionAccount.account) };
           }
 
           const reservation = await reserveAlertsBeforeHumanJoinImpl({

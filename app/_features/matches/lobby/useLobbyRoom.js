@@ -5,7 +5,7 @@ import { writeBrowserStorage } from "../../../../lib/client/browserStorage.js";
 import { getCredentialsStorageKey, writeLastActiveMatch } from "../session/activeMatchStorage";
 import { applyLobbyPreview, resolveLobbyView } from "./lobbyPresentation";
 import { createLobbyChatSender } from "./lobbyChatOutbox";
-import { requestLobbyAdmission, requestLobbyJson } from "./lobbyRequests";
+import { describeLobbyFailure, requestLobbyAdmission, requestLobbyJson } from "./lobbyRequests";
 import { useLobbyPagePresence } from "./useLobbyPagePresence";
 import { departLobby, getLobbyDeparture } from "./lobbyDeparture";
 import { createLobbySeatChanges, previewLobbySeat } from "./lobbySeatChanges";
@@ -140,7 +140,7 @@ export function useLobbyRoom({ lobbyId, initialLobby = null, claimOnOpen = false
       })
       .catch((err) => {
         entering.current = false;
-        setError(err?.message || "Couldn't open the game.");
+        setError(describeLobbyFailure(err, "Couldn’t open the game. Reload the page to try again."));
       });
   }, [base, lobby, navigate, view]);
 
@@ -192,7 +192,7 @@ export function useLobbyRoom({ lobbyId, initialLobby = null, claimOnOpen = false
       if (waiting) return "waiting";
       if (mounted.current && !leaving.current) {
         const report = admission ? setAdmissionError : setError;
-        report(err?.message || "Something went wrong.");
+        report(describeLobbyFailure(err, admission ? "Couldn’t join the lobby. Try again." : "Couldn’t confirm the change. Check the lobby and try again."));
       }
     } finally {
       finish(!admissionConfirmed);
@@ -255,7 +255,7 @@ export function useLobbyRoom({ lobbyId, initialLobby = null, claimOnOpen = false
         if (!leaving.current) setLobby(confirmed);
       } catch (err) {
         if (!leaving.current) {
-          setError(err?.message || "Couldn't save the lobby setting.");
+          setError(describeLobbyFailure(err, "Couldn’t confirm the rule change. Check the settings and try again."));
           // Rebase any remaining edits before another write after a lost response.
           try {
             confirmed = await requestLobbyJson(base);
@@ -309,7 +309,7 @@ export function useLobbyRoom({ lobbyId, initialLobby = null, claimOnOpen = false
       await requestLobbyJson(`${base}/readiness`, { method: "POST" });
     } catch (err) {
       if (["NOT_READY", "LOBBY_NOT_FULL"].includes(err.code)) return "waiting";
-      if (mounted.current && !leaving.current) setError(err?.message || "Couldn't check readiness.");
+      if (mounted.current && !leaving.current) setError(describeLobbyFailure(err, "Couldn’t check if everyone is ready. Try again."));
     } finally {
       checkingReady.current = false;
       if (mounted.current) void refresh();
