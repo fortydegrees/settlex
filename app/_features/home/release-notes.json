@@ -1,6 +1,16 @@
 {
-  "currentVersion": 16,
+  "currentVersion": 17,
   "releases": [
+    {
+      "version": 17,
+      "date": "2026-12-12",
+      "title": "Beta version",
+      "approved": true,
+      "highlights": [
+        "beta version! please report any bugs you find!"
+      ],
+      "label": "release 0.9"
+    },
     {
       "version": 16,
       "date": "2026-12-01",
