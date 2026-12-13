@@ -142,7 +142,8 @@ describe("Home demo board source", () => {
 
     expect(source).toContain("initialAccount");
     expect(source).toContain("useLobbyHomeActions({");
-    expect(source).toContain("onGameStartTransition: gameStartSound.queue");
+    // The navigation callback and its ordering are exercised by
+    // useLobbyHomeActions.matchmaking.test.js, independent of hook names.
     expect(source).toContain("useLobbyHomeActions");
     expect(source).toContain("isBoardLayoutReady");
     expect(source).toContain("useBrowserLayoutEffect");
