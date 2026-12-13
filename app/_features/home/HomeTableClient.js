@@ -1,5 +1,4 @@
 "use client";
-import { readStoredMute, soundUrl } from "../../../lib/client/audio.js";
 
 import { LazyDialog } from "../../ui/LazyDialog";
 
@@ -11,7 +10,9 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { markGameStartTransition } from "../game/effects/gameStartTransition.js";
+import { prepareOpeningSound, queueMatchOpening } from "../matches/room/matchOpening";
+import { useMatchOpening } from "../matches/room/MatchOpeningProvider";
+import { MatchDeparture } from "./MatchDeparture";
 import { HomeDemoBoardPoster } from "./demo/HomeDemoBoardPoster";
 import { createHomeDemoPieceState } from "./demo/homeDemoSequence";
 import { getHomeDemoLayoutOptions } from "./demo/homeDemoLayout";
@@ -55,29 +56,18 @@ const LazyBotOpponentDialog = React.lazy(() =>
 const useBrowserLayoutEffect =
   typeof window === "undefined" ? useEffect : useLayoutEffect;
 
-const useGameStartSound = () => {
-  const audioRef = useRef(null);
-
-  // Fetch the cue before navigation so GameScreen can play it from cache
-  // when the real board commits, rather than at the match-found event.
-  const prime = useCallback(() => {
-    if (audioRef.current) return;
-    if (typeof window === "undefined") return;
-    try {
-      if (readStoredMute()) return;
-      const audio = new window.Audio(soundUrl("/sounds/game-start.mp3"));
-      audio.preload = "auto";
-      audioRef.current = audio;
-    } catch (err) {
-      /* Priming is best-effort. */
-    }
-  }, []);
-
-  const queue = useCallback((matchID) => {
-    markGameStartTransition({ matchID });
-  }, []);
-
-  return { prime, queue };
+const useHomeMatchOpening = (demoRef) => {
+  const opening = useMatchOpening();
+  return useCallback((matchID, colors, source) => {
+    const { measured, pieceState } = demoRef.current;
+    queueMatchOpening(opening, matchID, (
+      <MatchDeparture key={matchID} colors={colors} title={source === "bot" ? "Game starting" : "Match found"}>
+        {options => measured
+          ? <FullBoardLayer pieceState={pieceState} {...options} />
+          : <HomeDemoBoardPoster />}
+      </MatchDeparture>
+    ));
+  }, [demoRef, opening]);
 };
 
 function useViewportWidth() {
@@ -161,23 +151,28 @@ function HomeTableSurface({
 
 function HomeTableBoard({ initialAccount, initialBotOpponents }) {
   const router = useRouter();
-  const gameStartSound = useGameStartSound();
+  const demoRef = useRef(null);
+  const queue = useHomeMatchOpening(demoRef);
   const viewportWidth = useViewportWidth();
   const isBoardLayoutReady = viewportWidth > 0;
   const boardLayout = getHomeDemoLayoutOptions(viewportWidth);
   const [pieceState, setPieceState] = useState(() => createHomeDemoPieceState());
   const [isBoardMeasured, setIsBoardMeasured] = useState(false);
   const [isHomeDemoReady, setIsHomeDemoReady] = useState(false);
+  // Keep the callback stable through demo moves so matchmaking polls aren't restarted.
+  useBrowserLayoutEffect(() => {
+    demoRef.current = { measured: isBoardMeasured, pieceState };
+  }, [isBoardMeasured, pieceState]);
   const boardRef = useRef(null);
   const placementLayerRef = useRef(null);
   const placementRoadLayerRef = useRef(null);
   const lobby = useLobbyHomeActions({
     initialAccount,
-    onGameStartTransition: gameStartSound.queue,
+    onGameStartTransition: queue,
   });
   useEffect(() => {
-    if (lobby.searchState?.phase === "searching") gameStartSound.prime();
-  }, [gameStartSound, lobby.searchState?.phase]);
+    if (lobby.searchState?.phase === "searching") void prepareOpeningSound();
+  }, [lobby.searchState?.phase]);
   const accountId = lobby.account?.id;
   const initialAccountId = initialAccount?.id;
   const [refreshedOpponents, setRefreshedOpponents] = useState(null);
@@ -245,14 +240,14 @@ function HomeTableBoard({ initialAccount, initialBotOpponents }) {
 
   const startBotDuel = (botKey) => {
     setPickerAccountId(null);
-    gameStartSound.prime();
+    void prepareOpeningSound();
     lobby.actions.playBot(botKey);
   };
 
   const handleSelectMode = (mode) => {
     if (mode !== "friend" && lobby.friendLobby.creation?.error) lobby.friendLobby.dismiss();
     if (mode === "queue") {
-      gameStartSound.prime();
+      void prepareOpeningSound();
       lobby.actions.playOnline();
       return;
     }
@@ -355,6 +350,7 @@ function HomeTableBoard({ initialAccount, initialBotOpponents }) {
 
 
       <SearchingModal
+        playerColor={lobby.account?.avatarColor}
         searchState={lobby.searchState}
         searchElapsedSeconds={lobby.searchElapsedSeconds}
         matchAlertDisplay={matchAlerts.display}

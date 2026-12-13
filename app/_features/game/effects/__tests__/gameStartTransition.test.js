@@ -1,5 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
+import { createMatchOpening } from "../../../matches/room/matchOpening";
+import { createEffectBus } from "../EffectBus";
+import { registerEffects } from "../registry";
 import {
   consumeGameStartTransition,
   markGameStartTransition,
@@ -16,6 +19,40 @@ const createStorage = () => {
 };
 
 describe("game-start transitions", () => {
+  it("holds the turn cue until the committed ripple and opening sound play together", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] });
+    try {
+      const storage = createStorage();
+      const matchID = "quick-duel";
+      const events = [];
+      const opening = createMatchOpening(scene => events.push(scene ?? "uncover"));
+      const bus = createEffectBus();
+      registerEffects({ bus, effects: { gameOpening: () => events.push("ripple") } });
+      let complete;
+      bus.on("cue", ({ payload }) => {
+        events.push(payload.name);
+        complete = payload.onComplete;
+      });
+      markGameStartTransition({ storage, matchID });
+      opening.begin(matchID, "departure");
+      opening.enter(matchID);
+      playGameStartTransition({
+        storage, matchID, opening, bus,
+        onStart: () => events.push("hold"),
+        onComplete: () => events.push("release"),
+      });
+      expect(events).toEqual(["departure", "hold"]);
+      vi.runAllTimers();
+      expect(events).toEqual(["departure", "hold", "uncover"]);
+      opening.presented();
+      expect(events).toEqual(["departure", "hold", "uncover", "ripple", "game:start"]);
+      complete();
+      expect(events.at(-1)).toBe("release");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("holds the next turn cue before emission and forwards playback completion", () => {
     const storage = createStorage();
     const events = [];

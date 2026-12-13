@@ -2,6 +2,9 @@ export function registerEffects({ bus, effects } = {}) {
   if (!bus || !effects) return () => {};
   const unsubscribes = [];
 
+  if (effects.gameOpening) {
+    unsubscribes.push(bus.on("game:opening", effects.gameOpening));
+  }
   if (effects.resourceDistribution) {
     unsubscribes.push(
       bus.on("resource:distribution", effects.resourceDistribution)

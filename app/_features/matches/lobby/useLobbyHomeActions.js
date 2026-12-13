@@ -43,7 +43,7 @@ export function commitGameStartNavigation({
   });
 
   try {
-    markGameStart?.(matchID);
+    markGameStart?.(matchID, { player: account?.avatarColor });
   } catch (err) {
     /* The board-ready audio marker must never block navigation. */
   }
@@ -138,7 +138,7 @@ export function useLobbyHomeActions({
         created,
         account: current,
         persistJoinedSeat,
-        markGameStart: onGameStartTransition,
+        markGameStart: (matchID, colors) => onGameStartTransition?.(matchID, colors, "bot"),
         navigate: (href) => startGameNavigation(() => {
           router.push(href);
           setActiveActionId(null);

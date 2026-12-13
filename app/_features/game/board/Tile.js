@@ -199,6 +199,7 @@ function TileImpl({
     <>
       <div
         data-board-tile={id}
+        data-hex-ring={Math.max(...coordinate.map(Math.abs))}
         style={style}
       >
         {/* {coordinate.join(', ')} */}

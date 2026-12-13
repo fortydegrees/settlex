@@ -1,0 +1,47 @@
+/* The four plucks of game:start are 83ms apart. All numbers make contact
+   together on the bloom at 402ms. Backwards fill leaves live styles intact. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-board-reveal] [data-hex-ring] > div {
+    animation: settlehex-land 180ms ease-out backwards;
+  }
+  [data-board-reveal] [data-hex-ring="1"] > div { animation-delay: 83ms; }
+  [data-board-reveal] [data-hex-ring="2"] > div { animation-delay: 166ms; }
+  [data-board-reveal] [data-board-channels],
+  [data-board-reveal] .portLayer { animation: settlehex-arrival 135ms 249ms ease-out backwards; }
+  [data-board-reveal] .portLayer { animation-name: settlehex-land; }
+  [data-board-reveal] [data-number-token] { animation: settlehex-numbers 180ms 308ms backwards; }
+  [data-board-reveal] [data-action-circle],
+  [data-board-reveal] > :not(.game-board-viewport) {
+    animation: settlehex-arrival 180ms 372ms ease-out backwards;
+  }
+  [data-board-reveal]::before, [data-board-reveal]::after {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    translate: -50% -50%;
+    width: min(90vw, 90vh);
+    aspect-ratio: 1;
+    border-radius: var(--settlehex-ui-radius-pill);
+    border: 2px solid var(--settlehex-ui-surface-solid);
+    animation: settlehex-surf 610ms 50ms ease-out both;
+  }
+  [data-board-reveal]::after { animation-delay: 83ms; border-width: 1px; z-index: -1; }
+}
+@keyframes settlehex-land {
+  0% { opacity: 0; scale: .5; translate: 0 13%; }
+  38% { opacity: 1; }
+  68% { scale: 1.025; translate: 0 -3%; }
+}
+@keyframes settlehex-arrival { from { opacity: 0; } }
+@keyframes settlehex-numbers {
+  0% { opacity: 0; scale: 1.4; translate: 0 -56%; animation-timing-function: ease-in; }
+  42% { opacity: 1; }
+  52% { scale: 1; translate: 0; }
+  74% { scale: .94; }
+}
+@keyframes settlehex-surf {
+  from { scale: .1; opacity: .85; }
+  to { scale: 1.45; opacity: 0; }
+}

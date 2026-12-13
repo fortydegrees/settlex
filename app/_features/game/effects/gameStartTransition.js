@@ -1,6 +1,6 @@
 import { readBrowserStorage, writeBrowserStorage, removeBrowserStorage } from "../../../../lib/client/browserStorage.js";
 const STORAGE_KEY = "settlehex:game-start-transition";
-const MAX_AGE_MS = 60_000;
+export const GAME_START_MAX_AGE_MS = 60_000;
 
 const browserStorage = () =>
   typeof window === "undefined" ? null : window.sessionStorage;
@@ -38,7 +38,7 @@ export function consumeGameStartTransition({
     transition?.matchID === matchID &&
     Number.isFinite(transition?.createdAt) &&
     now >= transition.createdAt &&
-    now - transition.createdAt <= MAX_AGE_MS
+    now - transition.createdAt <= GAME_START_MAX_AGE_MS
   );
 }
 
@@ -50,13 +50,22 @@ export function playGameStartTransition({
   bus,
   onStart,
   onComplete,
+  opening,
 } = {}) {
-  if (!consumeGameStartTransition({ storage, matchID, now })) return false;
+  if (!consumeGameStartTransition({ storage, matchID, now })) {
+    opening?.skip(matchID);
+    return false;
+  }
   audio?.unlock?.();
   onStart?.();
-  bus?.emit?.({
-    type: "cue",
-    payload: { name: "game:start", ...(onComplete ? { onComplete } : {}) },
-  });
+  const present = (reveal) => {
+    if (reveal) bus?.emit?.({ type: "game:opening" });
+    bus?.emit?.({
+      type: "cue",
+      payload: { name: "game:start", ...(onComplete ? { onComplete } : {}) },
+    });
+  };
+  if (opening) opening.ready(matchID, present);
+  else present(false);
   return true;
 }

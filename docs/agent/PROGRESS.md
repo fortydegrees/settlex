@@ -1,5 +1,23 @@
 # Current integration progress
 
+## 2026-12-13 fresh match opening
+
+Chrome followed a host and guest from `/lobby/[lobbyID]` into the same
+`/g/[matchID]` without a document reload. The 1280×826 and 1440×900
+desktop checks and 390×844 phone check covered the avatar positions,
+colour changes, delayed entry and the opening cue. At 320×568 the
+settlements entered from the edge after scrolling past the seats.
+Reduced motion, spectating and reopening the room skipped the flight.
+A simulated 503 on entry surfaced the error. Play vs Bot showed
+“Game starting” at 390×844.
+
+Local Chrome checks paired two claimed accounts in a real ranked duel at
+desktop and phone widths. Both saw the same match open from the homepage.
+Play vs Bot covered a delayed route, muted audio, a 320×568 reduced-motion
+viewport and a reload. A settlement placed during the reveal advanced to
+road placement on the same click. The recording captured the start cue
+alongside the centre tile, both rings, ports and number tokens.
+
 ## 2026-12-12 main pages
 
 Chrome covered the 404, sign-in, profile edits, lobby navigation, removal

@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Howl } from "howler";
 import { createEffectBus } from "../EffectBus";
-import { createAudioManager } from "../AudioManager";
+import { createAudioManager, primeGameStartSound } from "../AudioManager";
 
 const howlInstances = [];
 const playLog = [];
@@ -75,6 +75,21 @@ describe("AudioManager", () => {
     } finally {
       audio.destroy();
     }
+  });
+
+  it("decodes the opening once, then transfers playback and cleanup to the live game", () => {
+    primeGameStartSound();
+    primeGameStartSound();
+    expect(howlInstances).toHaveLength(1);
+    expect(playLog).toEqual([]);
+    const bus = createEffectBus();
+    const audio = createAudioManager({ bus });
+    audio.unlock();
+    bus.emit({ type: "cue", payload: { name: "game:start" } });
+    expect(playLog).toEqual(["/sounds/game-start.mp3"]);
+    expect(howlInstances).toHaveLength(1);
+    audio.destroy();
+    expect(howlInstances[0].unload).toHaveBeenCalledOnce();
   });
 
   it("plays each cue at its own level when two cues share a recording", () => {

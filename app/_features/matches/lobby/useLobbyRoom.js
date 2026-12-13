@@ -31,7 +31,7 @@ const rememberGameSeat = (game, playerName) => {
   }
 };
 
-export function useLobbyRoom({ lobbyId, initialLobby = null, claimOnOpen = false, ensureIdentity, navigate, accountId }) {
+export function useLobbyRoom({ lobbyId, initialLobby = null, claimOnOpen = false, ensureIdentity, navigate, accountId, onGameStart }) {
   const [confirmedLobby, setLobby] = useState(initialLobby);
   const [loadError, setLoadError] = useState(null);
   const [pending, setPending] = useState({});
@@ -135,14 +135,22 @@ export function useLobbyRoom({ lobbyId, initialLobby = null, claimOnOpen = false
     entering.current = true;
     requestLobbyJson(`${base}/enter`, { method: "POST" })
       .then(({ game }) => {
+        if (!mounted.current || leaving.current) return;
         rememberGameSeat(game, lobby.seats.find((seat) => seat.isYou)?.name);
+        if (game.matchID === lobby.gameMatchID) {
+          try {
+            onGameStart?.(lobby);
+          } catch {
+            // The transition must never block a confirmed seat.
+          }
+        }
         navigate(`/g/${game.matchID}`);
       })
       .catch((err) => {
         entering.current = false;
         setError(describeLobbyFailure(err, "Couldn’t open the game. Reload the page to try again."));
       });
-  }, [base, lobby, navigate, view]);
+  }, [base, lobby, navigate, onGameStart, view]);
 
   const begin = useCallback((key, preserveError = false) => {
     version.current += 1;

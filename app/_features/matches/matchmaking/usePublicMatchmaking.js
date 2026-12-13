@@ -99,7 +99,11 @@ export function usePublicMatchmaking({
               advanceSearchGeneration(searchGenerationRef);
               tabAttention.request("match-found");
               try {
-                onGameStartTransition?.(searchState.matchID);
+                const seat = (p) => String(p.id) === String(searchState.playerID);
+                onGameStartTransition?.(searchState.matchID, {
+                  player: match.players.find(seat)?.data?.color,
+                  opponent: match.players.find(p => !seat(p))?.data?.color,
+                });
               } catch (err) {
                 /* The board-ready audio marker is best-effort. */
               }

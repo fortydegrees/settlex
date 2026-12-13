@@ -97,6 +97,7 @@ export function BoardPortChannels({ tiles = [], center, size, width, height, bui
   return (
     <div
       data-testid="board-port-channels"
+      data-board-channels=""
       aria-hidden={true}
       style={{
         position: "absolute",

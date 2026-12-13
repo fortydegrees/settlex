@@ -1,5 +1,23 @@
 # Project record and provenance
 
+## 13 December 2026 — opening a fresh duel
+
+Ranked search and Play vs Bot keep the existing Next navigation to
+`/g/[matchID]`. The shared layout holds a snapshot of the homepage board
+while the game connects. A player already seated when a lobby starts
+keeps the room in view until the server confirms entry. The settlements
+then lift from the two avatars and meet on the same centre hex.
+
+The first synced player board takes over once the pieces meet. The
+outward wave and the existing opening cue start together as the layout
+uncovers the board. Navigation, joining, ready-up and turn clocks proceed
+independently.
+
+The scene lives only for that navigation. Reloads, reconnects, other
+routes and archives cannot recreate it from storage. Reduced motion or a
+hidden tab skips the visual sequence. The first board input ends the
+reveal immediately and still reaches the game.
+
 ## 12 December 2026 — lobby recovery and avatar choices
 
 A failed lobby creation returns the player to Play or Lobbies with a

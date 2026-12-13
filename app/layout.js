@@ -1,6 +1,7 @@
 import './globals.css'
 import localFont from 'next/font/local'
 import { TableNavigationProvider } from './_features/matches/lobby/TableNavigation'
+import { MatchOpeningProvider } from './_features/matches/room/MatchOpeningProvider'
 import { LobbyDepartureBanner } from './_features/matches/lobby/LobbyDepartureBanner'
 import { GlobalReconnectBanner } from './_features/matches/session/GlobalReconnectBanner'
 import { MatchAlertProvider } from './_features/matches/alerts/MatchAlertProvider'
@@ -23,7 +24,9 @@ export default function RootLayout({ children }) {
         <FocusModality />
         <div className="settlehex-ui-root">
           <MatchAlertProvider>
-            <TableNavigationProvider>{children}</TableNavigationProvider>
+            <MatchOpeningProvider>
+              <TableNavigationProvider>{children}</TableNavigationProvider>
+            </MatchOpeningProvider>
             <GlobalReconnectBanner />
             <LobbyDepartureBanner />
           </MatchAlertProvider>

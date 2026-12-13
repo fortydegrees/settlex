@@ -1,7 +1,8 @@
 "use client";
 import { readBrowserStorage, writeBrowserStorage } from "../../../../lib/client/browserStorage.js";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useMatchOpening } from "./MatchOpeningProvider";
 import { useRouter } from "next/navigation";
 import { Client } from "boardgame.io/react";
 import { SocketIO } from "boardgame.io/multiplayer";
@@ -187,6 +188,10 @@ export function MatchPageClient({
     playerID,
     isSpectating,
   });
+  const opening = useMatchOpening();
+  useLayoutEffect(() => {
+    if (clientMode === "player" && !isEndedInvite) return opening?.enter(matchID);
+  }, [opening, clientMode, isEndedInvite, matchID]);
 
   useEffect(() => {
     const nextPlayerID = resolveOpenSeatSelection({

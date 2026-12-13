@@ -35,6 +35,7 @@ function VisibilityTag({ visibility }) {
 
 export function LobbyRoom({
   lobby,
+  stageRef,
   pending = {},
   error = "",
   notice = "",
@@ -143,7 +144,7 @@ export function LobbyRoom({
 
             {!isClosed && lobby ? (
               <>
-                <LobbyFaceOff lobby={lobby} view={view} onJoin={onJoin} onRemove={onRemove && kick} joining={expectingSeat}
+                <LobbyFaceOff lobby={lobby} stageRef={stageRef} view={view} onJoin={onJoin} onRemove={onRemove && kick} joining={expectingSeat}
                   pending={busy || starting} kickDisabled={settingsBlocked} colourDisabled={seatControlsBusy || starting}
                   onPickColour={(color) => onUpdateSeat?.({ color })} />
                 <LobbyRuleTiles lobby={lobby} canEdit={view === "host" && !starting} pending={settingsBlocked} onConfigure={onConfigure} />

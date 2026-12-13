@@ -56,6 +56,7 @@ export function HomeDemoPieceLayer({
     <div
       aria-hidden="true"
       data-testid="home-demo-piece-layer"
+      data-demo-pieces=""
       className="pointer-events-none absolute inset-0 z-20"
     >
       {roads}

@@ -29,16 +29,5 @@ describe("GameScreen tab attention wiring", () => {
   });
 });
 
-describe("match-found attention wiring", () => {
-  // Match-found attention and board-ready arming before navigation are exercised
-  // through the real lobby hook/controller in PublicMatchmaking.stories.jsx.
-
-  it("primes the board-ready cue while matchmaking is searching", () => {
-    const source = read("app/_features/home/HomeTableClient.js");
-
-    expect(source).toContain('audio.preload = "auto"');
-    expect(source).toContain(
-      'lobby.searchState?.phase === "searching") gameStartSound.prime()'
-    );
-  });
-});
+// PublicMatchmaking.stories.jsx exercises the match-found handoff. Opening
+// cue loading and playback are covered by AudioManager.test.js.

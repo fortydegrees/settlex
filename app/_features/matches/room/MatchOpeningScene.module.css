@@ -1,0 +1,41 @@
+.home { animation: clear 90ms reverse both; }
+.lobby .ocean { animation: clear 245ms 25ms reverse both; }
+.lobby .marker { animation: appear 195ms 235ms ease-out both; }
+@keyframes clear { to { opacity: 0; } }
+@keyframes appear { from { opacity: 0; scale: .65; } }
+.centre {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.centre > * { grid-area: 1 / 1; }
+.marker {
+  width: calc(var(--hex) * 1.68);
+  height: calc(var(--hex) * 1.94);
+  background: var(--settlehex-ui-surface-solid);
+  clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  animation: clear 85ms 395ms reverse both;
+}
+.centre::before, .centre::after {
+  content: "";
+  grid-area: 1 / 1;
+  width: calc(var(--hex) * 2);
+  aspect-ratio: 1;
+  border-radius: var(--settlehex-ui-radius-pill);
+  border: 1px solid var(--settlehex-ui-surface-solid);
+  animation: pulse 1750ms 530ms ease-out infinite both;
+}
+.centre::after { animation-delay: 1405ms; }
+@keyframes pulse {
+  from { opacity: 0; }
+  18% { opacity: .7; }
+  to { opacity: 0; scale: 4.8; }
+}
+.connecting {
+  position: absolute;
+  bottom: max(5%, env(safe-area-inset-bottom));
+  left: 50%;
+  translate: -50%;
+  animation: clear 180ms 760ms reverse both;
+}

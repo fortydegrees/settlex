@@ -8,7 +8,10 @@ import { loadUiCue, playUiCue } from "../../../ui/uiCues";
 import { playPressSound } from "../../../ui/pressSounds";
 import { getChatMessageCueDecision } from "../../game/effects/chatMessageCue";
 import { tabAttention } from "../../../../lib/client/tabAttention.js";
-import { detectLobbyArrival } from "./lobbyPresentation";
+import { detectLobbyArrival, isFreshLobbyStart } from "./lobbyPresentation";
+import { useMatchOpening } from "../room/MatchOpeningProvider";
+import { prepareOpeningSound, queueMatchOpening } from "../room/matchOpening";
+import { LobbyMatchDeparture, measureLobbySettlements } from "./LobbyMatchDeparture";
 import { directoryForReturn, fetchDirectory, hasDirectoryFor, rememberDirectory } from "./lobbyDirectorySnapshot";
 import { LobbyBrowserClient } from "./LobbyBrowserClient";
 import { useTableNavigation } from "./TableNavigation";
@@ -48,12 +51,24 @@ export function LobbyRoomClient({ lobbyId, listing, claimOnOpen = false, initial
     return () => request.abort();
   }, [account.account?.id, router]);
 
+  const previousLobbyRef = useRef(null);
+  const stageRef = useRef(null);
+  const opening = useMatchOpening();
+  const onGameStart = useCallback((started) => {
+    if (!isFreshLobbyStart(previousLobbyRef.current, started)) return;
+    const pieces = measureLobbySettlements(stageRef.current);
+    queueMatchOpening(opening, started.gameMatchID,
+      <LobbyMatchDeparture key={started.gameMatchID} pieces={pieces} />,
+      `/lobby/${encodeURIComponent(lobbyId)}`);
+  }, [opening, lobbyId]);
+
   const room = useLobbyRoom({
     lobbyId,
     initialLobby: initialLobby ?? (listing ? null : getCreatedLobby(lobbyId)),
     claimOnOpen,
     ensureIdentity: ensurePlayAccount,
     navigate,
+    onGameStart,
     accountId: account.account?.id,
   });
 
@@ -66,7 +81,12 @@ export function LobbyRoomClient({ lobbyId, listing, claimOnOpen = false, initial
     wasHostRef.current = isHost;
   }, [room.lobby]);
 
-  const previousLobbyRef = useRef(null);
+  const fullTable = room.confirmedLobby?.status === "open" && room.confirmedLobby.viewer?.seated &&
+    room.confirmedLobby.seats.length === room.confirmedLobby.seatCount;
+  useEffect(() => {
+    if (fullTable) void prepareOpeningSound();
+  }, [fullTable]);
+
   const chatCue = useRef(null);
   useEffect(() => {
     const next = room.confirmedLobby;
@@ -125,7 +145,10 @@ export function LobbyRoomClient({ lobbyId, listing, claimOnOpen = false, initial
         actionLabel="Rejoin lobby" pendingLabel="Rejoining…" error={room.error} />
     );
   }
-  if (room.view === "playing" || room.view === "spectating") {
+  // Keep the real seats mounted and locked while /enter confirms the game.
+  // Direct visits, spectators and failed entries retain their normal panel.
+  const starting = !room.error && isFreshLobbyStart(previousLobbyRef.current, room.confirmedLobby);
+  if ((room.view === "playing" && !starting) || room.view === "spectating") {
     return (
       <PageFrame currentPath="/lobbies" width="narrow" account={accountControl}>
         <Panel bodyClassName="grid gap-ui-4 p-ui-6">
@@ -141,7 +164,10 @@ export function LobbyRoomClient({ lobbyId, listing, claimOnOpen = false, initial
   return (
     <LobbyRoom
       accountControl={accountControl}
-      lobby={displayLobby}
+      stageRef={stageRef}
+      lobby={starting
+        ? { ...previousLobbyRef.current, seats: room.confirmedLobby.seats, starting: true }
+        : displayLobby}
       arrivalPreview={!room.lobby}
       pending={room.pending}
       joining={!room.lobby || room.joining}

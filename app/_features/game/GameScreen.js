@@ -1865,7 +1865,7 @@ export function GameScreen(bgioProps) {
         {...boardMomentum?.transformProps}
         onTransformed={handleBoardTransformed}
       >
-        <TransformComponent>
+        <TransformComponent wrapperClass="game-board-viewport">
           <MemoizedCatanBoard
             boardRef={boardRef}
             effectsBus={isReplay ? null : effectsBus}

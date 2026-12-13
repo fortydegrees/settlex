@@ -1,0 +1,40 @@
+.island {
+  position: absolute;
+  inset: 0;
+  animation: surface 265ms 190ms cubic-bezier(.22, .7, .3, 1) both;
+}
+.island polygon {
+  fill: var(--settlehex-ui-surface-solid);
+  opacity: .46;
+  transform-box: fill-box;
+  transform-origin: center;
+  scale: .97;
+}
+@keyframes surface {
+  from { opacity: 0; scale: .9; }
+}
+
+.piece {
+  transform: translate(calc(var(--side) * 27%), calc(var(--side) * -6%));
+  animation: fly 485ms both;
+}
+.piece:first-of-type { z-index: 1; }
+
+/* Lift from the avatar, arc apart, then settle together inside the hex. */
+@keyframes fly {
+  0% {
+    transform: translate(var(--x), var(--y)) scale(var(--scale));
+    filter: drop-shadow(0 3px 4px rgb(15 23 42 / .35));
+    animation-timing-function: ease-out;
+  }
+  24% {
+    transform: translate(calc(var(--x) * .9 + var(--side) * 20px), calc(var(--y) * .9 - var(--lift)))
+      rotate(calc(var(--side) * 8deg)) scale(calc(var(--scale) * 1.18));
+    filter: drop-shadow(0 10px 6px rgb(15 23 42 / .23));
+    animation-timing-function: cubic-bezier(.42, 0, .16, 1);
+  }
+  85% {
+    transform: translate(calc(var(--side) * 24%), calc(var(--side) * -5%)) scale(1.06);
+    animation-timing-function: ease-out;
+  }
+}

@@ -2,6 +2,27 @@ import { Howl } from "howler";
 import { soundUrl } from "../../../../lib/client/audio.js";
 import { DEFAULT_THEME } from "./soundThemes";
 
+const createHowl = (src, entry) => new Howl({
+  src: [soundUrl(src)],
+  volume: entry.volume ?? 1,
+  format: entry.format
+});
+
+// Decode during matchmaking. Fetching the file alone still left the first
+// pluck a beat late. The live manager takes ownership on first playback.
+let primedStart = null;
+export function primeGameStartSound() {
+  if (primedStart) return;
+  const entry = DEFAULT_THEME["game:start"];
+  const sound = createHowl(entry.src, entry);
+  primedStart = sound;
+  sound.once("loaderror", () => {
+    if (primedStart !== sound) return;
+    primedStart = null;
+    sound.unload();
+  });
+}
+
 export function createAudioManager({ bus, theme = DEFAULT_THEME, soundOverrides, settings = {} } = {}) {
   // Replace whole cue entries; omitted cues retain the selected base map.
   // null explicitly silences a cue. Asset load failures do not retry a default.
@@ -17,14 +38,12 @@ export function createAudioManager({ bus, theme = DEFAULT_THEME, soundOverrides,
   const getVariantHowl = (src, entry) => {
     if (!src || muted || destroyed) return null;
     if (!variantHowls.has(src)) {
-      variantHowls.set(
-        src,
-        new Howl({
-          src: [soundUrl(src)],
-          volume: entry.volume ?? 1,
-          format: entry.format
-        })
-      );
+      if (primedStart && entry === DEFAULT_THEME["game:start"]) {
+        variantHowls.set(src, primedStart);
+        primedStart = null;
+      } else {
+        variantHowls.set(src, createHowl(src, entry));
+      }
     }
     return variantHowls.get(src);
   };

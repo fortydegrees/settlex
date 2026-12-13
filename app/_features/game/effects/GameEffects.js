@@ -11,6 +11,8 @@ import { createTurnStartCueGate, DEFAULT_TURN_START_STATE, getTurnStartCueDecisi
 import { buildDiceRollTimeline } from "./diceRollTimeline";
 import { createRollDistribution } from "./rollDistribution";
 import { playGameStartTransition } from "./gameStartTransition.js";
+import { useMatchOpening } from "../../matches/room/MatchOpeningProvider";
+import { revealBoard } from "./revealBoard";
 import { getActionLogRows } from "../feed/animatedGameLog.js";
 import { resolveAwardCue } from "./awardCue";
 
@@ -77,7 +79,8 @@ export function GameEffects({
   const haptics = useMemo(() => createHapticManager({ bus }), [bus]);
   const turnStartRef = useRef({ ...DEFAULT_TURN_START_STATE });
   const gameOverCueRef = useRef(false);
-  const gameStartCueRef = useRef(false);
+  const gameStartCueRef = useRef(null);
+  const opening = useMatchOpening();
   const localTurnRef = useRef(false);
   const turnStartGate = useMemo(() => createTurnStartCueGate({
     emit: () => bus.emit({ type: "cue", payload: { name: "turn:start" } }),
@@ -108,21 +111,32 @@ export function GameEffects({
     return resolved;
   }, [effects, context, presentation]);
 
+  useEffect(() => registerEffects({ bus, effects: handlers }), [bus, handlers]);
+
+  // readyUp can change all gameplay handlers in the middle of the wave.
   useEffect(() => {
-    const cleanup = registerEffects({ bus, effects: handlers });
-    return () => cleanup();
-  }, [bus, handlers]);
+    let stopReveal;
+    const cleanup = registerEffects({ bus, effects: {
+      gameOpening: () => { stopReveal = revealBoard(boardRef?.current); },
+    } });
+    return () => { cleanup(); stopReveal?.(); };
+  }, [bus, boardRef]);
 
   useEffect(() => {
-    if (gameStartCueRef.current || !gameStartMatchID) return;
-    gameStartCueRef.current = playGameStartTransition({
+    if (!gameStartMatchID || gameStartCueRef.current?.matchID === gameStartMatchID) return;
+    if (playerID == null || gameOverState || !["preGame", "placement"].includes(phase)) {
+      opening?.skip(gameStartMatchID);
+    }
+    const played = playGameStartTransition({
       matchID: gameStartMatchID,
       audio,
       bus,
+      opening,
       onStart: turnStartGate.hold,
       onComplete: turnStartGate.release,
     });
-  }, [audio, bus, gameStartMatchID, turnStartGate]);
+    gameStartCueRef.current = { matchID: gameStartMatchID, played };
+  }, [audio, bus, gameStartMatchID, turnStartGate, opening, playerID, phase, gameOverState]);
 
   useEffect(() => {
     const unlock = () => {
@@ -355,7 +369,7 @@ export function GameEffects({
       currentPlayerId,
       playerID,
       phase,
-      gameStartPlayed: gameStartCueRef.current,
+      gameStartPlayed: gameStartCueRef.current?.played ?? false,
       prevState: prev
     });
     turnStartRef.current = decision.nextState;

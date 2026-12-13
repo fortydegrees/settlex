@@ -1,0 +1,64 @@
+.pair {
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  width: 6rem;
+  vertical-align: middle;
+}
+.pair img { width: 100%; }
+.pair img:first-child { z-index: 1; }
+.pair[data-waiting] img:last-child { opacity: .22; }
+.pair:not([data-waiting]) img:first-child { transform: translate(23%, 6%); }
+.pair:not([data-waiting]) img:last-child { transform: translate(-23%, -6%); }
+
+.board {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% calc(50% + var(--home-y));
+  animation: align 410ms 90ms cubic-bezier(.3, 0, .2, 1) both;
+}
+@keyframes align {
+  to { transform: translateY(calc(-1 * var(--home-y))) scale(var(--board-scale)); }
+}
+.shade { animation: clear 280ms 75ms both; }
+.board [data-demo-pieces], .board [data-number-token], .board [data-board-channels],
+.board [data-poster-port], .board :global(.portLayer) { animation: clear 130ms 45ms both; }
+.board [data-hex-ring] > div, .board [data-poster-ring] {
+  animation: withdraw 174ms 135ms ease-in-out both;
+}
+.board [data-hex-ring="1"] > div, .board [data-poster-ring="1"] { animation-delay: 209ms; }
+.board [data-hex-ring="0"] > div, .board [data-poster-ring="0"] { animation-delay: 283ms; }
+@keyframes withdraw {
+  to { opacity: 0; scale: .68; translate: 0 8%; }
+}
+@keyframes clear { to { opacity: 0; } }
+
+.card {
+  order: -1;
+  width: min(24rem, 100vw - 2rem);
+  height: 14.875rem;
+  animation: fold 480ms ease-in-out both;
+}
+@keyframes fold {
+  32%, 52% { width: 15rem; height: 7.5rem; opacity: 1; }
+  84% { opacity: 1; }
+  to { width: calc(var(--hex) * 1.68); height: calc(var(--hex) * 1.88); opacity: 0; }
+}
+.centre .pair { animation: meet 480ms ease-in-out both; }
+.centre .pair img:first-child { animation: join 165ms both; }
+.centre .pair img:last-child { animation: arrive 180ms both; }
+@keyframes join { from { transform: none; } }
+@keyframes arrive {
+  from { transform: translate(16%, -30%); opacity: .22; }
+  72% { transform: translate(-25%, -2%); }
+}
+@keyframes meet {
+  from { translate: 0 -4.5rem; }
+  32%, 52% { translate: 0 -1rem; width: 6rem; }
+  to { translate: 0; width: calc(var(--hex) * 1.62); }
+}
+.title { animation: confirm 360ms both; }
+@keyframes confirm {
+  from { translate: 0 -1.125rem; }
+  40%, 76% { opacity: 1; translate: 0 1.6rem; }
+  to { opacity: 0; translate: 0 1.4rem; }
+}

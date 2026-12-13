@@ -115,7 +115,8 @@ function SeatCard({ seat, seats, canPickColour, pending, colourDisabled, onPickC
         <span className={`${styles.avatarFace} settlehex-ui-avatar-profile rounded-pill ${seat.color ? `bg-gradient-to-t ${colour.gradient}` : "settlehex-ui-skeleton"}`}>
           <span><PlayerAvatarEmoji emoji={seat.emoji || seat.name?.slice(0, 1)} /></span>
         </span>
-        {seat.color && <img className={styles.avatarPiece} src={getPieceSvgPath("settlement", seat.color)} alt="" />}
+        {seat.color && <img className={styles.avatarPiece} data-lobby-settlement={seat.color}
+          src={getPieceSvgPath("settlement", seat.color)} alt="" />}
       </span>
       <div className="grid min-w-0 flex-1 content-center gap-ui-2">
         <div title={seat.name} className="truncate pr-ui-8 type-title text-ink-primary">{seat.name || (seat.isYou ? "You" : "")}</div>
@@ -177,7 +178,7 @@ function OpenSeat({ lobby, mode, pending, onJoin }) {
 
 // The players face each other across the table. Seat count stays general:
 // two seats get the VS badge, more seats sit in a grid.
-export function LobbyFaceOff({ lobby, view, pending, kickDisabled = pending, colourDisabled = pending, onPickColour, onJoin, onRemove, joining }) {
+export function LobbyFaceOff({ lobby, view, pending, kickDisabled = pending, colourDisabled = pending, onPickColour, onJoin, onRemove, joining, stageRef }) {
   const isSeated = view === "host" || view === "guest";
   const slots = Array.from({ length: lobby.seatCount }, (_, index) => lobby.seats[index] ?? null);
   const firstOpen = slots.indexOf(null);
@@ -190,7 +191,7 @@ export function LobbyFaceOff({ lobby, view, pending, kickDisabled = pending, col
       mode={index === firstOpen || isSeated ? openMode : "none"} onJoin={onJoin} pending={pending} />
   ));
   return (
-    <section aria-labelledby="lobby-seats-heading" className={styles.stage} data-seats={lobby.seatCount}>
+    <section ref={stageRef} aria-labelledby="lobby-seats-heading" className={styles.stage} data-seats={lobby.seatCount}>
       <h2 id="lobby-seats-heading" className="sr-only">Players {lobby.seats.length} of {lobby.seatCount}</h2>
       {lobby.seatCount === 2 ? (
         <>

@@ -7,6 +7,7 @@ import {
   describeLobbyPreset,
   describePresetSwitch,
   describeLobbySettings,
+  isFreshLobbyStart,
   resolveLobbyView,
 } from "../lobbyPresentation.js";
 
@@ -20,6 +21,20 @@ const view = ({ viewer, seats = [host, guest], ...record } = {}) =>
   }, { viewerAccountId: viewer, now });
 
 describe("lobby room presentation", () => {
+  it("opens a fresh game for both seats only when their own room starts", () => {
+    for (const viewer of ["h", "g"]) {
+      const seated = view({ viewer });
+      const started = view({ viewer, status: "started", gameMatchID: "m1" });
+      expect(isFreshLobbyStart(seated, started)).toBe(true);
+      expect(isFreshLobbyStart(seated, { ...seated, starting: true })).toBe(false);
+      expect(isFreshLobbyStart(null, started)).toBe(false);
+      expect(isFreshLobbyStart(started, started)).toBe(false);
+      expect(isFreshLobbyStart(view({ viewer, id: "other" }), started)).toBe(false);
+      expect(isFreshLobbyStart(view(), started)).toBe(false);
+      expect(isFreshLobbyStart(seated, view({ status: "started", gameMatchID: "m1" }))).toBe(false);
+    }
+  });
+
   it("gives the host, a seated guest and a visitor their own room", () => {
     expect(resolveLobbyView(view({ viewer: "h" }))).toBe("host");
     expect(resolveLobbyView(view({ viewer: "g" }))).toBe("guest");

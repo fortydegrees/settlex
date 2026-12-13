@@ -226,7 +226,7 @@ function PosterPortChannels() {
   );
 
   return (
-    <div className={styles.portChannelLayer}>
+    <div className={styles.portChannelLayer} data-board-channels="">
       {portTiles.map(({ coordinate, tile }) => {
         const connectors = PORT_CONNECTORS_BY_DIRECTION[tile.direction] ?? [];
 
@@ -267,6 +267,7 @@ function PosterTile({ coordinate, tile, themeId }) {
   return (
     <div
       className={styles.tile}
+      data-poster-ring={Math.max(...coordinate.map(Math.abs))}
       style={getTileStyle(coordinate, tile.resource, themeId)}
     >
       {resourceIconSrc ? (
@@ -300,7 +301,7 @@ function PosterPort({ coordinate, tile, themeId }) {
   const rateLabel = tile.resource === "Any" ? "3:1" : "2:1";
 
   return (
-    <div className={styles.portLayer}>
+    <div className={styles.portLayer} data-poster-port="">
       <div className={styles.portMarker} style={getPortMarkerStyle(coordinate)}>
         <div className={styles.portMarkerWater} />
         <div className={styles.portMarkerInner} />

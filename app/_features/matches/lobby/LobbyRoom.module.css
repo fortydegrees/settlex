@@ -63,6 +63,7 @@ button.seatOpen:is(:hover, :focus-visible) {
 /* Your piece sits on the corner of your avatar, in your colour. */
 .avatar { position: relative; flex-shrink: 0; width: 3.5rem; height: 3.5rem; }
 .avatarFace { display: grid; place-items: center; width: 100%; height: 100%; }
+:global(body:has([data-match-opening="lobby"])) .avatarPiece { visibility: hidden; }
 .avatarPiece {
   position: absolute;
   right: -.5rem;

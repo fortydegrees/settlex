@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "../../ui/Button";
 import { StatusBanner } from "../../ui/StatusBanner";
 import { Dialog } from "../../ui/Dialog";
+import { MatchSettlements } from "./MatchDeparture";
 import { MatchAlertControl } from "../matches/alerts/MatchAlertControl";
 import {
   getMatchmakingRescueStage,
@@ -11,6 +12,7 @@ import {
 } from "../matches/matchmaking/matchmakingRescue.js";
 
 export function SearchingModal({
+  playerColor,
   searchState,
   searchElapsedSeconds,
   matchAlertDisplay,
@@ -71,11 +73,8 @@ export function SearchingModal({
         titleClassName="flex flex-col items-center type-title text-ink-primary"
         title={
           <>
-            <span
-              aria-hidden="true"
-              className="mb-ui-3 grid h-14 w-14 place-items-center rounded-control bg-surface-positive type-action text-ink-positive"
-            >
-              Sx
+            <span className="mb-ui-3">
+              <MatchSettlements colors={{ player: playerColor }} waiting={!isMatchFound} />
             </span>
             {title}
           </>

@@ -25,6 +25,14 @@ export function detectLobbyArrival(previous, next) {
   return (next.seats?.length ?? 0) > (previous.seats?.length ?? 0);
 }
 
+// A link to an already-started room, a spectator and a seat recovery all
+// skip the opening. Only a player present for this start has pieces to lift.
+export function isFreshLobbyStart(previous, next) {
+  return Boolean(previous?.status === LOBBY_STATUS.OPEN && previous.viewer?.seated &&
+    previous.id === next?.id && next?.status === LOBBY_STATUS.STARTED &&
+    next.viewer?.seated && next.gameMatchID);
+}
+
 const listInWords = (items) =>
   items.length <= 1 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 
