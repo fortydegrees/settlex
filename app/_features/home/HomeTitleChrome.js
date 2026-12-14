@@ -17,23 +17,23 @@ const HOME_RELEASE_PANEL_HIGHLIGHT_COUNT = 3;
 export const buildSystemActions = ({ botEnabled = false } = {}) => [
   {
     id: "queue",
-    label: "Play Online",
+    label: "Ranked 1v1",
     icon: UserGroupIcon,
-    badge: "1v1",
+    hint: "Sign in to find a match",
     variant: "primary",
   },
   ...(botEnabled ? [{
     id: "bot-v2",
     label: "Play vs Bot",
     icon: CpuChipIcon,
-    badge: "AI",
+    hint: "Start now as a guest",
     variant: "accent",
   }] : []),
   {
     id: "friend",
     label: "Play a Friend",
     icon: LinkIcon,
-    badge: "+",
+    hint: "Share a private link",
     variant: "secondary",
   },
 ];
@@ -57,7 +57,7 @@ function HomeMetaChrome({
   );
 
   return (
-    <aside className="pointer-events-auto absolute bottom-6 left-6 z-30 hidden lg:block">
+    <aside className="pointer-events-auto absolute bottom-6 left-6 z-30 hidden min-[1100px]:block">
       <MetaDisclosure
         open={releaseOpen}
         onOpenChange={handleOpenChange}
@@ -93,8 +93,11 @@ function HomeMetaChrome({
   );
 }
 
-function SystemActionButton({ action, disabled, isActive, onSelectMode }) {
+function SystemActionButton({ action, disabled, isActive, onSelectMode, showHint }) {
   const Icon = action.icon;
+  const hintId = React.useId();
+  const hint = showHint && !isActive && action.hint;
+  const label = isActive && action.id.startsWith("bot") ? "Starting…" : action.label;
   const pressSound = usePressSound("hi75-soft", { enabled: !disabled });
 
   return (
@@ -102,6 +105,8 @@ function SystemActionButton({ action, disabled, isActive, onSelectMode }) {
       className={modeStyles.button}
       faceClassName={`settlehex-ui-button settlehex-ui-button-${action.variant} ${modeStyles.face}`}
       disabled={disabled}
+      aria-label={label}
+      aria-describedby={hint ? hintId : undefined}
       aria-busy={isActive || undefined}
       data-active={isActive ? "true" : undefined}
       onClick={() => onSelectMode(action.id)}
@@ -117,9 +122,9 @@ function SystemActionButton({ action, disabled, isActive, onSelectMode }) {
             action.tileLabel
           )}
         </span>
-        <span className={modeStyles.label}>{isActive && action.id.startsWith("bot") ? "Starting…" : action.label}</span>
-        <span className={modeStyles.marker} aria-hidden={action.badge === "+"}>
-          {action.badge}
+        <span className="min-w-0 text-left">
+          <span className={modeStyles.label}>{label}</span>
+          {hint ? <span id={hintId} className="mt-ui-1 block type-caption">{hint}</span> : null}
         </span>
       </span>
     </HeavyButton>
@@ -131,18 +136,15 @@ export function HomeGameModeDock({
   activeActionId,
   onSelectMode,
   actions = SYSTEM_ACTIONS,
+  showHints = false,
 }) {
-  const hasFourActions = actions.length === 4;
   return (
-    <section aria-label="Choose a game mode" className={`pointer-events-auto absolute inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 mx-auto grid grid-cols-1 gap-ui-2.5 select-none max-[639px]:max-w-[23.5rem] sm:bottom-6 lg:gap-ui-3 ${
-      hasFourActions
-        ? `max-w-[66rem] sm:grid-cols-2 lg:grid-cols-4 ${modeStyles.fourModes}`
-        : "max-w-[53.75rem] md:grid-cols-3"
-    }`}>
+    <section aria-label="Choose a game mode" className={`pointer-events-auto absolute inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 mx-auto grid grid-cols-1 gap-ui-2.5 select-none max-[639px]:max-w-[23.5rem] sm:bottom-6 lg:gap-ui-3 ${actions.length === 2 ? "max-w-[35.5rem] sm:grid-cols-2" : "max-w-[53.75rem] sm:grid-cols-3"} ${modeStyles.dock}`}>
       {actions.map((action) => (
         <SystemActionButton
           key={action.id}
           action={action}
+          showHint={showHints}
           disabled={isBusy}
           isActive={activeActionId === action.id}
           onSelectMode={onSelectMode}
@@ -216,6 +218,7 @@ export function HomeTitleChrome({
         activeActionId={activeActionId}
         onSelectMode={onSelectMode}
         actions={systemActions}
+        showHints={accountStatus !== "claimed"}
       />
     </>
   );

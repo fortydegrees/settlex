@@ -52,7 +52,7 @@ export function commitGameStartNavigation({
   return matchID;
 }
 
-// The homepage's play actions (Play Online, Play a Friend, Play vs Bot) on top
+// The homepage's play actions (Ranked 1v1, Play a Friend, Play vs Bot) on top
 // of the shared site account, which also drives the homepage header's account
 // control (`siteAccount`).
 export function useLobbyHomeActions({

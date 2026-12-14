@@ -18,6 +18,18 @@ routes and archives cannot recreate it from storage. Reduced motion or a
 hidden tab skips the visual sequence. The first board input ends the
 reveal immediately and still reaches the game.
 
+## 13 December 2026 — homepage duels and rules guide
+
+The wordmark links home. About explains the duel settings and links to the
+public source. The public guide uses the default duel rules. The same guide
+inside Game rules uses the current match settings, so players can look up costs
+and limits without leaving the board.
+
+The homepage plays three authored sequences of visible builds on the existing
+island. Placement tests check the board topology against game-core. Playback
+needs no match, bot or simulation. The first contest and city upgrade supply
+the reduced-motion still.
+
 ## 12 December 2026 — lobby recovery and avatar choices
 
 A failed lobby creation returns the player to Play or Lobbies with a

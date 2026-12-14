@@ -69,7 +69,6 @@ describe("Home demo board source", () => {
     expect(posterCssSource).toContain("height: calc(var(--home-poster-size) / 1.75)");
     expect(posterCssSource).toContain("margin-top: calc(var(--home-poster-size) / 1.66)");
     expect(posterCssSource).toContain("border-radius: 0.125rem");
-    expect(posterCssSource).toContain("@media (min-width: 760px) and (min-height: 818px)");
     expect(posterCssSource).toContain("border-radius: 0.375rem");
     expect(posterCssSource).toContain("margin-top: calc(var(--home-poster-size) * 0.25)");
     expect(posterCssSource).toContain("font-size: calc(var(--home-poster-size) * 0.4)");
@@ -95,34 +94,6 @@ describe("Home demo board source", () => {
     expect(source).not.toContain("EffectsBoardWrapper");
     expect(source).not.toContain("bgio-effects");
     expect(source).not.toContain("audioSettings");
-  });
-
-  it("scopes slower homepage placement tuning to scene-start drops only", () => {
-    const source = readAppFile("app/_features/home/demo/HomeDemoEffectBridge.js");
-
-    expect(source).toContain("function getHomeDemoPlacementTuning(event)");
-    expect(source).toContain("event?.setupPhase");
-    expect(source).not.toContain('scene?.id === "opening-table"');
-    expect(source).toContain("function getPayloadForEvent(event)");
-    expect(source).toContain("const tuning = getHomeDemoPlacementTuning(event);");
-    expect(source).toContain("...(tuning ? { tuning } : {})");
-    expect(source).toContain("getHomeDemoPlacementDurationMs(event)");
-    expect(source).toContain("getHomeDemoPlacementStartFrom(event)");
-    expect(source).toContain("...(startFrom ? { startFrom } : {})");
-  });
-
-  it("animates scene setup pieces before each scene's normal events", () => {
-    const source = readAppFile("app/_features/home/demo/HomeDemoEffectBridge.js");
-
-    expect(source).toContain("getHomeDemoSceneSetupEvents");
-    expect(source).toContain("onPieceStateChange(createHomeDemoPieceState())");
-    expect(source).toContain("const setupEvents = getHomeDemoSceneSetupEvents(scene);");
-    expect(source).toContain("const setupDurationMs = getHomeDemoSetupDurationMs");
-    expect(source).toContain("setupEvents.forEach((event) =>");
-    expect(source).toContain("setupDurationMs + event.atMs");
-    expect(source).not.toContain(
-      "onPieceStateChange(createHomeDemoPieceState(scene.initialPieces));"
-    );
   });
 
   it("wires the home table client to the demo board without sandbox game state", () => {

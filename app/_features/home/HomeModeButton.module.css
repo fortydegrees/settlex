@@ -1,6 +1,3 @@
-/* Ported from Creative Direction's "homepage under 2a" desktop/phone styles.
-   Equal columns, leading icon tiles, left-aligned labels and plain trailing
-   markers refine the layout; keep the reference material and label type. */
 .button {
   width: 100%;
   min-height: 66px;
@@ -19,8 +16,6 @@
     inset 0 1px 0 var(--heavy-highlight),
     0 3px 0 var(--heavy-edge),
     0 14px 26px -14px var(--heavy-shadow);
-  /* Secondary ink softens the foreground, whether that foreground is light
-     or dark. Bot retains its approved warm-brown tonal equivalent below. */
 }
 
 .content { display: flex; width: 100%; align-items: center; gap: var(--settlehex-ui-space-4); }
@@ -36,21 +31,9 @@
 .icon { @apply type-home-icon-label; background: var(--settlehex-ui-button-icon); }
 .symbol { width: 24px; height: 24px; }
 
-.marker {
-  @apply type-home-marker;
-  flex-shrink: 0;
-  min-width: 24px;
-  color: var(--settlehex-ui-button-marker);
-  text-align: center;
-  white-space: nowrap;
-}
-
 .label {
   @apply type-home-action;
   display: block;
-  flex: 1;
-  min-width: 0;
-  text-align: left;
 }
 
 .button:disabled { cursor: not-allowed; }
@@ -73,9 +56,21 @@
   .content { gap: var(--settlehex-ui-space-5); }
   .icon { @apply type-home-icon-label-wide; width: 42px; height: 42px; }
   .label { @apply type-home-action-wide; }
-  .marker { @apply type-home-marker-wide; }
-  .fourModes .face { padding-inline: var(--settlehex-ui-space-3); }
-  .fourModes .content { gap: var(--settlehex-ui-space-4); }
+}
+
+/* Give the labels the full column on small tablets and short phones. */
+@media (min-width: 540px) and (max-width: 639px) {
+  .dock {
+    max-width: none;
+    grid-template-columns: repeat(auto-fit, minmax(28%, 1fr));
+  }
+}
+@media (min-width: 540px) and (max-width: 719px) {
+  .face { padding-inline: var(--settlehex-ui-space-2); }
+  .button:not([data-active]) .icon { display: none; }
+  .button[data-active] .icon { width: 20px; background: none; }
+  .content { justify-content: center; }
+  .content > span:last-child { text-align: center; }
 }
 
 @media (prefers-reduced-transparency: reduce) {

@@ -204,7 +204,7 @@ export const SearchWhileReturningHome = {
     await withLobby(canvasElement, async view => {
       const screen = within(canvasElement.ownerDocument.body);
       await view.click("Leave");
-      const online = screen.getByRole("button", { name: /Play Online/ });
+      const online = screen.getByRole("button", { name: /Ranked 1v1/ });
       await act(async () => online.click());
       expect(screen.getByTestId("committed-path")).toHaveTextContent("/lobby/fixture");
       await waitFor(() => expect(screen.getByRole("dialog", { name: /Finding a table/ })).toBeVisible());
@@ -615,7 +615,7 @@ export const NewerSearchCancellationOwnership = {
 export const ProductionLobby = {
   play: reportPlay(async ({ canvasElement }) => withLobby(canvasElement, async view => {
     const screen = within(canvasElement.ownerDocument.body);
-    const online = await screen.findByRole("button", { name: /Play Online/ });
+    const online = await screen.findByRole("button", { name: /Ranked 1v1/ });
     const pending = deferred();
     let reply = pending.promise;
     view.api.respond = async (_route, init, body) => init.method === "DELETE" ? reply : waitingSeat(body);
@@ -623,7 +623,7 @@ export const ProductionLobby = {
 
     await click(online);
     expect(view.requests.at(-1)).toMatchObject({ route: "/api/matches/matchmake", method: "POST" });
-    expect(online).toHaveTextContent("Play Online");
+    expect(online).toHaveTextContent("Ranked 1v1");
     expect(online).toHaveAttribute("aria-busy", "true");
     await click(await screen.findByRole("button", { name: "Cancel", exact: true }));
     expect(online).not.toHaveAttribute("aria-busy");

@@ -2,7 +2,7 @@ import React from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { HomeDemoEffectBridge } from "../HomeDemoEffectBridge.js";
-import { HOME_DEMO_SCENES } from "../homeDemoSequence.js";
+import { HOME_DEMO_SCENES, applyHomeDemoEvent } from "../homeDemoSequence.js";
 
 const harness = vi.hoisted(() => ({ effects: [], placement: vi.fn(), cancel: vi.fn() }));
 // Render the real component with React, then explicitly mount its effects. The
@@ -57,16 +57,25 @@ it("commits setup and curated pieces through two complete scene rotations", () =
   expect(completed).toHaveLength(HOME_DEMO_SCENES.length * 2);
   completed.forEach((state, index) => {
     const scene = HOME_DEMO_SCENES[index % HOME_DEMO_SCENES.length];
-    // Roads from the scene's authored setup remain on the completed board.
-    for (const [edgeId, road] of Object.entries(scene.initialPieces.roadsByEdgeId)) {
-      expect(state.roadsByEdgeId[edgeId]).toEqual(road);
-    }
+    expect(state).toEqual({ ...scene.events.reduce(applyHomeDemoEvent, scene.initialPieces), fading: true });
   });
-  const curatedIndex = HOME_DEMO_SCENES.findIndex((scene) => scene.id === "gentle-city");
-  const first = completed[curatedIndex];
-  const repeated = completed[curatedIndex + HOME_DEMO_SCENES.length];
-  expect(Object.values(first.buildingsByNodeId).filter((piece) => piece.type === "city")).toHaveLength(2);
-  expect(repeated).toEqual(first);
+});
+
+it("starts with two pairs, drops the return picks locally and then uses regular game motion", () => {
+  let current;
+  mountBridge(update => { current = typeof update === "function" ? update(current) : update; });
+  expect(Object.keys(current.buildingsByNodeId)).toHaveLength(2);
+  expect(Object.keys(current.roadsByEdgeId)).toHaveLength(2);
+  vi.advanceTimersByTime(2000);
+  expect(Object.keys(current.buildingsByNodeId)).toHaveLength(4);
+  expect(Object.keys(current.roadsByEdgeId)).toHaveLength(4);
+  for (const [payload] of harness.placement.mock.calls) {
+    expect(payload.startFrom).toBeUndefined();
+    expect(payload.tuning.dropDistance).toBeLessThan(1);
+  }
+  vi.advanceTimersToNextTimer();
+  expect(harness.placement.mock.lastCall[0]).toMatchObject({ pieceType: "road", id: "29,32" });
+  expect(harness.placement.mock.lastCall[0].tuning).toBeUndefined();
 });
 
 it("commits an interrupted placement only once and stops late updates after cleanup", () => {
@@ -87,8 +96,8 @@ it("commits an interrupted placement only once and stops late updates after clea
   expect(harness.placement).toHaveBeenCalledOnce();
   document.hidden = true;
   document.dispatchEvent(new Event("visibilitychange"));
-  const firstNode = Object.keys(current.buildingsByNodeId)[0];
-  expect(Object.keys(current.buildingsByNodeId)).toHaveLength(1);
+  const firstNode = String(harness.placement.mock.calls[0][0].id);
+  expect(Object.keys(current.buildingsByNodeId)).toHaveLength(3);
   document.hidden = false;
   document.dispatchEvent(new Event("visibilitychange"));
   // The pending commit timer for the placement already completed on hide.

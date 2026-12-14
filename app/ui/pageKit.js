@@ -11,9 +11,9 @@ export const PAGE_WIDTHS = Object.freeze({
 // nav reads the same signed in or out. Your own pages (profile, your games)
 // live in the account menu. Add a section when its public route is available.
 export const SITE_NAV_LINKS = Object.freeze([
-  Object.freeze({ label: "Play", href: "/" }),
   Object.freeze({ label: "Lobbies", href: "/lobbies" }),
   Object.freeze({ label: "Leaderboard", href: "/leaderboard" }),
+  Object.freeze({ label: "About", href: "/about" }),
 ]);
 
 const PHONE_MODES = new Set(["show", "meta", "hide"]);

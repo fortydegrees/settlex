@@ -1,127 +1,90 @@
 import { describe, expect, it } from "vitest";
+import { buildableEdges, buildableNodes, createEmptyState, getLongestRoadLength } from "@settlehex/game-core";
 import { HOME_DEMO_BOARD_PRESET } from "../homeDemoPreset";
 import {
+  HOME_DEMO_PLAYER_COLORS,
   HOME_DEMO_SCENES,
-  HOME_DEMO_PLAYERS,
   applyHomeDemoEvent,
   createHomeDemoPieceState,
-  getHomeDemoSceneFinalPieceState,
-  getHomeDemoSceneEvents,
-  getHomeDemoSceneSetupEvents,
   getHomeDemoReducedMotionPieceState,
-  getHomeDemoVisiblePlayerIds,
   prepareHomeDemoEventState
 } from "../homeDemoSequence";
 import { buildRenderMaps } from "../../../game/board/renderMaps";
 
+const topology = HOME_DEMO_BOARD_PRESET.coreTopology;
+const players = Object.keys(HOME_DEMO_PLAYER_COLORS);
+
 describe("home demo sequence", () => {
-  it("uses four authored demo players", () => {
-    expect(HOME_DEMO_PLAYERS.map((player) => player.id)).toEqual([
-      "home-blue",
-      "home-red",
-      "home-green",
-      "home-orange"
-    ]);
-    expect(getHomeDemoVisiblePlayerIds()).toEqual([
-      "home-blue",
-      "home-red",
-      "home-green",
-      "home-orange"
-    ]);
+  it("opens each duel on a different board position and uses just two colours", () => {
+    expect(players).toHaveLength(2);
+    expect(HOME_DEMO_SCENES.length).toBeGreaterThanOrEqual(3);
+    const starts = HOME_DEMO_SCENES.map(scene => Object.keys(scene.initialPieces.roadsByEdgeId).sort().join(" "));
+    expect(new Set(starts).size).toBe(starts.length);
   });
 
-  it("defines a small set of ambient scenes with absolute timing beats", () => {
-    expect(HOME_DEMO_SCENES.length).toBeGreaterThanOrEqual(4);
-    expect(HOME_DEMO_SCENES.length).toBeLessThanOrEqual(7);
-    expect(HOME_DEMO_SCENES[0].id).toBe("quiet-expansion");
-    expect(HOME_DEMO_SCENES.some((scene) => scene.id === "opening-table")).toBe(
-      false
-    );
-
-    HOME_DEMO_SCENES.forEach((scene) => {
-      expect(scene.durationMs).toBeGreaterThanOrEqual(56000);
-      expect(scene.durationMs).toBeLessThanOrEqual(70000);
-
-      const events = getHomeDemoSceneEvents(scene);
-      expect(events.length).toBeGreaterThanOrEqual(
-        scene.mode === "procedural" ? 12 : 12
-      );
-      expect(events.length).toBeLessThanOrEqual(
-        scene.mode === "procedural" ? scene.procedural.maxMoves : 16
-      );
-
-      let previousAtMs = -1;
-      events.forEach((event) => {
-        expect(event.atMs).toBeGreaterThan(previousAtMs);
-        expect(event.atMs).toBeLessThan(scene.durationMs);
-        expect(event.delayMs).toBeUndefined();
-        previousAtMs = event.atMs;
-      });
-    });
+  it.each(HOME_DEMO_SCENES)("replays legal placements on the displayed island in $id", (scene) => {
+    const core = createEmptyState(players);
+    core.phase = "normal";
+    const starts = {};
+    const checkBuilding = (playerId, nodeId, initialPlacement) => {
+      expect(players).toContain(playerId);
+      expect(buildableNodes(core, topology, playerId, { initialPlacement })).toContain(nodeId);
+      core.buildingsByNodeId[nodeId] = { type: "settlement", ownerId: playerId };
+      if (initialPlacement) starts[playerId] = nodeId;
+    };
+    const checkRoad = (playerId, edgeId, initialPlacement) => {
+      expect(players).toContain(playerId);
+      const fromNodeId = starts[playerId];
+      expect(buildableEdges(core, topology, playerId, { initialPlacement, fromNodeId })).toContain(edgeId);
+      core.roadsByEdgeId[edgeId] = playerId;
+    };
+    for (const piece of Object.values(scene.initialPieces.buildingsByNodeId)) {
+      checkBuilding(piece.playerId, piece.nodeId, true);
+    }
+    for (const road of Object.values(scene.initialPieces.roadsByEdgeId)) {
+      checkRoad(road.playerId, road.edgeId, true);
+    }
+    let previousAtMs = 0;
+    for (const { type, target, playerId, atMs, setupPhase = false } of scene.events) {
+      expect(atMs).toBeGreaterThan(previousAtMs);
+      expect(atMs).toBeLessThan(scene.durationMs);
+      previousAtMs = atMs;
+      if (type === "place-road") checkRoad(playerId, target.edgeId, setupPhase);
+      else if (type === "place-settlement") checkBuilding(playerId, target.nodeId, setupPhase);
+      else {
+        const building = core.buildingsByNodeId[target.nodeId];
+        expect(building).toEqual({ type: "settlement", ownerId: playerId });
+        building.type = "city";
+      }
+    }
+    for (const player of players) {
+      const setup = scene.events.filter(e => e.setupPhase && e.playerId === player);
+      expect(setup.map(e => e.type)).toEqual(["place-settlement", "place-road"]);
+    }
+    expect(scene.durationMs - previousAtMs).toBeGreaterThan(2000);
   });
 
-  it("varies scene player counts and starting board positions", () => {
-    const setupPlayerCounts = HOME_DEMO_SCENES.map(
-      (scene) =>
-        new Set([
-          ...Object.values(scene.initialPieces.roadsByEdgeId).map(
-            (road) => road.playerId
-          ),
-          ...Object.values(scene.initialPieces.buildingsByNodeId).map(
-            (building) => building.playerId
-          )
-        ]).size
-    );
-    const startingNodeSignatures = new Set(
-      HOME_DEMO_SCENES.map((scene) =>
-        Object.keys(scene.initialPieces.buildingsByNodeId)
-          .map(Number)
-          .sort((a, b) => a - b)
-          .join(",")
-      )
-    );
-    const duelScene = HOME_DEMO_SCENES.find((scene) => scene.id === "coastal-duel");
-
-    expect(setupPlayerCounts).toContain(2);
-    expect(setupPlayerCounts).toContain(3);
-    expect(setupPlayerCounts).toContain(4);
-    expect(startingNodeSignatures.size).toBeGreaterThanOrEqual(3);
-    expect(duelScene.procedural.playerIds).toEqual(["home-blue", "home-red"]);
+  it("settles the contested junction in the opening seconds and holds the reply for reduced motion", () => {
+    const { initialPieces, events } = HOME_DEMO_SCENES[0];
+    const opening = events.filter(event => event.atMs < 9000).reduce(applyHomeDemoEvent, initialPieces);
+    expect(opening.roadsByEdgeId["29,32"].playerId).toBe("home-blue");
+    expect(opening.roadsByEdgeId["31,32"].playerId).toBe("home-red");
+    expect(opening.buildingsByNodeId[32]).toMatchObject({ playerId: "home-blue", type: "settlement" });
+    expect(opening.buildingsByNodeId[34]).toMatchObject({ playerId: "home-red", type: "city" });
+    expect(getHomeDemoReducedMotionPieceState()).toEqual(opening);
   });
 
-  it("includes a normal two-player opening with two settlements and two roads each", () => {
-    const normalDuelScene = HOME_DEMO_SCENES.find(
-      (scene) => scene.id === "normal-duel-openings"
-    );
-    const buildings = Object.values(normalDuelScene.initialPieces.buildingsByNodeId);
-    const roads = Object.values(normalDuelScene.initialPieces.roadsByEdgeId);
-
-    expect(normalDuelScene.procedural.playerIds).toEqual([
-      "home-blue",
-      "home-red"
-    ]);
-    expect(buildings.filter((building) => building.playerId === "home-blue")).toHaveLength(
-      2
-    );
-    expect(buildings.filter((building) => building.playerId === "home-red")).toHaveLength(
-      2
-    );
-    expect(roads.filter((road) => road.playerId === "home-blue")).toHaveLength(2);
-    expect(roads.filter((road) => road.playerId === "home-red")).toHaveLength(2);
-    expect(normalDuelScene.initialPieces.buildingsByNodeId[11]).toMatchObject({
-      playerId: "home-blue"
-    });
-    expect(normalDuelScene.initialPieces.buildingsByNodeId[25]).toMatchObject({
-      playerId: "home-blue"
-    });
-  });
-
-  it("keeps the first procedural scene dense enough for a longer ambient cycle", () => {
-    const expansionScene = HOME_DEMO_SCENES[0];
-
-    expect(expansionScene.id).toBe("quiet-expansion");
-    expect(expansionScene.durationMs).toBe(64000);
-    expect(expansionScene.procedural.maxMoves).toBe(48);
+  it("shows a five-road connection being broken by an opponent’s settlement", () => {
+    const scene = HOME_DEMO_SCENES.find(scene => scene.id === "cut-the-road");
+    const cut = scene.events.findIndex(event => !event.setupPhase && event.type === "place-settlement");
+    const before = scene.events.slice(0, cut).reduce(applyHomeDemoEvent, scene.initialPieces);
+    const after = applyHomeDemoEvent(before, scene.events[cut]);
+    const length = ({ roadsByEdgeId, buildingsByNodeId }) => getLongestRoadLength({
+      roadsByEdgeId: Object.fromEntries(Object.values(roadsByEdgeId).map(road => [road.edgeId, road.playerId])),
+      buildingsByNodeId: Object.fromEntries(Object.values(buildingsByNodeId).map(b => [b.nodeId, { ownerId: b.playerId }])),
+    }, topology, "home-blue");
+    expect(length(before)).toBe(5);
+    expect(length(after)).toBeLessThan(5);
   });
 
   it("commits roads, settlements, and city upgrades into demo state", () => {
@@ -184,55 +147,6 @@ describe("home demo sequence", () => {
     });
   });
 
-  it("starts scenes from their own initial pieces and computes final state", () => {
-    const expansionScene = HOME_DEMO_SCENES.find(
-      (scene) => scene.id === "quiet-expansion"
-    );
-
-    const initialState = createHomeDemoPieceState(expansionScene.initialPieces);
-    expect(Object.keys(initialState.roadsByEdgeId).length).toBeGreaterThan(0);
-    expect(Object.keys(initialState.buildingsByNodeId).length).toBeGreaterThan(0);
-
-    const finalState = getHomeDemoSceneFinalPieceState(expansionScene);
-    expect(Object.keys(finalState.roadsByEdgeId).length).toBeGreaterThan(
-      Object.keys(initialState.roadsByEdgeId).length
-    );
-    expect(Object.keys(finalState.buildingsByNodeId).length).toBeGreaterThan(
-      Object.keys(initialState.buildingsByNodeId).length
-    );
-  });
-
-  it("converts scene initial pieces into viewport-top setup placement events", () => {
-    const expansionScene = HOME_DEMO_SCENES.find(
-      (scene) => scene.id === "quiet-expansion"
-    );
-    const expectedInitialPieceCount =
-      Object.keys(expansionScene.initialPieces.roadsByEdgeId).length +
-      Object.keys(expansionScene.initialPieces.buildingsByNodeId).length;
-
-    const setupEvents = getHomeDemoSceneSetupEvents(expansionScene);
-    expect(setupEvents).toHaveLength(expectedInitialPieceCount);
-    expect(setupEvents.every((event) => event.setupPhase)).toBe(true);
-    expect(setupEvents.every((event) => event.startFrom === "viewport-top")).toBe(
-      true
-    );
-
-    let previousAtMs = -1;
-    const setupState = setupEvents.reduce((state, event) => {
-      expect(event.atMs).toBeGreaterThan(previousAtMs);
-      previousAtMs = event.atMs;
-      return applyHomeDemoEvent(state, event);
-    }, createHomeDemoPieceState());
-
-    expect(setupState).toEqual(createHomeDemoPieceState(expansionScene.initialPieces));
-  });
-
-  it("provides a stable reduced-motion board state", () => {
-    const state = getHomeDemoReducedMotionPieceState();
-    expect(Object.keys(state.roadsByEdgeId).length).toBeGreaterThan(0);
-    expect(Object.keys(state.buildingsByNodeId).length).toBeGreaterThan(0);
-  });
-
   it("uses a curated board preset with no pre-existing demo pieces", () => {
     expect(HOME_DEMO_BOARD_PRESET.tiles.length).toBeGreaterThan(0);
     expect(HOME_DEMO_BOARD_PRESET.initialPieces).toEqual({
@@ -251,7 +165,7 @@ describe("home demo sequence", () => {
       Object.values(scene.initialPieces.buildingsByNodeId).forEach((building) => {
         expect(renderMaps.nodeRenderById[String(building.nodeId)]).toBeTruthy();
       });
-      getHomeDemoSceneEvents(scene).forEach((event) => {
+      scene.events.forEach((event) => {
         if ("edgeId" in event.target) {
           expect(renderMaps.edgeRenderById[event.target.edgeId]).toBeTruthy();
         } else {
@@ -261,50 +175,4 @@ describe("home demo sequence", () => {
     });
   });
 
-  it("keeps each scene's initial pieces legal-looking and connected", () => {
-    const topology = HOME_DEMO_BOARD_PRESET.coreTopology;
-
-    HOME_DEMO_SCENES.forEach((scene) => {
-      const initialBuildings = Object.values(scene.initialPieces.buildingsByNodeId);
-
-      initialBuildings.forEach((building, index) => {
-        initialBuildings.slice(index + 1).forEach((otherBuilding) => {
-          expect(topology.nodeNeighbors[building.nodeId] ?? []).not.toContain(
-            otherBuilding.nodeId
-          );
-        });
-      });
-
-      Object.values(scene.initialPieces.roadsByEdgeId).forEach((road) => {
-        const roadNodes = topology.edgeNodes[road.edgeId] ?? [];
-        const playerNodeIds = initialBuildings
-          .filter((building) => building.playerId === road.playerId)
-          .map((building) => building.nodeId);
-
-        expect(roadNodes.some((nodeId) => playerNodeIds.includes(nodeId))).toBe(
-          true
-        );
-      });
-    });
-  });
-
-  it("keeps city upgrades believable within each scene", () => {
-    HOME_DEMO_SCENES.forEach((scene) => {
-      const buildings = { ...(scene.initialPieces?.buildingsByNodeId ?? {}) };
-
-      getHomeDemoSceneEvents(scene).forEach((event) => {
-        if (event.type === "place-city") {
-          const nodeId = event.target.nodeId;
-          expect(buildings[nodeId]?.type).toBe("settlement");
-          expect(buildings[nodeId]?.playerId).toBe(event.playerId);
-        }
-
-        const nextState = applyHomeDemoEvent(
-          { roadsByEdgeId: {}, buildingsByNodeId: buildings },
-          event
-        );
-        Object.assign(buildings, nextState.buildingsByNodeId);
-      });
-    });
-  });
 });

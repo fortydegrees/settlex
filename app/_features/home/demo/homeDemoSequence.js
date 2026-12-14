@@ -1,445 +1,113 @@
-import { generateHomeDemoProceduralEvents } from "./homeDemoProceduralScene";
+const BLUE = "home-blue";
+const RED = "home-red";
 
-export const HOME_DEMO_PLAYERS = Object.freeze([
-  { id: "home-blue", color: "royal" },
-  { id: "home-red", color: "red" },
-  { id: "home-green", color: "green" },
-  { id: "home-orange", color: "orange" }
-]);
-
-export const HOME_DEMO_PLAYER_COLORS = Object.freeze(
-  Object.fromEntries(
-    HOME_DEMO_PLAYERS.map((player) => [player.id, player.color])
-  )
-);
+export const HOME_DEMO_PLAYER_COLORS = Object.freeze({
+  [BLUE]: "royal",
+  [RED]: "red",
+});
 
 export const HOME_DEMO_CONFIG = Object.freeze({
-  playerCount: 4,
-  maxCommittedPieces: 10,
-  resetHoldMs: 2200,
-  sceneSetupHoldMs: 450,
   commitLeadMs: 90,
-  sequenceMode: "curated-scenes",
-  allowHeroCityDrop: true
+  fadeMs: 320,
+  resetHoldMs: 4200,
 });
 
-const HOME_DEMO_SCENE_SETUP_TIMING = Object.freeze({
-  initialDelayMs: 120,
-  staggerMs: 115,
-  startFrom: "viewport-top"
+const road = (atMs, playerId, a, b) => ({
+  atMs, playerId, type: "place-road", target: { edgeId: [a, b].sort((x, y) => x - y).join(",") },
+});
+const settlement = (atMs, playerId, nodeId) => ({
+  atMs, playerId, type: "place-settlement", target: { nodeId },
+});
+const city = (atMs, playerId, nodeId) => ({
+  atMs, playerId, type: "place-city", target: { nodeId },
 });
 
-const EMPTY_INITIAL_PIECES = Object.freeze({
-  roadsByEdgeId: Object.freeze({}),
-  buildingsByNodeId: Object.freeze({})
-});
-
-const makeInitialPieces = ({ roads = [], buildings = [] } = {}) =>
-  Object.freeze({
-    roadsByEdgeId: Object.freeze(
-      Object.fromEntries(
-        roads.map(({ edgeId, playerId }) => [edgeId, { edgeId, playerId }])
-      )
-    ),
-    buildingsByNodeId: Object.freeze(
-      Object.fromEntries(
-        buildings.map(({ nodeId, playerId, type = "settlement" }) => [
-          nodeId,
-          { nodeId, playerId, type }
-        ])
-      )
-    )
-  });
-
-export const HOME_DEMO_SCENES = Object.freeze([
-  Object.freeze({
-    id: "quiet-expansion",
-    mode: "procedural",
-    durationMs: 64000,
-    initialPieces: makeInitialPieces({
-      roads: [
-        { edgeId: "29,32", playerId: "home-blue" },
-        { edgeId: "38,39", playerId: "home-red" },
-        { edgeId: "11,20", playerId: "home-green" }
-      ],
-      buildings: [
-        { nodeId: 32, playerId: "home-blue" },
-        { nodeId: 38, playerId: "home-red" },
-        { nodeId: 20, playerId: "home-green" }
-      ]
-    }),
-    procedural: Object.freeze({
-      seed: "quiet-expansion",
-      playerIds: Object.freeze(["home-blue", "home-red", "home-green"]),
-      maxMoves: 48,
-      delayMs: Object.freeze([1000, 4000]),
-      minCityMoveIndex: 8,
-      minCities: 2,
-      maxCities: 2,
-      streakChance: 0.28,
-      balanceTolerance: 3,
-      weights: Object.freeze({
-        road: 0.6,
-        settlement: 0.3,
-        city: 0.1
-      })
-    })
-  }),
-  Object.freeze({
-    id: "coastal-duel",
-    mode: "procedural",
-    durationMs: 58000,
-    initialPieces: makeInitialPieces({
-      roads: [
-        { edgeId: "6,9", playerId: "home-blue" },
-        { edgeId: "50,53", playerId: "home-red" }
-      ],
-      buildings: [
-        { nodeId: 9, playerId: "home-blue" },
-        { nodeId: 50, playerId: "home-red" }
-      ]
-    }),
-    procedural: Object.freeze({
-      seed: "coastal-duel",
-      playerIds: Object.freeze(["home-blue", "home-red"]),
-      maxMoves: 34,
-      delayMs: Object.freeze([1300, 3600]),
-      minCityMoveIndex: 6,
-      minCities: 1,
-      maxCities: 2,
-      streakChance: 0.2,
-      balanceTolerance: 2,
-      weights: Object.freeze({
-        road: 0.56,
-        settlement: 0.32,
-        city: 0.12
-      })
-    })
-  }),
-  Object.freeze({
-    id: "normal-duel-openings",
-    mode: "procedural",
-    durationMs: 62000,
-    initialPieces: makeInitialPieces({
-      roads: [
-        { edgeId: "11,20", playerId: "home-blue" },
-        { edgeId: "25,30", playerId: "home-blue" },
-        { edgeId: "23,33", playerId: "home-red" },
-        { edgeId: "34,43", playerId: "home-red" }
-      ],
-      buildings: [
-        { nodeId: 11, playerId: "home-blue" },
-        { nodeId: 25, playerId: "home-blue" },
-        { nodeId: 23, playerId: "home-red" },
-        { nodeId: 34, playerId: "home-red" }
-      ]
-    }),
-    procedural: Object.freeze({
-      seed: "normal-duel-openings",
-      playerIds: Object.freeze(["home-blue", "home-red"]),
-      maxMoves: 36,
-      delayMs: Object.freeze([1300, 3600]),
-      minCityMoveIndex: 6,
-      minCities: 1,
-      maxCities: 2,
-      streakChance: 0.18,
-      balanceTolerance: 2,
-      weights: Object.freeze({
-        road: 0.56,
-        settlement: 0.32,
-        city: 0.12
-      })
-    })
-  }),
-  Object.freeze({
-    id: "ridge-duel-openings",
-    mode: "procedural",
-    durationMs: 60000,
-    initialPieces: makeInitialPieces({
-      roads: [
-        { edgeId: "6,9", playerId: "home-blue" },
-        { edgeId: "33,36", playerId: "home-blue" },
-        { edgeId: "15,25", playerId: "home-red" },
-        { edgeId: "41,44", playerId: "home-red" }
-      ],
-      buildings: [
-        { nodeId: 6, playerId: "home-blue" },
-        { nodeId: 33, playerId: "home-blue" },
-        { nodeId: 15, playerId: "home-red" },
-        { nodeId: 41, playerId: "home-red" }
-      ]
-    }),
-    procedural: Object.freeze({
-      seed: "ridge-duel-openings",
-      playerIds: Object.freeze(["home-blue", "home-red"]),
-      maxMoves: 34,
-      delayMs: Object.freeze([1400, 3800]),
-      minCityMoveIndex: 6,
-      minCities: 1,
-      maxCities: 2,
-      streakChance: 0.18,
-      balanceTolerance: 2,
-      weights: Object.freeze({
-        road: 0.58,
-        settlement: 0.3,
-        city: 0.12
-      })
-    })
-  }),
-  Object.freeze({
-    id: "four-corner-spread",
-    mode: "procedural",
-    durationMs: 62000,
-    initialPieces: makeInitialPieces({
-      roads: [
-        { edgeId: "6,9", playerId: "home-blue" },
-        { edgeId: "25,30", playerId: "home-red" },
-        { edgeId: "47,51", playerId: "home-green" },
-        { edgeId: "52,53", playerId: "home-orange" }
-      ],
-      buildings: [
-        { nodeId: 6, playerId: "home-blue" },
-        { nodeId: 25, playerId: "home-red" },
-        { nodeId: 47, playerId: "home-green" },
-        { nodeId: 52, playerId: "home-orange" }
-      ]
-    }),
-    procedural: Object.freeze({
-      seed: "four-corner-spread",
-      playerIds: Object.freeze(HOME_DEMO_PLAYERS.map((player) => player.id)),
-      maxMoves: 42,
-      delayMs: Object.freeze([1200, 3800]),
-      minCityMoveIndex: 8,
-      minCities: 2,
-      maxCities: 2,
-      streakChance: 0.22,
-      balanceTolerance: 3,
-      weights: Object.freeze({
-        road: 0.58,
-        settlement: 0.32,
-        city: 0.1
-      })
-    })
-  }),
-  Object.freeze({
-    id: "gentle-city",
-    durationMs: 60000,
-    initialPieces: makeInitialPieces({
-      roads: [
-        { edgeId: "38,39", playerId: "home-orange" },
-        { edgeId: "29,32", playerId: "home-blue" },
-        { edgeId: "11,20", playerId: "home-green" }
-      ],
-      buildings: [
-        { nodeId: 38, playerId: "home-orange" },
-        { nodeId: 32, playerId: "home-blue" },
-        { nodeId: 20, playerId: "home-green" }
-      ]
-    }),
-    events: Object.freeze([
-      {
-        id: "city-orange-upgrade",
-        type: "place-city",
-        playerId: "home-orange",
-        target: { nodeId: 38 },
-        atMs: 3200
-      },
-      {
-        id: "city-green-road-1",
-        type: "place-road",
-        playerId: "home-green",
-        target: { edgeId: "20,23" },
-        atMs: 7800
-      },
-      {
-        id: "city-green-road-2",
-        type: "place-road",
-        playerId: "home-green",
-        target: { edgeId: "23,33" },
-        atMs: 12300
-      },
-      {
-        id: "city-green-settlement",
-        type: "place-settlement",
-        playerId: "home-green",
-        target: { nodeId: 33 },
-        atMs: 16600
-      },
-      {
-        id: "city-blue-road-1",
-        type: "place-road",
-        playerId: "home-blue",
-        target: { edgeId: "32,41" },
-        atMs: 21900
-      },
-      {
-        id: "city-blue-road-2",
-        type: "place-road",
-        playerId: "home-blue",
-        target: { edgeId: "41,44" },
-        atMs: 24600
-      },
-      {
-        id: "city-blue-settlement",
-        type: "place-settlement",
-        playerId: "home-blue",
-        target: { nodeId: 44 },
-        atMs: 27300
-      },
-      {
-        id: "city-orange-road-1",
-        type: "place-road",
-        playerId: "home-orange",
-        target: { edgeId: "38,42" },
-        atMs: 31800
-      },
-      {
-        id: "city-orange-road-2",
-        type: "place-road",
-        playerId: "home-orange",
-        target: { edgeId: "42,47" },
-        atMs: 36900
-      },
-      {
-        id: "city-orange-settlement",
-        type: "place-settlement",
-        playerId: "home-orange",
-        target: { nodeId: 47 },
-        atMs: 41400
-      },
-      {
-        id: "city-green-road-3",
-        type: "place-road",
-        playerId: "home-green",
-        target: { edgeId: "33,36" },
-        atMs: 46200
-      },
-      {
-        id: "city-green-road-4",
-        type: "place-road",
-        playerId: "home-green",
-        target: { edgeId: "36,45" },
-        atMs: 50600
-      },
-      {
-        id: "city-green-settlement-2",
-        type: "place-settlement",
-        playerId: "home-green",
-        target: { nodeId: 45 },
-        atMs: 54800
-      },
-      {
-        id: "city-blue-upgrade",
-        type: "place-city",
-        playerId: "home-blue",
-        target: { nodeId: 44 },
-        atMs: 58400
-      }
-    ])
-  })
-]);
-
-export function getHomeDemoSceneEvents(scene, options = {}) {
-  if (scene?.mode === "procedural") {
-    return generateHomeDemoProceduralEvents(scene, options);
-  }
-  return scene?.events ?? [];
-}
-
-function getHomeDemoPlayerSortIndex(playerId) {
-  const playerIndex = HOME_DEMO_PLAYERS.findIndex((player) => player.id === playerId);
-  return playerIndex === -1 ? Number.MAX_SAFE_INTEGER : playerIndex;
-}
-
-function compareHomeDemoSetupPieces(a, b) {
-  const playerDiff =
-    getHomeDemoPlayerSortIndex(a.playerId) - getHomeDemoPlayerSortIndex(b.playerId);
-  if (playerDiff !== 0) return playerDiff;
-
-  const typeDiff = a.typeOrder - b.typeOrder;
-  if (typeDiff !== 0) return typeDiff;
-
-  return String(a.sortId).localeCompare(String(b.sortId), undefined, {
-    numeric: true
-  });
-}
-
-export function getHomeDemoSceneSetupEvents(scene) {
-  const initialPieces = scene?.initialPieces;
-  const setupPieces = [
-    ...Object.values(initialPieces?.buildingsByNodeId ?? {}).map((building) => ({
-      eventType: building.type === "city" ? "place-city" : "place-settlement",
-      idPart: String(building.nodeId),
-      playerId: building.playerId,
-      sortId: building.nodeId,
-      target: { nodeId: building.nodeId },
-      typeOrder: 0
-    })),
-    ...Object.values(initialPieces?.roadsByEdgeId ?? {}).map((road) => ({
-      eventType: "place-road",
-      idPart: String(road.edgeId).replace(/,/g, "-"),
-      playerId: road.playerId,
-      sortId: road.edgeId,
-      target: { edgeId: road.edgeId },
-      typeOrder: 1
-    }))
-  ].sort(compareHomeDemoSetupPieces);
-
-  return setupPieces.map((piece, index) => ({
-    id: `${scene?.id ?? "home-demo"}-setup-${piece.idPart}`,
-    type: piece.eventType,
-    playerId: piece.playerId,
-    target: piece.target,
-    atMs:
-      HOME_DEMO_SCENE_SETUP_TIMING.initialDelayMs +
-      index * HOME_DEMO_SCENE_SETUP_TIMING.staggerMs,
-    setupPhase: true,
-    startFrom: HOME_DEMO_SCENE_SETUP_TIMING.startFrom
-  }));
-}
-
-export function createHomeDemoPieceState(initialPieces = EMPTY_INITIAL_PIECES) {
+export function createHomeDemoPieceState(initialPieces) {
   return {
-    roadsByEdgeId: Object.fromEntries(
-      Object.entries(initialPieces?.roadsByEdgeId ?? {}).map(([edgeId, road]) => [
-        edgeId,
-        { ...road }
-      ])
-    ),
-    buildingsByNodeId: Object.fromEntries(
-      Object.entries(initialPieces?.buildingsByNodeId ?? {}).map(
-        ([nodeId, building]) => [nodeId, { ...building }]
-      )
-    )
+    roadsByEdgeId: { ...initialPieces?.roadsByEdgeId },
+    buildingsByNodeId: { ...initialPieces?.buildingsByNodeId },
   };
 }
 
-export function getHomeDemoVisiblePlayerIds(scenes = HOME_DEMO_SCENES) {
-  const sceneList = Array.isArray(scenes) ? scenes : [scenes];
-  const visiblePlayerIds = new Set();
-
-  sceneList.forEach((item) => {
-    if (item?.playerId) {
-      visiblePlayerIds.add(item.playerId);
-      return;
-    }
-
-    item?.events?.forEach((event) => visiblePlayerIds.add(event.playerId));
-    item?.procedural?.playerIds?.forEach((playerId) =>
-      visiblePlayerIds.add(playerId)
-    );
-    Object.values(item?.initialPieces?.roadsByEdgeId ?? {}).forEach((road) =>
-      visiblePlayerIds.add(road.playerId)
-    );
-    Object.values(item?.initialPieces?.buildingsByNodeId ?? {}).forEach(
-      (building) => visiblePlayerIds.add(building.playerId)
-    );
-  });
-
-  return HOME_DEMO_PLAYERS.map((player) => player.id).filter((playerId) =>
-    visiblePlayerIds.has(playerId)
-  );
+// A pair is [settlement, road endpoint]. Join the duel halfway through
+// setup, then show the return picks in reverse order. Only visible builds
+// are replayed. The time between them is editorial, not simulated turns.
+function duel(id, { red, blue }, moves) {
+  const startingMoves = [
+    settlement(0, RED, red[0][0]), road(0, RED, ...red[0]),
+    settlement(0, BLUE, blue[0][0]), road(0, BLUE, ...blue[0]),
+  ];
+  const setup = [
+    settlement(140, BLUE, blue[1][0]), road(400, BLUE, ...blue[1]),
+    settlement(740, RED, red[1][0]), road(1000, RED, ...red[1]),
+  ];
+  const events = [...setup.map(event => ({ ...event, setupPhase: true })), ...moves]
+    .map(event => ({ ...event, id: `${id}-${event.atMs}` }));
+  return {
+    id,
+    initialPieces: startingMoves.reduce(applyHomeDemoEvent, createHomeDemoPieceState()),
+    events,
+    durationMs: events.at(-1).atMs + HOME_DEMO_CONFIG.resetHoldMs,
+  };
 }
+
+export const HOME_DEMO_SCENES = [
+  // Both roads reach 32. Blue takes it, so Red upgrades and takes the
+  // wood port on the opposite coast before Blue can get there.
+  duel("race-to-the-junction", { red: [[6, 7], [34, 31]], blue: [[23, 20], [30, 29]] }, [
+    road(2120, BLUE, 29, 32),
+    road(3600, RED, 31, 32),
+    settlement(5100, BLUE, 32),
+    city(8050, RED, 34),
+    road(10700, BLUE, 23, 22),
+    road(12900, RED, 6, 11),
+    road(14900, RED, 11, 10),
+    settlement(16400, RED, 10),
+    road(19600, BLUE, 22, 37),
+    settlement(21500, BLUE, 37),
+    road(25100, RED, 34, 43),
+    road(27600, RED, 43, 44),
+    settlement(29600, RED, 44),
+    city(33700, BLUE, 23),
+  ]),
+  // A general port for Blue, a wheat port for Red. Each then doubles
+  // production at the settlement supplying their port.
+  duel("trading-coasts", { red: [[34, 43], [42, 47]], blue: [[11, 20], [30, 25]] }, [
+    road(2000, BLUE, 25, 26),
+    settlement(3680, BLUE, 26),
+    road(5750, RED, 47, 48),
+    settlement(7400, RED, 48),
+    city(10300, RED, 42),
+    city(13300, BLUE, 30),
+    road(16700, BLUE, 20, 23),
+    settlement(18500, BLUE, 23),
+    road(21700, RED, 43, 46),
+    settlement(23400, RED, 46),
+    road(26500, BLUE, 11, 6),
+    road(28200, BLUE, 6, 9),
+    settlement(30400, BLUE, 9),
+    city(34000, RED, 34),
+  ]),
+  // Blue joins two roads across the centre. Red cuts that five-road
+  // chain at 21, forcing Blue to turn north.
+  duel("cut-the-road", { red: [[6, 7], [25, 30]], blue: [[10, 11], [32, 31]] }, [
+    road(2100, BLUE, 11, 20),
+    road(3460, BLUE, 20, 21),
+    road(5200, BLUE, 31, 21),
+    road(7380, RED, 7, 18),
+    road(8930, RED, 18, 21),
+    settlement(11100, RED, 21),
+    road(14400, BLUE, 31, 34),
+    settlement(16100, BLUE, 34),
+    city(19200, RED, 25),
+    road(22700, BLUE, 34, 43),
+    road(24900, BLUE, 43, 44),
+    settlement(26900, BLUE, 44),
+    road(29800, RED, 30, 38),
+    settlement(31900, RED, 38),
+    city(35100, BLUE, 10),
+  ]),
+];
 
 export function prepareHomeDemoEventState(state, event) {
   if (event?.type !== "place-city") return state;
@@ -490,15 +158,9 @@ export function applyHomeDemoEvent(state, event) {
   };
 }
 
-export function getHomeDemoSceneFinalPieceState(scene) {
-  return getHomeDemoSceneEvents(scene).reduce(
-    applyHomeDemoEvent,
-    createHomeDemoPieceState(scene?.initialPieces)
-  );
-}
-
 export function getHomeDemoReducedMotionPieceState() {
-  return getHomeDemoSceneFinalPieceState(
-    HOME_DEMO_SCENES[HOME_DEMO_SCENES.length - 1]
-  );
+  const opening = HOME_DEMO_SCENES[0];
+  // Hold on the won junction and Red’s answering city.
+  const reply = opening.events.findIndex(event => event.type === "place-city");
+  return opening.events.slice(0, reply + 1).reduce(applyHomeDemoEvent, opening.initialPieces);
 }

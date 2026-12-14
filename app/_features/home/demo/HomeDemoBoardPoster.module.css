@@ -1,8 +1,8 @@
 .poster {
-  --home-poster-reserved-height: 158px;
-  --home-poster-center-y-offset: 0px;
-  --home-poster-size: min(
-    calc((100vh - var(--home-poster-reserved-height)) * 0.09090909091),
+  --home-poster-reserved-height: 172px;
+  --home-poster-center-y-offset: -10px;
+  --home-poster-size: clamp(
+    0px, calc((100dvh - var(--home-poster-reserved-height)) * 0.09090909091),
     calc(100vw * 0.08247860988)
   );
 
@@ -66,13 +66,13 @@
   font-weight: 900;
 }
 
-@media (min-width: 760px) and (min-height: 818px) {
+@media (min-width: 768px) and (min-height: 832px) {
   .numberToken {
     border-radius: 0.375rem;
   }
 }
 
-@media (min-width: 728px) and (max-width: 759px) and (min-height: 936px) {
+@media (min-width: 728px) and (max-width: 767px) and (min-height: 878px) {
   .numberToken {
     border-radius: 0.375rem;
   }
@@ -223,18 +223,25 @@
   letter-spacing: 0.01em;
 }
 
-@media (max-width: 759px) {
+/* Match getHomeDemoLayoutOptions before the interactive board mounts. */
+@media (max-width: 767px) {
   .poster {
-    --home-poster-reserved-height: 276px;
-    --home-poster-center-y-offset: -56px;
+    --home-poster-reserved-height: 218px;
+    --home-poster-center-y-offset: 19px;
   }
 }
 
-/* Match the live phone board's clearance for the visible brand subtitle. */
 @media (max-width: 639px) {
   .poster {
-    --home-poster-reserved-height: 360px;
-    --home-poster-center-y-offset: -44px;
+    --home-poster-reserved-height: 194px;
+    --home-poster-center-y-offset: 15px;
+  }
+}
+
+@media (max-width: 539px) {
+  .poster {
+    --home-poster-reserved-height: 346px;
+    --home-poster-center-y-offset: -61px;
   }
 }
 

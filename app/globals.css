@@ -819,15 +819,26 @@
    share the transcript-row family: hover wash in quickly and trailing out,
    quiet current wash, keyboard ring on the whole row. */
 @layer components {
-  .settlehex-ui-sky-ink, .settlehex-ui-sky-ink-muted, .settlehex-ui-site-link { text-shadow: 0 1px 2px rgb(17 69 112 / .55); }
+  .settlehex-ui-sky-ink, .settlehex-ui-sky-ink-muted { text-shadow: 0 1px 2px rgb(17 69 112 / .55); }
   .settlehex-ui-sky-ink { color: var(--settlehex-ui-text-home-chrome); }
   .settlehex-ui-sky-ink-muted { color: var(--settlehex-ui-text-home-chrome-muted); }
   .settlehex-ui-site-brand { color: var(--settlehex-ui-text-hud-on-glass); font-size: 1.5rem; line-height: 1; filter: drop-shadow(0 1px 2px rgb(17 69 112 / .45)); }
   .settlehex-ui-site-brand > .settlehex-ui-wordmark { transform: translateY(var(--settlehex-ui-space-0-5)); }
   @media (min-width: 640px) { .settlehex-ui-site-brand { font-size: 1.875rem; } }
-  .settlehex-ui-site-link { color: var(--settlehex-ui-text-home-chrome); transition: color var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle), text-decoration-color var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle), background-color var(--settlehex-ui-motion-selection) var(--settlehex-ui-motion-settle), transform var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle); }
-  .settlehex-ui-site-link:hover { color: var(--settlehex-ui-text-hud-on-glass); }
-  .settlehex-ui-site-link[aria-current="page"] { color: var(--settlehex-ui-text-hud-on-glass); background: var(--settlehex-ui-decoration-fill); box-shadow: inset 0 0 0 1px var(--settlehex-ui-decoration-ring); text-decoration-color: transparent; }
+  .settlehex-ui-site-link {
+    color: var(--settlehex-ui-text-hud-on-glass);
+    text-shadow: 0 1px 1px rgb(17 69 112 / .84), 0 0 3px rgb(17 69 112 / .65);
+    /* A transparent underline still casts a shadow. Draw it only on hover. */
+    text-decoration-line: none;
+    transition: color var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle), text-decoration-color var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle), background-color var(--settlehex-ui-motion-selection) var(--settlehex-ui-motion-settle), transform var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle);
+  }
+  @media (hover: hover) {
+    .settlehex-ui-site-link:hover { text-decoration-line: underline; }
+  }
+  .settlehex-ui-site-link[aria-current="page"] { background: var(--settlehex-ui-decoration-fill); box-shadow: inset 0 0 0 1px var(--settlehex-ui-decoration-ring); }
+  @media (prefers-contrast: more) {
+    .settlehex-ui-site-link { color: var(--settlehex-ui-text-brand); text-shadow: none; }
+  }
   .settlehex-ui-site-nav-scroll { scrollbar-width: none; }
   .settlehex-ui-site-nav-scroll::-webkit-scrollbar { display: none; }
 

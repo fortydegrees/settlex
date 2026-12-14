@@ -97,6 +97,12 @@ export const ClarityIdle = {};
 
 export const ClarityThreeModesIdle = {
   args: { systemActions: buildSystemActions({ botEnabled: true }) },
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement);
+    expect(screen.getByRole("button", { name: "Ranked 1v1" })).toHaveAccessibleDescription("Sign in to find a match");
+    expect(screen.getByRole("button", { name: "Play vs Bot" })).toHaveAccessibleDescription("Start now as a guest");
+    expect(screen.getByRole("button", { name: "Play a Friend" })).toHaveAccessibleDescription("Share a private link");
+  },
 };
 
 export const ClarityBot006Starting = {
@@ -111,11 +117,11 @@ export const SignedOutIdle = {
     const screen = within(canvasElement);
     args.onSelectMode.mockClear();
     await userEvent.click(
-      screen.getByRole("button", { name: /Play Online/ })
+      screen.getByRole("button", { name: /Ranked 1v1/ })
     );
     expect(args.onSelectMode).toHaveBeenCalledWith("queue");
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: /Play Online/ })).toHaveAttribute("aria-busy", "true")
+      expect(screen.getByRole("button", { name: /Ranked 1v1/ })).toHaveAttribute("aria-busy", "true")
     );
   },
 };
@@ -162,6 +168,9 @@ export const Bot006Available = {
   },
   play: async ({ canvasElement, args }) => {
     const screen = within(canvasElement);
+    expect(screen.getByRole("button", { name: "Ranked 1v1" })).not.toHaveAccessibleDescription();
+    expect(screen.getByRole("button", { name: "Play vs Bot" })).not.toHaveAccessibleDescription();
+    expect(screen.getByRole("button", { name: "Play a Friend" })).not.toHaveAccessibleDescription();
     args.onSelectMode.mockClear();
     await userEvent.click(
       screen.getByRole("button", { name: /Play vs Bot/ })
@@ -177,7 +186,7 @@ export const ReleaseNotesOpen = {
   },
   play: async ({ canvasElement }) => {
     const screen = within(canvasElement.ownerDocument.body);
-    if (canvasElement.ownerDocument.defaultView.innerWidth < 1024) {
+    if (canvasElement.ownerDocument.defaultView.innerWidth < 1100) {
       expect(
         screen.queryByRole("button", {
           name: `Show release notes for ${publicReleaseInfo.releaseLabel}`,

@@ -8,7 +8,7 @@ import {
   TransformComponent,
 } from "react-zoom-pan-pinch";
 import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
-import { getYearOfPlentyResourceCount } from "@settlehex/game-core";
+import { STANDARD_RULESET, getYearOfPlentyResourceCount } from "@settlehex/game-core";
 import {
   Cog6ToothIcon,
   QuestionMarkCircleIcon,
@@ -412,7 +412,7 @@ export function GameScreen(bgioProps) {
   const matchID = bgioProps.matchID ?? "default";
 
   const core = bgioProps.G.core;
-  const ruleset = core?.ruleset ?? {};
+  const ruleset = core?.ruleset ?? STANDARD_RULESET;
   const coreTurn = core?.turn;
   const gameOverState = bgioProps.ctx?.gameover ?? core?.gameOver;
   const isGameOver = Boolean(gameOverState);
@@ -2025,6 +2025,8 @@ export function GameScreen(bgioProps) {
         open={showGameRules}
         onOpenChange={setShowGameRules}
         rows={gameRulesRows}
+        ruleset={ruleset}
+        themeId={themeId}
       />
 
       {!isReplay && (

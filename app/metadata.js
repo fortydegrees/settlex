@@ -130,4 +130,4 @@ export const createRobotsMetadata = () => ({
   sitemap: `${SITE_URL}/sitemap.xml`,
 });
 
-export const createSitemapEntries = () => [{ url: `${SITE_URL}/` }];
+export const createSitemapEntries = () => [{ url: `${SITE_URL}/` }, { url: `${SITE_URL}/about` }];

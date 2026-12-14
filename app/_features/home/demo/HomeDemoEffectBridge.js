@@ -23,15 +23,13 @@ import {
   applyHomeDemoEvent,
   createHomeDemoPieceState,
   getHomeDemoReducedMotionPieceState,
-  getHomeDemoSceneEvents,
-  getHomeDemoSceneSetupEvents,
   prepareHomeDemoEventState
 } from "./homeDemoSequence";
 
 const HOME_DEMO_PLACE_PIECE_TUNING = Object.freeze({
   ...PLACE_PIECE_DEFAULT_TUNING,
-  dropDistance: 1.1,
-  dropDuration: 0.62,
+  dropDistance: 0.75,
+  dropDuration: 0.28,
   settleDuration: 0.16,
   postHoldDuration: 0.05,
   dustDuration: 0.24,
@@ -65,10 +63,6 @@ function getHomeDemoPlacementTuning(event) {
   return event?.setupPhase ? HOME_DEMO_PLACE_PIECE_TUNING : null;
 }
 
-function getHomeDemoPlacementStartFrom(event) {
-  return event?.startFrom ?? null;
-}
-
 function getHomeDemoPlacementDurationMs(event) {
   return Math.ceil(
     getPlacementEffectDuration(
@@ -79,7 +73,6 @@ function getHomeDemoPlacementDurationMs(event) {
 
 function getPayloadForEvent(event) {
   const tuning = getHomeDemoPlacementTuning(event);
-  const startFrom = getHomeDemoPlacementStartFrom(event);
   return {
     pieceType:
       event.type === "place-road"
@@ -89,27 +82,8 @@ function getPayloadForEvent(event) {
           : "settlement",
     id: "edgeId" in event.target ? event.target.edgeId : event.target.nodeId,
     playerId: event.playerId,
-    ...(tuning ? { tuning } : {}),
-    ...(startFrom ? { startFrom } : {})
+    ...(tuning ? { tuning } : {})
   };
-}
-
-function getHomeDemoSetupDurationMs(setupEvents) {
-  if (!setupEvents.length) return 0;
-  const setupEndMs = setupEvents.reduce(
-    (latestEndMs, event) =>
-      Math.max(latestEndMs, event.atMs + getHomeDemoPlacementDurationMs(event)),
-    0
-  );
-  return setupEndMs + HOME_DEMO_CONFIG.sceneSetupHoldMs;
-}
-
-function getHomeDemoTailPlacementDurationMs(events) {
-  return events.reduce(
-    (maxDurationMs, event) =>
-      Math.max(maxDurationMs, getHomeDemoPlacementDurationMs(event)),
-    0
-  );
 }
 
 export function HomeDemoEffectBridge({
@@ -154,7 +128,8 @@ export function HomeDemoEffectBridge({
         getTiles: () => HOME_DEMO_BOARD_PRESET.tiles,
         getPlayerColor: (playerId) =>
           HOME_DEMO_PLAYER_COLORS[playerId] ?? "red",
-        getViewerPlayerId: () => "home-blue",
+        // The visitor is a spectator. Both players get the city upgrade lift.
+        getViewerPlayerId: () => null,
         emitCue: () => {},
         useBoardSpace: true,
         themeId
@@ -211,14 +186,11 @@ export function HomeDemoEffectBridge({
       progress.beginScene();
       const cycleIndex = cycleIndexRef.current;
       const scene = HOME_DEMO_SCENES[cycleIndex % HOME_DEMO_SCENES.length];
-      const setupEvents = getHomeDemoSceneSetupEvents(scene);
-      const events = getHomeDemoSceneEvents(scene, { cycleIndex });
-      const setupDurationMs = getHomeDemoSetupDurationMs(setupEvents);
-      const tailPlacementDurationMs = getHomeDemoTailPlacementDurationMs(events);
       cycleIndexRef.current += 1;
-      onPieceStateChange(createHomeDemoPieceState());
+      onPieceStateChange(createHomeDemoPieceState(scene.initialPieces));
 
-      const queuePlacementEvent = (event, atMs) => {
+      scene.events.forEach((event) => {
+        const { atMs } = event;
         const placementDurationMs = getHomeDemoPlacementDurationMs(event);
         queueTimeout(() => {
           if (event.type === "place-city") {
@@ -235,23 +207,12 @@ export function HomeDemoEffectBridge({
         queueTimeout(() => {
           progress.commit(event);
         }, atMs + Math.max(0, placementDurationMs - HOME_DEMO_CONFIG.commitLeadMs));
-      };
-
-      setupEvents.forEach((event) => {
-        queuePlacementEvent(event, event.atMs);
       });
 
-      events.forEach((event) => {
-        queuePlacementEvent(event, setupDurationMs + event.atMs);
-      });
-
-      queueTimeout(
-        runCycle,
-        setupDurationMs +
-          scene.durationMs +
-          tailPlacementDurationMs +
-          HOME_DEMO_CONFIG.resetHoldMs
-      );
+      queueTimeout(() => {
+        onPieceStateChange((current) => ({ ...current, fading: true }));
+      }, scene.durationMs - HOME_DEMO_CONFIG.fadeMs);
+      queueTimeout(runCycle, scene.durationMs);
     };
 
     runCycle();

@@ -57,7 +57,7 @@ export function HomeDemoPieceLayer({
       aria-hidden="true"
       data-testid="home-demo-piece-layer"
       data-demo-pieces=""
-      className="pointer-events-none absolute inset-0 z-20"
+      className={`pointer-events-none absolute inset-0 z-20 motion-safe:transition-opacity motion-safe:duration-300 ${pieceState?.fading ? "opacity-0" : ""}`}
     >
       {roads}
       {buildings}

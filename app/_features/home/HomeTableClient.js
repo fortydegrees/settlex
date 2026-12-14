@@ -93,7 +93,7 @@ function FullBoardLayer({
   onBoardMeasuredChange,
 }) {
   return (
-    <div className="pointer-events-none absolute inset-0 z-0 select-none">
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 select-none">
       <React.Suspense fallback={null}>
         <LazyHomeDemoBoard
           pieceState={pieceState}
@@ -122,6 +122,7 @@ function HomeTableSurface({
   activeActionId,
   systemActions,
   account,
+  accountStatus,
   isBoardLayoutReady,
   isHomeDemoReady,
 }) {
@@ -140,6 +141,7 @@ function HomeTableSurface({
       ) : null}
       <HomeTitleChrome
         account={account}
+        accountStatus={accountStatus}
         isBusy={isBusy}
         activeActionId={activeActionId}
         systemActions={systemActions}
@@ -317,6 +319,7 @@ function HomeTableBoard({ initialAccount, initialBotOpponents }) {
           : lobby.activeActionId}
         systemActions={buildSystemActions({ botEnabled: botOpponents.length > 0 })}
         account={<SiteAccountMenu account={lobby.siteAccount} showErrors={false} />}
+        accountStatus={lobby.account?.status}
         isBoardLayoutReady={isBoardLayoutReady}
         isHomeDemoReady={isHomeDemoReady}
         onSelectMode={handleSelectMode}

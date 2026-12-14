@@ -70,7 +70,7 @@ For lobby Leave, check the first lobby-list paint with a cold and warm destinati
 and hold the leave request open across both.
 Hold create and join open to check the room layout, disabled seat controls,
 rejection and a competing player taking the final seat. For ranked search,
-release the initial POST while the opponent is absent: the Play Online icon
+release the initial POST while the opponent is absent: the Ranked 1v1 icon
 should still spin. Cancel and check it stops before the DELETE returns.
 
 ## UI Verification Matrix

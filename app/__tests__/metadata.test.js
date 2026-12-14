@@ -149,12 +149,13 @@ describe("SettleHex metadata", () => {
     });
   });
 
-  it("publishes only the public homepage in the initial sitemap", async () => {
+  it("publishes the homepage and public guide in the sitemap", async () => {
     const metadata = await loadMetadata();
 
     expect(metadata.loadError).toBeUndefined();
     expect(metadata.createSitemapEntries()).toEqual([
       { url: "https://settlehex.com/" },
+      { url: "https://settlehex.com/about" },
     ]);
   });
 

@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { STANDARD_RULESET } from "@settlehex/game-core";
 import { expect, fn, userEvent, waitFor, within } from "@storybook/test";
 import { Button } from "../../../ui/Button";
 import { GameRulesDialog, GameSettingsDialog } from "./GameInfoDialogs";
@@ -101,18 +102,23 @@ async function checkRules({ canvasElement, args }) {
   expect(dialog.getAllByRole("term").map((term) => term.textContent)).toEqual(args.rows.map(([label]) => label));
   expect(dialog.getAllByRole("definition").map((value) => value.textContent)).toEqual(args.rows.map(([, value]) => value));
   expect(dialog.queryByRole("button", { name: /mute audio/i })).not.toBeInTheDocument();
+  await userEvent.click(dialog.getByRole("tab", { name: "How to play" }));
+  expect(dialog.getByText(`First to ${args.ruleset.victoryPointsToWin} victory points wins.`)).toBeVisible();
+  expect(Boolean(dialog.queryByText("Development card"))).toBe(args.ruleset.devCardsEnabled);
+  await userEvent.click(dialog.getByRole("tab", { name: "This match" }));
+  expect(dialog.getByText("Victory target")).toBeVisible();
   await checkDismissal(screen, "Game rules", trigger);
 }
 
 export const StandardRules = {
-  args: { rows: standardRows },
+  args: { rows: standardRows, ruleset: STANDARD_RULESET },
   render: (args) => <RulesFixture {...args} />,
   play: checkRules,
 };
 
 export const CustomRules = {
   // Stress a caller-provided ruleset identifier without inventing a new live preset.
-  args: { rows: [
+  args: { ruleset: { ...STANDARD_RULESET, victoryPointsToWin: 15, discardLimit: 9, devCardsEnabled: false }, rows: [
     ["Ruleset", "CustomTournamentConfigurationWithoutSpaces"],
     ["Victory target", "15 VP"], ["Discard limit", "9 cards"],
     ["Bank trade", "4:1"], ["Ports", "3:1 / 2:1"],

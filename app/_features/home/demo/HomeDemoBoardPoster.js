@@ -86,7 +86,7 @@ function leftFromCenter(unitOffset) {
 }
 
 function topFromCenter(unitOffset) {
-  return `calc(50vh + var(--home-poster-center-y-offset) + ${formatFactor(unitOffset)} * var(--home-poster-size))`;
+  return `calc(50dvh + var(--home-poster-center-y-offset) + ${formatFactor(unitOffset)} * var(--home-poster-size))`;
 }
 
 function getTileCenterUnit(coordinate) {
