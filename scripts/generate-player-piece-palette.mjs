@@ -50,13 +50,14 @@ const SPECIAL_RENDER_PROFILES = Object.freeze({
     roadMid: 0.22,
     roadBottom: 0.34
   }),
+  // Keep white and silver distinct from pale tile borders without dimming the highlights.
   white: Object.freeze({
-    shadowHex: "#6e665a",
-    outline: 0.4,
-    inset: 0.52,
-    deepBase: 0.24,
-    deepBaseAlt: 0.18,
-    midBase: 0.1,
+    shadowHex: "#3e3528",
+    outline: 0.62,
+    inset: 0.76,
+    deepBase: 0.34,
+    deepBaseAlt: 0.24,
+    midBase: 0.16,
     solidMid: 0.02,
     brightBase: 0.08,
     brightWarm: 0.14,
@@ -64,14 +65,14 @@ const SPECIAL_RENDER_PROFILES = Object.freeze({
     brightPeak: 0.34,
     capLight: 0.18,
     roadTop: 0.24,
-    roadMid: 0.14,
+    roadMid: 0.24,
     roadBottom: 0.16
   }),
   silver: Object.freeze({
     highlightHex: "#f8fbff",
-    shadowHex: "#45505d",
-    outline: 0.48,
-    inset: 0.62,
+    shadowHex: "#303c49",
+    outline: 0.63,
+    inset: 0.77,
     deepBase: 0.3,
     deepBaseAlt: 0.24,
     midBase: 0.14,
@@ -82,7 +83,7 @@ const SPECIAL_RENDER_PROFILES = Object.freeze({
     brightPeak: 0.62,
     capLight: 0.4,
     roadTop: 0.48,
-    roadMid: 0.2,
+    roadMid: 0.22,
     roadBottom: 0.36
   }),
   gold: Object.freeze({
