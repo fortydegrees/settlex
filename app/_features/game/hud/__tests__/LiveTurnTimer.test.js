@@ -4,6 +4,7 @@ import {
   formatTimer,
   getLiveTurnTimerPresentation,
   getTimerSeconds,
+  getTurnClock,
   startLiveTurnTimerTicker,
 } from "../LiveTurnTimer";
 
@@ -15,6 +16,44 @@ const timerSnapshot = {
 };
 
 describe("LiveTurnTimer", () => {
+  it.each(["local", "server"])("keeps staggered readers in sync on the %s clock until the last one leaves", (source) => {
+    vi.useFakeTimers({ toFake: ["Date", "performance", "setInterval", "clearInterval"] });
+    try {
+      vi.setSystemTime(1000);
+      const snapshot = source === "server"
+        ? { localDeadlineMs: performance.now() + 6100 }
+        : { ...timerSnapshot, remainingMs: 6100 };
+      const portrait = getTurnClock(snapshot);
+      const onPortrait = vi.fn();
+      const leavePortrait = portrait.subscribe(onPortrait);
+      vi.advanceTimersByTime(150);
+      const action = getTurnClock(snapshot);
+      const onAction = vi.fn();
+      const leaveAction = action.subscribe(onAction);
+      const display = clock => getLiveTurnTimerPresentation({
+        timerSnapshot: snapshot, nowMs: clock.getSnapshot(), enabled: true,
+      });
+      expect(display(action)).toEqual(display(portrait));
+      expect(vi.getTimerCount()).toBe(1);
+      vi.advanceTimersByTime(100);
+      expect(display(action)).toMatchObject({ timerText: "0:05", isLowTimerAlertActive: true });
+      expect(display(portrait)).toEqual(display(action));
+      leavePortrait();
+      onPortrait.mockClear();
+      onAction.mockClear();
+      vi.advanceTimersByTime(1000);
+      expect(onPortrait).not.toHaveBeenCalled();
+      expect(onAction).toHaveBeenCalled();
+      expect(display(action).timerText).toBe("0:04");
+      leaveAction();
+      expect(vi.getTimerCount()).toBe(0);
+      vi.advanceTimersByTime(1000);
+      expect(display(getTurnClock(snapshot)).timerText).toBe("0:03");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("preserves HUD timer formatting", () => {
     expect(formatTimer(null)).toBeNull();
     expect(formatTimer(85_900)).toBe("1:25");

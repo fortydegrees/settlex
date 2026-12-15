@@ -212,7 +212,7 @@ describe("getGameStatus", () => {
         })
       ).toMatchObject({
         kind: "discard_other",
-        title: "2 players are discarding",
+        title: "Players discarding",
         activePlayerId: null
       });
     });
@@ -324,5 +324,13 @@ describe("getReplayStatusTitle", () => {
 
   it("narrates the frame as a spectator, even when watching from the acting seat", () => {
     expect(getReplayStatusTitle(core, ctx, playerMap)).toBe("Waiting for Ada to roll");
+  });
+
+  it("follows the remaining discarders without giving a replay viewer an instruction", () => {
+    const titleFor = (pendingDiscards) => getReplayStatusTitle({
+      ...core, turn: { ...core.turn, phase: "robberDiscard", pendingDiscards },
+    }, ctx, playerMap);
+    expect(titleFor(["0", "1"])).toBe("Players discarding");
+    expect(titleFor(["0"])).toBe("Ada discarding");
   });
 });

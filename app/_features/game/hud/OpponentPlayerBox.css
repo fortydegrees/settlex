@@ -23,12 +23,6 @@
   max-width: 100%;
 }
 
-/* Keep the discard label legible beneath the smaller phone opponent box. */
-.opponent-player-box--scaled .settlehex-hud-presence--neutral {
-  transform: scale(calc(1 / var(--opponent-scale)));
-  transform-origin: center top;
-}
-
 /* Size the revealed HUD in layout, not with transform scaling: scaled children
    still reserve their original width and can hide the last resource counters. */
 .opponent-player-box--revealed {

@@ -62,7 +62,6 @@ export const PlayerActionContainer = ({
   replayStatusText = null,
   resourceAction = null,
   tradeAction = null,
-  discardTimer = null,
 }) => {
   const { G, ctx, moves } = bgioProps;
   const SHOW_PLAYER_HAND_BADGES = false;
@@ -288,9 +287,6 @@ export const PlayerActionContainer = ({
           <PlayerAvatarStats
             player={player}
             presence={presence}
-            discardTimer={readOnly ? discardTimer : null}
-            showDiscardPresence={readOnly}
-            presenceAbove
             core={G.core}
             coreTopology={G.coreTopology}
             isMe={isMe}

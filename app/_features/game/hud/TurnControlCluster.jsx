@@ -273,7 +273,7 @@ export function TurnStatusStrip({
   );
 
   return (
-    <Presence show className="flex justify-end">
+    <Presence show className="flex min-w-0 justify-end">
       <div className={stripClassName} data-turn-status-mode={mode} data-needs-action={step?.tone === "act" || undefined}>
       {step?.text || statusText ? (
         <div

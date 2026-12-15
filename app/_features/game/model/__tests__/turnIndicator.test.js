@@ -93,6 +93,16 @@ describe("turn owner and actor", () => {
     expect(lines.step).toMatchObject({ name: "Ben", text: "discarding", tone: "default" });
   });
 
+  it("gives spectators one prompt as discards go from several players to one", () => {
+    const view = (pendingDiscards) => describeFor(
+      mainState({ turnPhase: "robberDiscard", pendingDiscards }), null
+    );
+    const both = view(["0", "1"]);
+    expect(both.turnState.viewerMustAct).toBe(false);
+    expect(both.lines.step).toEqual({ text: "Players discarding", tone: "default" });
+    expect(view(["1"]).lines.step).toEqual({ name: "Ben", text: "discarding", tone: "default" });
+  });
+
   it("setup placement has turns but no dice", () => {
     const state = mainState({ currentPlayer: "1" });
     state.core.phase = "placement";

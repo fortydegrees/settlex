@@ -21,7 +21,7 @@ const denseResources = [
   R.ORE, R.ORE,
 ];
 
-function gameFixture({ resources = [], devCards = [], boughtCards = [], stage = "postRoll" } = {}) {
+function gameFixture({ resources = [], devCards = [], boughtCards = [], stage = "postRoll", turnTimer } = {}) {
   const core = createEmptyState(["0", "1"]);
   core.phase = "normal";
   core.playerStateById["0"].resources = [...resources];
@@ -35,7 +35,7 @@ function gameFixture({ resources = [], devCards = [], boughtCards = [], stage = 
   return {
     player,
     bgioProps: {
-      G: { core, coreTopology, devCardPlay: null },
+      G: { core, coreTopology, devCardPlay: null, gameSettings: { turnTimer } },
       ctx: { currentPlayer: "0", activePlayers: { "0": stage } },
       playerID: "0",
       moves: { buyDevCard: fn(), playDevCardStart: fn(), rollDice: fn(), endTurn: fn() },
@@ -111,10 +111,25 @@ export const EmptyHandPreRoll = {
     canvasElement.dataset.hudAssertions = "running";
     args.bgioProps.moves.rollDice.mockClear();
     const roll = await screen.findByRole("button", { name: "Roll dice" });
+    // Keep the target in place while waiting for a timed game's first update.
+    expect(screen.getByLabelText("Timer unavailable")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Development cards:/ })).not.toBeInTheDocument();
     await userEvent.click(roll);
     expect(args.bgioProps.moves.rollDice).toHaveBeenCalledOnce();
     canvasElement.dataset.hudAssertions = "passed";
+  },
+};
+
+export const UntimedTurn = {
+  args: { ...gameFixture({ stage: "preRoll", turnTimer: "off" }), canRoll: true },
+  render: (args) => <MobileFixture {...args} />,
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement);
+    const roll = await screen.findByRole("button", { name: "Roll dice" });
+    await waitFor(() => expect(roll).toBeVisible());
+    expect(screen.queryByLabelText(/^Timer /)).not.toBeInTheDocument();
+    const row = roll.closest("[data-mobile-command-row]");
+    expect(roll.getBoundingClientRect().right).toBeCloseTo(row.getBoundingClientRect().right, 0);
   },
 };
 

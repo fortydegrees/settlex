@@ -101,12 +101,6 @@
   box-shadow: 0 0 0 1px rgba(254, 205, 211, 1), var(--settlehex-ui-shadow-selected);
 }
 
-.settlehex-hud-presence--neutral {
-  background: var(--settlehex-ui-surface-selected);
-  color: var(--settlehex-ui-text-primary);
-  box-shadow: var(--settlehex-ui-shadow-selected);
-}
-
 .mobile-command-row__feed-trigger {
   border-color: rgba(255, 255, 255, 0.42);
   background: rgba(255, 255, 255, 0.22);

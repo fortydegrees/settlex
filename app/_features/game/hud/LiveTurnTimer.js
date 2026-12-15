@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { getTimerRemainingMs, readTimerClockMs } from "../../matches/presence/timerSnapshot";
 
 export const LIVE_TURN_TIMER_INTERVAL_MS = 250;
@@ -67,30 +67,60 @@ export const startLiveTurnTimerTicker = ({
   return () => clearIntervalFn(intervalId);
 };
 
+// The portrait, action box and low-time cue receive the same immutable
+// snapshot. Sample it once per tick, even when a reader mounts mid-second.
+const turnClocks = new WeakMap();
+const stoppedClock = { subscribe: () => () => {}, getSnapshot: () => null };
+
+export function getTurnClock(timerSnapshot) {
+  if (!timerSnapshot) return stoppedClock;
+  const existing = turnClocks.get(timerSnapshot);
+  if (existing) return existing;
+
+  const nowFn = timerSnapshot.localDeadlineMs != null ? readTimerClockMs : Date.now;
+  const listeners = new Set();
+  let nowMs = null;
+  let stop;
+  const clock = {
+    getSnapshot: () => (nowMs ??= nowFn()),
+    subscribe(listener) {
+      listeners.add(listener);
+      if (listeners.size === 1) {
+        stop = startLiveTurnTimerTicker({
+          enabled: true,
+          nowFn,
+          onTick(time) {
+            nowMs = time;
+            for (const notify of listeners) notify();
+          },
+        });
+      }
+      return () => {
+        listeners.delete(listener);
+        if (!listeners.size) {
+          stop();
+          nowMs = null;
+        }
+      };
+    },
+  };
+  turnClocks.set(timerSnapshot, clock);
+  return clock;
+}
+
 export function useLiveTurnTimer({
   timerSnapshot,
   enabled,
   statusType,
   statusKind,
 }) {
-  const [, setTick] = useState(0);
-  const readNow = timerSnapshot?.localDeadlineMs != null ? readTimerClockMs : Date.now;
-  const tickerEnabled = enabled && Boolean(timerSnapshot);
-
-  useEffect(
-    () =>
-      startLiveTurnTimerTicker({
-        enabled: tickerEnabled,
-        onTick: setTick,
-        nowFn: readNow,
-      }),
-    [tickerEnabled, readNow]
-  );
+  const clock = getTurnClock(enabled ? timerSnapshot : null);
+  const nowMs = useSyncExternalStore(clock.subscribe, clock.getSnapshot, clock.getSnapshot);
 
   return getLiveTurnTimerPresentation({
     timerSnapshot,
-    nowMs: readNow(),
-    enabled: tickerEnabled,
+    nowMs,
+    enabled: nowMs != null,
     statusType,
     statusKind,
   });

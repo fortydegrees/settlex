@@ -6,9 +6,8 @@ export const CRITICAL_TIMER_THRESHOLD_SECONDS = 2;
 /**
  * Invisible companion to the visual low-timer alert: emits one tick cue per
  * remaining second while the alert is active, escalating to the critical
- * tick for the final stretch. Runs its own 250ms ticker internally (via
- * useLiveTurnTimer) so GameScreen never re-renders on timer ticks; render
- * exactly one instance per screen so ticks are never doubled.
+ * tick for the final stretch. Shares the HUD clock via useLiveTurnTimer
+ * without re-rendering GameScreen. Render once per screen.
  */
 export function LowTimerCue({
   effectsBus,

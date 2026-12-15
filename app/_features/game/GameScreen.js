@@ -22,7 +22,8 @@ import { shouldCancelBuildAction } from "./hud/cancelBuildAction";
 import {
   getGameStatus,
   getReplayStatusTitle,
-  shouldShowGameStatusTimer
+  shouldShowGameStatusTimer,
+  STATUS_TYPES
 } from "./model/gameStatus";
 import {
   getDiceSeat,
@@ -65,6 +66,7 @@ import {
 import { EffectsBoardWrapper, useLatestPropsOnEffect } from "bgio-effects/react";
 
 import { PlayerActionContainer } from "./hud/PlayerActionContainer";
+import { TurnStatusStrip } from "./hud/TurnControlCluster";
 import { getResourceActionState } from "./hud/resourceActionSelection";
 import { getMaritimeTradeResult } from "./hud/tradeSelection";
 import { useTradeDrawerDraft } from "./hud/useTradeDrawer";
@@ -594,9 +596,11 @@ export function GameScreen(bgioProps) {
     playerID,
     registerCurrentGame
   ]);
+  // Watching a replay from a seat should never turn narration into an instruction.
+  const turnViewerId = isReplay ? null : playerID;
   const rawGameStatus = getGameStatus(turnCore, turnFrame.ctx, {
     playerAction: boardPlayerAction,
-    viewerPlayerId: playerID,
+    viewerPlayerId: turnViewerId,
     playerMap: nameMap
   });
   // The replay strip repeats what the live strip said at this frame.
@@ -610,7 +614,7 @@ export function GameScreen(bgioProps) {
   const turnState = getTurnIndicatorState({
     core: turnCore,
     ctx: turnFrame.ctx,
-    viewerPlayerId: isReplay ? null : playerID,
+    viewerPlayerId: turnViewerId,
     isGameOver,
   });
   // Only the credentialed local human is alerted, never a bot seat or a replay.
@@ -1159,10 +1163,6 @@ export function GameScreen(bgioProps) {
       devPlayMode: activeDevPicker,
     });
   }, [localResourceActionsEnabled, discardLog, playerID, turnNumber, needsToDiscard, activeDevPicker]);
-  const discardTurnTimer = !isReplay && !isGameOver && timerSnapshot?.stageKey === "main:robberDiscard"
-    ? timerSnapshot
-    : null;
-
   const submittedDiscard = useRef(null);
   const discardActionKey = `settlehex:discard:${matchID}:${playerID}:${turnNumber}`;
   const [discardFlightKey, setDiscardFlightKey] = useState(null);
@@ -1311,10 +1311,28 @@ export function GameScreen(bgioProps) {
   );
   const turnStatusLines = getTurnStatusLines(rawGameStatus, {
     turnState,
-    viewerPlayerId: isReplay ? null : playerID,
+    viewerPlayerId: turnViewerId,
     playerMap: nameMap,
     discardCountByPlayerId,
   });
+  // Spectators have no action dock. On compact replays the controls occupy
+  // the command slot, even when watching from a particular seat.
+  const compactReplay = isPhoneLayout && isReplay;
+  const isDiscarding = !isGameOver && gameStatus.statusType === STATUS_TYPES.DISCARDING;
+  const spectatorStatus = (!player || compactReplay) && (
+    <TurnStatusStrip
+      statusLines={isDiscarding ? turnStatusLines : null}
+      timerSnapshot={visibleTimerSnapshot}
+      showTimer={isDiscarding && !isReplay}
+      timerStatusType={gameStatus.statusType}
+      timerStatusKind={gameStatus.kind}
+    />
+  );
+  const spectatorMobileFeed = isPhoneLayout && !player && (
+    <div className="pointer-events-auto w-[5.75rem] shrink-0 min-[400px]:w-[6.25rem]">
+      <MobileMetaFeedTrigger activePanel={mobileMetaPanel} onOpen={handleMobileMetaPanelChange} />
+    </div>
+  );
   const diceSeat = getDiceSeat(turnState, bottomOpponent?.id ?? playerID);
   const diceTone = getDiceTone({ turnState, turnPhase: turnCore?.turn?.phase, canRoll });
   const localIdlePresence =
@@ -2001,12 +2019,22 @@ export function GameScreen(bgioProps) {
         isPhoneLayout={isPhoneLayout}
       />
 
-      {isPhoneLayout && !player && !bottomOpponent && (
+      {spectatorMobileFeed && !bottomOpponent && (
         <div
-          className={`fixed left-ui-3 z-40 w-[5.75rem] min-[400px]:w-[6.25rem] ${isReplay ? "bottom-[calc(5.5rem+env(safe-area-inset-bottom))]" : "bottom-[calc(0.6rem+env(safe-area-inset-bottom))]"}`}
-          data-allow-interaction="true"
+          className={`pointer-events-none fixed inset-x-ui-3 z-40 flex gap-ui-2 ${isReplay ? "bottom-[calc(5.5rem+env(safe-area-inset-bottom))]" : "bottom-[calc(0.6rem+env(safe-area-inset-bottom))]"}`}
         >
-          <MobileMetaFeedTrigger activePanel={mobileMetaPanel} onOpen={handleMobileMetaPanelChange} />
+          {spectatorMobileFeed}
+          {!isReplay && spectatorStatus}
+        </div>
+      )}
+      {compactReplay && (
+        <div className="pointer-events-none fixed inset-x-0 top-ui-1 z-30 flex justify-center px-ui-3 max-sm:pr-ui-16">
+          {spectatorStatus}
+        </div>
+      )}
+      {!isPhoneLayout && !player && (
+        <div className={`pointer-events-none fixed right-ui-4 z-30 ${bottomOpponent ? "bottom-[8.5rem] lg:bottom-ui-4 lg:max-w-[calc(25vw-2rem)]" : "bottom-ui-4"}`}>
+          {spectatorStatus}
         </div>
       )}
 
@@ -2110,7 +2138,7 @@ TODO: accurately colour it
             tradeAction={tradeAction}
             activeMobileMetaPanel={mobileMetaPanel}
             onMobileMetaPanelOpen={handleMobileMetaPanelChange}
-            showTurnControls={isReplay || !isGameOver}
+            showTurnControls={isReplay ? !isDiscarding : !isGameOver}
             diceRoll={mobileCommandDiceRoll}
             readOnly={isReplay}
             replayStatusText={replayStatusText}
@@ -2152,7 +2180,6 @@ TODO: accurately colour it
             layoutOffsetX={playfieldCenterOffsetX}
             resourceAction={resourceAction}
             tradeAction={tradeAction}
-            discardTimer={discardTurnTimer}
             showTurnControls={isReplay || !isGameOver}
             readOnly={isReplay}
             replayStatusText={replayStatusText}
@@ -2171,19 +2198,12 @@ TODO: accurately colour it
           }}
         >
           <div className={`pointer-events-auto ${isPhoneLayout ? "flex w-full min-w-0 max-w-full flex-col items-center gap-ui-2" : ""}`}>
-            {isPhoneLayout && (
-              <div className="w-[5.75rem] min-[400px]:w-[6.25rem]">
-                <MobileMetaFeedTrigger activePanel={mobileMetaPanel} onOpen={handleMobileMetaPanelChange} />
-              </div>
-            )}
+            {spectatorMobileFeed}
             <OpponentPlayerBox
               player={bottomOpponent}
               compact={isPhoneLayout}
               revealHand={isReplay && bgioProps.replayRevealAllHands === true}
               themeId={themeId}
-              showDiscardPresence={!isGameOver}
-              discardTimer={discardTurnTimer}
-              presenceAbove
               presence={
                 disconnectStateByPlayerId[bottomOpponent.id] ??
                 idleStateByPlayerId[bottomOpponent.id] ??
@@ -2256,8 +2276,6 @@ TODO: accurately colour it
                   turnTimer={turnTimer}
                   diceDock={diceSeat === "opponent" && String(opponent.id) === turnState.turnOwnerId}
                   compact={isPhoneLayout}
-                  showDiscardPresence={!isGameOver}
-                  discardTimer={discardTurnTimer}
                   knightDisplayOverride={
                     knightDisplayOverrideByPlayerId[String(opponent.id)] ?? null
                   }

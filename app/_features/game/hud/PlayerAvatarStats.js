@@ -2,10 +2,8 @@ import Image from "../../../ui/NextImage";
 import { useMemo } from "react";
 import longestRoadIcon from "../../../../public/svgs/icon_longest_road.svg";
 import largestArmyIcon from "../../../../public/svgs/icon_largest_army.svg";
-import resCardBackIcon from "../../../../public/svgs/cards/resource/card_rescardback.svg";
 import { AnimatedCount } from "../cards/AnimatedCount";
 import { Presence } from "../../../ui/Presence";
-import { getDiscardRequirement } from "../model/gameScreenCommandState";
 import { useLiveTurnTimer } from "./LiveTurnTimer";
 import {
   getLongestRoadLength,
@@ -26,24 +24,6 @@ const formatPresenceTimer = (ms) => {
   return `${minutes}:${seconds}`;
 };
 
-export function DiscardPresence({ count, above, timerSnapshot, hidden }) {
-  const open = count > 0 && !hidden;
-  const { timerText } = useLiveTurnTimer({ timerSnapshot, enabled: open });
-  if (hidden) return null;
-  return (
-    <Presence
-      show={open}
-      className={`player-avatar-stats__notice pointer-events-none absolute inset-x-0 flex justify-center ${above ? "bottom-full mb-ui-2" : "top-full mt-ui-2"}`}
-    >
-      <span className="settlehex-hud-presence settlehex-hud-presence--neutral inline-flex min-w-[7rem] items-center justify-center gap-ui-1 rounded-pill px-ui-2.5 py-ui-0.5 type-hud-presence whitespace-nowrap">
-        <Image src={resCardBackIcon} alt="" width={12} height={15} />
-        <span>Discarding {count}</span>
-        {timerText ? <span className="inline-block min-w-[1.75rem] tabular-nums text-right">{timerText}</span> : null}
-      </span>
-    </Presence>
-  );
-}
-
 export function PortraitTurnClock({ active, timer }) {
   const { timerText, isLowTimerAlertActive } = useLiveTurnTimer({
     timerSnapshot: timer?.timerSnapshot ?? null,
@@ -51,20 +31,20 @@ export function PortraitTurnClock({ active, timer }) {
     statusType: timer?.statusType,
     statusKind: timer?.statusKind,
   });
+  // A fading copy of the previous deadline would overlap the next turn.
+  if (!active) return null;
+  if (!timerText) return <span className="sr-only">Current turn</span>;
   return (
-    <>
-      {active && !timerText && <span className="sr-only">Current turn</span>}
-      <Presence as="span" className="portrait-turn-clock-slot" show={active && Boolean(timerText)}>
-        <span
-          className="portrait-turn-clock type-hud-piece-count tabular-nums"
-          role="timer"
-          aria-label="Turn clock"
-          data-low={isLowTimerAlertActive || undefined}
-        >
-          {timerText}
-        </span>
-      </Presence>
-    </>
+    <span className="portrait-turn-clock-slot settlehex-ui-motion-arrive">
+      <span
+        className="portrait-turn-clock type-hud-piece-count tabular-nums"
+        role="timer"
+        aria-label="Turn clock"
+        data-low={isLowTimerAlertActive || undefined}
+      >
+        {timerText}
+      </span>
+    </span>
   );
 }
 
@@ -88,9 +68,6 @@ export const PlayerAvatarStats = ({
   turnRole = null,
   turnTimer = null,
   presence,
-  showDiscardPresence = false,
-  discardTimer = null,
-  presenceAbove = false,
   vpDisplayOverride,
   knightDisplayOverride,
   statsPanelChildren = null,
@@ -141,7 +118,6 @@ export const PlayerAvatarStats = ({
     isSeatWarning && presence?.remainingMs != null
       ? formatPresenceTimer(presence.remainingMs)
       : null;
-  const { discardCount } = getDiscardRequirement({ coreTurn: core?.turn, playerID: playerId, player });
   const hasExtendedStatsPanel = Boolean(statsPanelChildren);
   const displayName =
     String(player.name ?? player.username ?? `Player ${player.id}`).trim() ||
@@ -276,9 +252,6 @@ export const PlayerAvatarStats = ({
           ) : null}
         </span>
       </Presence>
-      {showDiscardPresence && (
-        <DiscardPresence count={discardCount} above={presenceAbove} timerSnapshot={discardTimer} hidden={isSeatWarning} />
-      )}
     </div>
   );
 };

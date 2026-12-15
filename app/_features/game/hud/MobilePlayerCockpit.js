@@ -14,8 +14,7 @@ import { MobileDevCardTray } from "./MobileDevCardTray";
 import { MiniDiceFace } from "./MiniDiceFace";
 import { TurnPromptText } from "./TurnPromptText";
 import { MobilePrimaryTurnButton } from "./MobilePrimaryTurnButton";
-import { DiscardPresence, PortraitTurnClock } from "./PlayerAvatarStats";
-import { getDiscardRequirement } from "../model/gameScreenCommandState";
+import { PortraitTurnClock } from "./PlayerAvatarStats";
 import { useLiveTurnTimer } from "./LiveTurnTimer";
 import { useLocalPlayerDockModel } from "./useLocalPlayerDockModel";
 import { useLocalPlayerCommands } from "./useLocalPlayerCommands";
@@ -260,6 +259,8 @@ export function MobilePlayerCockpit({
 
   const showPrimaryAction = !readOnly && turnControlMode !== "inactive";
   const showCommandRow = showTurnControls;
+  // Keep the slot stable while a timed match is waiting for its next snapshot.
+  const showTimerColumn = !readOnly && G.gameSettings?.turnTimer !== "off";
   const hasVisibleDevCards = visibleDevCards.length > 0;
   const showMobileDevCardButton =
     hasVisibleDevCards || Boolean(keepDevCardShellMounted);
@@ -333,7 +334,6 @@ export function MobilePlayerCockpit({
   const tradeGiven = (resource) => liveTrade.trade.give.filter((card) => card === resource).length;
   const danger = isOverLimit && (!discard || discard.selecting);
   const canOpenDevTray = hasVisibleDevCards && !liveResourceAction && !tradeOpen;
-  const { discardCount } = getDiscardRequirement({ coreTurn: G.core?.turn, playerID: player.id, player });
 
   useEffect(() => {
     if (!canOpenDevTray) {
@@ -375,7 +375,6 @@ export function MobilePlayerCockpit({
 
   return (
     <div className="mobile-player-cockpit-shell pointer-events-none fixed inset-x-0 bottom-0 z-40 px-ui-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))] lg:hidden">
-      {readOnly && <DiscardPresence count={discardCount} above hidden={isSeatWarning} />}
       <div className="pointer-events-auto mx-auto flex w-full max-w-[28rem] flex-col gap-ui-2">
         <div
           className="mobile-player-cockpit flex flex-col"
@@ -530,7 +529,7 @@ export function MobilePlayerCockpit({
 
         {showCommandRow ? (
           <div
-            className="grid grid-cols-[5.75rem_minmax(0,1fr)_4rem] gap-ui-1.5 min-[400px]:grid-cols-[6.25rem_minmax(0,1fr)_4rem] min-[400px]:gap-ui-2"
+            className="grid grid-flow-col auto-cols-[4rem] grid-cols-[5.75rem_minmax(0,1fr)] gap-ui-1.5 min-[400px]:grid-cols-[6.25rem_minmax(0,1fr)] min-[400px]:gap-ui-2"
             data-mobile-command-row="true"
           >
             <MobileMetaFeedTrigger
@@ -558,10 +557,7 @@ export function MobilePlayerCockpit({
               />
             ) : (
               <div
-                className={joinClassNames(
-                  "mobile-command-row__status settlehex-ui-motion-arrive flex h-[3.85rem] min-w-0 items-center justify-center border px-ui-3 text-center type-hud-status max-[380px]:h-[3.25rem] max-[380px]:type-hud-status-compact",
-                  readOnly && "col-span-2"
-                )}
+                className="mobile-command-row__status settlehex-ui-motion-arrive flex h-[3.85rem] min-w-0 items-center justify-center border px-ui-3 text-center type-hud-status max-[380px]:h-[3.25rem] max-[380px]:type-hud-status-compact"
                 data-mobile-command-status="true"
                 data-needs-action={passiveStep?.tone === "act" || undefined}
                 data-allow-interaction="true"
@@ -597,7 +593,7 @@ export function MobilePlayerCockpit({
                 </span>
               </div>
             )}
-            {!readOnly && <MobileCommandTimerBox
+            {showTimerColumn && <MobileCommandTimerBox
               timerSnapshot={timerSnapshot}
               showTimer={gameStatus?.showTimer !== false}
               statusType={statusType}

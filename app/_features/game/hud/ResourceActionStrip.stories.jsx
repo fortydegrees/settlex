@@ -4,6 +4,7 @@ import { buildTopology, createEmptyState } from "@settlehex/game-core";
 import { expect, fn, userEvent, waitFor, within } from "@storybook/test";
 import { SETTLEHEX_TABLE_BACKGROUND } from "../../theme/backgrounds";
 import { Button } from "../../../ui/Button";
+import { getGameStatus } from "../model/gameStatus";
 import { OpponentPlayerBox } from "./OpponentPlayerBox";
 import { PlayerActionContainer } from "./PlayerActionContainer";
 import { useTradeDrawerDraft } from "./useTradeDrawer";
@@ -67,7 +68,10 @@ function ResourceActionFixture({
     playerID: "0",
     moves: { buyDevCard: fn(), playDevCardStart: fn(), rollDice: fn(), endTurn: fn() },
   };
-  const discardStatus = core.turn.phase === "robberDiscard";
+  const gameStatus = getGameStatus(core, bgioProps.ctx, {
+    viewerPlayerId: player.id,
+    playerMap: core.playerStateById,
+  });
   const [timerSnapshot] = useState(() => ({ remainingMs: 24800, receivedAtMs: Date.now() }));
   const resourceAction = ownPending || completed ? {
     key: "discard-test", kind: "discard", count: Math.floor(localHand.length / 2), completed, storageKey,
@@ -90,7 +94,6 @@ function ResourceActionFixture({
       <div className="pointer-events-none fixed inset-x-0 top-10 flex justify-center">
         <OpponentPlayerBox
           player={opponent} core={core} coreTopology={coreTopology}
-          showDiscardPresence discardTimer={otherPending ? timerSnapshot : null}
           presence={disconnected ? { status: "disconnected", remainingMs: 45000 } : null}
         />
       </div>
@@ -100,11 +103,7 @@ function ResourceActionFixture({
         barProps={{
           bgioProps, player, resourceAction, themeId: "classic", isActive: ownPending,
           setPlayerAction: fn(), setBuildPickup: fn(),
-          statusType: discardStatus ? "discarding" : "thinking",
-          gameStatus: {
-            title: core.turn.phase === "preRoll" ? "Roll the dice" : discardStatus ? `${opponent.name} is discarding` : core.turn.phase === "robberMove" ? "Move the robber" : "Your turn",
-            kind: ownPending ? "discard_self" : discardStatus ? "discard_other" : "build",
-          },
+          statusType: gameStatus.statusType, gameStatus,
           canRoll: mode === "before", timerSnapshot,
         }}
       />
@@ -186,7 +185,7 @@ export const KeyboardAndReturn = {
     await expect(args.onSubmit).toHaveBeenCalledWith(confirmed);
     await waitFor(() => expect(canvas.getByRole("button", { name: "Road" })).toBeVisible());
     await expect(canvas.queryByRole("group", { name: "Discard 4 cards" })).not.toBeInTheDocument();
-    await expect(canvas.getByText("SettleGraph G23 is discarding")).toBeVisible();
+    await expect(canvas.getByText("SettleGraph G23 discarding")).toBeVisible();
   },
 };
 export const DuplicateYearOfPlenty = {

@@ -152,47 +152,30 @@ const getDiscardStatus = ({
     });
   }
 
-  if (pendingDiscardPlayerIds.length === 1) {
-    const discardingPlayerId = pendingDiscardPlayerIds[0];
-    return makeStatus({
-      kind: STATUS_KIND.DISCARD_OTHER,
-      title: getViewerAwareTitle({
-        viewerPlayerId,
-        activePlayerId: discardingPlayerId,
-        playerMap,
-        legacyTitle: STATUS_TEXT.DISCARDING,
-        selfTitle: "Discard resources",
-        otherTitle: (playerName) => `${playerName} is discarding`,
-      }),
-      text: STATUS_TEXT.DISCARDING,
-      statusType: STATUS_TYPES.DISCARDING,
-      activePlayerId: discardingPlayerId,
-    });
-  }
-
   if (pendingDiscardPlayerIds.length > 1) {
     return makeStatus({
       kind: STATUS_KIND.DISCARD_OTHER,
-      title: `${pendingDiscardPlayerIds.length} players are discarding`,
+      title: "Players discarding",
       text: STATUS_TEXT.DISCARDING,
       statusType: STATUS_TYPES.DISCARDING,
       activePlayerId: null,
     });
   }
 
+  const discardingPlayerId = pendingDiscardPlayerIds[0] ?? currentPlayerId;
   return makeStatus({
     kind: STATUS_KIND.DISCARD_OTHER,
     title: getViewerAwareTitle({
       viewerPlayerId,
-      activePlayerId: currentPlayerId,
+      activePlayerId: discardingPlayerId,
       playerMap,
       legacyTitle: STATUS_TEXT.DISCARDING,
       selfTitle: "Discard resources",
-      otherTitle: (playerName) => `${playerName} is discarding`,
+      otherTitle: (playerName) => `${playerName} discarding`,
     }),
     text: STATUS_TEXT.DISCARDING,
     statusType: STATUS_TYPES.DISCARDING,
-    activePlayerId: currentPlayerId,
+    activePlayerId: discardingPlayerId,
   });
 };
 

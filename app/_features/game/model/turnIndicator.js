@@ -93,7 +93,7 @@ const STEP_COPY = {
   placing_city: { self: "Place city", other: "placing city" },
 };
 
-function getDiscardStep({ turnState, viewerId, playerMap, discardCountByPlayerId }) {
+function getDiscardStep({ status, turnState, viewerId, playerMap, discardCountByPlayerId }) {
   if (turnState.viewerMustAct) {
     const count = discardCountByPlayerId[viewerId];
     const text = count > 0 ? `Discard ${count} ${count === 1 ? "card" : "cards"}` : "Discard cards";
@@ -102,7 +102,7 @@ function getDiscardStep({ turnState, viewerId, playerMap, discardCountByPlayerId
   if (turnState.actorIds.length === 1) {
     return { name: resolveName(turnState.actorIds[0], playerMap), text: "discarding", tone: "default" };
   }
-  return { text: "Waiting for discards", tone: "default" };
+  return { text: status.title, tone: "default" };
 }
 
 export function getTurnStatusLines(status, {
@@ -127,7 +127,7 @@ export function getTurnStatusLines(status, {
   if (status.kind === "discard_self" || status.kind === "discard_other") {
     return {
       owner,
-      step: getDiscardStep({ turnState, viewerId, playerMap, discardCountByPlayerId }),
+      step: getDiscardStep({ status, turnState, viewerId, playerMap, discardCountByPlayerId }),
     };
   }
 

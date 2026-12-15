@@ -1,5 +1,32 @@
 # Current integration progress
 
+## 2026-12-15 portrait and action clocks
+
+In Chrome on `/dev/sandbox?preset=trade-ready` at 390×844 the old portrait
+kept the previous deadline for ten frames after End Turn. After the fix,
+the clocks matched on all 779 sampled frames across that handoff and
+`/dev/sandbox?preset=robber-move&viewerSeat=1` at 390×844, 1440×900 and
+320×568. The portrait still animates in.
+
+In Storybook, checked timed and untimed turns at 320×568 with reduced
+motion, 390×844 and 430×932. With the timer set to Off, Roll Dice, End
+Turn and waiting prompts fill the space beside the feed buttons. Timed
+games keep the clock slot while connecting. Rechecked the single discard
+countdown and the read-only replay row.
+
+## 2026-12-15 discard prompts
+
+In Chrome on `/dev/sandbox?preset=discard&viewerSeat=0`, a selection
+survived resizing from 390×844 to 1280×800 and back. After confirming,
+the action box showed “Visitor 2 discarding” with one countdown and no
+portrait bubble. Checked 1440×900 and reduced motion at 320×568.
+
+In Storybook, checked Responsive Discard and Resource Action Strip,
+including the disconnect warning. Simulated spectator and replay views
+at 1440×900, 1024×768, 390×844 and 320×568. Spectators saw “Players
+discarding” change to one name and then clear. Compact replays showed
+the message beside the menu, clear of the playback controls.
+
 ## 2026-12-13 fresh match opening
 
 Chrome followed a host and guest from `/lobby/[lobbyID]` into the same
