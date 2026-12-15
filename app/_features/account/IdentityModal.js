@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Button } from "../../ui/Button";
 import { Dialog } from "../../ui/Dialog";
-import { GUEST_AVATAR_EMOJI } from "../../../lib/shared/playerIdentity";
+import { DEFAULT_AVATAR_EMOJI, LEGACY_GUEST_AVATAR_EMOJI } from "../../../lib/shared/playerIdentity";
 import { normalizePlayerColorId } from "../theme/playerColors";
 import { EmojiBrowser } from "./AvatarEmojiPicker";
 import { ProfileAvatar } from "../profile/ProfileParts.jsx";
@@ -20,7 +20,7 @@ function ProfileEditForm({ onSubmit, onUseAnotherEmail, initialName, initialEmoj
   const [suggestedIdentity] = useState(buildSuggestedPlayerIdentity);
   const [name, setName] = useState(setup ? "" : initialName || "");
   const [emoji, setEmoji] = useState(() =>
-    setup && initialEmoji === GUEST_AVATAR_EMOJI ? "😀" : initialEmoji || suggestedIdentity.emoji
+    setup && initialEmoji === LEGACY_GUEST_AVATAR_EMOJI ? DEFAULT_AVATAR_EMOJI : initialEmoji || suggestedIdentity.emoji
   );
   const [color, setColor] = useState(
     () => (initialColor ? normalizePlayerColorId(initialColor) : "") || suggestedIdentity.color

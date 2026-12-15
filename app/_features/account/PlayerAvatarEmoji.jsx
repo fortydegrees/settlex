@@ -1,9 +1,9 @@
 import React from "react";
-import { GUEST_AVATAR_EMOJI } from "../../../lib/shared/playerIdentity";
+import { LEGACY_GUEST_AVATAR_EMOJI } from "../../../lib/shared/playerIdentity";
 import { EMOJI_OPTIONS } from "./playerIdentityStorage";
 import sheets from "./fluentAvatars.json";
 
-const bundledAvatars = new Set([...EMOJI_OPTIONS, GUEST_AVATAR_EMOJI, "🤖"]);
+const bundledAvatars = new Set([...EMOJI_OPTIONS, LEGACY_GUEST_AVATAR_EMOJI, "🤖"]);
 
 // The 6-column sheets group choices by picker page. Only the sheet for a
 // visible avatar is requested. Keep every part of a sequence except VS16.

@@ -1,4 +1,4 @@
-import { expect, fn, waitFor, within } from "@storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "@storybook/test";
 import {
   guestIdentity,
   matchAlertErrors,
@@ -56,6 +56,21 @@ export const SignedOut = {
 };
 
 export const GuestAlertsOff = {};
+
+export const GuestProfileHint = {
+  args: { ...guestArgs, passwordless: true },
+  play: async ({ canvasElement, args }) => {
+    const screen = within(canvasElement.ownerDocument.body);
+    const trigger = screen.getByRole("button", { name: guestIdentity.name });
+    await userEvent.click(trigger);
+    await expect(await screen.findByRole("dialog", { name: /choose your name and keep your games/i })).toBeVisible();
+    await expect(args.onOpenSaveProfile).not.toHaveBeenCalled();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(trigger).toHaveAttribute("aria-expanded", "false"));
+    await userEvent.click(screen.getByRole("button", { name: "Log in" }));
+    await expect(args.onOpenSaveProfile).toHaveBeenCalledOnce();
+  },
+};
 
 export const ClarityLongNameRecovery = {
   args: {

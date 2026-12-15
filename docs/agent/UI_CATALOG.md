@@ -32,6 +32,10 @@ Complete `type-hud-*` roles preserve compact metrics, not generic body sizes.
 The component/Foundation examples also consume the same tokens, including
 CSS-valued line-height labels, approved home-marker materials and portal fonts.
 
+The account menu's `GuestProfileHint` story covers the guest name and the
+separate Log in action. Use the `hint` variant of `Popover` for a short text
+hint that opens on hover and can also be opened by click, tap or keyboard.
+
 The account/lobby migration now covers the account menu, identity editor,
 match-alert control, search/rescue, friend invite and open room. These production
 owners have no remaining tracked findings. New stress stories: identity

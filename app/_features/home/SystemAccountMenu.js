@@ -9,7 +9,7 @@ import {
 } from "@heroicons/react/24/outline";
 import { Popover } from "../../ui/Popover";
 import { Button } from "../../ui/Button";
-import { GUEST_AVATAR_EMOJI } from "../../../lib/shared/playerIdentity";
+import { DEFAULT_AVATAR_EMOJI } from "../../../lib/shared/playerIdentity";
 import { PlayerAvatarEmoji } from "../account/PlayerAvatarEmoji";
 import { EMOJI_OPTIONS } from "../account/playerIdentityStorage";
 import { MatchAlertControl } from "../matches/alerts/MatchAlertControl";
@@ -20,7 +20,7 @@ import styles from "./SystemAccountMenu.module.css";
 export function GuestFace({ emoji, className = "" }) {
   return (
     <span className={`${styles.guestAvatar} ${className}`} aria-hidden="true">
-      <PlayerAvatarEmoji emoji={emoji || GUEST_AVATAR_EMOJI} />
+      <PlayerAvatarEmoji emoji={emoji || DEFAULT_AVATAR_EMOJI} />
     </span>
   );
 }
@@ -121,12 +121,19 @@ export function SystemAccountMenu({
         )}
         {guest ? (
           <div className={styles.guest}>
-            <div className={`${styles.guestIdentity} flex min-w-0 items-center gap-ui-1.5`}>
-              <GuestFace emoji={identity.emoji} className={displayName.length > 10 ? styles.longName : ""} />
-              <span id={guestIdentityId} className="truncate type-action-small" title={displayName}>
-                {displayName}
-              </span>
-            </div>
+            <Popover
+              variant="hint"
+              sideOffset={6}
+              triggerClassName={`${styles.guestIdentity} flex min-h-[2.75rem] min-w-0 cursor-pointer items-center gap-ui-1.5 rounded-pill`}
+              triggerContent={
+                <>
+                  <GuestFace emoji={identity.emoji} className={displayName.length > 10 ? styles.longName : ""} />
+                  <span id={guestIdentityId} className="truncate type-action-small">{displayName}</span>
+                </>
+              }
+            >
+              Create an account to choose your name and keep your games.
+            </Popover>
             <Button size="sm" variant="utility" className={`${styles.signUp} shrink-0`}
               aria-describedby={guestIdentityId} onClick={onOpenSaveProfile}>
               {passwordless ? "Log in" : "Sign up"}

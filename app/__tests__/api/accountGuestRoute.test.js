@@ -102,7 +102,7 @@ describe("account guest API route", () => {
     expect(json.account.id).toBe("user_ada");
     expect(json.account.status).toBe("guest");
     expect(json.account.currentUsername).toMatch(/^Guest \d{4}$/);
-    expect(json.account.avatarEmoji).toBe("👤");
+    expect(json.account.avatarEmoji).toBe("😀");
     expect(response.headers.get("set-cookie")).toBeNull();
   });
 
@@ -144,9 +144,21 @@ describe("account guest API route", () => {
       id: "user_1", currentUsername: "Guest 4821", status: "guest",
     });
     expect(second.account).toMatchObject({ id: first.account.id, currentUsername: first.account.currentUsername, avatarEmoji: first.account.avatarEmoji, avatarColor: first.account.avatarColor });
-    expect(state.accounts[0].avatarEmoji).toBe("👤");
+    expect(state.accounts[0].avatarEmoji).toBe("😀");
     expect(state.accounts).toHaveLength(1);
     expect(state.usernameHistory).toHaveLength(1);
+  });
+
+  it("displays the smiley for existing numbered guests without rewriting the saved profile", async () => {
+    const { createAccountMeRoute } = await loadRoute(meRoutePath);
+    const { pool, state } = createFakeAccountsPool();
+    state.accounts.push({
+      id: "user_1", status: "guest", currentUsername: "Guest 5806", avatarEmoji: "👤", avatarColor: "royal",
+    });
+    const GET = createAccountMeRoute({ pool, auth: createAuth(createSession()) });
+    const response = await GET(new Request("http://localhost/api/account/me"));
+    expect((await response.json()).account).toMatchObject({ currentUsername: "Guest 5806", avatarEmoji: "😀" });
+    expect(state.accounts[0].avatarEmoji).toBe("👤");
   });
 
   it.each([true, false])("requires signup to edit a profile (anonymous: %s)", async (isAnonymous) => {

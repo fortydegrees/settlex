@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { ProfileAvatar } from "../profile/ProfileParts";
 import { EMOJI_OPTIONS } from "./playerIdentityStorage";
-import { GUEST_AVATAR_EMOJI } from "../../../lib/shared/playerIdentity";
+import { LEGACY_GUEST_AVATAR_EMOJI } from "../../../lib/shared/playerIdentity";
 import sheets from "./fluentAvatars.json";
 import groups from "./emojiData.json";
 
@@ -23,7 +23,7 @@ describe("player avatar artwork", () => {
     });
   });
 
-  it.each([GUEST_AVATAR_EMOJI, "🤖"])("uses local artwork for the %s avatar", (emoji) => {
+  it.each([LEGACY_GUEST_AVATAR_EMOJI, "🤖"])("uses local artwork for the %s avatar", (emoji) => {
     const sources = imageSources(avatar(emoji));
     expect(sources).toHaveLength(1);
     expect(sources).not.toEqual(imageSources(avatar("😀")));

@@ -4,7 +4,7 @@ import { updateGuestIdentity } from "../../../../lib/server/accounts/updateGuest
 import { getPool } from "../../../../lib/server/db/getPool.js";
 import { getCurrentPlayer } from "../../../../lib/server/players/getCurrentPlayer.js";
 import { isNumberedGuestUsername } from "../../../../lib/shared/guestUsername.js";
-import { GUEST_AVATAR_EMOJI } from "../../../../lib/shared/playerIdentity.js";
+import { DEFAULT_AVATAR_EMOJI } from "../../../../lib/shared/playerIdentity.js";
 
 const toErrorResponse = (error) => {
   const status = error?.status ?? 500;
@@ -35,7 +35,7 @@ export const createAccountGuestRoute =
           username: current.user.isAnonymous && isNumberedGuestUsername(current.user.name) ? current.user.name : undefined,
           usernameSource: "generated",
           generateUsername,
-          avatarEmoji: current.user.isAnonymous ? GUEST_AVATAR_EMOJI : "😀",
+          avatarEmoji: DEFAULT_AVATAR_EMOJI,
           avatarColor: "royal",
         });
         return NextResponse.json({ account });

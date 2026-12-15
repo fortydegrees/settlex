@@ -12,12 +12,17 @@ export function Popover({
   triggerAriaLabel,
   children,
   className = "",
+  variant = "default",
   sideOffset = 10,
   align = "center",
 }) {
+  // A hint can be previewed on hover and pinned with a click, tap or key.
+  const hint = variant === "hint";
   return (
     <BasePopover.Root open={open} onOpenChange={onOpenChange}>
       <BasePopover.Trigger
+        openOnHover={hint}
+        delay={hint ? 250 : undefined}
         aria-label={triggerAriaLabel}
         className={cn(
           "settlehex-ui-focus",
@@ -33,12 +38,16 @@ export function Popover({
           className="settlehex-ui-layer-popover"
         >
           <BasePopover.Popup
+            initialFocus={hint ? (source) => source === "keyboard" : undefined}
             className={cn(
-              "settlehex-ui-pane settlehex-ui-popover settlehex-ui-overlay-motion w-max p-ui-3",
+              "settlehex-ui-pane settlehex-ui-overlay-motion w-max",
+              hint
+                ? "settlehex-ui-tooltip max-w-[min(16rem,calc(100vw-2rem))] px-ui-3 py-ui-2 text-center text-balance type-caption text-ink-secondary"
+                : "settlehex-ui-popover p-ui-3",
               className
             )}
           >
-            {children}
+            {hint ? <BasePopover.Title>{children}</BasePopover.Title> : children}
           </BasePopover.Popup>
         </BasePopover.Positioner>
       </BasePopover.Portal>
