@@ -143,6 +143,10 @@ sounds in `public/sounds/`, apart from the Button Sounds samples in
 authorship of the older effects; the private synthesis kit is not the source
 of every clip.
 
+`public/sounds/city-lift.mp3` is a reversed, trimmed and filtered excerpt of
+David Pratt's `public/sounds/settle.mp3` (15 December 2026). It uses the
+same source recording and contains no additional samples.
+
 See the custom [display font source](../public/fonts/settlehex-display/README.md)
 and [native source provenance](../native/settlegraph/PROVENANCE.md).
 These notices do not select an overall project license or resolve all asset terms.
