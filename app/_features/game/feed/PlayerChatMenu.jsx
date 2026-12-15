@@ -1,7 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useLayoutEffect, useMemo, useState } from "react";
-import { ArrowUpRightIcon, EllipsisHorizontalIcon, SpeakerWaveIcon, SpeakerXMarkIcon, UserCircleIcon } from "@heroicons/react/20/solid";
+import { ArrowUpRightIcon, SpeakerWaveIcon, SpeakerXMarkIcon, UserCircleIcon } from "@heroicons/react/20/solid";
 import { Popover } from "../../../ui/Popover";
 import { PlayerAvatarEmoji } from "../../account/PlayerAvatarEmoji";
 import { profileHref } from "../../profile/profileFormat";
@@ -51,7 +51,8 @@ export function PlayerMenu({ player, chatKey, triggerClassName, triggerContent, 
   const canMute = Boolean(chat && chatKey);
   const muted = canMute && chat.muted.has(chatKey);
   const Icon = muted ? SpeakerWaveIcon : SpeakerXMarkIcon;
-  const hasProfile = player.name && player.name !== `Player ${chatKey}`;
+  const hasProfile = player.name && player.name !== `Player ${chatKey ?? player.id}`;
+  if (!hasProfile && !canMute && !children) return null;
   const profileHeader = showHeader && hasProfile;
   return (
     <Popover open={open} onOpenChange={setOpen} sideOffset={sideOffset} align="start"
@@ -97,21 +98,30 @@ export function PlayerMenu({ player, chatKey, triggerClassName, triggerContent, 
   );
 }
 
-export const PlayerChatMenu = React.memo(function PlayerChatMenu({ chatKey, player, box = false, showHeader }) {
+export const PlayerChatMenu = React.memo(function PlayerChatMenu({ chatKey, player, showHeader }) {
   const chat = useContext(ChatMuteContext);
   const identity = <FeedTokenRow token={{ ...player, kind: "player" }} />;
-  if (!chat || !chatKey) return box ? null : identity;
-  const muted = chat.muted.has(chatKey);
+  if (!chat || !chatKey) return identity;
   return (
-    <PlayerMenu player={player} chatKey={chatKey} showHeader={showHeader} sideOffset={box ? 22 : 4}
-      triggerClassName={box
-        ? "player-chat-trigger group absolute inset-x-0 bottom-0 -top-ui-7 z-30 rounded-panel"
-        : "player-chat-trigger settlehex-ui-motion-feedback max-w-full rounded-small align-baseline hover:bg-surface-hover aria-expanded:bg-surface-hover"}
-      triggerContent={box ? (
-        <span aria-hidden="true" className={`settlehex-ui-motion-feedback absolute -bottom-ui-1 -left-ui-1 grid h-7 w-7 place-items-center rounded-pill bg-surface-selected text-ink-secondary shadow-sm ${muted ? "" : "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 group-aria-expanded:opacity-100"}`}>
-          {muted ? <SpeakerXMarkIcon className="h-4 w-4" /> : <EllipsisHorizontalIcon className="h-5 w-5" />}
-        </span>
-      ) : identity}
+    <PlayerMenu player={player} chatKey={chatKey} showHeader={showHeader}
+      triggerClassName="player-chat-trigger settlehex-ui-motion-feedback max-w-full rounded-small align-baseline hover:bg-surface-hover aria-expanded:bg-surface-hover"
+      triggerContent={identity}
     />
   );
 });
+
+// Only opponents receive a chat key. The local portrait opens just the profile action.
+export function PlayerAvatarMenu({ player, chatKey }) {
+  const chat = useContext(ChatMuteContext);
+  if (!chat) return null;
+  return (
+    <PlayerMenu player={player} chatKey={chatKey} sideOffset={22}
+      triggerClassName="player-chat-trigger settlehex-ui-choice absolute inset-0 rounded-control"
+      triggerContent={chat.muted.has(chatKey) && (
+        <span aria-hidden="true" className="pointer-events-none absolute -bottom-ui-1 -left-ui-1 grid h-7 w-7 place-items-center rounded-pill bg-surface-selected text-ink-secondary shadow-sm">
+          <SpeakerXMarkIcon className="h-4 w-4" />
+        </span>
+      )}
+    />
+  );
+}

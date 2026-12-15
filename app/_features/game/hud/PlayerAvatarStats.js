@@ -73,6 +73,7 @@ export const PlayerAvatarStats = ({
   statsPanelChildren = null,
   statsPanelClassName = "",
   avatarClassName = "",
+  avatarMenu = null,
   showStatsPanelNameplate = true,
   statsPanelChildrenClassName = "flex min-w-0 flex-1 items-center justify-center gap-x-ui-3",
 }) => {
@@ -191,6 +192,7 @@ export const PlayerAvatarStats = ({
               } ${avatarColor} ${avatarClassName}`}
             >
               <PlayerAvatarEmoji emoji={player.emoji || "🤠"} />
+              {avatarMenu}
             </div>
             <PortraitTurnClock active={turnRole === "turn"} timer={turnTimer} />
             <span className={vpBadgeClassName}>

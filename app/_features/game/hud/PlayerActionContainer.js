@@ -4,6 +4,7 @@ import { DockCard } from "./ActionsDock/DockCard";
 import { ResizeRegion } from "../../../ui/ResizeRegion";
 import { DevCardDisplay } from "../cards/DevCardDisplay";
 import { PlayerAvatarStats } from "./PlayerAvatarStats";
+import { PlayerAvatarMenu } from "../feed/PlayerChatMenu";
 import { TurnControlCluster } from "./TurnControlCluster";
 import { CardIcon } from "../cards/CardIcon";
 import { getBadgeClasses } from "../cards/CardStackStyles";
@@ -288,6 +289,7 @@ export const PlayerActionContainer = ({
           {/* Avatar + centered dock */}
           <PlayerAvatarStats
             player={player}
+            avatarMenu={!readOnly && <PlayerAvatarMenu player={player} />}
             presence={presence}
             core={G.core}
             coreTopology={G.coreTopology}

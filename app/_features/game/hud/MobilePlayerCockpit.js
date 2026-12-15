@@ -15,6 +15,7 @@ import { MiniDiceFace } from "./MiniDiceFace";
 import { TurnPromptText } from "./TurnPromptText";
 import { MobilePrimaryTurnButton } from "./MobilePrimaryTurnButton";
 import { PortraitTurnClock } from "./PlayerAvatarStats";
+import { PlayerAvatarMenu } from "../feed/PlayerChatMenu";
 import { useLiveTurnTimer } from "./LiveTurnTimer";
 import { useLocalPlayerDockModel } from "./useLocalPlayerDockModel";
 import { useLocalPlayerCommands } from "./useLocalPlayerCommands";
@@ -448,6 +449,7 @@ export function MobilePlayerCockpit({
                 data-mobile-avatar-tone={danger ? "danger" : "default"}
               >
                 <PlayerAvatarEmoji emoji={player.emoji || "🤠"} />
+                {!readOnly && <PlayerAvatarMenu player={player} />}
                 <span className="mobile-player-vp-badge absolute left-0 top-0 z-10 flex h-5 min-w-5 -translate-x-[35%] -translate-y-1/2 transform items-center justify-center rounded-pill border px-ui-1 type-hud-vp-mobile">
                   <AnimatedCount
                     value={mobileVpDisplay}

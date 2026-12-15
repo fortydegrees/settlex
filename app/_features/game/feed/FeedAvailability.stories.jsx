@@ -35,6 +35,28 @@ export default meta;
 
 export const PlayerChat = {
   render: () => <NeutralSandbox playerID="0" exampleChat={conversation} />,
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body);
+    const own = await page.findByRole("button", { name: "Player options for Visitor 1" });
+    const seat = within(canvasElement.querySelector("#p1-opponent-box"));
+    const opponent = seat.getByRole("button", { name: /^Player options for Visitor 2/ });
+
+    // Check the actual hit area. A transparent overlay can intercept clicks
+    // even when the name and stats aren't descendants of the trigger.
+    const target = opponent.getBoundingClientRect();
+    const name = seat.getByTitle("Visitor 2").getBoundingClientRect();
+    expect(target.top).toBeGreaterThan(name.top + name.height / 2);
+    expect(target.right).toBeLessThanOrEqual(seat.getByAltText("Longest road").getBoundingClientRect().left);
+
+    await userEvent.click(own);
+    await expect(await page.findByRole("link", { name: /View profile for Visitor 1/ })).toHaveAttribute("href", "/u/Visitor%201");
+    expect(page.queryByRole("button", { name: /mute player/i })).not.toBeInTheDocument();
+    await userEvent.click(opponent);
+    await expect(await page.findByRole("link", { name: /View profile for Visitor 2/ })).toHaveAttribute("href", "/u/Visitor%202");
+    await expect(await page.findByRole("button", { name: /mute player/i })).toBeEnabled();
+    await userEvent.keyboard("{Escape}");
+    canvasElement.dataset.avatarAssertions = "passed";
+  },
 };
 
 // Real sandbox rules/state and screen, with a neutral viewer the interactive

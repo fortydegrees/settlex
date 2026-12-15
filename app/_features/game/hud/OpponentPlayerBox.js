@@ -7,7 +7,7 @@ import { CardStack } from "../cards/CardStack";
 import { PlayerAvatarStats } from "./PlayerAvatarStats";
 import { getOpponentResourceBadgeTone } from "./OpponentPlayerBoxUtils";
 import { ReplayHandCards } from "../cards/ReplayHandCards";
-import { PlayerChatMenu } from "../feed/PlayerChatMenu";
+import { PlayerAvatarMenu } from "../feed/PlayerChatMenu";
 
 const OpponentPlayerBoxComponent = ({
   player,
@@ -66,6 +66,7 @@ const OpponentPlayerBoxComponent = ({
           dangerPanelClassName,
         ].filter(Boolean).join(" ")}
         avatarClassName={dangerAvatarClassName}
+        avatarMenu={chatPlayer && <PlayerAvatarMenu player={chatPlayer} chatKey={String(player.id)} />}
         statsPanelChildrenClassName={revealHand ? "flex min-w-0 flex-1 items-center justify-start gap-x-ui-3" : undefined}
         statsPanelChildren={
           revealHand ? (
@@ -94,7 +95,6 @@ const OpponentPlayerBoxComponent = ({
           )
         }
       />
-      {chatPlayer && <PlayerChatMenu box player={chatPlayer} chatKey={String(player.id)} />}
       {/* While it is this seat's turn the dice rest here (TurnDice finds it). */}
       {diceDock ? <span className="opponent-player-box__dice-dock" data-turn-dice-anchor="opponent" aria-hidden={true} /> : null}
     </div>
