@@ -535,6 +535,12 @@ CSS transitions retarget from the current frame on reversal. Reduced motion remo
 duration, travel and scale. Field borders, meta links and game-menu rows inherit
 shared feedback timing. Feature components must not add their own overlay timers.
 
+For a compact action menu during play, use `settlehex-ui-quick-menu` on the
+Popover. The profile and mute actions start partially visible at full size,
+travel 3px over the 140ms feedback interval and close in 90ms. Check from
+click to visible options, including the first open. Keep the standard reveal
+for larger popovers such as the lobby player card.
+
 AccountEntryModal and AccountPageView wrap changing content in ResizeRegion. Keep
 fields mounted across sign-in/create-account mode changes; do not key/remount the
 form for a decorative transition. Error and guest/auth content resize in both

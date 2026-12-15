@@ -56,7 +56,7 @@ export function PlayerMenu({ player, chatKey, triggerClassName, triggerContent, 
   const profileHeader = showHeader && hasProfile;
   return (
     <Popover open={open} onOpenChange={setOpen} sideOffset={sideOffset} align="start"
-      className={`${showHeader ? "!w-56" : "min-w-[10rem]"} !rounded-panel !p-ui-1.5`}
+      className={`${showHeader ? "!w-56" : "settlehex-ui-quick-menu min-w-[10rem]"} !rounded-panel !p-ui-1.5`}
       triggerAriaLabel={`Player options for ${player.name}${muted ? ", muted" : ""}`}
       triggerClassName={triggerClassName} triggerContent={triggerContent}>
       <div data-player-chat="" className="grid">

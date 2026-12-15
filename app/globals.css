@@ -443,11 +443,20 @@
   .settlehex-ui-overlay-motion[data-side=right] { --overlay-x: calc(-1 * var(--overlay-travel)); --overlay-y: 0px; }
   .settlehex-ui-overlay-motion[data-starting-style],
   .settlehex-ui-overlay-motion[data-ending-style] { opacity: 0; transform: translate(var(--overlay-x), var(--overlay-y)); }
-  /* Popovers and menus scale in like dialogs; tooltips stay a quieter travel. */
-  .settlehex-ui-overlay-motion:not(.settlehex-ui-tooltip)[data-starting-style],
-  .settlehex-ui-overlay-motion:not(.settlehex-ui-tooltip)[data-ending-style] { transform: translate(var(--overlay-x), var(--overlay-y)) scale(var(--settlehex-ui-motion-reveal-scale)); }
+  /* Small action menus stay at reading size and show ink as soon as
+     Base UI positions them, including its first frame before the fade. */
+  @media (prefers-reduced-motion: no-preference) {
+    .settlehex-ui-quick-menu {
+      --overlay-duration: var(--settlehex-ui-motion-feedback);
+      --overlay-travel: calc(var(--settlehex-ui-motion-travel) / 2);
+    }
+    .settlehex-ui-quick-menu[data-starting-style] { opacity: .4; }
+  }
+  .settlehex-ui-overlay-motion:not(.settlehex-ui-tooltip, .settlehex-ui-quick-menu)[data-starting-style],
+  .settlehex-ui-overlay-motion:not(.settlehex-ui-tooltip, .settlehex-ui-quick-menu)[data-ending-style] { transform: translate(var(--overlay-x), var(--overlay-y)) scale(var(--settlehex-ui-motion-reveal-scale)); }
   /* Overlays leave faster than they arrive, accelerating away. */
   .settlehex-ui-overlay-motion:not(.settlehex-ui-tooltip)[data-ending-style] { transition-duration: var(--settlehex-ui-motion-exit); transition-timing-function: var(--settlehex-ui-motion-exit-ease); }
+  .settlehex-ui-overlay-motion.settlehex-ui-quick-menu[data-ending-style] { transition-duration: var(--settlehex-ui-motion-press); }
   .settlehex-ui-tooltip[data-ending-style] { transition-timing-function: var(--settlehex-ui-motion-exit-ease); }
   @media (max-width: 480px) { .settlehex-ui-dialog-surface { padding: var(--settlehex-ui-space-5); } }
   @media (prefers-reduced-transparency: reduce) {
@@ -461,6 +470,7 @@
   @media (prefers-reduced-motion: reduce) {
     .settlehex-ui-feed-composer { transition: none; }
     .settlehex-ui-button, .settlehex-ui-field, .settlehex-ui-overlay-motion { transition: none; }
+    .settlehex-ui-quick-menu[data-starting-style] { opacity: 1; }
     .settlehex-ui-button::before { transition: none; }
     .settlehex-ui-button:hover:not(:disabled),
     .settlehex-ui-button:active:not(:disabled),
