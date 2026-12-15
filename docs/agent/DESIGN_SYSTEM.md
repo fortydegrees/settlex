@@ -55,7 +55,7 @@ Check adoption in the [actual interaction](TESTING.md#visible-transitions).
 
 | Verb | Feel | Spec |
 | --- | --- | --- |
-| Hover | Brightens and lifts slightly; never instant, never nothing | 140ms standard. Buttons up 1px; rows, tabs, segments get a white wash. Rows: 55% wash, in 120ms, out 240ms (*target*) |
+| Hover | Brightens and lifts slightly | Movement settles in 140ms. Colour and opacity fade evenly over 190ms. Buttons rise 1px. Rows use a 55% wash with a shorter 120ms entry and a 240ms trail. |
 | Press | Sinks quickly, springs back | 90ms press easing (*target*). Buttons down 2px; tabs, segments, toggles scale .97; flat buttons dip 1px |
 | Focus | Ring only when navigating by keyboard | `FocusModality`; a ring after a mouse click or tap is a bug. Styling unchanged |
 | Select | Marker slides to the choice | 190ms. Switch thumb overshoots slightly and stretches while held (*target*) |
@@ -72,10 +72,17 @@ Check adoption in the [actual interaction](TESTING.md#visible-transitions).
   out the base button feedback. On a custom target, pair the hover treatment
   with `settlehex-ui-motion-feedback` on the element whose colour or opacity
   changes. Transitions on a parent don't cover properties changed separately
-  on a child or pseudo-element.
+  on a child or pseudo-element. For a bespoke rule use
+  `var(--settlehex-ui-motion-fade)` after each colour, shadow, opacity or filter
+  property. It includes duration and easing. Use the settling curve for movement.
+  Keep the line or shadow drawn at both ends so its colour can interpolate.
 - Keep the owner mounted for both directions. Pass `show` to a banner or use
-  `<Presence show={visible} collapse>` for an in-flow notice. Put its spacing
-  inside the fold. A resizing container alone leaves the text free to snap.
+  `<InlineNotice>{error}</InlineNotice>` for a short message. Clear the message
+  to close it. The default role is `alert`. Use `role="status"` for polite updates.
+  Place spacing on the notice and recovery controls in `actions` so they fold
+  together inside `Presence`. A gap on the parent still jumps at mount or removal.
+  `PendingLabel` holds space for both labels when a control or filter heading
+  changes to a spinner. Route changes can replace the entire filter section.
   Use `open` on shared overlays and the shared arrival cue for a one-way insert.
 - On a redesign, exercise the old interaction first. Preserve useful feedback
   through scrolling, resizing and interrupted input. Check that a subtle
@@ -130,9 +137,9 @@ Button weights follow the job, not the colour:
   Thin edge, 1px lift, 2px press.
 - **Quiet**: tools and chrome (utility, ghost, subtle, `IconButton`,
   `GlassPillButton`, game utilities). No edge; brightens, dips slightly.
-- **Text links** use `settlehex-ui-link` (`app/globals.css`): the underline
-  fades in on hover (140ms) instead of snapping, the caller's ink shifts on the
-  same timing, and a press dips 1px. Links that are always underlined add
+- **Text links** use `settlehex-ui-link` in `app/globals.css`. The underline
+  and ink fade together in both directions with the shared fade token.
+  A press dips 1px. Links that are always underlined add
   `settlehex-ui-link-underlined` (a soft underline that firms up on hover).
   Callers own colour and need a non-inline display for the dip.
 - **Changing numbers** (counts, badges, steppers, totals) use `AnimatedCount`
@@ -482,8 +489,10 @@ that approved palette.
 ## Shared motion owners (26 October 2026)
 
 The approved family is **quick, connected and lightly tactile**. Its canonical
-numbers live in `app/ui/theme.cjs`: feedback 140ms, selection 190ms, reveal 220ms,
-resize 240ms, update 180ms, with `cubic-bezier(.2,.8,.2,1)` settling. Recipes and
+values live in `app/ui/theme.cjs`. Feedback movement takes 140ms, selection 190ms,
+reveal 220ms, resize 240ms and update 180ms. The standard fade is 190ms linear.
+The movement curve `cubic-bezier(.2,.8,.2,1)` covers most of a short transition
+in its first two frames, which can make faint highlights look instant. Recipes and
 reduced-motion overrides live in `app/globals.css`; feature components do not
 copy durations, observers, timers or reverse animations. Legacy motion tokens
 remain for unmigrated surfaces; live feed arrivals now consume the update token.

@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState } from "react";
-import { Presence } from "../../../ui/Presence";
+import { InlineNotice } from "../../../ui/InlineNotice";
 import { useChatDraft } from "./useChatDraft";
 import { buildChatEntries, submitChatDraft } from "./chatMessages";
 import { CHAT_BLOCKED } from "../../../../lib/shared/chatModeration";
@@ -106,9 +106,9 @@ const ChatPanelComponent = ({
         }
       }}
     >
-      <Presence show={Boolean(draft.blockedText)} collapse className="col-span-full">
-        <div className="mb-ui-1 flex items-center justify-between gap-ui-1">
-          <span role="alert" className="type-caption text-ink-danger">{CHAT_BLOCKED}</span>
+      <InlineNotice
+        className="mb-ui-1 flex items-center justify-between gap-ui-1 type-caption text-ink-danger"
+        actions={
           <button type="button"
             className="settlehex-ui-focus settlehex-ui-link settlehex-ui-link-underlined -my-ui-1 -mr-ui-2 h-11 w-11 shrink-0 rounded-small type-action-small text-ink-primary"
             onClick={() => {
@@ -117,9 +117,11 @@ const ChatPanelComponent = ({
             }}>
             Edit
           </button>
-        </div>
-      </Presence>
-      {sendError && <p role="alert" className="col-span-full mb-ui-1 type-caption text-ink-danger">{sendError}</p>}
+        }
+      >
+        {draft.blockedText && CHAT_BLOCKED}
+      </InlineNotice>
+      <InlineNotice className="mb-ui-1 type-caption text-ink-danger">{sendError}</InlineNotice>
       <input
         ref={inputRef}
         type="text"

@@ -7,6 +7,7 @@ import {
   MapIcon, PaintBrushIcon, Squares2X2Icon, TrophyIcon, UserMinusIcon, UserPlusIcon, XCircleIcon,
 } from "@heroicons/react/20/solid";
 import { Button } from "../../../ui/Button";
+import { InlineNotice } from "../../../ui/InlineNotice";
 import { cn } from "../../../ui/cn";
 import { FeedTokenRow } from "../../game/feed/FeedTokenRow";
 import { ChatPanel } from "../../game/feed/ChatPanel";
@@ -56,13 +57,22 @@ function LobbyChatFeed({ lobby, account, onSend, composerDisabled, onKick }) {
   const renderEntry = (id, content) => {
     const entry = playerMap[id];
     if (!entry) return content;
-    if (entry.status === "unknown") return <>{content} <span role="status" className="type-caption text-ink-secondary">
-      Delivery unknown. Too old to retry.
-    </span> <Button type="button" size="sm" variant="ghost" onClick={() => outbox.dismiss(entry.requestId)}>Dismiss</Button></>;
-    if (entry.status === "failed") return <>{content} <span role="status" className="type-caption text-ink-danger">
-      Couldn’t confirm delivery.
-    </span> <Button type="button" size="sm" variant="ghost" title={entry.error}
-      disabled={lobby.starting || !onSend} onClick={() => outbox.retry(entry.requestId)}>Retry</Button></>;
+    if (entry.isYou && entry.requestId) {
+      const unknown = entry.status === "unknown";
+      return <>
+        {content}
+        <InlineNotice role="status"
+          className={cn("flex items-center gap-ui-1 type-caption", unknown ? "text-ink-secondary" : "text-ink-danger")}
+          actions={unknown ? (
+            <Button type="button" size="sm" variant="ghost" onClick={() => outbox.dismiss(entry.requestId)}>Dismiss</Button>
+          ) : (
+            <Button type="button" size="sm" variant="ghost" title={entry.error}
+              disabled={lobby.starting || !onSend} onClick={() => outbox.retry(entry.requestId)}>Retry</Button>
+          )}>
+          {unknown ? "Delivery unknown. Too old to retry." : entry.status === "failed" && "Couldn’t confirm delivery."}
+        </InlineNotice>
+      </>;
+    }
     const Icon = entry.kind === "activity" ? activityIcons[entry.event] ?? InformationCircleIcon : null;
     const canKick = entry.kickKey && latestKickRow.get(entry.kickKey) === id;
     if (!Icon && !canKick) return content;

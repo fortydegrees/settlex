@@ -2,6 +2,7 @@ import Image from "next/image";
 import { useRef } from "react";
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import { Button } from "../../../ui/Button";
+import { PendingLabel } from "../../../ui/PendingLabel";
 import { Dialog } from "../../../ui/Dialog";
 import { IconButton } from "../../../ui/IconButton";
 import { PlayerAvatarEmoji } from "../../account/PlayerAvatarEmoji";
@@ -157,21 +158,12 @@ export function MatchResultCard({
         Match stats
       </Button>
       <button
-        className="result-lobby settlehex-ui-focus settlehex-ui-link type-action-small"
+        className="result-lobby settlehex-ui-focus settlehex-ui-link justify-center type-action-small"
         onClick={actions.lobby}
         disabled={pending}
         aria-busy={pending || undefined}
       >
-        {/* Same label stack as Button's pending state: width stays put. */}
-        <span className="settlehex-ui-button-labels" data-pending={pending ? "true" : undefined}>
-          <span className="settlehex-ui-button-label inline-flex items-center justify-center" aria-hidden={pending || undefined}>
-            Back to lobby
-          </span>
-          <span className="settlehex-ui-button-pending inline-flex items-center justify-center gap-ui-2" aria-hidden={!pending || undefined}>
-            <span aria-hidden="true" className="settlehex-ui-spinner" />
-            Returning…
-          </span>
-        </span>
+        <PendingLabel pending={pending} pendingLabel="Returning…">Back to lobby</PendingLabel>
       </button>
     </Dialog>
   );

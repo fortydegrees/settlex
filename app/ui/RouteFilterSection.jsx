@@ -3,6 +3,8 @@
 import React, { useEffect, useOptimistic, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { PageSection } from "./PageFrame";
+import { InlineNotice } from "./InlineNotice";
+import { PendingLabel } from "./PendingLabel";
 import { SegmentedControl } from "./SegmentedControl";
 import { beginFilterNavigation, currentFilterHref, discardUnrelatedFilterNavigation, finishFilterNavigation, takeFilterRecoveryNotice } from "./filterNavigation";
 
@@ -42,16 +44,19 @@ export function RouteFilterSection({ title, description, label, value, options, 
     });
   };
 
+  // Navigation can remount this entire section. Keep the wait in the heading
+  // so returning to cached results never tears an extra row out of the list.
+  const heading = options?.length ? (
+    <PendingLabel pending={pending} pendingLabel="Updating results…" announce>{title}</PendingLabel>
+  ) : title;
+
   return (
-    <PageSection title={title} description={description} flush actions={options?.length ? (
+    <PageSection title={heading} description={description} flush actions={options?.length ? (
       <SegmentedControl label={label} options={options} value={selection} density={density} onValueChange={change} />
     ) : null}>
-      {pending && <p role="status" className="flex items-center gap-ui-2 px-ui-2 py-ui-1 type-caption text-ink-secondary">
-        <span aria-hidden="true" className="settlehex-ui-spinner" />Updating results…
-      </p>}
-      {restored && <p role="alert" className="px-ui-2 py-ui-1 type-caption text-ink-danger">
-        Couldn’t load that filter. Showing your previous results.
-      </p>}
+      <InlineNotice className="px-ui-2 py-ui-1 type-caption text-ink-danger">
+        {restored && "Couldn’t load that filter. Showing your previous results."}
+      </InlineNotice>
       <div aria-busy={pending || undefined} inert={pending || undefined}>{children}</div>
     </PageSection>
   );

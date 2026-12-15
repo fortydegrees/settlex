@@ -53,6 +53,16 @@ const meta = {
 export default meta;
 
 export const HostWaiting = { args: { lobby: lobby() } };
+export const ChatRetry = {
+  args: {
+    lobby: lobby(),
+    onSendMessage: async ({ requestId, retryAfter }) => {
+      await new Promise(resolve => setTimeout(resolve, 550));
+      if (retryAfter === undefined) throw new Error("Message not confirmed");
+      return { id: requestId };
+    },
+  },
+};
 export const HostLeave = {
   args: { lobby: lobby(), onLeave: fn(), onBack: fn() },
   play: async ({ canvasElement, args }) => {

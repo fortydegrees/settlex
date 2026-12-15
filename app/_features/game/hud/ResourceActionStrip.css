@@ -146,8 +146,8 @@
 
   .resource-action-hand::before {
     transition: opacity var(--settlehex-ui-motion-feedback) ease-out,
-      border-color var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle),
-      box-shadow var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle);
+      border-color var(--settlehex-ui-motion-fade),
+      box-shadow var(--settlehex-ui-motion-fade);
   }
 
   @starting-style {
@@ -255,7 +255,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .resource-action-strip .resource-action-selected {
-    transition: background-color var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle);
+    transition: background-color var(--settlehex-ui-motion-fade);
   }
 }
 

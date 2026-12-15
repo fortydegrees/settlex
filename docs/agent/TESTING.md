@@ -62,8 +62,9 @@ the route. Compare with the old behaviour when reworking a surface.
 1. Watch at normal speed. Exercise the applicable pairs, such as hover in/out,
    press/release, show/dismiss, expand/collapse or selection and reversal.
    Include details inside the control and anything displaced by the change.
-2. Verify a visible intermediate frame in each direction. A short recording
-   or frame samples work. Check the actual colour, opacity or position while
+2. Verify that the change remains perceptible across several frames in each
+   direction. Look again about 33ms into a fade and near its midpoint.
+   A short recording or frame samples work. Check the actual colour, opacity or position while
    in view, including on a full scrolling feed. A CSS duration, animation
    event, endpoint screenshot or passing `pnpm ui:check` alone can't show this.
 3. Reverse before settling where possible. Check reduced motion keeps the
@@ -80,7 +81,12 @@ playwright-cli --session="$PLAYWRIGHT_CLI_SESSION" run-code --filename=scripts/d
 ```
 
 Use a normal-motion desktop viewport. Inspect `instant` properties even when
-another part of the same control animated. Check `inspect` entries manually.
+another part of the same control animated. `frontLoaded` flags CSS fades whose
+timing covers at least 70% of the transition by 33ms (two frames at 60Hz).
+The percentage describes easing progress, including any delay. Use it to pick
+what to watch at normal speed. The actual pixels also depend on opacity,
+contrast, clipping and other layers. Fast movement is intentional and excluded
+from that warning. Check `inspect` entries manually.
 The probe only hovers reachable control centres. It samples common styles on
 existing elements. It cannot judge feel, clipping, dynamic popups or new nodes.
 Use the checks above for those and close the task-owned session when finished.

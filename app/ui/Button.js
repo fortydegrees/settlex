@@ -1,6 +1,7 @@
 import React from "react";
 import { cn } from "./cn";
 import { HeavyButton } from "./HeavyButton";
+import { PendingLabel } from "./PendingLabel";
 
 const SIZE_STYLES = {
   sm: "min-h-[2.75rem] px-ui-4 py-ui-2 type-action-small",
@@ -43,25 +44,13 @@ export const Button = React.forwardRef(function Button(
   ref
 ) {
   const resolvedVariant = VARIANT_ALIASES[variant] ?? variant;
-  // Wait (interaction grammar): a pending button shows the shared spinner and
-  // its pending label in place. Both labels share one grid cell and only one
-  // is visible, so the button keeps the width of the longer one and nothing
-  // around it moves.
   const tracksPending = pending !== undefined;
   // A disabled button drops keyboard focus. Where a button can go pending
   // while focused without being pressed (Load more under auto-load),
   // `pendingFocusable` keeps it focusable and inert instead.
   const inertWhilePending = Boolean(pending && pendingFocusable && !disabled);
   const content = !tracksPending ? children : (
-    <span className="settlehex-ui-button-labels" data-pending={pending ? "true" : undefined}>
-      <span className="settlehex-ui-button-label inline-flex min-w-0 items-center [justify-content:inherit] gap-ui-2" aria-hidden={pending || undefined}>
-        {children}
-      </span>
-      <span className="settlehex-ui-button-pending inline-flex min-w-0 items-center justify-center gap-ui-2" aria-hidden={!pending || undefined}>
-        <span aria-hidden="true" className="settlehex-ui-spinner" />
-        {pendingLabel}
-      </span>
-    </span>
+    <PendingLabel pending={pending} pendingLabel={pendingLabel}>{children}</PendingLabel>
   );
 
   const Control = heavy ? HeavyButton : "button";

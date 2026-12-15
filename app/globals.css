@@ -46,16 +46,20 @@
   .settlehex-dev-console-button:hover:not(:disabled) { filter: brightness(1.08); }
   .settlehex-dev-console-button-secondary { background: var(--settlehex-ui-border-console); color: var(--settlehex-ui-text-console-primary); }
   .settlehex-ui-dialog-backdrop { background: radial-gradient(circle at top, rgb(255 255 255 / .12), transparent 32%), rgb(15 23 42 / .42); }
-  /* Wait: one spinner everywhere; pending buttons stack both labels in one
-     cell so the width is locked to the longer one. */
+  /* Wait: keep the same space for the current label and the pending label. */
   .settlehex-ui-spinner { display: inline-block; width: 1em; height: 1em; flex-shrink: 0; border-radius: var(--settlehex-ui-radius-pill); border: 2px solid currentColor; border-top-color: transparent; animation: settlehex-ui-spin .8s linear infinite; }
-  .settlehex-ui-button-labels { display: grid; width: 100%; min-width: 0; justify-content: inherit; }
-  .settlehex-ui-button-labels > * { grid-area: 1 / 1; transition: opacity var(--settlehex-ui-motion-update) var(--settlehex-ui-motion-settle), visibility 0s; }
-  .settlehex-ui-button-labels[data-pending] > .settlehex-ui-button-label,
-  .settlehex-ui-button-labels:not([data-pending]) > .settlehex-ui-button-pending { opacity: 0; visibility: hidden; transition-delay: 0s, var(--settlehex-ui-motion-update); }
+  .settlehex-ui-pending-label { display: grid; width: 100%; min-width: 0; justify-content: inherit; }
+  /* Expose the new accessible name immediately. Only hide the outgoing
+     label visually after its fade, even when the request reverses quickly. */
+  .settlehex-ui-pending-label > * { grid-area: 1 / 1; transition: opacity var(--settlehex-ui-motion-fade), visibility 0s; }
+  .settlehex-ui-pending-label > [aria-hidden="true"] {
+    opacity: 0;
+    visibility: hidden;
+    transition-delay: 0s, var(--settlehex-ui-motion-fade-duration);
+  }
   @media (prefers-reduced-motion: reduce) {
     .settlehex-ui-spinner { animation-duration: 2.4s; }
-    .settlehex-ui-button-labels > * { transition: none; }
+    .settlehex-ui-pending-label > * { transition: none; }
   }
   .settlehex-ui-button-sheen { background: linear-gradient(120deg, transparent 20%, rgb(255 255 255 / .24) 45%, transparent 70%); }
   .settlehex-ui-swatch { box-shadow: 0 0 0 1px rgb(255 255 255 / .6); }
@@ -71,7 +75,7 @@
     color: var(--settlehex-ui-text-secondary);
     opacity: 0;
     pointer-events: none;
-    transition: opacity var(--settlehex-ui-motion-selection) var(--settlehex-ui-motion-settle);
+    transition: opacity var(--settlehex-ui-motion-fade);
   }
   .settlehex-ui-swatch[data-unavailable] .settlehex-ui-swatch-lock { opacity: 1; }
   @media (prefers-reduced-motion: reduce) {
@@ -170,7 +174,7 @@
   }
   .settlehex-ui-feed-header { border-bottom: 1px solid var(--settlehex-ui-decoration-edge); background: var(--settlehex-ui-surface-hover); }
   .settlehex-ui-feed-footer { border-top: 1px solid var(--settlehex-ui-decoration-ring); background: var(--settlehex-ui-decoration-fill); }
-  .settlehex-ui-feed-composer { background: var(--settlehex-ui-surface-pane); color: var(--settlehex-ui-text-primary); box-shadow: inset 0 0 0 1px var(--settlehex-ui-border-subtle); transition: background-color var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle); }
+  .settlehex-ui-feed-composer { background: var(--settlehex-ui-surface-pane); color: var(--settlehex-ui-text-primary); box-shadow: inset 0 0 0 1px var(--settlehex-ui-border-subtle); transition: background-color var(--settlehex-ui-motion-fade); }
   .settlehex-ui-feed-composer::placeholder { color: var(--settlehex-ui-text-muted); }
   .settlehex-ui-feed-composer:disabled { background: var(--settlehex-ui-surface-inset); color: var(--settlehex-ui-text-muted); cursor: not-allowed; }
   /* Secondary game chrome shares the product rules, with lighter over-board glass. */
@@ -221,9 +225,8 @@
     background: var(--settlehex-ui-button-face);
     color: var(--settlehex-ui-button-ink);
     box-shadow: inset 0 1px 0 var(--settlehex-ui-button-highlight), 0 2px 0 var(--settlehex-ui-button-base), 0 8px 16px -12px var(--settlehex-ui-button-shadow);
-    --settlehex-ui-button-material-transition: --settlehex-ui-button-top var(--settlehex-ui-motion-update), --settlehex-ui-button-bottom var(--settlehex-ui-motion-update), color var(--settlehex-ui-motion-update);
-    transition: var(--settlehex-ui-button-material-transition), transform var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle), box-shadow var(--settlehex-ui-motion-feedback), background-color var(--settlehex-ui-motion-feedback);
-    transition-timing-function: var(--settlehex-ui-motion-settle);
+    --settlehex-ui-button-material-transition: --settlehex-ui-button-top var(--settlehex-ui-motion-fade), --settlehex-ui-button-bottom var(--settlehex-ui-motion-fade), color var(--settlehex-ui-motion-fade);
+    transition: var(--settlehex-ui-button-material-transition), transform var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle), box-shadow var(--settlehex-ui-motion-fade), background-color var(--settlehex-ui-motion-fade);
   }
   .settlehex-ui-button::before {
     content: "";
@@ -234,7 +237,7 @@
     background: var(--settlehex-ui-button-hover-wash);
     opacity: 0;
     pointer-events: none;
-    transition: opacity var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle);
+    transition: opacity var(--settlehex-ui-motion-fade);
   }
   /* One material palette for compact controls and the larger play dock.
      Geometry and depth belong to the surface; colours do not fork by caller. */
@@ -370,15 +373,15 @@
     --heavy-offset: translateY(2px);
     --heavy-duration: var(--settlehex-ui-motion-press);
     --heavy-lift-ease: var(--settlehex-ui-motion-press-ease);
-    --heavy-depth-ease: var(--settlehex-ui-motion-press-ease);
+    --heavy-depth-motion: var(--settlehex-ui-motion-press) var(--settlehex-ui-motion-press-ease);
     box-shadow: inset 0 1px 0 var(--heavy-highlight), 0 1px 0 var(--heavy-edge), 0 8px 18px -12px var(--heavy-shadow);
   }
   @media (prefers-reduced-motion: no-preference) {
     .settlehex-ui-heavy-face {
       --heavy-duration: var(--settlehex-ui-motion-feedback);
       --heavy-lift-ease: cubic-bezier(.25, .55, .4, 1.11);
-      --heavy-depth-ease: var(--settlehex-ui-motion-settle);
-      --heavy-face-motion: transform var(--heavy-duration) var(--heavy-lift-ease), box-shadow var(--heavy-duration) var(--heavy-depth-ease);
+      --heavy-depth-motion: var(--settlehex-ui-motion-fade);
+      --heavy-face-motion: transform var(--heavy-duration) var(--heavy-lift-ease), box-shadow var(--heavy-depth-motion);
       transform: var(--heavy-offset, none);
       transition: var(--heavy-face-motion);
     }
@@ -408,7 +411,7 @@
     background: rgb(255 255 255 / .92);
     padding: var(--settlehex-ui-space-3) var(--settlehex-ui-space-4);
     color: var(--settlehex-ui-text-primary);
-    transition: border-color var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle);
+    transition: border-color var(--settlehex-ui-motion-fade);
   }
   .settlehex-ui-field::placeholder { color: var(--settlehex-ui-text-muted); }
   .settlehex-ui-field[aria-invalid="true"] { border-color: #be123c; }
@@ -712,15 +715,15 @@
 /* Shared motion pilot: semantic owners, no caller-specific timing. */
 @layer components {
   .settlehex-ui-segments { display: grid; position: relative; isolation: isolate; grid-template-columns: repeat(var(--segment-count), minmax(0, 1fr)); gap: var(--settlehex-ui-space-1); }
-  .settlehex-ui-segments > .settlehex-ui-segment { position: relative; z-index: 1; transition: color var(--settlehex-ui-motion-selection) var(--settlehex-ui-motion-settle), background-color var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle), transform var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle); }
+  .settlehex-ui-segments > .settlehex-ui-segment { position: relative; z-index: 1; transition: color var(--settlehex-ui-motion-fade), background-color var(--settlehex-ui-motion-fade), transform var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle); }
   .settlehex-ui-segments > .settlehex-ui-segment:active:not(:disabled) { transform: scale(var(--settlehex-ui-motion-press-scale)); transition-duration: var(--settlehex-ui-motion-selection), var(--settlehex-ui-motion-press), var(--settlehex-ui-motion-press); }
   .settlehex-ui-segments > .settlehex-ui-segment[aria-pressed=true] { background: transparent; box-shadow: none; }
   .settlehex-ui-segment-indicator { position: absolute; pointer-events: none; top: var(--settlehex-ui-space-1); bottom: var(--settlehex-ui-space-1); inset-inline-start: var(--settlehex-ui-space-1); width: calc((100% - (var(--segment-count) + 1) * var(--settlehex-ui-space-1)) / var(--segment-count)); border-radius: var(--settlehex-ui-radius-pill); background: var(--settlehex-ui-surface-selected); box-shadow: var(--settlehex-ui-shadow-selected); transform: translateX(calc(var(--segment-index) * (100% + var(--settlehex-ui-space-1)))); transition: transform var(--settlehex-ui-motion-selection) var(--settlehex-ui-motion-settle); }
   .settlehex-ui-segments:dir(rtl) > .settlehex-ui-segment-indicator { transform: translateX(calc(-1 * var(--segment-index) * (100% + var(--settlehex-ui-space-1)))); }
-  .settlehex-ui-switch { display: flex; align-items: center; justify-content: space-between; gap: var(--settlehex-ui-space-3); width: 100%; min-height: 2.75rem; border-radius: var(--settlehex-ui-radius-control); padding: 0 var(--settlehex-ui-space-2); text-align: start; transition: background-color var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle); }
+  .settlehex-ui-switch { display: flex; align-items: center; justify-content: space-between; gap: var(--settlehex-ui-space-3); width: 100%; min-height: 2.75rem; border-radius: var(--settlehex-ui-radius-control); padding: 0 var(--settlehex-ui-space-2); text-align: start; transition: background-color var(--settlehex-ui-motion-fade); }
   .settlehex-ui-switch:hover:not(:disabled) { background: var(--settlehex-ui-surface-hover); }
   .settlehex-ui-switch:disabled { opacity: .5; cursor: not-allowed; }
-  .settlehex-ui-switch-track { display: flex; flex: none; width: 2.75rem; height: 1.5rem; padding: var(--settlehex-ui-space-0-5); border-radius: var(--settlehex-ui-radius-pill); background: var(--settlehex-ui-surface-inset); transition: background-color var(--settlehex-ui-motion-selection) var(--settlehex-ui-motion-settle); }
+  .settlehex-ui-switch-track { display: flex; flex: none; width: 2.75rem; height: 1.5rem; padding: var(--settlehex-ui-space-0-5); border-radius: var(--settlehex-ui-radius-pill); background: var(--settlehex-ui-surface-inset); transition: background-color var(--settlehex-ui-motion-fade); }
   .settlehex-ui-switch-thumb { width: 1.25rem; height: 1.25rem; border-radius: var(--settlehex-ui-radius-pill); background: var(--settlehex-ui-surface-solid); box-shadow: var(--settlehex-ui-shadow-selected); transition: transform var(--settlehex-ui-motion-selection) var(--settlehex-ui-motion-overshoot), width var(--settlehex-ui-motion-press) var(--settlehex-ui-motion-press-ease); }
   /* Holding the switch stretches the thumb toward its next position. */
   .settlehex-ui-switch:active:not(:disabled) .settlehex-ui-switch-thumb { width: 1.5rem; }
@@ -743,21 +746,28 @@
   .settlehex-ui-resize[data-axis=width] > .settlehex-ui-resize-content { display: flex; align-items: flex-end; width: max-content; }
   .settlehex-ui-motion-feedback:active:not(:disabled), .settlehex-ui-feed-toggle:active:not(:disabled) { background-color: var(--settlehex-ui-surface-selected); transition-duration: var(--settlehex-ui-motion-press); }
   .settlehex-ui-game-menu-item:active:not(:disabled) { transform: translateY(1px); transition-duration: var(--settlehex-ui-motion-press); }
-  /* Let a faint wash or badge fade across the whole interval. The settling
-     curve is deliberately quicker at the start for movement and ink. */
+  /* Keep the soft wash and badge fades. Only movement settles quickly. */
   .settlehex-ui-motion-feedback, .settlehex-ui-game-menu-item {
     transition:
       background-color var(--settlehex-ui-motion-feedback) ease-in-out,
       opacity var(--settlehex-ui-motion-reveal) ease-in-out,
-      color var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle),
-      border-color var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle),
+      color var(--settlehex-ui-motion-fade),
+      border-color var(--settlehex-ui-motion-fade),
       transform var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle);
   }
   /* Text links (Hover, Press): the underline fades in rather than snapping, the
      callers' ink shifts on the same timing, and a press dips 1px. Links that are
      always underlined add -underlined: a soft underline that firms up on hover.
      Callers own colour; the link needs a non-inline display for the dip. */
-  .settlehex-ui-link { text-decoration-line: underline; text-decoration-thickness: from-font; text-underline-offset: 4px; text-decoration-color: transparent; transition: color var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle), text-decoration-color var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle), transform var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle); }
+  .settlehex-ui-link {
+    text-decoration-line: underline;
+    text-decoration-thickness: from-font;
+    text-underline-offset: 4px;
+    text-decoration-color: transparent;
+    transition: color var(--settlehex-ui-motion-fade), text-decoration-color var(--settlehex-ui-motion-fade),
+      background-color var(--settlehex-ui-motion-fade), box-shadow var(--settlehex-ui-motion-fade),
+      transform var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle);
+  }
   .settlehex-ui-link-underlined { text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); }
   @media (hover: hover) { .settlehex-ui-link:hover:not(:disabled), .settlehex-ui-link[data-popup-open] { text-decoration-color: currentColor; } }
   .settlehex-ui-link:active:not(:disabled) { transform: translateY(1px); transition-duration: var(--settlehex-ui-motion-press); transition-timing-function: var(--settlehex-ui-motion-press-ease); }
@@ -851,8 +861,8 @@
     padding-inline: calc(.75rem - 1px);
     cursor: pointer;
     color: var(--settlehex-ui-text-brand);
-    transition: opacity var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle),
-      background-color var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle);
+    transition: opacity var(--settlehex-ui-motion-fade),
+      background-color var(--settlehex-ui-motion-fade);
   }
   .settlehex-ui-feed-toggle[aria-expanded="false"]:is(:focus-visible, :hover:not([data-ignore-hover])) {
     background: var(--settlehex-ui-surface-hover);
@@ -951,18 +961,32 @@
 @layer components {
   .settlehex-ui-selectable-row { position: relative; isolation: isolate; display: block; width: 100%; min-height: 2.75rem; padding: var(--settlehex-ui-space-2) var(--settlehex-ui-space-3); border-radius: var(--settlehex-ui-radius-small); text-align: start; }
   .settlehex-ui-selectable-row[data-density="compact"] { min-height: 0; padding: var(--settlehex-ui-space-0-5) var(--settlehex-ui-space-1-5); }
+  .settlehex-ui-data-row::before, .settlehex-ui-data-row::after,
   .settlehex-ui-selectable-row::before, .settlehex-ui-selectable-row::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; opacity: 0; }
-  .settlehex-ui-selectable-row::after { background: var(--settlehex-ui-surface-current); transition: opacity var(--settlehex-ui-motion-selection) var(--settlehex-ui-motion-settle); }
+  .settlehex-ui-selectable-row::after { background: var(--settlehex-ui-surface-current); transition: opacity var(--settlehex-ui-motion-fade); }
+  .settlehex-ui-data-row::after { background: var(--settlehex-ui-surface-inset); transition: opacity var(--settlehex-ui-motion-fade); }
+  .settlehex-ui-data-row[data-current="true"]::after,
   .settlehex-ui-selectable-row[data-current="true"]::after { opacity: 1; }
-  .settlehex-ui-selectable-row::before { background: var(--settlehex-ui-surface-row-wash); transition: opacity var(--settlehex-ui-motion-row-out) var(--settlehex-ui-motion-settle), background-color var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle); }
+  .settlehex-ui-data-row::before, .settlehex-ui-selectable-row::before {
+    background: var(--settlehex-ui-surface-row-wash);
+    transition: opacity var(--settlehex-ui-motion-fade), background-color var(--settlehex-ui-motion-fade);
+    transition-duration: var(--settlehex-ui-motion-row-out), var(--settlehex-ui-motion-feedback);
+  }
+  .settlehex-ui-data-row[data-interactive="true"],
   .settlehex-ui-selectable-row[role="button"] { cursor: pointer; }
   .settlehex-ui-selectable-row[data-disabled] { cursor: not-allowed; opacity: .6; }
   @media (hover: hover) {
-    .settlehex-ui-selectable-row[role="button"]:not([data-disabled]):hover::before { opacity: 1; transition-duration: var(--settlehex-ui-motion-row-in), var(--settlehex-ui-motion-feedback); }
+    .settlehex-ui-data-row[data-interactive="true"]:hover::before,
+    .settlehex-ui-selectable-row[role="button"]:not([data-disabled]):hover::before {
+      opacity: 1;
+      transition-duration: var(--settlehex-ui-motion-row-in), var(--settlehex-ui-motion-feedback);
+    }
   }
+  .settlehex-ui-data-row[data-interactive="true"]:active::before,
   .settlehex-ui-selectable-row[role="button"]:not([data-disabled]):active::before,
   .settlehex-ui-selectable-row[data-keyboard-pressed="true"]::before { opacity: 1; background: var(--settlehex-ui-surface-row-wash-press); transition-duration: var(--settlehex-ui-motion-press); }
   @media (prefers-reduced-motion: reduce) {
+    .settlehex-ui-data-row::before, .settlehex-ui-data-row::after,
     .settlehex-ui-selectable-row::before, .settlehex-ui-selectable-row::after { transition: none; }
   }
 }
@@ -974,15 +998,15 @@
     position: relative; isolation: isolate; min-height: 2.75rem; min-width: 2.75rem;
     cursor: pointer;
     transition: transform var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle),
-      background-color var(--settlehex-ui-motion-selection) var(--settlehex-ui-motion-settle),
-      color var(--settlehex-ui-motion-selection) var(--settlehex-ui-motion-settle),
-      box-shadow var(--settlehex-ui-motion-selection) var(--settlehex-ui-motion-settle);
+      background-color var(--settlehex-ui-motion-fade),
+      color var(--settlehex-ui-motion-fade),
+      box-shadow var(--settlehex-ui-motion-fade);
   }
   .settlehex-ui-choice::before {
     content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
     pointer-events: none; background: var(--settlehex-ui-surface-row-hover); opacity: 0;
-    transition: opacity var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle),
-      background-color var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle);
+    transition: opacity var(--settlehex-ui-motion-fade),
+      background-color var(--settlehex-ui-motion-fade);
   }
   @media (hover: hover) {
     .settlehex-ui-choice:hover:not(:disabled):not([aria-disabled="true"])::before { opacity: 1; }
@@ -1046,7 +1070,6 @@
   .settlehex-ui-site-link {
     color: var(--settlehex-ui-text-hud-on-glass);
     text-decoration-line: none;
-    transition: color var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle), text-decoration-color var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle), background-color var(--settlehex-ui-motion-selection) var(--settlehex-ui-motion-settle), transform var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle);
   }
   /* Keep the underline drawn throughout the link's colour fade. Shadow
      only the painted ink so a transparent line leaves no shadow at rest. */
@@ -1087,16 +1110,7 @@
     .settlehex-ui-data-head, .settlehex-ui-data-row { grid-template-columns: var(--data-list-columns); column-gap: var(--settlehex-ui-space-5); padding-inline: var(--settlehex-ui-space-3); }
     .settlehex-ui-data-group { padding-inline: var(--settlehex-ui-space-3); }
   }
-  .settlehex-ui-data-row::before, .settlehex-ui-data-row::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; opacity: 0; }
-  .settlehex-ui-data-row::after { background: var(--settlehex-ui-surface-inset); transition: opacity var(--settlehex-ui-motion-selection) var(--settlehex-ui-motion-settle); }
-  .settlehex-ui-data-row[data-current="true"]::after { opacity: 1; }
   .settlehex-ui-data-current-tag { background: var(--settlehex-ui-text-brand); color: var(--settlehex-ui-surface-selected); font-weight: 600; }
-  .settlehex-ui-data-row::before { background: var(--settlehex-ui-surface-row-wash); transition: opacity var(--settlehex-ui-motion-row-out) var(--settlehex-ui-motion-settle), background-color var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle); }
-  .settlehex-ui-data-row[data-interactive="true"] { cursor: pointer; }
-  @media (hover: hover) {
-    .settlehex-ui-data-row[data-interactive="true"]:hover::before { opacity: 1; transition-duration: var(--settlehex-ui-motion-row-in), var(--settlehex-ui-motion-feedback); }
-  }
-  .settlehex-ui-data-row[data-interactive="true"]:active::before { opacity: 1; background: var(--settlehex-ui-surface-row-wash-press); transition-duration: var(--settlehex-ui-motion-press); }
   .settlehex-ui-data-target { min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; text-decoration: none; cursor: pointer; }
   .settlehex-ui-data-target:empty { position: absolute; inset: 0; z-index: 1; }
   .settlehex-ui-data-target::after { content: ""; position: absolute; inset: 0; border-radius: var(--settlehex-ui-radius-small); }
@@ -1109,7 +1123,7 @@
   .settlehex-ui-page-state-icon { background: var(--settlehex-ui-surface-inset); color: var(--settlehex-ui-text-brand); }
   .settlehex-ui-page-state[data-variant="error"] .settlehex-ui-page-state-icon { background: var(--settlehex-ui-feedback-danger-face); color: var(--settlehex-ui-feedback-danger-marker); }
   @media (prefers-reduced-motion: reduce) {
-    .settlehex-ui-site-link, .settlehex-ui-data-row::before, .settlehex-ui-data-row::after { transition: none; }
+    .settlehex-ui-site-link { transition: none; }
     .settlehex-ui-skeleton { animation: none; }
   }
 }
@@ -1122,7 +1136,7 @@
    The current beat in replay takes the transcript wash as a whole. */
 @layer components {
   .settlehex-ui-log-list { display: flex; flex-direction: column; gap: var(--settlehex-ui-space-1); }
-  .settlehex-ui-log-beat { border-radius: var(--settlehex-ui-radius-small); transition: background-color var(--settlehex-ui-motion-selection) var(--settlehex-ui-motion-settle); }
+  .settlehex-ui-log-beat { border-radius: var(--settlehex-ui-radius-small); transition: background-color var(--settlehex-ui-motion-fade); }
   .settlehex-ui-log-beat[data-current="true"] { background: var(--settlehex-ui-surface-current); }
   .settlehex-ui-log-target[data-density="compact"] { padding: 0; }
   .settlehex-ui-log-line { display: flex; align-items: flex-start; gap: var(--settlehex-ui-space-2); padding: var(--settlehex-ui-space-0-5) var(--settlehex-ui-space-1-5); }

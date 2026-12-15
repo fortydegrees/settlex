@@ -92,7 +92,7 @@
   :is(.settlehex-hud-avatar, .mobile-player-avatar) .settlehex-ui-choice::before {
     transition:
       opacity var(--settlehex-ui-motion-reveal) ease-in-out,
-      background-color var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle);
+      background-color var(--settlehex-ui-motion-fade);
   }
 }
 .settlehex-hud-avatar--danger {
@@ -224,7 +224,7 @@
 /* Out-of-turn actions use the inventory. Turn ownership lives on the portrait. */
 .mobile-player-inventory {
   transition:
-    background-color var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle),
+    background-color var(--settlehex-ui-motion-fade),
     border-color var(--settlehex-ui-motion-resize) var(--settlehex-ui-motion-settle),
     box-shadow var(--settlehex-ui-motion-resize) var(--settlehex-ui-motion-settle);
 }
@@ -371,8 +371,8 @@
    the build dock card springs its lift and scale inline. */
 .settlehex-hud-dock-card {
   transition:
-    border-color var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle),
-    box-shadow var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle);
+    border-color var(--settlehex-ui-motion-fade),
+    box-shadow var(--settlehex-ui-motion-fade);
 }
 
 /* The phone paints the hover wash on the button, independently of the
@@ -381,7 +381,7 @@
 .settlehex-hud-resource-trigger {
   transition:
     background-color var(--settlehex-ui-motion-feedback) ease-in-out,
-    filter var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle),
+    filter var(--settlehex-ui-motion-fade),
     transform var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle);
 }
 @media (hover: hover) {
@@ -400,11 +400,11 @@
 /* Quiet resource choices share their hover and press across the hand drawers. */
 .resource-drawer-light .resource-drawer-tile {
   transition:
-    background-color var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle),
-    border-color var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle),
-    box-shadow var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle),
+    background-color var(--settlehex-ui-motion-fade),
+    border-color var(--settlehex-ui-motion-fade),
+    box-shadow var(--settlehex-ui-motion-fade),
     transform var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle),
-    opacity var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle);
+    opacity var(--settlehex-ui-motion-fade);
 }
 .resource-drawer-light .resource-drawer-tile:enabled:active {
   transform: scale(var(--settlehex-ui-motion-press-scale));

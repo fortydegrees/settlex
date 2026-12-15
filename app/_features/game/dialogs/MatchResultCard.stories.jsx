@@ -38,6 +38,9 @@ function ResultExample({
   matchMetadata = metadata,
   avatarMap = emojiMap,
   onStats,
+  onLobby = fn(),
+  lobbyReturnError,
+  matchAlertResumePending,
 }) {
   const [open, setOpen] = useState(!closed);
   const result = getMatchResult({ scoreboard, reason, viewerId, metadata: matchMetadata, emojiMap: avatarMap, ratingResult });
@@ -52,7 +55,9 @@ function ResultExample({
         isWinner={viewerId === winner.id}
         onClose={() => setOpen(false)}
         onViewSummary={onStats}
-        onLobby={fn()}
+        onLobby={onLobby}
+        lobbyReturnError={lobbyReturnError}
+        matchAlertResumePending={matchAlertResumePending}
       />
       {!open && <PostgameResultsButton onShow={() => setOpen(true)} />}
     </div>
@@ -68,6 +73,19 @@ const meta = {
 export default meta;
 
 export const Winner = {};
+function ReturnFailureExample(args) {
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  return <ResultExample {...args} matchAlertResumePending={pending} lobbyReturnError={error}
+    onLobby={async () => {
+      setError("");
+      setPending(true);
+      await new Promise(resolve => setTimeout(resolve, 550));
+      setPending(false);
+      setError("Couldn’t return to the lobby. Try again.");
+    }} />;
+}
+export const LobbyReturnFailure = { render: (args) => <ReturnFailureExample {...args} /> };
 export const OpponentWon = {
   args: {
     scoreboard: [

@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { Button } from "./Button";
+import { InlineNotice } from "./InlineNotice";
 import { AutoLoadTrigger } from "./AutoLoadTrigger";
 import { describeListProgress } from "./pageKit";
 
@@ -52,12 +53,10 @@ export function LoadMore({ shown, total, hasMore, pending = false, error = "", o
           {text}
         </p>
         {canLoadMore ? (
-          <div className="flex w-full flex-col items-center gap-ui-2 sm:w-auto sm:flex-row">
-            {error ? (
-              <p role="alert" className="type-caption text-ink-danger">
-                {error}
-              </p>
-            ) : null}
+          <div className="flex w-full flex-col items-center sm:w-auto sm:flex-row">
+            <InlineNotice className="pb-ui-2 type-caption text-ink-danger sm:pr-ui-2 sm:pb-0">
+              {error}
+            </InlineNotice>
             <Button
               ref={trackButton}
               variant="secondary"

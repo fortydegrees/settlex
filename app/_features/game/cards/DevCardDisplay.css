@@ -84,9 +84,9 @@
   /* Transform follows the pointer magnify (set inline), so it keeps its quick
      120ms; feedback and the press dip use the shared timing. */
   transition: transform 120ms ease,
-    opacity var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle),
-    filter var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle),
-    box-shadow var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle),
+    opacity var(--settlehex-ui-motion-fade),
+    filter var(--settlehex-ui-motion-fade),
+    box-shadow var(--settlehex-ui-motion-fade),
     translate var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle);
   width: 52px;
   will-change: transform;
@@ -106,7 +106,7 @@
   border-radius: inherit;
   opacity: 0;
   pointer-events: none;
-  transition: opacity var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle), background var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle);
+  transition: opacity var(--settlehex-ui-motion-fade), background var(--settlehex-ui-motion-fade);
 }
 
 .devcard-playable {
@@ -166,7 +166,7 @@
   border-radius: inherit;
   opacity: 0;
   pointer-events: none;
-  transition: opacity var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle), background var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle);
+  transition: opacity var(--settlehex-ui-motion-fade), background var(--settlehex-ui-motion-fade);
 }
 
 .devcard-disabled .devcard-image {

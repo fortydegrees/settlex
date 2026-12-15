@@ -115,6 +115,10 @@ const variables = {
   '--settlehex-ui-motion-update': '180ms', '--settlehex-ui-motion-travel': '6px',
   '--settlehex-ui-motion-reveal-scale': '.985',
   '--settlehex-ui-motion-press-scale': '.97',
+  // Hover colour and opacity should keep changing across the whole interval.
+  // The faster initial response of settle is for movement.
+  '--settlehex-ui-motion-fade-duration': '190ms',
+  '--settlehex-ui-motion-fade': 'var(--settlehex-ui-motion-fade-duration) linear',
   '--settlehex-ui-motion-settle': 'cubic-bezier(.2, .8, .2, 1)',
   // Interaction grammar (3 Dec 2026): presses sink faster than hovers; exits
   // leave faster than entrances and accelerate away; rows fade in quickly and

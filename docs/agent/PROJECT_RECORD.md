@@ -1,5 +1,18 @@
 # Project record and provenance
 
+## 15 December 2026 — visible hover feedback and recovery
+
+On build 21, a 140ms underline using the movement curve completed roughly
+three quarters of its fade in 33ms. The shared fade in `app/ui/theme.cjs`
+spreads that change over 190ms. Rows retain their shorter entry and longer
+trail. The pointer audit flags early completion in each direction for visual
+review. Keyboard focus, input and game state take effect immediately.
+
+`InlineNotice` uses `Presence` to fold a message, its spacing and any actions
+together. `PendingLabel` shares one space between the idle and waiting states
+of buttons and filter headings, avoiding a temporary row that would disappear
+when navigation restores cached results.
+
 ## 15 December 2026 — returning to a game
 
 The desktop log and chat open together for each new match. Saved dimensions

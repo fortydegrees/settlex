@@ -46,7 +46,7 @@
 }
 .seatOpen {
   background: rgb(255 255 255 / .5);
-  box-shadow: none;
+  box-shadow: inset 0 0 0 2px transparent;
   outline: 2px dashed rgb(47 117 204 / .45);
   outline-offset: -2px;
 }
@@ -54,15 +54,28 @@
 button.seatOpen {
   cursor: pointer;
 }
-@media (prefers-reduced-motion: no-preference) {
-  button.seatOpen {
-    transition: background-color var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle),
-      outline-color var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle);
+/* Outline style is discrete. Fill the gaps between dashes with a second
+   stroke, leaving the real outline available for immediate keyboard focus. */
+@media (hover: hover) {
+  button.seatOpen:enabled:hover {
+    background: var(--settlehex-ui-surface-selected);
+    box-shadow: inset 0 0 0 2px var(--settlehex-ui-text-link);
+    outline-color: transparent;
   }
 }
-button.seatOpen:is(:hover, :focus-visible) {
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  button.seatOpen:not(:focus-visible) {
+    transition: background-color var(--settlehex-ui-motion-fade),
+      box-shadow var(--settlehex-ui-motion-fade),
+      outline-color var(--settlehex-ui-motion-fade);
+  }
+}
+button.seatOpen:enabled:focus-visible {
   outline: 2px solid var(--settlehex-ui-text-link);
   background: var(--settlehex-ui-surface-selected);
+}
+@media (forced-colors: active) {
+  button.seatOpen:enabled:hover { outline: 2px solid Highlight; }
 }
 
 /* Your piece sits on the corner of your avatar, in your colour. */
@@ -137,7 +150,7 @@ button.seatOpen:is(:hover, :focus-visible) {
 @media (prefers-reduced-motion: no-preference) {
   button.tile {
     transition: transform var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle),
-      box-shadow var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle);
+      box-shadow var(--settlehex-ui-motion-fade);
   }
   @media (hover: hover) {
     button.tile:is(:hover, [data-popup-open]) { transform: translateY(-2px); }

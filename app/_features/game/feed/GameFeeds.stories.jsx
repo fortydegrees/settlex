@@ -75,6 +75,27 @@ export const LiveChat = {
   },
 };
 
+export const ChatSendFailure = {
+  render: () => stage(
+    <ChatPanel playerID="0" playerMap={playerMap} chatMessages={messages} panelClassName={frameClassName}
+      sendChatMessage={async () => {
+        await new Promise(resolve => setTimeout(resolve, 550));
+        throw new Error("Couldn’t send. Try again.");
+      }} />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const input = canvas.getByRole("textbox", { name: "Chat message" });
+    await userEvent.type(input, "Hello{enter}");
+    const notice = await canvas.findByRole("alert");
+    expect(notice).toHaveTextContent("Couldn’t send. Try again.");
+    expect(input).toHaveValue("Hello");
+    await userEvent.clear(input);
+    await waitFor(() => expect(notice).not.toBeInTheDocument());
+    expect(input).toHaveFocus();
+  },
+};
+
 // Simulate a false positive so the notice can be exercised without
 // displaying offensive text in the component catalogue.
 const recoverableText = "Anyone want to trade a brick for some ore?";

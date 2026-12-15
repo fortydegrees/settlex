@@ -4,6 +4,7 @@ import { XMarkIcon } from "@heroicons/react/24/outline";
 import { MatchResultCard } from "./MatchResultCard";
 import { Dialog } from "../../../ui/Dialog";
 import { Button } from "../../../ui/Button";
+import { InlineNotice } from "../../../ui/InlineNotice";
 import { DisplayText } from "../../../ui/DisplayText";
 import { getPlayerNameHex } from "../../theme/playerColors.js";
 import { getScoreboardWinner } from "../model/gameScreenDisplayModel";
@@ -89,11 +90,9 @@ export function GameOverModal({
             <span>{matchAlertResume.label}</span>
           </label>
 
-          {matchAlertResume.error ? (
-            <div className="mt-ui-3 settlehex-ui-inline-error p-ui-3">
-              <p className="type-label text-ink-danger" role="alert">
-                {matchAlertResume.error}
-              </p>
+          <InlineNotice
+            className="mt-ui-3 settlehex-ui-inline-error p-ui-3 type-label text-ink-danger"
+            actions={
               <div className="mt-ui-3 flex flex-wrap gap-ui-2">
                 <Button pending={matchAlertResume.pending} pendingLabel="Retrying…"
                   type="button"
@@ -112,12 +111,14 @@ export function GameOverModal({
                   Continue without alerts
                 </Button>
               </div>
-            </div>
-          ) : null}
+            }
+          >
+            {matchAlertResume.error}
+          </InlineNotice>
         </div>
       ) : null;
 
-  const returnNotice = lobbyReturnError && <p role="alert" className="type-body-small text-ink-danger">{lobbyReturnError}</p>;
+  const returnNotice = <InlineNotice className="pb-ui-2 type-body-small text-ink-danger">{lobbyReturnError}</InlineNotice>;
 
   if (result) {
     return <MatchResultCard open={open} title={title} reason={result.reason} rows={result.rows} core={core}

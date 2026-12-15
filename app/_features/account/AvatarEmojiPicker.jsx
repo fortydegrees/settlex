@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, MagnifyingGlassIcon } from "@heroicons/react/20/solid";
 import { Button } from "../../ui/Button";
 import { IconButton } from "../../ui/IconButton";
+import { InlineNotice } from "../../ui/InlineNotice";
 import { Input } from "../../ui/Input";
 import { Select } from "../../ui/Select";
 import { ToggleButton } from "../../ui/ToggleButton";
@@ -129,8 +130,12 @@ export function AvatarEmojiPicker({ value, onChange, onBrowse, browseRef }) {
           <MagnifyingGlassIcon className="h-4 w-4" aria-hidden="true" />All emoji
         </Button>
       </div>
-      {failed && <p role="alert" className="type-body-small text-ink-danger">Couldn’t load emoji. Try again.</p>}
-      <EmojiGrid compact entries={quickPicks} value={value} onPick={onChange} />
+      <div>
+        <InlineNotice className="pb-ui-2 type-body-small text-ink-danger">
+          {failed && "Couldn’t load emoji. Try again."}
+        </InlineNotice>
+        <EmojiGrid compact entries={quickPicks} value={value} onPick={onChange} />
+      </div>
     </div>
   );
 }
