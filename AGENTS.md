@@ -24,6 +24,12 @@ See [architecture](docs/architecture/overview.md) and
 - For UI work, start with [UI context](docs/agent/UI_CONTEXT.md), [design system](docs/agent/DESIGN_SYSTEM.md) and the existing
   [component catalog](docs/agent/UI_CATALOG.md). Reuse existing components and
   verify their meaningful states in Storybook or the game dev surfaces.
+- For every new or changed interaction, including small HUD details and error
+  messages, use the [shared motion rules](docs/agent/DESIGN_SYSTEM.md#interaction-grammar-locked-3-december-2026).
+  Check what appears, disappears, moves or changes emphasis. Preserve subtle
+  transitions in both directions. Before calling it done, [watch the change in
+  its actual context](docs/agent/TESTING.md#visible-transitions) and say what
+  you verified, what intentionally stays instant and any gaps.
 - For server-backed controls, use the [interaction patterns](docs/agent/DESIGN_SYSTEM.md#controls-that-contact-the-server) and verify feedback with a [delayed response](docs/agent/TESTING.md#server-backed-controls).
 - Record significant architectural decisions in
   [the project record](docs/agent/PROJECT_RECORD.md).

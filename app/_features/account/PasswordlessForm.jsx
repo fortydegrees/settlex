@@ -6,6 +6,7 @@ import { BrandWordmark } from "../../ui/DisplayText";
 import { Button } from "../../ui/Button";
 import { IconButton } from "../../ui/IconButton";
 import { Input } from "../../ui/Input";
+import { Presence } from "../../ui/Presence";
 import { ProfileAvatar } from "../profile/ProfileParts";
 import { ProviderIcon } from "./ProviderIcon";
 import { describeFailure } from "./ProfileFields";
@@ -121,7 +122,13 @@ export function PasswordlessForm({
     </div>
   );
 
-  const feedback = error && <p role="alert" className="type-body-small text-ink-danger">{error}</p>;
+  // Fold the space above the message with the text. A separate grid row
+  // would add/remove a full gap in a single frame.
+  const feedback = (
+    <Presence show={Boolean(error)} collapse>
+      <p role="alert" className={`${checking ? "pt-ui-3" : "pt-ui-4"} type-body-small text-ink-danger`}>{error}</p>
+    </Presence>
+  );
   if (checking) return (
     <div key="code" className="grid gap-ui-3 text-center">
       <IconButton aria-label="Change email" variant="ghost" disabled={Boolean(busy)}
@@ -138,12 +145,14 @@ export function PasswordlessForm({
         Use the link or code sent to<br />
         <strong className="break-all text-ink-primary">{sent.email}</strong>
       </p>
-      <Input ref={input} autoComplete="one-time-code" type="text" inputMode="numeric"
-        aria-label="6-digit code" aria-invalid={Boolean(error)} readOnly={Boolean(busy)}
-        value={code} className={`type-verification-code ${styles.code}`} placeholder="000000"
-        onChange={(event) => check(event.target.value)}
-        onPaste={(event) => { event.preventDefault(); check(event.clipboardData.getData("text")); }} />
-      {feedback}
+      <div>
+        <Input ref={input} autoComplete="one-time-code" type="text" inputMode="numeric"
+          aria-label="6-digit code" aria-invalid={Boolean(error)} readOnly={Boolean(busy)}
+          value={code} className={`type-verification-code ${styles.code}`} placeholder="000000"
+          onChange={(event) => check(event.target.value)}
+          onPaste={(event) => { event.preventDefault(); check(event.clipboardData.getData("text")); }} />
+        {feedback}
+      </div>
       <div className="flex min-h-[2.75rem] items-center justify-center type-label text-ink-secondary">
         {busy ? (
           <span role="status" className="inline-flex items-center gap-ui-2">
@@ -158,10 +167,14 @@ export function PasswordlessForm({
   return (
     <form key="entry" className="grid gap-ui-4" noValidate
       onSubmit={(event) => { event.preventDefault(); void submit("send"); }}>
-      <div className="settlehex-ui-brand-heading settlehex-ui-brand-heading-compact my-ui-1 text-center">
-        <BrandWordmark />
+      <div className="text-center">
+        <div className="settlehex-ui-brand-heading settlehex-ui-brand-heading-compact my-ui-1">
+          <BrandWordmark />
+        </div>
+        <Presence show={Boolean(emailLink?.error && !email)} collapse>
+          <p role="alert" className="pt-ui-4 type-body-small text-ink-danger">{emailLink?.error}</p>
+        </Presence>
       </div>
-      {emailLink?.error && !email && <p role="alert" className="text-center type-body-small text-ink-danger">{emailLink.error}</p>}
       {ranked && <p className="text-center type-body-small text-ink-secondary">Log in to play ranked.</p>}
       {providers.length > 0 && (
         <>
@@ -179,16 +192,18 @@ export function PasswordlessForm({
           </div>
         </>
       )}
-      <label className="grid gap-ui-2 type-label text-ink-primary">
-        Email
-        <span className="relative">
-          <EnvelopeIcon aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-muted" />
-          <Input ref={address} type="email" autoComplete="email" maxLength={254} value={email}
-            readOnly={Boolean(busy)} placeholder="you@example.com" className="pl-ui-12"
-            onChange={(event) => { setEmail(event.target.value); setError(""); }} />
-        </span>
-      </label>
-      {feedback}
+      <div>
+        <label className="grid gap-ui-2 type-label text-ink-primary">
+          Email
+          <span className="relative">
+            <EnvelopeIcon aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-muted" />
+            <Input ref={address} type="email" autoComplete="email" maxLength={254} value={email}
+              readOnly={Boolean(busy)} placeholder="you@example.com" className="pl-ui-12"
+              onChange={(event) => { setEmail(event.target.value); setError(""); }} />
+          </span>
+        </label>
+        {feedback}
+      </div>
       <Button type="submit" size="lg" pending={busy === "send"} disabled={Boolean(busy)} pendingLabel="Sending…">
         Continue with email
       </Button>

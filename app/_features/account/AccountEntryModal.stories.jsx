@@ -229,3 +229,51 @@ export const Passwordless = {
     expect(await dialog.findByLabelText("6-digit code")).toHaveValue("");
   },
 };
+
+// A resizing dialog used to hide the fact that its validation text snapped.
+// Sample the actual alert, excluding the dialog's own opening animation.
+export const PasswordlessFeedback = {
+  args: Passwordless.args,
+  play: async ({ canvasElement }) => {
+    delete canvasElement.dataset.feedbackChecked;
+    const screen = within(canvasElement.ownerDocument.body);
+    const dialog = await screen.findByRole("dialog");
+    const email = within(dialog).getByLabelText("Email");
+    const submit = within(dialog).getByRole("button", { name: "Continue with email" });
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const read = () => {
+      const alert = dialog.querySelector('[role="alert"]');
+      let opacity = alert ? 1 : 0;
+      for (let node = alert; node && node !== dialog; node = node.parentElement) {
+        opacity *= Number(getComputedStyle(node).opacity);
+      }
+      return { opacity, height: dialog.offsetHeight, mounted: Boolean(alert) };
+    };
+    const observe = async (act, shown) => {
+      const frames = [read()];
+      let frame;
+      const sample = () => {
+        frames.push(read());
+        frame = requestAnimationFrame(sample);
+      };
+      sample();
+      try {
+        await act();
+        await waitFor(() => expect(read()).toMatchObject({ mounted: shown, opacity: Number(shown) }));
+      } finally {
+        cancelAnimationFrame(frame);
+      }
+      const start = frames[0].height;
+      const end = read().height;
+      expect(shown ? end > start : end < start).toBe(true);
+      const fading = frames.filter(({ opacity }) => opacity > 0 && opacity < 1);
+      if (reduced) expect(fading).toHaveLength(0);
+      else expect(fading.some(({ height }) => height > Math.min(start, end) && height < Math.max(start, end))).toBe(true);
+    };
+    await observe(() => userEvent.click(submit), true);
+    expect(email).toHaveFocus();
+    await observe(() => userEvent.type(email, "a"), false);
+    expect(email).toHaveFocus();
+    canvasElement.dataset.feedbackChecked = "true";
+  },
+};

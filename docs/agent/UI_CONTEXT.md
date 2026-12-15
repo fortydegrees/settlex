@@ -28,6 +28,7 @@ Use this file before SettleHex UI, HUD, animation, audio, copy, or visual-tuning
 - Pick the surface role first: gameplay HUD, title surface, standard product control, status, or quiet metadata.
 - Use the current game screen as a game-feel reference, without treating unfinished controls as approved composition. The homepage has useful decisions, but it is not proof that generic landing-page or stock component styling is correct.
 - Preserve existing visual language before introducing a new treatment. For SettleHex, prefer the current glass/HUD language, player-color identity, and existing motion families.
+- For changes inside a surface, including hover hints, incoming items and transient errors, use the [interaction grammar](DESIGN_SYSTEM.md#interaction-grammar-locked-3-december-2026) and [visible transition check](TESTING.md#visible-transitions). Check existing behaviour before replacing an interaction.
 - For homepage work, use the title/client direction: actual table first, bottom mode dock, account-first top-right chrome, quiet metadata, and ambient board life. Avoid active-match HUD chrome unless entering a real match.
 - For shared product UI, inspect `UI_CATALOG.md`, production Storybook stories and `app/ui/*` before adding local one-off controls or external-library patterns.
 - Check the relevant dev surface for the exact UI state being changed. Do not generalize from one viewport, one player perspective, or one preset.

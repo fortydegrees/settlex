@@ -66,7 +66,7 @@ export function SystemAccountMenu({
   );
 
   const profileHref = `/u/${encodeURIComponent(displayName)}`;
-  const profileRowClassName = "flex min-h-[2.75rem] min-w-0 items-center gap-ui-2 rounded-small px-ui-2 py-ui-1";
+  const menuRow = "settlehex-ui-focus settlehex-ui-motion-feedback flex min-h-[2.75rem] items-center rounded-small px-ui-2 hover:bg-surface-inset";
   const profileRow = (
     <>
       <span aria-hidden="true"
@@ -176,7 +176,7 @@ export function SystemAccountMenu({
       <div className="mb-ui-2 border-b border-edge-subtle pb-ui-2">
         <Link
           href={profileHref}
-          className={`${profileRowClassName} settlehex-ui-focus hover:bg-surface-inset`}
+          className={`${menuRow} min-w-0 gap-ui-2 py-ui-1`}
           onClick={() => setIsOpen(false)}
         >
           {profileRow}
@@ -189,7 +189,7 @@ export function SystemAccountMenu({
             <button
               key={item.action}
               type="button"
-              className="settlehex-ui-focus flex min-h-[2.75rem] items-center gap-ui-3 rounded-small px-ui-2 text-left hover:bg-surface-inset"
+              className={`${menuRow} gap-ui-3 text-left`}
               onClick={() => handleMenuItem(item.action)}
             >
               <span className="grid h-6 w-6 shrink-0 place-items-center text-ink-secondary">

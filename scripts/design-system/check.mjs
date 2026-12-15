@@ -55,6 +55,7 @@ if (process.argv.includes('--inventory')) {
     console.error('UI policy failed. Use a complete type role, semantic colour/shape or ui spacing token. Remove resolved ledger entries; do not regenerate it to accept new debt.');
     process.exitCode = 1;
   } else if (!process.exitCode) {
-    console.log(`UI policy passed: no new drift; ${issues.length} legacy occurrences across ${new Set(issues.map(issue => issue.file)).size} files remain explicitly tracked.`);
+    console.log(`Static UI policy passed. ${issues.length} legacy occurrences across ${new Set(issues.map(issue => issue.file)).size} files remain explicitly tracked.`);
+    console.log('Motion is checked separately. For changed interactions, verify visible transitions both ways in the caller (docs/agent/TESTING.md#visible-transitions).');
   }
 }

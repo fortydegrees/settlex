@@ -21,7 +21,7 @@ function SiteNav({ links, currentPath, className, label }) {
             aria-current={current ? "page" : undefined}
             className="settlehex-ui-site-link settlehex-ui-link settlehex-ui-focus inline-flex min-h-[2.75rem] shrink-0 items-center rounded-pill px-ui-3 type-label"
           >
-            {link.label}
+            <span>{link.label}</span>
           </Link>
         );
       })}

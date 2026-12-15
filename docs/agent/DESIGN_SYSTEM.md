@@ -46,10 +46,12 @@ shared rather than adding per-control blur handlers or removing keyboard focus.
 
 ## Interaction grammar (locked 3 December 2026)
 
-Every interactive element uses one of ten verbs, with one feel per verb.
-Shared owners implement them; feature code never sets its own timing. Values
-marked *target* are approved but not yet adopted by every owner; the
-site-wide sweep tracks the gaps.
+Use these verbs for each visible change, including details inside a component.
+For example, a popover owns the menu opening and closing. Its trigger, a badge
+on that trigger and the rows inside still need their own feedback. Use shared
+timings throughout feature code. Values marked *target* are approved defaults
+that some controls still need to adopt.
+Check adoption in the [actual interaction](TESTING.md#visible-transitions).
 
 | Verb | Feel | Spec |
 | --- | --- | --- |
@@ -63,6 +65,25 @@ site-wide sweep tracks the gaps.
 | Arrive | New item settles in once | 180ms fade and 3px rise; history and bulk loads stay still. Controls that swap in place use `settlehex-ui-motion-arrive` |
 | Update | A value changes with one brief cue | 180ms; gain/loss tints fade back |
 | Wait | Busy but steady | Spinner in place, width locked, no layout jump. `Button` takes `pending` and `pendingLabel`: both labels share one grid cell so the width holds, the button is disabled and `aria-busy`, and it keeps its colour (busy is not unavailable). Where a focused button can go pending without being pressed (Load more under auto-load), `pendingFocusable` keeps it focusable and inert (`aria-disabled`) so keyboard focus stays put. Status text uses the shared `settlehex-ui-spinner`. Pending labels end in “…” |
+
+### Applying motion inside a feature
+
+- Start with the complete control. A bare button variant or focus ring leaves
+  out the base button feedback. On a custom target, pair the hover treatment
+  with `settlehex-ui-motion-feedback` on the element whose colour or opacity
+  changes. Transitions on a parent don't cover properties changed separately
+  on a child or pseudo-element.
+- Keep the owner mounted for both directions. Pass `show` to a banner or use
+  `<Presence show={visible} collapse>` for an in-flow notice. Put its spacing
+  inside the fold. A resizing container alone leaves the text free to snap.
+  Use `open` on shared overlays and the shared arrival cue for a one-way insert.
+- On a redesign, exercise the old interaction first. Preserve useful feedback
+  through scrolling, resizing and interrupted input. Check that a subtle
+  highlight remains perceptible at normal speed and an arrival is still fading
+  when it enters the visible area.
+- Apply input, focus, permission and game state changes immediately. Keep
+  private or invalidated content out of retained exits. Preserve quiet history,
+  direct dragging and reduced motion.
 
 ### Controls that contact the server
 

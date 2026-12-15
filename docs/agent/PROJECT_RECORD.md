@@ -19,6 +19,20 @@ stays silent. Activity, game logs and host removal actions stay available.
 Chat names, opponent boxes and lobby avatars share the player menu. Public
 profiles open in a new tab so the current match or lobby stays open.
 
+## 15 December 2026 — verifying visible transitions
+
+The 3 December interaction rules apply to the moving parts inside a control.
+A badge changed opacity while its feedback class transitioned other properties.
+A new chat line could finish fading before it scrolled into view. Both could
+pass checks of the final state. [Check intermediate frames](TESTING.md#visible-transitions)
+in the composed surface, including the way back. The static UI policy covers
+tokens and the migration ledger. It cannot establish what the player saw.
+
+For in-flow messages inside a resizing dialog, `Presence` folds the message
+and its spacing. The outer `ResizeRegion` follows that fold directly to
+avoid a second, lagging resize. Account Entry / Passwordless Feedback
+exercises both directions with and without reduced motion.
+
 ## 14 December 2026 — signing in with the same email
 
 Better Auth can attach a new sign-in method to the same SettleHex user

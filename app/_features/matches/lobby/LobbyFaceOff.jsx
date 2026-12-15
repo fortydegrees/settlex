@@ -45,7 +45,7 @@ function ColourPicker({ seat, seats, disabled, onPick }) {
       onOpenChange={setOpen}
       align="start"
       triggerAriaLabel={`Your colour: ${colourName(colour.id)}. Change`}
-      triggerClassName="settlehex-ui-button-subtle flex min-h-[2.75rem] w-fit items-center gap-ui-2 rounded-pill py-ui-1 pl-ui-1 pr-ui-3 type-action-small"
+      triggerClassName="settlehex-ui-button settlehex-ui-button-subtle flex min-h-[2.75rem] w-fit items-center gap-ui-2 rounded-pill py-ui-1 pl-ui-1 pr-ui-3 type-action-small"
       triggerContent={
         <>
           <span aria-hidden="true" className={`h-ui-8 w-ui-8 rounded-pill ring-2 ring-surface-selected ${colour.swatch}`} />
@@ -90,7 +90,7 @@ function SeatActions({ seat, onKick, pending }) {
       triggerClassName="group shrink-0 rounded-pill"
       triggerContent={<>
         {avatar}
-        <span className="absolute right-ui-1 top-ui-1 grid h-11 w-11 place-items-center rounded-pill text-ink-secondary group-hover:bg-surface-inset group-aria-expanded:bg-surface-inset">
+        <span className="settlehex-ui-motion-feedback absolute right-ui-1 top-ui-1 grid h-11 w-11 place-items-center rounded-pill text-ink-secondary group-hover:bg-surface-inset group-aria-expanded:bg-surface-inset">
           <EllipsisHorizontalIcon className="h-5 w-5" aria-hidden="true" />
         </span>
       </>}>

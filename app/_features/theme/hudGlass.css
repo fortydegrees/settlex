@@ -135,7 +135,9 @@
   box-shadow: 0 0 0 1px rgba(254, 205, 211, 0.6), 0 16px 34px -24px rgba(15, 23, 42, 0.56);
 }
 
-.mobile-resource-count-trigger:hover { background: rgba(255, 255, 255, 0.14); }
+@media (hover: hover) {
+  .mobile-resource-count-trigger:enabled:hover { background: rgba(255, 255, 255, 0.14); }
+}
 .mobile-resource-count-trigger:focus-visible {
   outline: 2px var(--settlehex-ui-focus-style, solid) rgba(255, 255, 255, 0.75);
   outline-offset: 2px;
@@ -373,9 +375,12 @@
     box-shadow var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle);
 }
 
-/* Quick-trade resource buttons, quiet weight: brighten on hover, dip on press. */
+/* The phone paints the hover wash on the button, independently of the
+   border and shadow on the hand tile's ::before. */
+.mobile-resource-count-trigger,
 .settlehex-hud-resource-trigger {
   transition:
+    background-color var(--settlehex-ui-motion-feedback) ease-in-out,
     filter var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle),
     transform var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle);
 }
@@ -388,7 +393,7 @@
   transition-timing-function: var(--settlehex-ui-motion-press-ease);
 }
 @media (prefers-reduced-motion: reduce) {
-  .settlehex-hud-resource-trigger { transition: none; }
+  .mobile-resource-count-trigger, .settlehex-hud-resource-trigger { transition: none; }
   .settlehex-hud-resource-trigger:active:not(:disabled) { transform: none; }
 }
 

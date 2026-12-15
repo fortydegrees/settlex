@@ -54,6 +54,37 @@ Presentation-only tuning should use the sandbox, effects lab, viewport wall,
 Storybook, or focused browser checks. Add a regression test when presentation
 work changes shared logic, event wiring, cleanup, ownership, or state flow.
 
+### Visible transitions
+
+For each changed interaction, try the real caller in a composed story or on
+the route. Compare with the old behaviour when reworking a surface.
+
+1. Watch at normal speed. Exercise the applicable pairs, such as hover in/out,
+   press/release, show/dismiss, expand/collapse or selection and reversal.
+   Include details inside the control and anything displaced by the change.
+2. Verify a visible intermediate frame in each direction. A short recording
+   or frame samples work. Check the actual colour, opacity or position while
+   in view, including on a full scrolling feed. A CSS duration, animation
+   event, endpoint screenshot or passing `pnpm ui:check` alone can't show this.
+3. Reverse before settling where possible. Check reduced motion keeps the
+   result, focus and input response without movement or delay. In the handoff,
+   name the surface and behaviour checked, deliberate exceptions and any gaps.
+
+For pointer feedback, [hover-audit.js](../../scripts/design-system/hover-audit.js)
+samples both directions on the current local page. With Playwright CLI available,
+open a local Storybook **iframe** or dev route in a task-owned session, arrange
+the state (e.g. open a menu), then run from the repository root
+
+```sh
+playwright-cli --session="$PLAYWRIGHT_CLI_SESSION" run-code --filename=scripts/design-system/hover-audit.js
+```
+
+Use a normal-motion desktop viewport. Inspect `instant` properties even when
+another part of the same control animated. Check `inspect` entries manually.
+The probe only hovers reachable control centres. It samples common styles on
+existing elements. It cannot judge feel, clipping, dynamic popups or new nodes.
+Use the checks above for those and close the task-owned session when finished.
+
 ### Server-backed controls
 
 Hold the response open and check the visible state **before** releasing it. For

@@ -145,7 +145,9 @@
   }
 
   .resource-action-hand::before {
-    transition: opacity var(--settlehex-ui-motion-feedback) ease-out;
+    transition: opacity var(--settlehex-ui-motion-feedback) ease-out,
+      border-color var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle),
+      box-shadow var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle);
   }
 
   @starting-style {
