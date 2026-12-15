@@ -1,5 +1,32 @@
 # Current integration progress
 
+## 2026-12-15 resign confirmation
+
+In Storybook’s four-player Desktop Match Feed at 1440×900, measured from
+mouse release to the first clearly visible confirmation in the in-app
+browser. Across three fresh loads each, the lazy dialog took 321–334 ms.
+Loading the prompt with the game screen made the fade visible in 78–106 ms.
+Checked the flag tooltip, Cancel focus, Escape, focus return, preserved chat
+draft and reduced motion. Checked the labelled menu action and dismissal at
+390×844 and 375×667.
+
+## 2026-12-15 desktop game log and chat
+
+Checked `/dev/sandbox?preset=production-eight-current` at 1440×900, 1024×768
+and 390×844. In Storybook, `Composed Surfaces/Gameplay/Feed Availability`
+includes a four-player Desktop Match Feed with local messages and 20 turns.
+Checked the centred return arrow, chat notification, draft, independent
+minimise controls, divider and bottom edge. Collapsing a tall log kept the
+chat height. Resizing kept a live log at the newest turn and preserved the
+scroll position when reading history. Mobile drawer and replay checks passed.
+
+Checked the shared width at 1024×768 through 1920×1080. A 367px preference
+survived reload, fit to 357px on the smaller table and returned to 367px
+on a wider one. Checked the 300px minimum where space allows, double-click
+reset and divider reversal. Sampled both panels opening and closing, including
+the composer position, a mid-fold reversal and reduced motion. Drag updates
+follow the pointer directly and save only on release.
+
 ## 2026-12-15 chat
 
 The Blocked Chat story under Game Feeds simulates a false positive.

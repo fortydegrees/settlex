@@ -13,6 +13,7 @@ import React, { useState, useEffect, useRef, useMemo, useCallback } from "react"
 import { STANDARD_RULESET, getYearOfPlentyResourceCount } from "@settlehex/game-core";
 import {
   Cog6ToothIcon,
+  FlagIcon,
   QuestionMarkCircleIcon,
   SpeakerWaveIcon,
   SpeakerXMarkIcon,
@@ -74,11 +75,11 @@ import { useDevCardSelection, useResourceActionDraft } from "./hud/useResourceAc
 import { MobileMetaFeedTrigger, MobilePlayerCockpit } from "./hud/MobilePlayerCockpit";
 import { MobileMatchMenu } from "./hud/MobileMatchMenu";
 import { OpponentPlayerBox } from "./hud/OpponentPlayerBox";
-import { GlassPillButton } from "../../ui/GlassPillButton";
 import { LeftMetaRail } from "./feed/LeftMetaRail";
 import { ChatMuteContext, useChatMutes } from "./feed/PlayerChatMenu";
 import { StatusBanner } from "../../ui/StatusBanner";
 import { IdlePromptModal } from "./dialogs/IdlePromptModal";
+import { ResignConfirmDialog } from "./dialogs/ResignConfirmDialog";
 import { readResourceDisplay, ResourceDisplayContext, ResourceDrawerPreview, saveResourceDisplay } from "./hud/resourceDisplay";
 import { GameRulesDialog, GameSettingsDialog } from "./dialogs/GameInfoDialogs";
 import { LazyDialog } from "../../ui/LazyDialog";
@@ -153,15 +154,6 @@ import { selectPresentedTimer } from "../matches/presence/timerSnapshot";
 import { resolveStageKey } from "../../../server/stagePolicy";
 import { useIdleAcknowledgement } from "../matches/presence/useIdleAcknowledgement";
 
-let resignConfirmDialogPromise;
-const loadResignConfirmDialog = () =>
-  (resignConfirmDialogPromise ??= import("./dialogs/ResignConfirmDialog"));
-const LazyResignConfirmDialog = React.lazy(() =>
-  loadResignConfirmDialog().then((module) => ({
-    default: module.ResignConfirmDialog
-  }))
-);
-
 let gameOverModalPromise;
 const loadGameOverModal = () =>
   (gameOverModalPromise ??= import("./dialogs/GameOverModal"));
@@ -189,7 +181,6 @@ const LazyDevCardPurchaseReveal = React.lazy(() =>
 
 const loadDeferredGameSurfaces = () =>
   Promise.all([
-    loadResignConfirmDialog(),
     loadGameOverModal(),
     loadPostgameOverlay(),
     loadDevCardPurchaseReveal()
@@ -1968,6 +1959,23 @@ export function GameScreen(bgioProps) {
             </IconButton>
           </Tooltip>
         </div>
+        {!isReplay && !isGameOver && !!player && !isPhoneLayout && (
+          <div className="fixed right-3 top-3 z-40 hidden sm:block sm:right-4 sm:top-4" data-allow-interaction="true">
+            <Tooltip label="Resign match" side="bottom" disabled={showResignConfirm}>
+              <IconButton
+                variant="utility"
+                size="md"
+                onClick={handleResign}
+                className={topUtilityButtonClassName}
+                aria-label="Resign match"
+                aria-haspopup="dialog"
+                data-allow-interaction="true"
+              >
+                <FlagIcon className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
+              </IconButton>
+            </Tooltip>
+          </div>
+        )}
       </TooltipProvider>
 
       {!showResultsButton ? (
@@ -1985,19 +1993,6 @@ export function GameScreen(bgioProps) {
           />
         </div>
       ) : null}
-
-      {!isReplay && !isGameOver && !!player && !isPhoneLayout && (
-        <div className="fixed right-3 top-3 z-40 hidden sm:block sm:right-4 sm:top-4" data-allow-interaction="true">
-          <GlassPillButton
-            onClick={handleResign}
-            className="settlehex-ui-game-utility"
-            aria-label="Resign match"
-            data-allow-interaction="true"
-          >
-            <span>Resign</span>
-          </GlassPillButton>
-        </div>
-      )}
 
       {showResultsButton && (
         <PostgameResultsButton onShow={reopenResult} buttonRef={resultPillButtonRef}
@@ -2242,8 +2237,7 @@ TODO: accurately colour it
           error={idleAckError}
         />
 
-      <LazyDialog
-        component={LazyResignConfirmDialog}
+      <ResignConfirmDialog
         open={!isReplay && showResignConfirm}
         onOpenChange={setShowResignConfirm}
         onConfirm={handleConfirmResign}

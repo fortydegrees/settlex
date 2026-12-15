@@ -94,6 +94,53 @@ export const DesktopPersistenceAndKeyboard = {
   },
 };
 
+export const DesktopWidthAndCollapse = {
+  parameters: { viewport: { defaultViewport: "settlehexDesktop" } },
+  beforeEach: isolatedPrefs,
+  render: () => <RailFixture />,
+  play: async ({ canvasElement }) => {
+    start(canvasElement);
+    const screen = within(canvasElement);
+    const widthControl = () => screen.getByRole("separator", { name: "Resize game log and chat width" });
+    const frame = (name) => screen.getByRole("region", { name, exact: true });
+    const log = frame("Game Log");
+    const chat = frame("Chat");
+    const initial = log.offsetWidth;
+    widthControl().focus();
+    await userEvent.keyboard("{Home}{ArrowLeft}");
+    await waitFor(() => expect(log.offsetWidth).toBe(300));
+    expect(chat.offsetWidth).toBe(300);
+    await userEvent.keyboard("{ArrowRight}");
+    const resized = Math.min(312, Number(widthControl().getAttribute("aria-valuemax")));
+    await waitFor(() => expect(log.offsetWidth).toBe(resized));
+    expect(chat.offsetWidth).toBe(log.offsetWidth);
+
+    const transcript = chat.querySelector(".chat-panel-scroll");
+    const height = transcript.clientHeight;
+    await userEvent.click(screen.getByRole("button", { name: "Minimize Chat" }));
+    const icon = screen.getByRole("button", { name: "Chat", exact: true }).querySelector("svg");
+    const body = chat.querySelector("[data-meta-feed-panel]");
+    // The composer must not rise through the messages or share a frame
+    // with the incoming icon, even partway through the transition.
+    do {
+      await new Promise(resolve => requestAnimationFrame(resolve));
+      expect(transcript.clientHeight).toBe(height);
+      if (Number(getComputedStyle(icon).opacity) > 0) expect(body).not.toBeVisible();
+    } while (chat.getAnimations().length);
+    expect(chat.offsetWidth).toBe(chat.offsetHeight);
+    await userEvent.click(screen.getByRole("button", { name: "Unmount rail" }));
+    await userEvent.click(screen.getByRole("button", { name: "Mount rail" }));
+    expect(frame("Game Log").offsetWidth).toBe(resized);
+    await userEvent.click(screen.getByRole("button", { name: "Chat", exact: true }));
+    await waitFor(() => expect(frame("Chat").offsetWidth).toBe(resized));
+    widthControl().focus();
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(frame("Game Log").offsetWidth).toBe(initial));
+    expect(frame("Chat").offsetWidth).toBe(initial);
+    done(canvasElement);
+  },
+};
+
 export const DesktopReadOnly = {
   parameters: { viewport: { defaultViewport: "settlehexDesktop" } },
   beforeEach: isolatedPrefs,

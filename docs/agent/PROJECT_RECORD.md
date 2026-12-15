@@ -1,5 +1,18 @@
 # Project record and provenance
 
+## 15 December 2026 — desktop game log and chat
+
+`DesktopFeedStack` positions the two feeds below the game utilities without
+moving the board or turn controls. It keeps both feeds mounted when folded.
+The existing rail preferences hold open panels and the user's height choices
+as fractions of the available space. The divider redistributes that space.
+The lower edge changes only the bottom open panel.
+
+`FeedPanel` still owns following the latest entry and animating arrivals.
+The live desktop log adds a centred return arrow with a short, interruptible
+scroll. The welcome line belongs to the local chat view and does not enter
+the transcript, replay or unread count.
+
 ## 15 December 2026 — match and lobby chat
 
 `lib/shared/chatModeration.js` owns a deliberately narrow English filter.

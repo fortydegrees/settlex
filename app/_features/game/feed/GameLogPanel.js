@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { ClockIcon, TrophyIcon } from "@heroicons/react/24/outline";
+import { ArrowDownIcon, ClockIcon, TrophyIcon } from "@heroicons/react/24/outline";
 import { copyGameLogSelection, getGameLogCopyTokens } from "./gameLogCopy";
 import { buildGameLogRows } from "./gameLogRows";
 import { buildGameLogSeekRows, findGameLogGroupKey, groupGameLogRows } from "./gameLogGroups";
@@ -7,6 +7,7 @@ import { getGameLogArrivalKeys } from "./feedArrival";
 import { FeedPanel } from "./FeedPanel";
 import { FeedTokenRow } from "./FeedTokenRow";
 import { GameLogIcon } from "./GameLogIcon";
+import { IconButton } from "../../../ui/IconButton";
 import { SelectableRow } from "../../../ui/SelectableRow";
 import { PlayerAvatarEmoji } from "../../account/PlayerAvatarEmoji";
 import { getPlayerColorOption } from "../../theme/playerColors";
@@ -37,6 +38,7 @@ const PhaseGlyph = ({ phase }) => (
 );
 
 const GameLogPanelComponent = ({
+  desktopFeed = false,
   entries = [],
   playerMap = {},
   boardTiles,
@@ -133,6 +135,12 @@ const GameLogPanelComponent = ({
 
   return (
     <FeedPanel
+      desktopFeed={desktopFeed ? "log" : undefined}
+      renderScrollToLatest={desktopFeed ? (onClick) => (
+        <IconButton variant="utility" aria-label="Scroll to latest" className="h-9 w-9 shadow-md" onClick={onClick}>
+          <ArrowDownIcon aria-hidden="true" strokeWidth={2.5} />
+        </IconButton>
+      ) : undefined}
       title="Game Log"
       onCopy={copyGameLogSelection}
       rows={rows}

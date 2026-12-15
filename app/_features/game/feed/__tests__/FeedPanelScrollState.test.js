@@ -8,6 +8,7 @@ import {
   handleFeedPanelMouseEnter,
   handleFeedPanelMouseLeave,
   markFeedPanelManualScroll,
+  handleFeedPanelResize,
   handleFeedPanelScroll,
   interruptFeedPanelAutoScroll,
   runFeedPanelAutoScrollIfNeeded
@@ -18,6 +19,25 @@ afterEach(() => {
 });
 
 describe("FeedPanelScrollState", () => {
+  it("follows a shrinking viewport across interleaved scroll events without pulling a reader forward", () => {
+    const state = createFeedPanelScrollState();
+    const el = { scrollHeight: 1200, clientHeight: 300, clientWidth: 260, scrollTop: 900,
+      scrollTo({ top }) { this.scrollTop = Math.min(top, this.scrollHeight - this.clientHeight); } };
+    handleFeedPanelResize(state, el);
+    for (const height of [290, 275, 250, 225, 200]) {
+      el.clientHeight = height;
+      expect(handleFeedPanelScroll(state, el)).toBe(false);
+      handleFeedPanelResize(state, el);
+      expect(el.scrollTop).toBe(1200 - height);
+      expect(handleFeedPanelScroll(state, el)).toBe(true);
+    }
+    el.scrollTop = 470;
+    handleFeedPanelScroll(state, el);
+    el.clientHeight = 285;
+    handleFeedPanelResize(state, el);
+    expect(el.scrollTop).toBe(470);
+  });
+
   it("resumes automatic scrolling after the pointer leaves and becomes idle", () => {
     vi.useFakeTimers();
     const state = createFeedPanelScrollState();
@@ -169,4 +189,47 @@ it("keeps a game log reader in place after leaving the panel when idle resume is
   vi.runAllTimers();
   expect(runFeedPanelAutoScrollIfNeeded(state, el)).toBe(false);
   expect(el.scrollTop).toBe(400);
+});
+
+describe("return to the latest game event", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it("glides briefly, ignores intermediate scrolls and resumes live following", () => {
+    const state = createFeedPanelScrollState();
+    const el = { scrollHeight: 1200, clientHeight: 200, scrollTop: 0,
+      scrollTo({ top }) { this.scrollTop = top; handleFeedPanelScroll(state, this); } };
+    const frames = [];
+    vi.spyOn(performance, "now").mockReturnValue(100);
+    markFeedPanelManualScroll(state);
+    forceFeedPanelAutoScroll(state, el, {
+      behavior: "quick", requestAnimationFrameFn: (frame) => frames.push(frame),
+    });
+    frames.shift()(175);
+    expect(el.scrollTop).toBeGreaterThan(0);
+    expect(el.scrollTop).toBeLessThan(1000);
+    expect(state.shouldAutoScrollRef.current).toBe(true);
+    frames.shift()(275);
+    expect(el.scrollTop).toBe(1000);
+    expect(frames).toHaveLength(0);
+    expect(state.isAutoScrollingRef.current).toBe(false);
+  });
+
+  it("interrupts a pending return on user input, and skips motion for reduced motion", () => {
+    const state = createFeedPanelScrollState();
+    const el = { scrollHeight: 900, clientHeight: 200, scrollTop: 20, scrollTo: vi.fn() };
+    const cancel = vi.fn();
+    vi.stubGlobal("cancelAnimationFrame", cancel);
+    const options = { behavior: "quick", requestAnimationFrameFn: () => 17 };
+    forceFeedPanelAutoScroll(state, el, options);
+    interruptFeedPanelAutoScroll(state);
+    handleFeedPanelScroll(state, el);
+    expect(cancel).toHaveBeenCalledWith(17);
+    expect(state.shouldAutoScrollRef.current).toBe(false);
+    forceFeedPanelAutoScroll(state, el, { ...options, prefersReducedMotion: true });
+    expect(el.scrollTop).toBe(700);
+    expect(el.scrollTo).not.toHaveBeenCalled();
+  });
 });

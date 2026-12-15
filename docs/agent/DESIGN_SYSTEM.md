@@ -560,8 +560,10 @@ with rapid reversal, removal, keyboard/focus, reduced motion and their real layo
 
 `FeedPanel` owns arrival classification through `feedArrival.js`. Initial history,
 batches, prepend/replacement/removal and unchanged-key rerenders stay quiet. One
-appended live row gets one 180ms cue with half the shared travel; GameLogPanel's
-inner row does not animate again. Stable row keys are required for meaningful
+appended live chat row gets one cue with half the shared travel. Desktop chat
+uses the 220ms reveal so the fade is still visible as the row scrolls into
+view. Other feeds use the 180ms update. GameLogPanel tracks new outcomes
+inside each group and animates them once. Stable row keys are required for meaningful
 identity. Empty-state rows use `animateArrival: false`. Use `arrivalMode="quiet"`
 for history/replay changes, even a single forward seek; GameScreen passes this
 explicitly through both rail hosts. ChatPanel accepts the same policy.
@@ -579,12 +581,19 @@ for reversible opacity/travel/visibility. These CSS recipes do not own semantics
 the consumer must make closed content inert/aria-hidden and keep a reachable toggle.
 Use ResizeRegion for intrinsic content; do not add measurement for known geometry.
 
-DesktopMetaDock derives width/height directly from open state. The same native
-button toggles both directions immediately; its mounted body retains drafts and
-scroll position while receiving current data. The old width/body phase timers and
-separate bespoke tooltip are removed. Shared Tooltip owns the tooltip; header
-feedback uses the same canonical family. Reduced motion removes all recipe delays.
-There is no whole-game performance or cross-browser qualification implied here.
+DesktopMetaDock keeps both panels open by default. The same button toggles
+each panel in both directions. A frame clips its mounted transcript at its last
+open size while closing, preserving the draft and scroll position. The shared
+Tooltip labels each minimised button. Reduced motion removes transition delays.
+
+Drag the right edge of either open panel for a shared width. Double-click or
+press Enter on the edge to restore automatic sizing. Width starts at 300px
+for manual resizing and stops before the board or at 448px. On tight screens
+the panel can fit down to 250px without replacing the saved preference.
+The divider redistributes height and the bottom edge resizes the lower panel.
+Save preferences locally on release. During a drag, apply dimensions directly
+to the frames and bodies so changing size does not invalidate inherited
+styles on every event in the log.
 
 ### Current-position rows: complete interaction ownership
 

@@ -1,7 +1,7 @@
 import { readBrowserStorage, writeBrowserStorage } from "../../../../lib/client/browserStorage.js";
 export const LEFT_META_RAIL_DESKTOP_STORAGE_KEY =
   "settlehex:left-meta-rail:desktop";
-export const LEFT_META_RAIL_DESKTOP_MIN_WIDTH = 250;
+export const LEFT_META_RAIL_DESKTOP_MIN_WIDTH = 300;
 export const LEFT_META_RAIL_DESKTOP_DEFAULT_WIDTH = 350;
 export const LEFT_META_RAIL_DESKTOP_MAX_WIDTH = 448;
 
@@ -56,7 +56,14 @@ export const normalizeLeftMetaRailDesktopPrefs = (
     panelWidth: clampLeftMetaRailDesktopPanelWidth(value?.panelWidth, {
       viewportWidth,
     }),
-    panelHeights: {},
+    // Older saves always wrote 350, even though the display used an
+    // automatic width. Only an explicit drag should override that layout.
+    ...(value?.customWidth && Number.isFinite(value.panelWidth) ? { customWidth: true } : {}),
+    panelHeights: Object.fromEntries(
+      Object.entries(value?.panelHeights ?? {}).filter(([key, fraction]) =>
+        desktopPanelIds.has(key) && Number.isFinite(fraction) && fraction > 0 && fraction <= 1
+      )
+    ),
   };
 };
 

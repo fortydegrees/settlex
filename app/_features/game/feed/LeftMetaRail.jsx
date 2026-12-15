@@ -2,15 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { GameLogPanel } from "./GameLogPanel";
 import { ChatPanel } from "./ChatPanel";
 import { useChatDraft } from "./useChatDraft";
-import { Tooltip } from "../../../ui/Tooltip";
-import {
-  META_PANEL_FRAME_CLASS_NAME,
-} from "./metaPanelChrome";
-import {
-  normalizeLeftMetaRailDesktopPrefs,
-  readLeftMetaRailDesktopPrefs,
-  writeLeftMetaRailDesktopPrefs,
-} from "./leftMetaRailPreferences";
+import { DesktopFeedStack } from "./DesktopFeedStack";
 
 let mobileMetaDrawerPromise;
 const loadMobileMetaDrawer = () =>
@@ -21,20 +13,10 @@ const LazyMobileMetaDrawer = React.lazy(() =>
   }))
 );
 
-const joinClassNames = (...parts) => parts.filter(Boolean).join(" ");
-
 const panelIds = new Set(["log", "chat"]);
 const defaultDesktopOpenPanels = ["log", "chat"];
 
 const mobileButtonIconClassName = "h-6 w-6 drop-shadow-[0_1px_0_rgba(255,255,255,0.22)]";
-const desktopButtonIconClassName = "h-6 w-6 shrink-0";
-const desktopFeedLaneClassName =
-  "pointer-events-auto w-[min(clamp(18rem,20vw,25rem),calc(100vw-2rem))]";
-const desktopFeedLogOpenHeight = "clamp(15rem,38vh,23rem)";
-const desktopFeedChatOpenHeight = "clamp(13rem,34vh,20rem)";
-const desktopFeedCollapsedHeight = "3.5rem";
-const desktopFeedStackGap = "0.5rem";
-
 const desktopFeedPanelClassName =
   "flex h-full min-h-0 flex-col overflow-hidden bg-transparent select-text";
 const desktopFeedHeaderClassName = "sr-only";
@@ -109,6 +91,7 @@ const buildMetaPanels = ({
     defaultOpenDesktop: true,
     renderDesktop: () => (
       <GameLogPanel
+        desktopFeed
         arrivalMode={logArrivalMode}
         entries={entries}
         boardTiles={boardTiles}
@@ -154,6 +137,7 @@ const buildMetaPanels = ({
     defaultOpenDesktop: true,
     renderDesktop: () => (
       <ChatPanel
+        desktopFeed
         arrivalMode={logArrivalMode}
         playerID={playerID}
         playerMap={logPlayerMap}
@@ -185,48 +169,6 @@ const buildMetaPanels = ({
   },
 ];
 
-function DesktopFeedFrame({ panel, isOpen, onMinimize, onRestore }) {
-  return (
-    <section
-      className="settlehex-ui-feed-frame pointer-events-auto relative h-full settlehex-ui-motion-layout"
-      style={{ width: isOpen ? "100%" : desktopFeedCollapsedHeight }}
-      aria-label={panel.label}
-      data-meta-feed-frame={panel.id}
-      data-meta-feed-frame-state={isOpen ? "open" : "minimized"}
-      data-allow-interaction="true"
-    >
-      <div className={META_PANEL_FRAME_CLASS_NAME}>
-        <Tooltip label={isOpen ? `Minimize ${panel.label}` : panel.label} side="right">
-          <button
-            type="button"
-            className={joinClassNames("settlehex-ui-feed-toggle settlehex-ui-feed-minimize settlehex-ui-focus settlehex-ui-focus-inset relative z-10 text-ink-secondary", isOpen && "settlehex-ui-feed-header")}
-            aria-label={isOpen ? `Minimize ${panel.label}` : panel.label}
-            aria-expanded={isOpen}
-            aria-controls={`desktop-meta-panel-${panel.id}`}
-            data-meta-feed-toggle={panel.id}
-            data-meta-feed-minimize={isOpen ? panel.id : undefined}
-            data-meta-sidebar-button={!isOpen ? panel.id : undefined}
-            onClick={() => isOpen ? onMinimize(panel.id) : onRestore(panel.id)}
-          >
-            {React.cloneElement(panel.icon, { className: desktopButtonIconClassName })}
-            <span className="settlehex-ui-feed-toggle-label truncate type-action-small">{panel.label}</span>
-          </button>
-        </Tooltip>
-        <div
-          id={`desktop-meta-panel-${panel.id}`}
-          className="settlehex-ui-motion-presence relative z-10 min-h-0 flex-1"
-          data-open={String(isOpen)}
-          data-meta-feed-panel={panel.id}
-          inert={isOpen ? undefined : true}
-          aria-hidden={isOpen ? undefined : true}
-        >
-          {panel.renderDesktop()}
-        </div>
-      </div>
-    </section>
-  );
-}
-
 const DesktopMetaDockComponent = ({
   entries = [],
   activeEntryKey = null,
@@ -242,62 +184,6 @@ const DesktopMetaDockComponent = ({
   logContext = bgioProps?.ctx,
   initialOpenPanels = defaultDesktopOpenPanels,
 }) => {
-  const [desktopPrefs, setDesktopPrefs] = useState(() =>
-    readLeftMetaRailDesktopPrefs(undefined, {
-      initialOpenPanels,
-    })
-  );
-  const openPanels = desktopPrefs.openPanels;
-
-  const updateDesktopPrefs = useCallback(
-    (updater) => {
-      setDesktopPrefs((currentPrefs) => {
-        const nextPrefsValue =
-          typeof updater === "function" ? updater(currentPrefs) : updater;
-        const normalized = normalizeLeftMetaRailDesktopPrefs(nextPrefsValue, {
-          initialOpenPanels,
-        });
-
-        writeLeftMetaRailDesktopPrefs(undefined, normalized, {
-          initialOpenPanels,
-        });
-
-        return normalized;
-      });
-    },
-    [initialOpenPanels]
-  );
-
-  const minimizePanel = useCallback(
-    (panelId) => {
-      const normalizedPanelId = normalizePanelId(panelId);
-      if (!normalizedPanelId) return;
-
-      updateDesktopPrefs((currentPrefs) => ({
-        ...currentPrefs,
-        openPanels: currentPrefs.openPanels.filter(
-          (currentPanelId) => currentPanelId !== normalizedPanelId
-        ),
-      }));
-    },
-    [updateDesktopPrefs]
-  );
-
-  const restorePanel = useCallback(
-    (panelId) => {
-      const normalizedPanelId = normalizePanelId(panelId);
-      if (!normalizedPanelId) return;
-
-      updateDesktopPrefs((currentPrefs) => ({
-        ...currentPrefs,
-        openPanels: currentPrefs.openPanels.includes(normalizedPanelId)
-          ? currentPrefs.openPanels
-          : [...currentPrefs.openPanels, normalizedPanelId],
-      }));
-    },
-    [updateDesktopPrefs]
-  );
-
   const chatMessages = bgioProps?.chatMessages ?? EMPTY_CHAT_MESSAGES;
   const sendChatMessage = bgioProps?.sendChatMessage;
   const panels = useMemo(
@@ -340,61 +226,17 @@ const DesktopMetaDockComponent = ({
       onDraftChange,
     ]
   );
-  const logPanel = panels.find((panel) => panel.id === "log") ?? panels[0];
-  const chatPanel = panels.find((panel) => panel.id === "chat") ?? panels[1];
-  const isLogOpenBodyPhase = openPanels.includes("log");
-  const currentLogHeight = isLogOpenBodyPhase
-    ? desktopFeedLogOpenHeight
-    : desktopFeedCollapsedHeight;
-  const currentLogTop = isLogOpenBodyPhase
-    ? `calc(${desktopFeedCollapsedHeight} - ${desktopFeedLogOpenHeight})`
-    : "0px";
-  const isChatOpenBodyPhase = openPanels.includes("chat");
-  const currentChatHeight = isChatOpenBodyPhase
-    ? desktopFeedChatOpenHeight
-    : desktopFeedCollapsedHeight;
-  const stackHeight = `min(calc(100vh - 12rem), calc(${desktopFeedCollapsedHeight} + ${desktopFeedStackGap} + ${currentChatHeight}))`;
   return (
-    <div
-      className="pointer-events-none fixed left-4 top-1/2 z-30"
-      data-meta-left-rail-shell="true"
-    >
-      <section
-        className={joinClassNames(desktopFeedLaneClassName, "relative")}
-        style={{ height: stackHeight }}
-        aria-label="Game feed"
-        data-meta-feed-dock="true"
-        data-allow-interaction="true"
-      >
-        {[
-          {
-            panel: logPanel,
-            top: currentLogTop,
-            height: currentLogHeight,
-            transform: "translateY(0px)",
-          },
-          {
-            panel: chatPanel,
-            top: `calc(${desktopFeedCollapsedHeight} + ${desktopFeedStackGap})`,
-            height: currentChatHeight,
-            transform: "translateY(0px)",
-          },
-        ].map(({ panel, top, height, transform }) => (
-          <div
-            key={panel.id}
-            className="absolute inset-x-0 settlehex-ui-motion-layout"
-            style={{ top, height, transform }}
-          >
-            <DesktopFeedFrame
-              panel={panel}
-              isOpen={openPanels.includes(panel.id)}
-              onMinimize={minimizePanel}
-              onRestore={restorePanel}
-            />
-          </div>
-        ))}
-      </section>
-    </div>
+    <DesktopFeedStack
+      key={JSON.stringify([bgioProps?.matchID, playerID])}
+      panels={panels}
+      boardTiles={bgioProps?.G?.tiles}
+      initialOpenPanels={initialOpenPanels}
+      chatMessages={chatMessages}
+      playerID={playerID}
+      playerMap={logPlayerMap}
+      live={logArrivalMode !== "quiet"}
+    />
   );
 };
 

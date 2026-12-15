@@ -6,6 +6,7 @@ import { DesktopMetaDock, LeftMetaRail } from "../LeftMetaRail";
 vi.mock("../../../../ui/Popover", () => ({ Popover: ({ triggerContent }) => triggerContent }));
 vi.mock("../../../../ui/Tooltip", () => ({
   Tooltip: ({ children }) => children,
+  TooltipProvider: ({ children }) => children,
 }));
 vi.mock("../GameLogPanel", () => ({
   GameLogPanel: ({ currentPlayerId, currentTurn }) => React.createElement("button", {

@@ -74,6 +74,15 @@ fixture transport only. Send/clear, disabled composer and click/Enter/Space
 selection are exercised in story play functions. The integrated sandbox remains
 the verification owner for desktop rail and mobile drawer placement/behavior.
 
+`Composed Surfaces/Gameplay/Feed Availability` includes `DesktopMatchFeed`
+for manual resizing and chat on a full table. `DesktopFeedInteractions` checks
+the return arrow, scroll position, tooltip, unread indicator and sent and
+received message animations. `DesktopMatchConfirmation` checks the flag tooltip,
+first-click confirmation, Cancel focus and draft preservation on dismissal.
+Under `Composed Surfaces/Gameplay/Meta Rail`,
+`DesktopWidthAndCollapse` checks the shared minimum, saved width, reset
+and transcript position throughout a collapse.
+
 The following game-chrome slice adds `Composed Surfaces/Gameplay/Game Chrome`:
 `MobileMenu`, `MobileMenuSpectatorOrReplay`, `MobileFeedDrawer`,
 `MobileFeedDrawerReadOnly` and `DesktopFeedDock`. They render the production
@@ -234,7 +243,7 @@ viewport, viewer and interaction. Historical preview harnesses are excluded.
 | `SelectableRow` | Replay log current-position action | Components/Selectable Row/InteractionContract; Game Feeds/SelectableReplayLog |
 | `Tabs` | Mobile feed panel navigation | Game Chrome/SharedFeedTabInteraction; SharedChoiceOwners and RTL |
 | `ToggleButton`, `SwatchPicker` | Cockpit Log/Chat and identity colours | Compact HUD/SharedFeedControls; Fields/SharedSwatchInteraction |
-| `LazyDialog`, `Dialog` | Account/identity, resign, trade/dev/discard, results/summary, idle and alerts | Lazy dialog lifecycle; Trade And Resource Selection/CloseAndReset; Match Alert Dialog/DismissalLifecycle |
+| `LazyDialog`, `Dialog`, `AlertDialog` | Account/identity, resign, trade/dev/discard, results/summary, idle and alerts | Lazy dialog lifecycle, Trade And Resource Selection/CloseAndReset, Match Alert Dialog/DismissalLifecycle, Feed Availability/DesktopMatchConfirmation |
 | `FocusModality`, `focusInputMode` | Document and portalled pointer/keyboard focus | Shared focus modality stories and behavioral test |
 | `FeedPanel`, `feedArrival`, `FeedPanelScrollState` | Quiet history/replay, single live arrivals and manual reading | Game Feeds/SharedMotionUpdates and SendingResumesScrolling; Game Chrome/SharedMotionDock |
 

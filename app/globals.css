@@ -176,12 +176,6 @@
   /* Secondary game chrome shares the product rules, with lighter over-board glass. */
   .settlehex-ui-feed-drawer { border-radius: var(--settlehex-ui-radius-panel) var(--settlehex-ui-radius-panel) 0 0; }
   .settlehex-ui-feed-handle { border-radius: var(--settlehex-ui-radius-pill) !important; background: var(--settlehex-ui-text-muted) !important; opacity: .4; }
-  .settlehex-ui-feed-minimize:hover,
-  .settlehex-ui-feed-frame:hover > .settlehex-ui-feed-restore { background: var(--settlehex-ui-surface-solid); }
-  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    .settlehex-ui-feed-minimize:hover,
-    .settlehex-ui-feed-frame:hover > .settlehex-ui-feed-restore { background: var(--settlehex-ui-surface-pane); }
-  }
   .settlehex-ui-game-menu-item { border-color: var(--settlehex-ui-border-subtle); }
   .settlehex-ui-game-menu-item-neutral { background: var(--settlehex-ui-surface-hover); color: var(--settlehex-ui-text-primary); }
   .settlehex-ui-game-menu-item-neutral:hover { background: var(--settlehex-ui-surface-selected); }
@@ -460,8 +454,6 @@
   .settlehex-ui-tooltip[data-ending-style] { transition-timing-function: var(--settlehex-ui-motion-exit-ease); }
   @media (max-width: 480px) { .settlehex-ui-dialog-surface { padding: var(--settlehex-ui-space-5); } }
   @media (prefers-reduced-transparency: reduce) {
-    .settlehex-ui-feed-frame:hover > .settlehex-ui-feed-restore,
-    .settlehex-ui-feed-minimize:hover,
     .settlehex-ui-game-menu-item-neutral { background: var(--settlehex-ui-surface-solid); }
     .settlehex-ui-feed-header, .settlehex-ui-feed-footer, .settlehex-ui-feed-composer, .settlehex-ui-feed-composer:disabled { background: var(--settlehex-ui-surface-solid); }
     .settlehex-ui-pane, .settlehex-ui-hud { background: var(--settlehex-ui-surface-solid); backdrop-filter: none; -webkit-backdrop-filter: none; }
@@ -572,18 +564,54 @@
 
 .feed-panel-fade,
 .game-log-fade {
-  -webkit-mask-image: linear-gradient(to bottom,
-      transparent 0,
-      #000 16px,
-      #000 100%);
-  mask-image: linear-gradient(to bottom,
-      transparent 0,
-      #000 16px,
-      #000 100%);
+  --feed-mask: linear-gradient(to bottom,
+      rgb(0 0 0 / var(--feed-ink, 0)) var(--feed-line-end, 0px),
+      #000 var(--feed-top, 16px),
+      #000 calc(100% - var(--feed-bottom, 0px)),
+      transparent 100%);
+  -webkit-mask-image: var(--feed-mask);
+  mask-image: var(--feed-mask);
 }
+
+/* Stay out of the way during play. Keep the arrow reachable when moving
+   from the transcript to the button with either the pointer or Tab. */
+.settlehex-ui-feed-latest {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity var(--settlehex-ui-motion-exit) ease-in-out,
+    visibility 0s var(--settlehex-ui-motion-exit);
+}
+:where(.settlehex-ui-feed-frame:is(:hover, :has(:focus-visible)) [data-browsing]) + .settlehex-ui-feed-latest {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity var(--settlehex-ui-motion-update) ease-in-out;
+}
+@media (hover: none), (pointer: coarse), (forced-colors: active) {
+  :where([data-browsing]) + .settlehex-ui-feed-latest {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transition: opacity var(--settlehex-ui-motion-update) ease-in-out;
+  }
+}
+
+/* Native scroll anchoring can move a wrapped row before ResizeObserver runs,
+   making a change of width look like a manual scroll away from the live tail. */
+[data-desktop-feed]:not([data-browsing]) { overflow-anchor: none; }
 
 .feed-panel-entry[data-feed-arrival="true"] {
   animation: feed-panel-entry-in var(--settlehex-ui-motion-update) var(--settlehex-ui-motion-settle);
+}
+
+/* Give a live chat line time to scroll into view before it reaches full
+   opacity. Keep the existing cue, travel and arrival rules for both feeds. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-desktop-feed="chat"] .chat-panel-entry[data-feed-arrival="true"] {
+    animation-duration: var(--settlehex-ui-motion-reveal);
+    animation-timing-function: ease-in-out;
+  }
 }
 
 @keyframes feed-panel-entry-in {
@@ -633,6 +661,30 @@
   background-clip: padding-box;
 }
 
+/* A live chat scroll should never flash a system overlay thumb. Keep a
+   stable, draggable gutter, with feedback for browsing and keyboard use. */
+.chat-panel-scroll[data-desktop-feed] {
+  --chat-thumb: transparent;
+  scrollbar-color: var(--chat-thumb) transparent;
+}
+.chat-panel-scroll[data-desktop-feed]:is([data-browsing]:hover, :focus-visible) {
+  --chat-thumb: rgba(51, 65, 85, 0.35);
+}
+@supports selector(::-webkit-scrollbar) {
+  /* The standard non-auto properties override the custom thumb on Chromium. */
+  .chat-panel-scroll[data-desktop-feed] {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
+  .chat-panel-scroll[data-desktop-feed]::-webkit-scrollbar-thumb {
+    background-color: var(--chat-thumb);
+  }
+  .chat-panel-scroll[data-desktop-feed]::-webkit-scrollbar-thumb:hover,
+  .chat-panel-scroll[data-desktop-feed]::-webkit-scrollbar-thumb:active {
+    background-color: rgba(51, 65, 85, 0.55);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .settlehex-ui-dialog-backdrop,
   .settlehex-ui-dialog-popup {
@@ -648,6 +700,7 @@
   .game-log-scroll {
     scroll-behavior: auto;
   }
+  .settlehex-ui-feed-latest { transition: none; }
 
   .feed-panel-entry[data-feed-arrival="true"],
   .game-log-entry {
@@ -688,7 +741,7 @@
   .settlehex-ui-resize[data-axis=width] { flex: none; }
   .settlehex-ui-resize-content { display: flow-root; }
   .settlehex-ui-resize[data-axis=width] > .settlehex-ui-resize-content { display: flex; align-items: flex-end; width: max-content; }
-  .settlehex-ui-motion-feedback:active:not(:disabled), .settlehex-ui-feed-minimize:active:not(:disabled) { background-color: var(--settlehex-ui-surface-selected); transition-duration: var(--settlehex-ui-motion-press); }
+  .settlehex-ui-motion-feedback:active:not(:disabled), .settlehex-ui-feed-toggle:active:not(:disabled) { background-color: var(--settlehex-ui-surface-selected); transition-duration: var(--settlehex-ui-motion-press); }
   .settlehex-ui-game-menu-item:active:not(:disabled) { transform: translateY(1px); transition-duration: var(--settlehex-ui-motion-press); }
   /* Let a faint wash or badge fade across the whole interval. The settling
      curve is deliberately quicker at the start for movement and ink. */
@@ -747,12 +800,148 @@
   @media (prefers-reduced-motion: no-preference) {
     .settlehex-ui-heavy-face.settlehex-ui-motion-arrive { transition: opacity var(--settlehex-ui-motion-update) var(--settlehex-ui-motion-settle), var(--heavy-face-motion); }
   }
-  .settlehex-ui-feed-toggle { width: 100%; height: 2.75rem; flex-shrink: 0; display: flex; align-items: center; gap: var(--settlehex-ui-space-2-5); padding: 0 var(--settlehex-ui-space-3-5); text-align: start; overflow: hidden; transition: height var(--settlehex-ui-motion-resize) var(--settlehex-ui-motion-settle), background-color var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle); }
-  .settlehex-ui-feed-toggle[aria-expanded="false"] { height: 3.5rem; padding: 0 var(--settlehex-ui-space-4); }
-  .settlehex-ui-feed-toggle-label { opacity: 1; transition: opacity var(--settlehex-ui-motion-reveal) var(--settlehex-ui-motion-settle); }
-  .settlehex-ui-feed-toggle[aria-expanded="false"] .settlehex-ui-feed-toggle-label { opacity: 0; }
+
+  /* Keep both feeds below the opponent score badges even on wide tables.
+     The reading width stays fixed as the frame closes. */
+  .settlehex-ui-feed-stack {
+    top: 9.5rem;
+    bottom: max(3rem, 6vh);
+  }
+  @media (max-width: 86rem) {
+    .settlehex-ui-feed-stack { bottom: min(8.5rem, 18vh); }
+  }
+  .settlehex-ui-feed-frame { width: 100%; }
+  /* Only the frame folds. Fade text before the icon takes its place, and
+     bring the transcript back once there is room to read it. */
+  @media (prefers-reduced-motion: no-preference) {
+    .settlehex-ui-feed-frame [data-meta-feed-panel] {
+      transform: none;
+      transition: opacity var(--settlehex-ui-motion-exit) ease-in-out var(--settlehex-ui-motion-press);
+    }
+    .settlehex-ui-feed-frame [data-meta-feed-panel][data-open="false"] {
+      transition: opacity var(--settlehex-ui-motion-press) var(--settlehex-ui-motion-settle),
+        visibility 0s var(--settlehex-ui-motion-press);
+    }
+    .settlehex-ui-feed-frame {
+      transition-timing-function: ease-in-out;
+    }
+    .settlehex-ui-feed-toggle[aria-expanded="false"] > svg {
+      animation: feed-icon-in var(--settlehex-ui-motion-feedback) ease-in-out var(--settlehex-ui-motion-press) backwards;
+    }
+    @keyframes feed-icon-in {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+  }
+  .settlehex-ui-feed-frame[data-meta-feed-frame-state="minimized"] { width: 3rem; }
+  .settlehex-ui-feed-frame[data-meta-feed-frame-state="minimized"] > .settlehex-ui-hud {
+    border-radius: var(--settlehex-ui-radius-control);
+    border-color: var(--settlehex-ui-text-hud-on-glass);
+  }
+  .settlehex-ui-feed-frame[data-meta-feed-frame="chat"] [data-meta-feed-panel] {
+    background: var(--settlehex-ui-decoration-fill);
+  }
+  .settlehex-ui-feed-toggle {
+    position: absolute;
+    z-index: 1;
+    inset: 0 0 auto;
+    display: flex;
+    align-items: center;
+    height: 3rem;
+    padding-inline: calc(.75rem - 1px);
+    cursor: pointer;
+    color: var(--settlehex-ui-text-brand);
+    transition: opacity var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle),
+      background-color var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle);
+  }
+  .settlehex-ui-feed-toggle[aria-expanded="false"]:is(:focus-visible, :hover:not([data-ignore-hover])) {
+    background: var(--settlehex-ui-surface-hover);
+  }
+  /* The entire strip is a target even before the glass fades in. Leave
+     the scrollbar gutter accessible all the way to the top. */
+  .settlehex-ui-feed-toggle[aria-expanded="true"] {
+    right: var(--settlehex-ui-space-2);
+    height: 2rem;
+    opacity: 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .settlehex-ui-feed-toggle[aria-expanded="true"] {
+      transition: opacity var(--settlehex-ui-motion-update) ease-in-out;
+    }
+  }
+  .settlehex-ui-feed-toggle[aria-expanded="true"]:is(:focus-visible, :hover:not([data-ignore-hover])) {
+    opacity: 1;
+  }
+  .settlehex-ui-feed-strip {
+    position: absolute;
+    inset: 0 calc(-1 * var(--settlehex-ui-space-2)) auto 0;
+    display: flex;
+    align-items: center;
+    height: 100%;
+    padding-inline: var(--settlehex-ui-space-3-5);
+    pointer-events: none;
+    background: rgb(220 245 255 / .92);
+    -webkit-backdrop-filter: blur(2px);
+    backdrop-filter: blur(2px);
+  }
+  .settlehex-ui-feed-strip::after {
+    content: "";
+    position: absolute;
+    inset: 100% 0 auto;
+    height: var(--settlehex-ui-space-2);
+    background: linear-gradient(rgb(192 234 255 / .9), transparent);
+  }
+  .settlehex-ui-feed-unread {
+    position: absolute;
+    top: var(--settlehex-ui-space-1-5);
+    right: var(--settlehex-ui-space-1-5);
+    width: var(--settlehex-ui-space-2-5);
+    height: var(--settlehex-ui-space-2-5);
+    border-radius: var(--settlehex-ui-radius-pill);
+    background: color-mix(in srgb, var(--settlehex-ui-feedback-danger-marker) 72%, var(--settlehex-ui-surface-selected));
+    box-shadow: 0 0 0 2px var(--settlehex-ui-surface-pane);
+  }
+  .settlehex-ui-feed-edge[aria-orientation="horizontal"] { left: 0; width: 100%; height: 1rem; cursor: ns-resize; }
+  /* Sit just outside the frame so the scrollbar and its full track work. */
+  .settlehex-ui-feed-edge[aria-orientation="vertical"] {
+    left: calc(100% - 1px);
+    width: var(--settlehex-ui-space-3-5);
+    cursor: ew-resize;
+  }
+  .settlehex-ui-feed-edge::before {
+    content: "";
+    position: absolute;
+    inset: 50% auto auto 50%;
+    transform: translate(-50%, -50%);
+    width: 2.5rem;
+    height: .25rem;
+    background: var(--settlehex-ui-surface-pane);
+    border-radius: var(--settlehex-ui-radius-pill);
+    opacity: 0;
+  }
+  .settlehex-ui-feed-edge[aria-orientation="vertical"]::before { transform: translate(-50%, -50%) rotate(90deg); }
+  .settlehex-ui-feed-edge:focus-visible::before { opacity: 1; }
+  [data-resizing] .settlehex-ui-feed-frame { transition: none; }
+  @media (hover: none), (pointer: coarse), (forced-colors: active) {
+    .settlehex-ui-feed-toggle[aria-expanded="true"],
+    .settlehex-ui-feed-toggle[aria-expanded="true"]:is(:focus-visible, :hover) {
+      opacity: 1;
+      right: 0;
+      height: 2.75rem;
+      position: relative;
+      flex: none;
+    }
+    .settlehex-ui-feed-strip { right: 0; }
+    .settlehex-ui-feed-frame [data-meta-feed-panel] { --feed-header-height: 2.75rem; }
+    .settlehex-ui-feed-strip::after { display: none; }
+    .settlehex-ui-feed-edge::before { opacity: .48; height: 2px; }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .settlehex-ui-feed-strip { background: var(--settlehex-ui-surface-solid); backdrop-filter: none; -webkit-backdrop-filter: none; }
+    .settlehex-ui-feed-strip::after { display: none; }
+  }
   @media (prefers-reduced-motion: reduce) {
-    .settlehex-ui-motion-layout, .settlehex-ui-motion-presence, .settlehex-ui-motion-presence[data-open="false"], .settlehex-ui-presence, .settlehex-ui-presence-collapse, .settlehex-ui-presence[data-open="false"], .settlehex-ui-presence-collapse[data-open="false"], .settlehex-ui-motion-arrive, .settlehex-ui-feed-toggle, .settlehex-ui-feed-toggle-label { transition: none; transform: none; }
+    .settlehex-ui-motion-layout, .settlehex-ui-motion-presence, .settlehex-ui-motion-presence[data-open="false"], .settlehex-ui-presence, .settlehex-ui-presence-collapse, .settlehex-ui-presence[data-open="false"], .settlehex-ui-presence-collapse[data-open="false"], .settlehex-ui-motion-arrive, .settlehex-ui-feed-toggle { transition: none; transform: none; }
   }
 }
 

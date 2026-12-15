@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   cleanupFeedPanelScrollState,
   createFeedPanelScrollState,
@@ -7,6 +7,7 @@ import {
   handleFeedPanelFocus,
   handleFeedPanelMouseEnter,
   handleFeedPanelMouseLeave,
+  handleFeedPanelResize,
   interruptFeedPanelAutoScroll,
   handleFeedPanelScroll,
   runFeedPanelAutoScrollIfNeeded,
@@ -14,6 +15,7 @@ import {
 } from "./FeedPanelScrollState";
 
 import { getFeedArrivalKey } from "./feedArrival";
+import { updateDesktopFeedEdges } from "./desktopFeedEdges";
 
 const joinClassNames = (...parts) => parts.filter(Boolean).join(" ");
 const readPrefersReducedMotion = () =>
@@ -21,6 +23,8 @@ const readPrefersReducedMotion = () =>
   window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 const FeedPanelComponent = ({
+  desktopFeed,
+  renderScrollToLatest,
   title = "Feed",
   rows = [],
   renderRow,
@@ -64,6 +68,21 @@ const FeedPanelComponent = ({
     stateRef.current = createFeedPanelScrollState({ followTail });
   }
   stateRef.current.followTailRef.current = followTail;
+  useLayoutEffect(() => {
+    if (!desktopFeed) return;
+    const viewport = scrollRef.current;
+    const observer = new ResizeObserver(() => {
+      handleFeedPanelResize(stateRef.current, viewport);
+      updateDesktopFeedEdges(viewport, desktopFeed, stateRef.current);
+    });
+    observer.observe(viewport);
+    return () => observer.disconnect();
+  }, [desktopFeed]);
+
+  useLayoutEffect(() => {
+    if (desktopFeed) updateDesktopFeedEdges(scrollRef.current, desktopFeed, stateRef.current);
+  }, [desktopFeed, rows, followTail]);
+
   const forceScrollToBottom = ({ behavior = "smooth" } = {}) => {
     if (!scrollRef.current) return;
     forceFeedPanelAutoScroll(stateRef.current, scrollRef.current, {
@@ -136,15 +155,22 @@ const FeedPanelComponent = ({
         <div className={joinClassNames(headerClassName, "select-none")}>
           {title}
         </div>
-        <div className={contentWrapClassName}>
+        <div className={joinClassNames(contentWrapClassName, desktopFeed && "relative")}>
           <div
             ref={scrollRef}
+            data-desktop-feed={desktopFeed}
+            tabIndex={desktopFeed ? 0 : undefined}
+            aria-label={desktopFeed ? title : undefined}
             className={joinClassNames(
               scrollClassName,
               fadeClassName,
+              desktopFeed && "relative settlehex-ui-focus settlehex-ui-focus-inset",
               scrollViewportClassName
             )}
-            onScroll={(event) => handleFeedPanelScroll(stateRef.current, event.currentTarget)}
+            onScroll={(event) => {
+              const measured = handleFeedPanelScroll(stateRef.current, event.currentTarget);
+              if (desktopFeed && measured) updateDesktopFeedEdges(event.currentTarget, desktopFeed, stateRef.current);
+            }}
             onWheel={() => interruptFeedPanelAutoScroll(stateRef.current)}
             onTouchMove={() => interruptFeedPanelAutoScroll(stateRef.current)}
             onPointerDown={() => interruptFeedPanelAutoScroll(stateRef.current)}
@@ -179,6 +205,15 @@ const FeedPanelComponent = ({
               </div>
             ) : null}
           </div>
+          {followTail && renderScrollToLatest && (
+            <div className="settlehex-ui-feed-latest absolute bottom-ui-2 left-1/2 -translate-x-1/2">
+              {renderScrollToLatest(() => {
+                scrollRef.current.focus({ preventScroll: true });
+                forceScrollToBottom({ behavior: "quick" });
+                updateDesktopFeedEdges(scrollRef.current, desktopFeed, stateRef.current);
+              })}
+            </div>
+          )}
         </div>
         {footer ? <div className={footerClassName}>{footer}</div> : null}
       </div>

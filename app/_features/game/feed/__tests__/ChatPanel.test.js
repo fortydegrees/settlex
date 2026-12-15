@@ -116,3 +116,17 @@ describe("ChatPanel", () => {
   });
 
 });
+
+it("keeps a welcome line before live desktop replies and out of read-only or replay history", () => {
+  const render = (props) => renderToStaticMarkup(React.createElement(ChatPanel, {
+    desktopFeed: true, playerID: "0", sendChatMessage: () => {}, ...props,
+  }));
+  const welcome = "Welcome to SettleHex! Say hi!";
+  expect(render({})).toContain(welcome);
+  const replied = render({ chatMessages: [{ id: "msg", sender: "1", payload: "Hi there!" }] });
+  expect(replied).toContain(welcome);
+  expect(replied.indexOf(welcome)).toBeLessThan(replied.indexOf("Hi there!"));
+  expect(render({ arrivalMode: "quiet" })).not.toContain(welcome);
+  expect(render({ playerID: null })).not.toContain(welcome);
+  expect(render({ desktopFeed: false })).not.toContain(welcome);
+});

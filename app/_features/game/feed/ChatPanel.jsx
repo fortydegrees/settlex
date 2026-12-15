@@ -21,7 +21,14 @@ const emptyRows = [
   },
 ];
 
+const welcomeRow = {
+  key: "settlehex-welcome",
+  animateArrival: false,
+  tokens: [{ kind: "text", variant: "server", text: "Welcome to SettleHex! Say hi!" }],
+};
+
 const ChatPanelComponent = ({
+  desktopFeed = false,
   playerID,
   playerMap = {},
   themeId,
@@ -52,7 +59,7 @@ const ChatPanelComponent = ({
 
   const rows = useMemo(() => {
     const collapsed = new Set();
-    const liveRows = [];
+    const liveRows = desktopFeed && canSend && arrivalMode === "live" ? [welcomeRow] : [];
     for (const entry of buildChatEntries(chatMessages)) {
       if (entry.kind === "activity") {
         liveRows.push({ key: entry.id, tokens: [{ kind: "text", variant: "server", text: entry.message }] });
@@ -76,7 +83,7 @@ const ChatPanelComponent = ({
     }
 
     return liveRows.length > 0 ? liveRows : emptyRows;
-  }, [chat, chatMessages, playerID, playerMap]);
+  }, [chat, chatMessages, playerID, playerMap, desktopFeed, canSend, arrivalMode]);
 
   const footer = canSend || composerDisabled ? (
     <form
@@ -134,6 +141,7 @@ const ChatPanelComponent = ({
 
   return (
     <FeedPanel
+      desktopFeed={desktopFeed ? "chat" : undefined}
       arrivalMode={arrivalMode}
       title="Chat"
       rows={rows}
@@ -159,6 +167,7 @@ const ChatPanelComponent = ({
             ? <PlayerChatMenu key={key} chatKey={entry.chatKey} player={token} showHeader={showPlayerMenuHeader} />
             : <FeedTokenRow key={key} token={token} themeId={themeId} />;
         });
+        if (entry === welcomeRow) return <em>{content}</em>;
         return renderEntry ? renderEntry(entry.key, content) : content;
       }}
     />
