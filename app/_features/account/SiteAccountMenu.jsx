@@ -24,14 +24,14 @@ const LazyIdentityModal = React.lazy(() =>
 // Fetch the dialogs ahead of the first click (the homepage does this while idle).
 export const preloadAccountDialogs = () => Promise.all([loadAccountEntryModal(), loadIdentityModal()]);
 
-// The site header's account control, wired: Sign in when nobody is signed in;
-// guests can sign up, and signed-in players get their account menu.
+// The site header and /account share one login and profile setup flow.
 // It owns the sign-in and profile dialogs, so
 // any page with the control can sign people in. `account` is a useSiteAccount
 // result. `showErrors` = false leaves error display to the page (the
 // homepage's own banner already shows the same error).
 export function SiteAccountMenu({ account, showErrors = true }) {
   const matchAlerts = useMatchAlerts();
+  if (!account.accountReady && account.account?.status !== "claimed") return <AccountPlaceholder />;
   const handleMatchAlertAction = (action) => {
     if (action === "enable") return matchAlerts.enable();
     if (action === "disable") return matchAlerts.disable();
@@ -44,6 +44,7 @@ export function SiteAccountMenu({ account, showErrors = true }) {
       <SystemAccountMenu
         identity={account.identity}
         accountStatus={account.account?.status}
+        passwordless={account.authOptions?.emailOtp}
         hasIdentity={account.hasIdentity}
         signingOut={account.signingOut}
         matchAlertDisplay={matchAlerts.display}
@@ -61,6 +62,12 @@ export function SiteAccountMenu({ account, showErrors = true }) {
         open={account.entryModal.open}
         mode={account.entryModal.mode}
         ranked={account.entryModal.ranked}
+        welcome={account.entryModal.welcome}
+        emailLink={account.entryModal.emailLink}
+        onConfirmLink={account.overlays.confirmLink}
+        focusEmail={account.entryModal.focusEmail}
+        onSendCode={account.overlays.sendCode}
+        onVerifyCode={account.overlays.verifyCode}
         authOptions={account.authOptions}
         onClose={account.overlays.closeEntryModal}
         onEmailSignIn={account.overlays.handleAuthEmailSignIn}
@@ -75,6 +82,7 @@ export function SiteAccountMenu({ account, showErrors = true }) {
         setup={account.identityModal?.setup}
         ranked={account.identityModal?.ranked}
         onSubmit={account.overlays.handleIdentitySubmit}
+        onUseAnotherEmail={account.identityModal?.emailSetup ? account.overlays.useAnotherEmail : undefined}
         onClose={account.overlays.closeIdentity}
         initialName={account.identity.name}
         initialEmoji={account.identity.emoji}
@@ -122,6 +130,5 @@ export function AccountPlaceholder() {
 // what the new viewer should see. Pass it as PageFrame's `account`.
 export function SiteAccountControl({ initialAccount }) {
   const account = useSiteAccount({ initialAccount, refreshOnChange: true });
-  if (initialAccount === undefined && !account.accountReady && !account.hasIdentity) return <AccountPlaceholder />;
   return <SiteAccountMenu account={account} />;
 }

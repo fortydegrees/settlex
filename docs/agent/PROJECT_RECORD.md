@@ -1,5 +1,62 @@
 # Project record and provenance
 
+## 14 December 2026 — signing in with the same email
+
+Better Auth can attach a new sign-in method to the same SettleHex user
+when both sides verify the address. Discord must confirm verification.
+For Google we accept verified Gmail and Google Workspace addresses.
+[Google's guidance](https://developers.google.com/identity/sign-in/web/backend-auth)
+explains why a third-party address needs separate proof of inbox access.
+
+We check the provider on first registration too, so an unverified login
+cannot stay attached when the inbox owner later signs in. This leaves
+guest profile transfers and game history separate from provider linking.
+The optional email code endpoints use Oracle Email Delivery over HTTPS.
+The web process uses the London VM's instance identity and a single approved
+sender. Only the web service reads the optional provider settings in
+`.env.auth`. Existing password sign-in continues to work without this file.
+The integration tests use a local inbox and simulated provider responses.
+
+The sign-in handler waits for the mail provider to accept a message before
+showing success. Better Auth generates and consumes the six-digit code. It
+expires in five minutes and allows three attempts. PostgreSQL reserves a
+send before issuing a code, so simultaneous resends cannot invalidate a
+code already in the inbox. We allow one send per 30 seconds and six per
+hour per address. The throttle stores a keyed digest and clears entries
+older than a day on subsequent requests.
+
+Each message also includes a login link. Its encrypted URL fragment
+represents the same code. Using either option spends both. A matching
+short-lived browser cookie allows one-click login. In a different browser
+the player confirms the address first, so a preview cannot spend the link.
+The subject stays the same across requests. The email body shows the code
+and a simple login link, with a plain-text alternative.
+
+The application reserves at most 3,000 sign-in messages per UTC month
+across all inboxes. A failed send counts towards that budget. This only
+limits SettleHex sign-in requests and cannot cap other Oracle usage.
+
+After a successful email code or provider callback, a returning player
+can switch from a guest to their existing profile. Both histories stay
+separate. A first login still claims the guest profile, and the older
+password upgrade retains its conflict check.
+
+The header, ranked prompt and account page share one Log in dialog when
+email codes are available. Returning players go straight back to the page
+after Google, Discord or a code. A login link can open a fresh tab, so it
+briefly confirms the saved avatar and username there. New players choose
+their own username in a blank field.
+For a new email, Better Auth consumes the code before offering
+profile setup. The form holds a single-use, five-minute proof in memory.
+Only Done redeems it and claims a guest. Closing the form or choosing
+Use another email leaves the guest intact. If another sign-in method
+registered that address during setup, the existing profile wins.
+
+Google and Discord links retain the provider subject and discard the
+provider tokens. They are used for login only. A loopback development
+server can send mail through a private Unix socket for testing. Production
+always uses the instance principal directly.
+
 ## 13 December 2026 — opening a fresh duel
 
 Ranked search and Play vs Bot keep the existing Next navigation to

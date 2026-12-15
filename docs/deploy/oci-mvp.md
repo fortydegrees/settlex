@@ -23,6 +23,27 @@ Create `.env.prod` in the application directory. Set the following values for th
 | Internal game API | `GAME_SERVER_INTERNAL_URL` (normally `http://game:8080`) |
 | Match alerts | `VAPID_SUBJECT`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` |
 
+Keep optional OAuth credentials in an owner-only `.env.auth` beside
+`.env.prod`. Only the web service reads this file. Leave it absent to run
+without provider sign-in. A provider appears in `/api/auth/options` when both
+its client ID and secret are present. Register the exact web redirect for
+each client on the configured `BETTER_AUTH_URL` origin.
+
+| Provider | Web redirect | Server settings |
+| --- | --- | --- |
+| Google | `https://settlehex.com/api/auth/callback/google` | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` |
+| Discord | `https://settlehex.com/api/auth/callback/discord` | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` |
+
+To enable the email code endpoints, apply migration `0020_sign_in_email_limits.sql`
+and set `SETTLEHEX_OCI_EMAIL_COMPARTMENT_ID` in `.env.auth` to the OCID of
+`SettleHexMail`. The web service submits to OCI Email Delivery in London using
+the instance principal. The `SettleHexMailSender` dynamic group matches a
+single instance ID. If replacing the host, update that rule to the new ID.
+Keep `SettleHexSignInMail` restricted to `APPROVED_SENDER_USE` for
+`login@mail.settlehex.com`. Check that the sender is active, SPF is configured
+and DKIM signing is active before testing with an authorised recipient.
+The `emailOtp` flag in `/api/auth/options` reports configuration only.
+
 Point DNS at the host and allow public HTTP and HTTPS on ports 80 and 443. Configure SSH access for the operator and the selected deployment path. GitHub Actions reads the repository secrets `OCI_HOST`, `OCI_USER`, `OCI_SSH_KEY` and `OCI_APP_DIR`.
 
 Create the external model directory named by `SETTLEHEX_BOT_MODELS_DIR` (default `/srv/settlex-models`). Both app services mount this directory read-only. If bot play is enabled, provision its verified model selection before starting those services. [Model setup and rollback](../agent/BOT_MODELS.md)

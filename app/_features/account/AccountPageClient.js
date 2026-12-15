@@ -40,6 +40,7 @@ export function AccountPageClient() {
       email={email}
       authOptions={account.authOptions}
       accountControl={<SiteAccountMenu account={account} />}
+      onLogIn={account.actions.openSignIn}
       onEditProfile={account.actions.openIdentity}
       onSignOut={account.actions.signOut}
       onEmailSignIn={account.overlays.handleAuthEmailSignIn}

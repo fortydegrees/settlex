@@ -19,7 +19,7 @@ export const buildSystemActions = ({ botEnabled = false } = {}) => [
     id: "queue",
     label: "Ranked 1v1",
     icon: UserGroupIcon,
-    hint: "Sign in to find a match",
+    hint: "Log in to find a match",
     variant: "primary",
   },
   ...(botEnabled ? [{

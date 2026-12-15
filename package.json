@@ -59,6 +59,8 @@
     "howler": "^2.2.4",
     "koa-body": "^7.0.1",
     "next": "15.5.28",
+    "oci-common": "2.149.0",
+    "oci-emaildataplane": "2.149.0",
     "pg": "^8.20.0",
     "postcss": "8.4.29",
     "react": "19.3.1",

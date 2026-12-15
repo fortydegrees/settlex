@@ -55,7 +55,7 @@ export const NewProfile = {
   play: async ({ canvasElement, args }) => {
     const screen = within(canvasElement.ownerDocument.body);
     const field = await screen.findByRole("textbox", { name: /Username/ });
-    expect(field).toHaveValue(args.initialName);
+    expect(field).toHaveValue("");
     expect(screen.queryByText("Colour")).not.toBeInTheDocument();
     await userEvent.clear(field);
     await userEvent.type(field, "HarbourFox");
@@ -76,6 +76,7 @@ export const RankedSignup = {
     const screen = within(canvasElement.ownerDocument.body);
     args.onSubmit.mockRejectedValueOnce(new Error("That username is already taken"));
     const save = await screen.findByRole("button", { name: "Save and play" });
+    await userEvent.type(screen.getByRole("textbox", { name: /Username/ }), "TakenName");
     await userEvent.click(screen.getByRole("button", { name: "Emoji 😎" }));
     await userEvent.click(save);
     expect(await screen.findByRole("alert")).toHaveTextContent("already taken");
@@ -144,4 +145,14 @@ export const LongUsername = {
 
 export const Mobile = {
   parameters: { viewport: { defaultViewport: "settlehexMobile" } },
+};
+
+export const NewEmailProfile = {
+  args: { setup: true, onUseAnotherEmail: fn(), onSubmit: fn() },
+  play: async ({ canvasElement, args }) => {
+    const screen = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await screen.findByRole("button", { name: "Use another email" }));
+    expect(args.onUseAnotherEmail).toHaveBeenCalledOnce();
+    expect(args.onSubmit).not.toHaveBeenCalled();
+  },
 };

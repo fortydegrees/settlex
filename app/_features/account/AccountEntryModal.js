@@ -9,6 +9,8 @@ import { Button } from "../../ui/Button";
 import { ResizeRegion } from "../../ui/ResizeRegion";
 import { Dialog } from "../../ui/Dialog";
 import { Input } from "../../ui/Input";
+import { PasswordlessForm, WelcomePlayer } from "./PasswordlessForm";
+import { ProviderIcon } from "./ProviderIcon";
 import { EmailAuthModeToggle } from "./EmailAuthModeToggle";
 import { InlineFormError, describeFailure } from "./ProfileFields";
 
@@ -25,14 +27,6 @@ const MODE_COPY = Object.freeze({
 });
 
 const PROVIDER_NAMES = Object.freeze({ discord: "Discord", google: "Google" });
-
-function ProviderIcon({ provider }) {
-  return (
-    <span aria-hidden="true" className="grid h-5 w-5 shrink-0 place-items-center type-action-small text-ink-secondary">
-      {provider === "discord" ? "D" : "G"}
-    </span>
-  );
-}
 
 // Sign in or create an account: the sign-in dialog and the /account page both
 // use it. Providers come first (one tap); email follows. `authMode` picks the
@@ -192,6 +186,12 @@ export function AccountAuthForm({
 export function AccountEntryModal({
   open,
   ranked = false,
+  onSendCode,
+  onVerifyCode,
+  focusEmail,
+  welcome,
+  emailLink,
+  onConfirmLink,
   mode,
   authOptions = { emailPassword: true, socialProviders: [] },
   onClose,
@@ -206,6 +206,23 @@ export function AccountEntryModal({
   const handleOpenChange = (nextOpen) => {
     if (!nextOpen) onClose();
   };
+
+  if (authOptions.emailOtp || welcome) {
+    return (
+      <Dialog open={open} onOpenChange={handleOpenChange} initialFocus={false}
+        title={welcome ? (welcome.first ? "Welcome!" : "Welcome back!") : "Log in to SettleHex"}
+        titleClassName={welcome ? undefined : "sr-only"}
+        bodyClassName={welcome ? "" : "!mt-0"} maxWidthClassName="max-w-sm" showClose>
+        <ResizeRegion>
+          {welcome ? <WelcomePlayer player={welcome.player} onClose={onClose} /> : (
+            <PasswordlessForm authOptions={authOptions} ranked={ranked} focusEmail={focusEmail}
+              emailLink={emailLink} onConfirmLink={onConfirmLink}
+              onSendCode={onSendCode} onVerifyCode={onVerifyCode} onSignInProvider={onSignInProvider} />
+          )}
+        </ResizeRegion>
+      </Dialog>
+    );
+  }
 
   return (
     <Dialog

@@ -30,6 +30,7 @@ export function SystemAccountMenu({
   accountStatus,
   hasIdentity,
   signingOut = false,
+  passwordless = false,
   matchAlertDisplay,
   matchAlertLoading = false,
   matchAlertError = "",
@@ -105,7 +106,7 @@ export function SystemAccountMenu({
   }
 
   if (accountStatus !== "claimed" || !hasIdentity) {
-    const showGuestAlerts = guest && matchAlertDisplay?.status &&
+    const showGuestAlerts = !passwordless && guest && matchAlertDisplay?.status &&
       !["unconfigured", "unsupported"].includes(matchAlertDisplay.status);
     return (
       <div className="flex min-w-0 items-center gap-ui-2">
@@ -128,13 +129,13 @@ export function SystemAccountMenu({
             </div>
             <Button size="sm" variant="utility" className={`${styles.signUp} shrink-0`}
               aria-describedby={guestIdentityId} onClick={onOpenSaveProfile}>
-              Sign up
+              {passwordless ? "Log in" : "Sign up"}
             </Button>
           </div>
         ) : (
           <Button size="sm" variant="utility" onClick={onOpenSignIn}>
-            <UserCircleIcon aria-hidden="true" className="h-5 w-5" />
-            Sign in
+            {!passwordless && <UserCircleIcon aria-hidden="true" className="h-5 w-5" />}
+            {passwordless ? "Log in" : "Sign in"}
           </Button>
         )}
       </div>

@@ -2,13 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { sendCode, signInWithCode } from "./emailCode";
 import { authClient } from "../../../lib/client/authClient";
 import { appRequest, ensurePlayAccount, loadCurrentAccount, logoutCurrentAccount, provisionCurrentProfile } from "./accountSession";
 export { appRequest };
 import { useMatchAlerts } from "../matches/alerts/useMatchAlerts.js";
 import { clearLastActiveMatch } from "../matches/session/activeMatchStorage";
 import { normalizePlayerColorId } from "../theme/playerColors";
-import { notifyAccountChanged, subscribeAccountChanged } from "./accountEvents";
+import { notifyAccountChanged, notifyLoginComplete, onLoginInAnotherTab, subscribeAccountChanged } from "./accountEvents";
 import {
   writeStoredPlayerIdentity
 } from "./playerIdentityStorage";
@@ -22,6 +23,7 @@ import {
 
 const DEFAULT_AUTH_OPTIONS = Object.freeze({
   emailPassword: true,
+  emailOtp: false,
   socialProviders: []
 });
 const CLOSED_ENTRY_MODAL = Object.freeze({
@@ -73,6 +75,13 @@ export async function runAccountEstablishedLifecycle({
   return account;
 }
 
+// A link can land in a fresh tab, where the player hasn't seen which
+// account opened. A pending game always takes priority over confirmation.
+export function finishReturningLogin(player, { pendingSearch, fromLink, welcome }) {
+  if (pendingSearch) void pendingSearch(player);
+  else if (fromLink) welcome(player);
+}
+
 // `onSignedOut` runs after a successful sign-out (the homepage resets its
 // matchmaking search there). `refreshOnChange` re-renders server components
 // after this control changes the account, for pages whose server-rendered
@@ -93,13 +102,16 @@ export function useSiteAccount({
   const [identityModal, setIdentityModal] = useState({ open: false });
   const [confirmAccountSwitch, setConfirmAccountSwitch] = useState(false);
   const [entryModal, setEntryModal] = useState(CLOSED_ENTRY_MODAL);
-  const [authOptions, setAuthOptions] = useState(DEFAULT_AUTH_OPTIONS);
+  const [authOptions, setAuthOptions] = useState(null);
   const [accountReady, setAccountReady] = useState(false);
 
   const onSignedOutRef = useRef(onSignedOut);
   onSignedOutRef.current = onSignedOut;
   const selfRef = useRef({});
   const rankedSearch = useRef(null);
+  const loginAttempt = useRef(0);
+  const pendingProfile = useRef(null);
+  const pendingLink = useRef(null);
   const switchingAccount = useRef(false);
   const signOutRequest = useRef(null);
   const [signingOut, setSigningOut] = useState(false);
@@ -133,6 +145,9 @@ export function useSiteAccount({
   }, []);
 
   const clearLocalAccount = useCallback(() => {
+    pendingProfile.current = null;
+    pendingLink.current = null;
+    loginAttempt.current++;
     writeStoredPlayerIdentity(window.localStorage, {});
     clearLastActiveMatch(window.localStorage);
     setCurrentAccount(null);
@@ -161,6 +176,7 @@ export function useSiteAccount({
 
         setAuthOptions({
           emailPassword: options?.emailPassword !== false,
+          emailOtp: options?.emailOtp === true,
           socialProviders: Array.isArray(options?.socialProviders)
             ? options.socialProviders
             : []
@@ -195,6 +211,8 @@ export function useSiteAccount({
   );
 
   const closeEntryModal = useCallback(() => {
+    pendingLink.current = null;
+    loginAttempt.current++;
     rankedSearch.current = null;
     setEntryModal((current) => ({ ...current, open: false }));
   }, []);
@@ -227,6 +245,8 @@ export function useSiteAccount({
   }, [applyAccountIdentity, currentAccount]);
 
   const closeIdentity = useCallback((saved = false) => {
+    pendingProfile.current = null;
+    loginAttempt.current++;
     rankedSearch.current = null;
     setIdentityModal((current) => ({ ...current, open: false }));
     // A new provider login can return with a ranked game waiting. Only
@@ -239,8 +259,128 @@ export function useSiteAccount({
     }
   }, []);
 
-  const handleIdentitySubmit = useCallback(async ({ name, emoji, color }) => {
+  const welcome = useCallback((player, first = false) => {
+    setEntryModal({ open: true, welcome: { player, first } });
+  }, []);
+
+  const useAnotherEmail = useCallback(() => {
+    pendingProfile.current = null;
+    setIdentityModal({ open: false });
+    setEntryModal({ open: true, mode: "auth-first", focusEmail: true, ranked: Boolean(rankedSearch.current) });
+  }, []);
+
+  const verifyCode = useCallback(async (credentials) => {
+    const attempt = loginAttempt.current;
     const pendingSearch = rankedSearch.current;
+    const result = await signInWithCode(credentials);
+    if (result.confirmEmail) {
+      if (loginAttempt.current === attempt) {
+        pendingLink.current = credentials.linkToken;
+        setEntryModal({ open: true, emailLink: { email: result.confirmEmail } });
+      }
+      return;
+    }
+    if (result.profileToken) {
+      if (loginAttempt.current !== attempt) return;
+      // Only this mounted dialog can finish the pending profile. Don't
+      // persist the proof or move a guest if they try another address.
+      pendingLink.current = null;
+      pendingProfile.current = { email: result.email, otp: result.profileToken };
+      setEntryModal((current) => ({ ...current, open: false }));
+      setIdentityModal({
+        open: true, setup: true, emailSetup: true, fromLink: Boolean(credentials.linkToken), ranked: Boolean(pendingSearch),
+      });
+      return;
+    }
+    const account = await restoreAccount();
+    if (account?.id !== result.user.id) throw new Error("Reload to check your account.");
+    announceChange();
+    if (credentials.linkToken) notifyLoginComplete();
+    setError("");
+    if (loginAttempt.current !== attempt) return;
+    closeEntryModal();
+    finishReturningLogin(account, { pendingSearch, fromLink: Boolean(credentials.linkToken), welcome });
+  }, [announceChange, closeEntryModal, restoreAccount, welcome]);
+
+  const redeemLink = useCallback(async (confirmLink) => {
+    const linkToken = pendingLink.current;
+    if (!linkToken) return;
+    pendingLink.current = null;
+    const attempt = loginAttempt.current;
+    setEntryModal({ open: true, emailLink: { pending: true } });
+    try {
+      await verifyCode({ linkToken, confirmLink });
+    } catch (err) {
+      if (attempt !== loginAttempt.current) return;
+      setEntryModal({ open: true, mode: "auth-first", emailLink: {
+        error: err instanceof TypeError ? "Couldn't connect. Open the link again." : err.message,
+      } });
+    }
+  }, [verifyCode]);
+
+  useEffect(() => {
+    if (!accountReady || !authOptions?.emailOtp) return;
+    const readLink = () => {
+      const url = new URL(window.location.href);
+      if (!url.hash.startsWith("#login=")) return;
+      const token = url.hash.slice("#login=".length);
+      url.hash = "";
+      window.history.replaceState(window.history.state, "", url);
+      if (currentAccount?.status === "claimed") {
+        setError("You’re already logged in. Sign out to switch accounts.");
+        return;
+      }
+      if (!/^[a-f0-9]{100,2048}$/.test(token)) {
+        setEntryModal({ open: true, emailLink: { error: "Request a new login email." } });
+        return;
+      }
+      pendingLink.current = token;
+      void redeemLink(false);
+    };
+    readLink();
+    window.addEventListener("hashchange", readLink);
+    return () => window.removeEventListener("hashchange", readLink);
+  }, [accountReady, authOptions?.emailOtp, currentAccount?.status, redeemLink]);
+
+  // Restore the shared session when a link signs the player in elsewhere.
+  useEffect(() => {
+    if (!entryModal.awaitingEmail || !entryModal.open) return;
+    const attempt = loginAttempt.current;
+    let cancelled = false;
+    const unsubscribe = onLoginInAnotherTab(async () => {
+      const current = await loadCurrentAccount().catch(() => null);
+      if (cancelled || attempt !== loginAttempt.current || current?.account?.status !== "claimed") return;
+      applyAccountIdentity(current.account);
+      closeEntryModal();
+      announceChange();
+      void refreshMatchAlerts();
+    });
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
+  }, [entryModal.awaitingEmail, entryModal.open, applyAccountIdentity, closeEntryModal, announceChange, refreshMatchAlerts]);
+
+  const handleIdentitySubmit = useCallback(async ({ name, emoji, color }) => {
+    const attempt = loginAttempt.current;
+    const pendingSearch = rankedSearch.current;
+    if (pendingProfile.current) {
+      const created = await signInWithCode({ ...pendingProfile.current, prepareProfile: false });
+      pendingProfile.current = null;
+      setIdentityModal((current) => ({ ...current, emailSetup: false }));
+      const player = await restoreAccount();
+      announceChange();
+      if (loginAttempt.current !== attempt) return;
+      if (player?.id !== created.user.id) throw new Error("Reload to check your account.");
+      // Another sign-in may have claimed this address during setup.
+      // Never write the draft over a returning player's profile.
+      if (!created.newPlayer) {
+        notifyLoginComplete();
+        closeIdentity(true);
+        finishReturningLogin(player, { pendingSearch, fromLink: identityModal.fromLink, welcome });
+        return;
+      }
+    }
     const result = await appRequest({
       route: "/api/account/guest",
       init: {
@@ -251,11 +391,13 @@ export function useSiteAccount({
     });
     applyAccountIdentity(result.account);
     announceChange();
+    if (identityModal.setup) notifyLoginComplete();
     setError("");
-    if (rankedSearch.current !== pendingSearch) return;
+    if (loginAttempt.current !== attempt || rankedSearch.current !== pendingSearch) return;
     closeIdentity(true);
     if (pendingSearch) void pendingSearch(result.account);
-  }, [announceChange, applyAccountIdentity, closeIdentity]);
+    else if (identityModal.setup && !identityModal.ranked && authOptions?.emailOtp) welcome(result.account, true);
+  }, [announceChange, applyAccountIdentity, authOptions?.emailOtp, closeIdentity, identityModal, restoreAccount, welcome]);
 
   const finishEmailAuth = useCallback(async (pendingSearch, { signUp = false } = {}) => {
     const account = await restoreAccount();
@@ -382,7 +524,9 @@ export function useSiteAccount({
     const url = new URL(window.location.href);
     if (!url.searchParams.has("accountProviderError")) return;
     const code = url.searchParams.get("error");
-    setError(code === "GUEST_PROFILE_CONFLICT"
+    setError(code === "email_not_found" || code === "account_not_linked"
+      ? "Use an email code to log in with this address."
+      : code === "GUEST_PROFILE_CONFLICT"
       ? "This sign-in already belongs to another SettleHex profile. Use a different sign-in to keep your guest games."
       : "Sign-in didn’t complete. Try again.");
     for (const key of ["accountProviderError", "error", "error_description"]) url.searchParams.delete(key);
@@ -393,6 +537,7 @@ export function useSiteAccount({
     async (provider) => {
       setError("");
 
+      const attempt = loginAttempt.current;
       const callbackUrl = new URL(window.location.href);
       const errorUrl = new URL(callbackUrl);
       const pendingSearch = rankedSearch.current;
@@ -416,14 +561,14 @@ export function useSiteAccount({
 
       const redirectUrl = result?.data?.url;
       if (!redirectUrl) throw new Error("The sign-in provider did not return a sign-in page.");
-      if (rankedSearch.current === pendingSearch) window.location.assign(redirectUrl);
+      if (attempt === loginAttempt.current && rankedSearch.current === pendingSearch) window.location.assign(redirectUrl);
     },
     []
   );
 
   return {
     account: currentAccount,
-    accountReady,
+    accountReady: accountReady && Boolean(authOptions),
     signingOut,
     error,
     setError,
@@ -433,7 +578,7 @@ export function useSiteAccount({
     identityModal,
     confirmAccountSwitch,
     entryModal,
-    authOptions,
+    authOptions: authOptions ?? DEFAULT_AUTH_OPTIONS,
     ensureGeneratedGuestAccount,
     actions: {
       openIdentity,
@@ -462,6 +607,14 @@ export function useSiteAccount({
           switchingAccount.current = false;
         }
       },
+      sendCode: async (email) => {
+        const attempt = loginAttempt.current;
+        await sendCode(email);
+        if (loginAttempt.current === attempt) setEntryModal((current) => ({ ...current, awaitingEmail: true }));
+      },
+      confirmLink: () => redeemLink(true),
+      verifyCode,
+      useAnotherEmail,
       handleIdentitySubmit,
       handleAuthEmailSignIn,
       handleAuthEmailSignUp,

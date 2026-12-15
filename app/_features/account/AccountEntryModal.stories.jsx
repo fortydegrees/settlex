@@ -185,3 +185,47 @@ export const SharedMotionRollout = {
     canvasElement.dataset.motionContract = 'passed';
   },
 };
+
+export const MagicLinkReturn = {
+  args: {
+    welcome: { player: { currentUsername: "HarbourFox", avatarEmoji: "🦊", avatarColor: "teal" } },
+    onClose: fn(),
+  },
+  play: async ({ canvasElement, args }) => {
+    const screen = within(canvasElement.ownerDocument.body);
+    const dialog = within(await screen.findByRole("dialog", { name: "Welcome back!" }));
+    expect(dialog.getByText("HarbourFox")).toBeVisible();
+    expect(dialog.queryByLabelText("Email")).not.toBeInTheDocument();
+    await waitFor(() => expect(args.onClose).toHaveBeenCalledTimes(1), { timeout: 3500 });
+  },
+};
+
+export const Passwordless = {
+  args: {
+    mode: "save-profile",
+    authOptions: { emailOtp: true, socialProviders: ["discord", "google"] },
+    onSendCode: fn(async () => {}),
+    onVerifyCode: fn(async () => { throw new Error("Try the code from the latest email."); }),
+  },
+  play: async ({ canvasElement, args }) => {
+    const screen = within(canvasElement.ownerDocument.body);
+    const dialog = within(await screen.findByRole("dialog", { name: "Log in to SettleHex" }));
+    expect(dialog.getByRole("button", { name: "Continue with Google" })).toBeVisible();
+    expect(dialog.getByRole("button", { name: "Continue with Discord" })).toBeVisible();
+    expect(dialog.queryByLabelText("Password")).not.toBeInTheDocument();
+    await userEvent.type(dialog.getByLabelText("Email"), "Player@example.com");
+    await userEvent.click(dialog.getByRole("button", { name: "Continue with email" }));
+    expect(args.onSendCode).toHaveBeenCalledWith("player@example.com");
+    const code = await dialog.findByLabelText("6-digit code");
+    await userEvent.type(code, "01234");
+    expect(args.onVerifyCode).not.toHaveBeenCalled();
+    await userEvent.type(code, "5");
+    expect(args.onVerifyCode).toHaveBeenCalledWith({ email: "player@example.com", otp: "012345" });
+    expect(await dialog.findByRole("alert")).toHaveTextContent("Try the code from the latest email.");
+    await userEvent.click(dialog.getByRole("button", { name: "Change email" }));
+    expect(dialog.getByLabelText("Email")).toHaveFocus();
+    await userEvent.click(dialog.getByRole("button", { name: "Continue with email" }));
+    expect(args.onSendCode).toHaveBeenCalledTimes(1);
+    expect(await dialog.findByLabelText("6-digit code")).toHaveValue("");
+  },
+};

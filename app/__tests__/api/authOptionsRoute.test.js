@@ -29,6 +29,7 @@ describe("auth options route", () => {
   it("reports email/password support and only configured social providers", async () => {
     const { createAuthOptionsRoute } = await loadRoute();
     const GET = createAuthOptionsRoute({
+      emailOtp: true,
       getSocialProviders: () => ({
         discord: { clientId: "discord-id", clientSecret: "discord-secret" },
         google: { clientId: "google-id", clientSecret: "google-secret" },
@@ -41,6 +42,7 @@ describe("auth options route", () => {
     expect(response.status).toBe(200);
     expect(json).toEqual({
       emailPassword: true,
+      emailOtp: true,
       socialProviders: ["discord", "google"],
     });
   });
@@ -48,6 +50,7 @@ describe("auth options route", () => {
   it("does not advertise unconfigured social providers", async () => {
     const { createAuthOptionsRoute } = await loadRoute();
     const GET = createAuthOptionsRoute({
+      emailOtp: false,
       getSocialProviders: () => ({}),
     });
 
@@ -55,6 +58,7 @@ describe("auth options route", () => {
     const json = await response.json();
 
     expect(response.status).toBe(200);
+    expect(json.emailOtp).toBe(false);
     expect(json.socialProviders).toEqual([]);
   });
 });

@@ -51,6 +51,7 @@ const typography = {
   'body-small': { size: '.875rem', weight: 400, line: '1.5', tracking: '0em' },
   label: { size: '.875rem', weight: 500, line: '1.428571', tracking: '0em' },
   caption: { size: '.8125rem', weight: 500, line: '1.4', tracking: '0em' },
+  'verification-code': { size: '1.5rem', weight: 600, line: '1.333333', tracking: '.37em' },
   'code-caption': { size: '.8125rem', weight: 400, line: '1.4', tracking: '0em', family: 'code' },
   'chart-tick': { size: '.625rem', weight: 700, line: '1.2', tracking: '0em' },
   section: { size: '1.125rem', weight: 600, line: '1.4', tracking: '0em' },

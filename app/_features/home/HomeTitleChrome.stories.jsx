@@ -99,7 +99,7 @@ export const ClarityThreeModesIdle = {
   args: { systemActions: buildSystemActions({ botEnabled: true }) },
   play: async ({ canvasElement }) => {
     const screen = within(canvasElement);
-    expect(screen.getByRole("button", { name: "Ranked 1v1" })).toHaveAccessibleDescription("Sign in to find a match");
+    expect(screen.getByRole("button", { name: "Ranked 1v1" })).toHaveAccessibleDescription("Log in to find a match");
     expect(screen.getByRole("button", { name: "Play vs Bot" })).toHaveAccessibleDescription("Start now as a guest");
     expect(screen.getByRole("button", { name: "Play a Friend" })).toHaveAccessibleDescription("Share a private link");
   },

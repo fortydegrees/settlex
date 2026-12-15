@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import { PathnameContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime";
 import { TableNavigationProvider, useTableNavigation } from "../lobby/TableNavigation";
 import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
-import { expect, fn, waitFor, within } from "@storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "@storybook/test";
 import { useLobbyHomeActions } from "../lobby/useLobbyHomeActions";
 import { HomeTableClient } from "../../home/HomeTableClient";
 import { MatchAlertContext } from "../alerts/MatchAlertProvider";
@@ -454,6 +454,9 @@ export const RankedProfileSetup = {
             if (dismiss) {
               await act(async () => dialog.getByRole("button", { name: "Close" }).click());
             } else {
+              const name = dialog.getByRole("textbox", { name: /Username/ });
+              expect(name).toHaveValue("");
+              await act(async () => userEvent.type(name, account.currentUsername));
               const pending = deferred();
               const respond = view.api.respond;
               view.api.respond = (route, init, body) =>

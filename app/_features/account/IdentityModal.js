@@ -16,9 +16,9 @@ import {
   getUsernameProblem,
 } from "./ProfileFields";
 
-function ProfileEditForm({ onSubmit, initialName, initialEmoji, initialColor, setup, ranked }) {
+function ProfileEditForm({ onSubmit, onUseAnotherEmail, initialName, initialEmoji, initialColor, setup, ranked }) {
   const [suggestedIdentity] = useState(buildSuggestedPlayerIdentity);
-  const [name, setName] = useState(initialName || suggestedIdentity.name);
+  const [name, setName] = useState(setup ? "" : initialName || "");
   const [emoji, setEmoji] = useState(() =>
     setup && initialEmoji === GUEST_AVATAR_EMOJI ? "😀" : initialEmoji || suggestedIdentity.emoji
   );
@@ -37,8 +37,7 @@ function ProfileEditForm({ onSubmit, initialName, initialEmoji, initialColor, se
   const problem = attempted || trimmedName ? getUsernameProblem(name) : "";
 
   useEffect(() => {
-    if (setup) inputRef.current?.select();
-    else inputRef.current?.focus();
+    inputRef.current?.focus();
   }, [setup]);
 
   useEffect(() => {
@@ -110,6 +109,11 @@ function ProfileEditForm({ onSubmit, initialName, initialEmoji, initialColor, se
         {ranked ? "Save and play" : setup ? "Done" : "Save"}
       </Button>
 
+      {onUseAnotherEmail && (
+        <Button variant="ghost" className="w-full" disabled={saving} onClick={onUseAnotherEmail}>
+          Use another email
+        </Button>
+      )}
       <InlineFormError message={error} />
     </form>
   );

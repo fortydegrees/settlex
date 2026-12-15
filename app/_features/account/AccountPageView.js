@@ -156,11 +156,25 @@ export function AccountPageView({
   onEmailSignUp,
   onSignInProvider,
   onUseExistingAccount,
+  onLogIn,
 }) {
   const auth = { authOptions, onEmailSignIn, onEmailSignUp, onSignInProvider };
   let content;
   if (!ready) content = <LoadingAccount />;
-  else if (!account) content = <SignedOutAccount {...auth} />;
+  else if (authOptions.emailOtp && account?.status !== "claimed") {
+    content = (
+      <>
+        <PageHeader title="Account" />
+        <PageSection title={account ? "Profile" : "Log in to SettleHex"}
+          actions={<Button onClick={onLogIn}>Log in</Button>}>
+          {account && <ProfileRow account={account} />}
+        </PageSection>
+        {account && <PageSection title="Leave this guest profile"
+          description="Signing out removes this guest profile from your browser."
+          actions={<SignOutButton onSignOut={onSignOut} />} />}
+      </>
+    );
+  } else if (!account) content = <SignedOutAccount {...auth} />;
   else if (account.status === "claimed") {
     content = <ClaimedAccount account={account} email={email} onEditProfile={onEditProfile} onSignOut={onSignOut} />;
   } else {
