@@ -2,9 +2,9 @@
 
 /* eslint-disable @next/next/no-img-element -- shipped game-piece SVGs are already sized. */
 import { useEffect, useState } from "react";
-import { CheckIcon, EllipsisHorizontalIcon, PlusIcon, UserCircleIcon, UserMinusIcon } from "@heroicons/react/20/solid";
+import { CheckIcon, EllipsisHorizontalIcon, PlusIcon, UserMinusIcon } from "@heroicons/react/20/solid";
 import { PlayerAvatarEmoji } from "../../account/PlayerAvatarEmoji";
-import { profileHref } from "../../profile/profileFormat";
+import { PlayerMenu, playerActionClassName } from "../../game/feed/PlayerChatMenu";
 import { Popover } from "../../../ui/Popover";
 import { SwatchPicker } from "../../../ui/SwatchPicker";
 import { TooltipProvider } from "../../../ui/Tooltip";
@@ -73,51 +73,46 @@ function Tag({ children, tone = "neutral" }) {
   return <span className={`inline-flex items-center gap-ui-1 rounded-pill px-ui-2.5 py-ui-0.5 type-caption ${toneClass}`}>{children}</span>;
 }
 
-const playerActionClassName = "settlehex-ui-focus settlehex-ui-motion-feedback flex min-h-[2.75rem] items-center gap-ui-2.5 rounded-small px-ui-3 text-left type-action-small hover:bg-surface-inset";
-
 function SeatActions({ seat, onKick, pending }) {
-  const [open, setOpen] = useState(false);
+  const colour = getPlayerColorOption(seat.color);
+  const avatar = (
+    <span aria-hidden="true" className={`block ${styles.avatar}`}>
+      <span className={`${styles.avatarFace} settlehex-ui-avatar-profile rounded-pill ${seat.color ? `bg-gradient-to-t ${colour.gradient}` : "settlehex-ui-skeleton"}`}>
+        <span><PlayerAvatarEmoji emoji={seat.emoji || seat.name?.slice(0, 1)} /></span>
+      </span>
+      {seat.color && <img className={styles.avatarPiece} data-lobby-settlement={seat.color}
+        src={getPieceSvgPath("settlement", seat.color)} alt="" />}
+    </span>
+  );
+  if (!seat.name) return avatar;
   return (
-    <div className="absolute right-ui-1 top-ui-1">
-      <Popover open={open} onOpenChange={setOpen} align="end" sideOffset={4}
-        triggerAriaLabel={`Player options for ${seat.name}`}
-        triggerClassName="settlehex-ui-button-ghost grid h-11 w-11 place-items-center rounded-pill text-ink-secondary"
-        triggerContent={<EllipsisHorizontalIcon className="h-5 w-5" aria-hidden="true" />}
-        className="!p-ui-1">
-        <div className="grid">
-          <a href={profileHref(seat.name)} target="_blank" rel="noopener noreferrer"
-            className={`${playerActionClassName} text-ink-primary`} onClick={() => setOpen(false)}>
-            <UserCircleIcon className="h-5 w-5 text-ink-secondary" aria-hidden="true" />
-            View profile<span className="sr-only"> (opens in a new tab)</span>
-          </a>
-          {onKick && (
-            <button type="button" disabled={pending} className={`${playerActionClassName} text-ink-danger disabled:opacity-50`}
-              onClick={() => {
-                setOpen(false);
-                onKick(seat.seatKey, seat.name, seat.previouslyKicked);
-              }}>
-              <UserMinusIcon className="h-5 w-5" aria-hidden="true" />
-              Remove from lobby
-            </button>
-          )}
-        </div>
-      </Popover>
-    </div>
+    <PlayerMenu showHeader player={seat} chatKey={seat.isYou ? null : seat.chatKey} sideOffset={12}
+      triggerClassName="group shrink-0 rounded-pill"
+      triggerContent={<>
+        {avatar}
+        <span className="absolute right-ui-1 top-ui-1 grid h-11 w-11 place-items-center rounded-pill text-ink-secondary group-hover:bg-surface-inset group-aria-expanded:bg-surface-inset">
+          <EllipsisHorizontalIcon className="h-5 w-5" aria-hidden="true" />
+        </span>
+      </>}>
+      {onKick && ((close) => (
+        <button type="button" disabled={pending} className={`${playerActionClassName} text-ink-danger disabled:opacity-50`}
+          onClick={() => {
+            close();
+            onKick(seat.seatKey, seat.name, seat.previouslyKicked);
+          }}>
+          <UserMinusIcon className="h-5 w-5 justify-self-center" aria-hidden="true" />
+          Remove from lobby
+        </button>
+      ))}
+    </PlayerMenu>
   );
 }
 
 function SeatCard({ seat, seats, canPickColour, pending, colourDisabled, onPickColour, onRemove }) {
-  const colour = getPlayerColorOption(seat.color);
   const onKick = !seat.isYou && !seat.isHost && seat.seatKey ? onRemove : undefined;
   return (
     <div className={`relative ${styles.seat}`}>
-      <span aria-hidden="true" className={styles.avatar}>
-        <span className={`${styles.avatarFace} settlehex-ui-avatar-profile rounded-pill ${seat.color ? `bg-gradient-to-t ${colour.gradient}` : "settlehex-ui-skeleton"}`}>
-          <span><PlayerAvatarEmoji emoji={seat.emoji || seat.name?.slice(0, 1)} /></span>
-        </span>
-        {seat.color && <img className={styles.avatarPiece} data-lobby-settlement={seat.color}
-          src={getPieceSvgPath("settlement", seat.color)} alt="" />}
-      </span>
+      <SeatActions seat={seat} onKick={onKick} pending={pending} />
       <div className="grid min-w-0 flex-1 content-center gap-ui-2">
         <div title={seat.name} className="truncate pr-ui-8 type-title text-ink-primary">{seat.name || (seat.isYou ? "You" : "")}</div>
         <div className="flex flex-wrap items-center gap-ui-1">
@@ -135,7 +130,6 @@ function SeatCard({ seat, seats, canPickColour, pending, colourDisabled, onPickC
             : <span aria-hidden="true" className="settlehex-ui-skeleton h-11 w-20 rounded-pill" />
         ) : null}
       </div>
-      {seat.name && <SeatActions seat={seat} onKick={onKick} pending={pending} />}
     </div>
   );
 }

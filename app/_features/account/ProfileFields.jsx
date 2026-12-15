@@ -6,6 +6,7 @@ import { Presence } from "../../ui/Presence";
 import { SwatchPicker } from "../../ui/SwatchPicker";
 import { AvatarEmojiPicker } from "./AvatarEmojiPicker";
 import { MAX_USERNAME_LENGTH as USERNAME_MAX_LENGTH, USERNAME_PATTERN } from "../../../lib/shared/username";
+import { containsSlur } from "../../../lib/shared/chatModeration";
 import { PLAYER_COLOR_PICKER_OPTIONS } from "../theme/playerColors";
 
 // Signup offers a username and emoji. Account settings also offer colour.
@@ -24,6 +25,7 @@ export function getUsernameProblem(name) {
   if (!USERNAME_PATTERN.test(trimmed)) {
     return "Use only letters, numbers and underscores.";
   }
+  if (containsSlur(trimmed)) return "Choose another username.";
   return "";
 }
 

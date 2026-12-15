@@ -9,8 +9,14 @@ import { buildSandboxMatchMetadata, cloneSandboxPreset } from "../../dev/sandbox
 
 const preset = cloneSandboxPreset("trade-ready");
 const matchMetadata = buildSandboxMatchMetadata(preset);
+const conversation = [
+  { id: "visitor-1", sender: "1", payload: "Good luck!" },
+  { id: "self", sender: "0", payload: "You too" },
+  { id: "visitor-2", sender: "1", payload: "Anyone have ore?" },
+];
 function NeutralBoard(props) {
   return <GameScreenWithEffects {...props} matchID="dev-sandbox"
+    chatMessages={props.exampleChat ?? props.chatMessages}
     isConnected isMultiplayer={false} timerSnapshot={null}
     disconnectPresence={null} idlePresence={null}
     matchData={matchMetadata} matchMetadata={matchMetadata} />;
@@ -26,6 +32,10 @@ const meta = {
   decorators: [(Story) => <MatchAlertContext.Provider value={{}}><Story /></MatchAlertContext.Provider>],
 };
 export default meta;
+
+export const PlayerChat = {
+  render: () => <NeutralSandbox playerID="0" exampleChat={conversation} />,
+};
 
 // Real sandbox rules/state and screen, with a neutral viewer the interactive
 // sandbox's seat selector cannot select. No separate command or feed model.

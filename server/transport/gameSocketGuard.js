@@ -5,6 +5,7 @@
 // the sender gets no reply.
 
 import { isMatchId } from "../../lib/shared/matchIdentifiers.js";
+import { moderateChat } from "../../lib/shared/chatModeration.js";
 const SEAT_ID_PATTERN = /^\d{1,2}$/;
 const MAX_CREDENTIALS_LENGTH = 256;
 const MAX_NAME_LENGTH = 64;
@@ -203,9 +204,19 @@ export function createGameSocketGuard({
           drop(event, "unknown match");
           return;
         }
-        if (event === "chat" && !allowChat()) {
-          drop(event, "chat rate limit");
-          return;
+        if (event === "chat") {
+          if (!allowChat()) {
+            drop(event, "chat rate limit");
+            return;
+          }
+          // boardgame.io broadcasts this packet and the archive reads the same payload.
+          const message = args[1];
+          const text = moderateChat(chatText(message.payload));
+          if (text === null) {
+            drop(event, "chat language");
+            return;
+          }
+          message.payload = typeof message.payload === "string" ? text : { message: text };
         }
         // Never forward the client's numPlayers (the 4th sync argument).
         if (event === "sync") packet.length = 4;

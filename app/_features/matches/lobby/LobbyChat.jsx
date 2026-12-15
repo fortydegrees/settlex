@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useState, useSyncExternalStore } from "react";
+import { Fragment, useContext, useEffect, useState, useSyncExternalStore } from "react";
 import {
   AdjustmentsHorizontalIcon, ArrowLeftStartOnRectangleIcon, ArrowsRightLeftIcon, CheckCircleIcon,
   ClockIcon, CubeIcon, GlobeAltIcon, HandRaisedIcon, InformationCircleIcon, LockClosedIcon,
@@ -10,6 +10,7 @@ import { Button } from "../../../ui/Button";
 import { cn } from "../../../ui/cn";
 import { FeedTokenRow } from "../../game/feed/FeedTokenRow";
 import { ChatPanel } from "../../game/feed/ChatPanel";
+import { ChatMuteContext } from "../../game/feed/PlayerChatMenu";
 import { LOBBY_SETTING_KEYS } from "../../../../lib/shared/lobbySettings";
 import { createLobbyChatOutbox, visibleLobbyChat } from "./lobbyChatOutbox";
 
@@ -44,7 +45,14 @@ function LobbyChatFeed({ lobby, account, onSend, composerDisabled, onKick }) {
   const chatMessages = messages.map(({ id, text, kind }) => ({ id, sender: id, payload: text, kind }));
   const playerMap = Object.fromEntries(messages.map((entry) => [entry.id, entry]));
 
-  const latestKickRow = new Map(messages.filter((entry) => entry.kickKey).map((entry) => [entry.kickKey, entry.id]));
+  const chat = useContext(ChatMuteContext);
+  // Keep the host action reachable when a spectator's messages collapse into one row.
+  const latestKickRow = new Map();
+  for (const entry of messages) {
+    if (!entry.kickKey) continue;
+    if (chat?.muted.has(entry.chatKey) && latestKickRow.has(entry.kickKey)) continue;
+    latestKickRow.set(entry.kickKey, entry.id);
+  }
   const renderEntry = (id, content) => {
     const entry = playerMap[id];
     if (!entry) return content;
@@ -81,6 +89,7 @@ function LobbyChatFeed({ lobby, account, onSend, composerDisabled, onKick }) {
   };
   return (
     <ChatPanel playerID="self" themeId="classic" chatMessages={chatMessages} playerMap={playerMap}
+      showPlayerMenuHeader
       composerDisabled={composerDisabled}
       sendChatMessage={lobby.starting || !onSend ? undefined : send}
       renderEntry={renderEntry}

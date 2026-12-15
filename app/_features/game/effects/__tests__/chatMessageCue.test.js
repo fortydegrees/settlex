@@ -13,6 +13,19 @@ const run = (steps, playerID = "0") => {
 };
 
 describe("chat message cue", () => {
+  it("counts muted messages as seen without sounding on receipt or unmute", () => {
+    const history = getChatMessageCueDecision({ now: 0 });
+    const chatMessages = [message("a", "1")];
+    const quiet = getChatMessageCueDecision({
+      chatMessages, muted: new Set(["1"]), now: 1, prevState: history.nextState,
+    });
+    expect(quiet.play).toBe(false);
+    expect(getChatMessageCueDecision({ chatMessages, now: 2, prevState: quiet.nextState }).play).toBe(false);
+    expect(getChatMessageCueDecision({
+      chatMessages: [...chatMessages, message("b", "2")], muted: new Set(["1"]), now: 3, prevState: quiet.nextState,
+    }).play).toBe(true);
+  });
+
   it("stays silent for messages already there when the game opens", () => {
     expect(run([{ messages: [message("a", "1"), message("b", "1")], now: 0 }])).toEqual([false]);
   });

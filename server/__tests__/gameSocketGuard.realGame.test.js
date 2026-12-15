@@ -107,6 +107,33 @@ const startClient = (playerID, credentials) => {
 };
 
 describe("game socket guard with the real game", () => {
+  it("moderates both chat packet formats before broadcasting, even without client checks", async () => {
+    const sender = startClient("0", "credential-zero");
+    const viewer = startClient("1", "credential-one");
+    await waitFor(() => sender.getState()?.isConnected && viewer.getState()?.isConnected, "both clients to sync");
+    sender.sendChatMessage("n1gg3r");
+    sender.sendChatMessage({ message: "n.i.g.g.e.r" });
+    sender.sendChatMessage("Fucking hell");
+    sender.sendChatMessage({ message: "Scunthorpe, you cunt" });
+    sender.sendChatMessage("gg");
+    await waitFor(() => viewer.chatMessages.some(row => row.payload === "gg"), "chat delivery");
+    expect(viewer.chatMessages.map(row => row.payload)).toEqual(["****ing hell", { message: "Scunthorpe, you ****" }, "gg"]);
+    expect(drops).toHaveLength(2);
+    expect(drops.join(" ")).not.toContain("n1gg3r");
+  });
+
+  it("drops the eleventh message in a burst without silencing another connection", async () => {
+    const sender = startClient("0", "credential-zero");
+    const viewer = startClient("1", "credential-one");
+    await waitFor(() => sender.getState()?.isConnected && viewer.getState()?.isConnected, "both clients to sync");
+    for (let i = 0; i < 11; i++) sender.sendChatMessage(String(i));
+    await waitFor(() => drops.length && viewer.chatMessages.length === 10, "the burst limit");
+    expect(drops[0]).toContain("chat rate limit");
+    viewer.sendChatMessage("gg");
+    await waitFor(() => sender.chatMessages.some(row => row.payload === "gg"), "the other sender's message");
+    expect(viewer.chatMessages.some(row => row.payload === "10")).toBe(false);
+  });
+
   it("passes a normal opening untouched: ready up, place a settlement and a road, resign", async () => {
     const seats = { "0": startClient("0", "credential-zero"), "1": startClient("1", "credential-one") };
     await waitFor(() => seats["0"].getState()?.isConnected && seats["1"].getState()?.isConnected, "both clients to sync");

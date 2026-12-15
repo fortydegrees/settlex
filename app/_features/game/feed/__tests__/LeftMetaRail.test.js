@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { DesktopMetaDock, LeftMetaRail } from "../LeftMetaRail";
 
+vi.mock("../../../../ui/Popover", () => ({ Popover: ({ triggerContent }) => triggerContent }));
 vi.mock("../../../../ui/Tooltip", () => ({
   Tooltip: ({ children }) => children,
 }));

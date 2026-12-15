@@ -31,6 +31,16 @@ describe("buildChatEntries", () => {
 });
 
 describe("submitChatDraft", () => {
+  it("moderates before either transport or an optimistic row sees the draft", () => {
+    const sendChatMessage = vi.fn();
+    const send = draft => submitChatDraft({ draft, playerID: "0", sendChatMessage });
+    const draft = `  ${"long message ".repeat(15)}n1gg3r  `;
+    expect(send(draft)).toEqual({ sent: false, nextDraft: "", blockedText: draft });
+    expect(sendChatMessage).not.toHaveBeenCalled();
+    expect(send(" this is fucked ")).toEqual({ sent: true, nextDraft: "" });
+    expect(sendChatMessage).toHaveBeenCalledWith("this is ****ed");
+  });
+
   it("sends a trimmed message and clears the draft for players", () => {
     const sendChatMessage = vi.fn();
 

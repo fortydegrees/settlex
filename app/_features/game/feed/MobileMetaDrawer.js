@@ -2,8 +2,10 @@ import React, { useCallback, useMemo } from "react";
 import { Drawer } from "vaul";
 import { Tabs, TabsList, TabsPanel } from "../../../ui/Tabs";
 
+// Only the transcript scrolls. Focusing a name as the sheet slides in must
+// never scroll the tabs off the top of the drawer.
 const drawerContentClassName =
-  "settlehex-ui-pane settlehex-ui-feed-drawer fixed inset-x-0 bottom-0 z-[65] mx-auto flex h-[min(52vh,26rem)] min-h-[15rem] w-full max-w-[28rem] flex-col overflow-hidden outline-none select-text";
+  "settlehex-ui-pane settlehex-ui-feed-drawer fixed inset-x-0 bottom-0 z-[65] mx-auto flex h-[min(52vh,26rem)] min-h-[15rem] w-full max-w-[28rem] flex-col overflow-clip outline-none select-text";
 export function MobileMetaDrawer({
   activePanel,
   panels,

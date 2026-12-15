@@ -1,8 +1,12 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
+import { Presence } from "../../../ui/Presence";
+import { useChatDraft } from "./useChatDraft";
 import { buildChatEntries, submitChatDraft } from "./chatMessages";
+import { CHAT_BLOCKED } from "../../../../lib/shared/chatModeration";
 import { formatChatEntry } from "../../../../lib/shared/gameText";
 import { FeedPanel } from "./FeedPanel";
 import { FeedTokenRow } from "./FeedTokenRow";
+import { ChatMuteContext, PlayerChatMenu } from "./PlayerChatMenu";
 
 const defaultComposerInputClassName =
   "settlehex-ui-feed-composer settlehex-ui-focus w-full rounded-control px-ui-3 py-ui-2 type-label";
@@ -24,6 +28,7 @@ const ChatPanelComponent = ({
   chatMessages = [],
   arrivalMode = "live",
   renderEntry,
+  showPlayerMenuHeader = false,
   sendChatMessage,
   composerDisabled = false,
   draft: controlledDraft,
@@ -35,41 +40,58 @@ const ChatPanelComponent = ({
   composerInputClassName = defaultComposerInputClassName,
   footerClassName = defaultFooterClassName,
 }) => {
-  const [localDraft, setLocalDraft] = useState("");
+  const inputRef = useRef(null);
+  const [localDraft, setLocalDraft] = useChatDraft();
   const draft = controlledDraft === undefined ? localDraft : controlledDraft;
   const setDraft = controlledDraft === undefined ? setLocalDraft : onDraftChange;
   const [resumeAutoScrollKey, setResumeAutoScrollKey] = useState(0);
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState("");
   const canSend = playerID != null && typeof sendChatMessage === "function";
+  const chat = React.useContext(ChatMuteContext);
 
   const rows = useMemo(() => {
-    const liveRows = buildChatEntries(chatMessages).map((entry) => ({
-      key: entry.id,
-      tokens: entry.kind === "activity"
-        ? [{ kind: "text", variant: "server", text: entry.message }]
-        : formatChatEntry(entry, playerMap),
-    }));
+    const collapsed = new Set();
+    const liveRows = [];
+    for (const entry of buildChatEntries(chatMessages)) {
+      if (entry.kind === "activity") {
+        liveRows.push({ key: entry.id, tokens: [{ kind: "text", variant: "server", text: entry.message }] });
+        continue;
+      }
+      // Lobby sender IDs point at per-message appearance snapshots, not accounts.
+      const player = playerMap[entry.actorId];
+      const chatKey = player?.isYou || entry.actorId === String(playerID)
+        ? null : (player?.chatKey ?? entry.actorId);
+      const muted = chat?.muted.has(chatKey);
+      if (muted && collapsed.has(chatKey)) continue;
+      const tokens = formatChatEntry(entry, playerMap);
+      if (muted) {
+        // Leave one way back to the menu, even for a visitor without a seat.
+        collapsed.add(chatKey);
+        liveRows.push({ key: entry.id, chatKey, animateArrival: false,
+          tokens: [tokens[0], { kind: "text", variant: "server", text: " · Muted" }] });
+      } else {
+        liveRows.push({ key: entry.id, chatKey, tokens });
+      }
+    }
 
     return liveRows.length > 0 ? liveRows : emptyRows;
-  }, [chatMessages, playerMap]);
+  }, [chat, chatMessages, playerID, playerMap]);
 
   const footer = canSend || composerDisabled ? (
     <form
       onSubmit={async (event) => {
         event.preventDefault();
-        if (sending || composerDisabled) return;
+        if (sending || composerDisabled || !draft.text.trim()) return;
         setSendError("");
         try {
-          let result = submitChatDraft({ draft, playerID, sendChatMessage });
+          let result = submitChatDraft({ draft: draft.text, playerID, sendChatMessage });
           if (typeof result?.then === "function") {
             setSending(true);
             result = await result;
           }
-          if (result.sent) {
-            setDraft?.(result.nextDraft);
-            setResumeAutoScrollKey((value) => value + 1);
-          }
+          setDraft?.({ text: result.nextDraft, blockedText: result.blockedText });
+          if (result.sent) setResumeAutoScrollKey((value) => value + 1);
         } catch (err) {
           setSendError(err?.message || "Couldn’t send. Try again.");
         } finally {
@@ -77,19 +99,36 @@ const ChatPanelComponent = ({
         }
       }}
     >
+      <Presence show={Boolean(draft.blockedText)} collapse className="col-span-full">
+        <div className="mb-ui-1 flex items-center justify-between gap-ui-1">
+          <span role="alert" className="type-caption text-ink-danger">{CHAT_BLOCKED}</span>
+          <button type="button"
+            className="settlehex-ui-focus settlehex-ui-link settlehex-ui-link-underlined -my-ui-1 -mr-ui-2 h-11 w-11 shrink-0 rounded-small type-action-small text-ink-primary"
+            onClick={() => {
+              setDraft?.(current => current.blockedText ? { text: current.blockedText } : current);
+              inputRef.current?.focus();
+            }}>
+            Edit
+          </button>
+        </div>
+      </Presence>
+      {sendError && <p role="alert" className="col-span-full mb-ui-1 type-caption text-ink-danger">{sendError}</p>}
       <input
+        ref={inputRef}
         type="text"
-        value={draft}
+        value={draft.text}
         placeholder="Message..."
         readOnly={sending}
         disabled={composerDisabled}
         enterKeyHint="send"
         maxLength={280}
-        onChange={(event) => setDraft?.(event.target.value)}
+        onChange={(event) => {
+          setSendError("");
+          setDraft?.({ text: event.target.value });
+        }}
         className={composerInputClassName}
         aria-label="Chat message"
       />
-      {sendError && <p role="alert" className="col-span-full type-caption text-ink-danger">{sendError}</p>}
     </form>
   ) : null;
 
@@ -99,11 +138,7 @@ const ChatPanelComponent = ({
       title="Chat"
       rows={rows}
       footer={footer}
-      autoScrollKey={
-        chatMessages.length > 0
-          ? chatMessages[chatMessages.length - 1]?.id ?? chatMessages.length
-          : "chat-empty"
-      }
+      autoScrollKey={rows.at(-1).key}
       resumeAutoScrollKey={resumeAutoScrollKey}
       autoScrollIdleMs={12000}
       rootClassName={rootClassName}
@@ -118,9 +153,12 @@ const ChatPanelComponent = ({
       contentClassName="space-y-ui-1.5 py-ui-2 type-body-small"
       footerClassName={footerClassName}
       renderRow={(entry) => {
-        const content = entry.tokens.map((token, tokenIndex) => (
-          <FeedTokenRow key={`${entry.key}-${tokenIndex}`} token={token} themeId={themeId} />
-        ));
+        const content = entry.tokens.map((token, tokenIndex) => {
+          const key = `${entry.key}-${tokenIndex}`;
+          return chat && entry.chatKey && token.kind === "player"
+            ? <PlayerChatMenu key={key} chatKey={entry.chatKey} player={token} showHeader={showPlayerMenuHeader} />
+            : <FeedTokenRow key={key} token={token} themeId={themeId} />;
+        });
         return renderEntry ? renderEntry(entry.key, content) : content;
       }}
     />

@@ -7,6 +7,7 @@ import { PageFrame } from "../../../ui/PageFrame";
 import { loadUiCue, playUiCue } from "../../../ui/uiCues";
 import { playPressSound } from "../../../ui/pressSounds";
 import { getChatMessageCueDecision } from "../../game/effects/chatMessageCue";
+import { ChatMuteContext, useChatMutes } from "../../game/feed/PlayerChatMenu";
 import { tabAttention } from "../../../../lib/client/tabAttention.js";
 import { detectLobbyArrival, isFreshLobbyStart } from "./lobbyPresentation";
 import { useMatchOpening } from "../room/MatchOpeningProvider";
@@ -88,6 +89,7 @@ export function LobbyRoomClient({ lobbyId, listing, claimOnOpen = false, initial
   }, [fullTable]);
 
   const chatCue = useRef(null);
+  const chatMutes = useChatMutes(`lobby:${lobbyId}:${account.account?.id ?? "visitor"}`);
   useEffect(() => {
     const next = room.confirmedLobby;
     if (!next || next.status !== "open") return;
@@ -95,7 +97,9 @@ export function LobbyRoomClient({ lobbyId, listing, claimOnOpen = false, initial
     const sameRoom = previous?.id === next.id;
     previousLobbyRef.current = next;
     const { play, nextState } = getChatMessageCueDecision({
-      chatMessages: (next.messages ?? []).filter((entry) => entry.kind !== "activity").map(({ id, isYou }) => ({ id, sender: isYou ? "self" : "other" })),
+      chatMessages: (next.messages ?? []).filter((entry) => entry.kind !== "activity")
+        .map(({ id, isYou, chatKey }) => ({ id, sender: isYou ? "self" : chatKey })),
+      muted: chatMutes.muted,
       playerID: "self", now: Date.now(), prevState: sameRoom ? chatCue.current : null,
     });
     chatCue.current = nextState;
@@ -111,7 +115,7 @@ export function LobbyRoomClient({ lobbyId, listing, claimOnOpen = false, initial
       playUiCue("lobby:join");
       tabAttention.request("player-joined");
     }
-  }, [room.confirmedLobby]);
+  }, [room.confirmedLobby, chatMutes]);
 
   useEffect(() => () => tabAttention.release("player-joined"), []);
 
@@ -161,7 +165,7 @@ export function LobbyRoomClient({ lobbyId, listing, claimOnOpen = false, initial
     );
   }
 
-  return (
+  return <ChatMuteContext.Provider value={chatMutes}>
     <LobbyRoom
       accountControl={accountControl}
       stageRef={stageRef}
@@ -184,5 +188,5 @@ export function LobbyRoomClient({ lobbyId, listing, claimOnOpen = false, initial
       onBack={() => navigate("/lobbies", room.confirmedLobby)}
       onBrowse={() => (room.view === "closed" && room.lobby?.viewer?.seated ? room.leave() : router.push("/lobbies"))}
     />
-  );
+  </ChatMuteContext.Provider>;
 }

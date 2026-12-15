@@ -7,9 +7,11 @@ import { CardStack } from "../cards/CardStack";
 import { PlayerAvatarStats } from "./PlayerAvatarStats";
 import { getOpponentResourceBadgeTone } from "./OpponentPlayerBoxUtils";
 import { ReplayHandCards } from "../cards/ReplayHandCards";
+import { PlayerChatMenu } from "../feed/PlayerChatMenu";
 
 const OpponentPlayerBoxComponent = ({
   player,
+  chatPlayer,
   pendingPayout,
   presence,
   core,
@@ -92,6 +94,7 @@ const OpponentPlayerBoxComponent = ({
           )
         }
       />
+      {chatPlayer && <PlayerChatMenu box player={chatPlayer} chatKey={String(player.id)} />}
       {/* While it is this seat's turn the dice rest here (TurnDice finds it). */}
       {diceDock ? <span className="opponent-player-box__dice-dock" data-turn-dice-anchor="opponent" aria-hidden={true} /> : null}
     </div>

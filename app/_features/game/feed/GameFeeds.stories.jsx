@@ -2,6 +2,8 @@ import React, { useState } from "react";
 import { flushSync } from "react-dom";
 import { expect, fireEvent, userEvent, waitFor, within } from "@storybook/test";
 import { ChatPanel } from "./ChatPanel";
+import { useChatDraft } from "./useChatDraft";
+import { ChatMuteContext, useChatMutes } from "./PlayerChatMenu";
 import { GameLogPanel } from "./GameLogPanel";
 import { Button } from "../../../ui/Button";
 
@@ -40,20 +42,25 @@ const stage = (children) => (
   <div className="mx-auto w-full max-w-md p-ui-4 sm:p-ui-6">{children}</div>
 );
 
-function ChatFixture({ initialMessages = messages, readOnly = false, players = playerMap }) {
+function ChatFixture({ initialMessages = messages, readOnly = false, players = playerMap, draft, onDraftChange }) {
   const [chatMessages, setChatMessages] = useState(initialMessages);
+  const chat = useChatMutes(readOnly ? null : "story:live-chat");
   return stage(
-    <ChatPanel
-      playerID={readOnly ? null : "0"}
-      playerMap={players}
-      themeId="classic"
-      chatMessages={chatMessages}
-      sendChatMessage={readOnly ? undefined : (payload) => setChatMessages((current) => [
-        ...current,
-        { id: `local-${current.length}`, sender: "0", payload },
-      ])}
-      panelClassName={frameClassName}
-    />
+    <ChatMuteContext.Provider value={chat}>
+      <ChatPanel
+        draft={draft}
+        onDraftChange={onDraftChange}
+        playerID={readOnly ? null : "0"}
+        playerMap={players}
+        themeId="classic"
+        chatMessages={chatMessages}
+        sendChatMessage={readOnly ? undefined : (payload) => setChatMessages((current) => [
+          ...current,
+          { id: `local-${current.length}`, sender: "0", payload },
+        ])}
+        panelClassName={frameClassName}
+      />
+    </ChatMuteContext.Provider>
   );
 }
 
@@ -65,6 +72,42 @@ export const LiveChat = {
     await userEvent.type(composer, "See you at the wheat port!{enter}");
     await waitFor(() => expect(canvas.getByText("See you at the wheat port!")).toBeVisible());
     await expect(composer).toHaveValue("");
+  },
+};
+
+// Simulate a false positive so the notice can be exercised without
+// displaying offensive text in the component catalogue.
+const recoverableText = "Anyone want to trade a brick for some ore?";
+function BlockedChatFixture() {
+  const [draft, setDraft] = useChatDraft();
+  return <>
+    {stage(<Button onClick={() => setDraft({ text: "", blockedText: recoverableText })}>Simulate block</Button>)}
+    <ChatFixture draft={draft} onDraftChange={setDraft} />
+  </>;
+}
+
+export const BlockedChat = {
+  render: () => <BlockedChatFixture />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const input = canvas.getByRole("textbox", { name: "Chat message" });
+    const block = () => userEvent.click(canvas.getByRole("button", { name: "Simulate block" }));
+    const dismissed = (timeout = 1000) => waitFor(() => expect(canvas.queryByRole("alert")).not.toBeInTheDocument(), { timeout });
+    await block();
+    expect(input).toHaveValue("");
+    await userEvent.click(await canvas.findByRole("button", { name: "Edit" }));
+    expect(input).toHaveFocus();
+    expect(input).toHaveValue(recoverableText);
+    await dismissed();
+    await block();
+    await userEvent.type(input, "Good game");
+    await dismissed();
+    expect(input).toHaveValue("Good game");
+    await block();
+    expect(await canvas.findByRole("alert")).toBeInTheDocument();
+    await dismissed(6500);
+    expect(input).toHaveValue("");
+    expect(canvas.queryByText(recoverableText)).not.toBeInTheDocument();
   },
 };
 

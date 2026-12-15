@@ -1,5 +1,24 @@
 # Project record and provenance
 
+## 15 December 2026 — match and lobby chat
+
+`lib/shared/chatModeration.js` owns a deliberately narrow English filter.
+The composer checks on submit, before the lobby outbox shows its optimistic
+row. A block clears the input and shows the sender a private notice above it.
+Edit restores the original draft. The private notice and recovery copy
+expire after five seconds or as soon as the sender begins a new message.
+The socket guard and the lobby service independently enforce the
+same rules before storage or broadcast. Only the masked version of a strong
+swear reaches the match archive. Chosen usernames use the slur check.
+
+Mute is a private display and sound preference for this tab and room. Match
+seats identify speakers. Lobbies provide a room-specific key shared between
+the seat and chat rows, including spectator messages, without disclosing
+account IDs. Keep muted messages in the sound cue's seen set so unmuting
+stays silent. Activity, game logs and host removal actions stay available.
+Chat names, opponent boxes and lobby avatars share the player menu. Public
+profiles open in a new tab so the current match or lobby stays open.
+
 ## 14 December 2026 — signing in with the same email
 
 Better Auth can attach a new sign-in method to the same SettleHex user

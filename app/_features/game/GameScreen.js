@@ -76,6 +76,7 @@ import { MobileMatchMenu } from "./hud/MobileMatchMenu";
 import { OpponentPlayerBox } from "./hud/OpponentPlayerBox";
 import { GlassPillButton } from "../../ui/GlassPillButton";
 import { LeftMetaRail } from "./feed/LeftMetaRail";
+import { ChatMuteContext, useChatMutes } from "./feed/PlayerChatMenu";
 import { StatusBanner } from "../../ui/StatusBanner";
 import { IdlePromptModal } from "./dialogs/IdlePromptModal";
 import { readResourceDisplay, ResourceDisplayContext, ResourceDrawerPreview, saveResourceDisplay } from "./hud/resourceDisplay";
@@ -391,19 +392,22 @@ export function GameScreen(bgioProps) {
   //can be null for spectator?
   //TODO: handle null/spectator
   const playerID = bgioProps.playerID;
+  const matchID = bgioProps.matchID ?? "default";
+  const chatMutes = useChatMutes(isReplay ? null : `match:${matchID}:${playerID ?? "spectator"}`);
   const chatMessages = bgioProps.chatMessages;
   const chatCueStateRef = useRef(null);
   useEffect(() => {
     if (isReplay) return;
     const { play, nextState } = getChatMessageCueDecision({
       chatMessages: chatMessages ?? [],
+      muted: chatMutes?.muted,
       playerID,
       now: Date.now(),
       prevState: chatCueStateRef.current
     });
     chatCueStateRef.current = nextState;
     if (play) effectsBus.emit({ type: "cue", payload: { name: "chat:message" } });
-  }, [chatMessages, effectsBus, isReplay, playerID]);
+  }, [chatMessages, chatMutes, effectsBus, isReplay, playerID]);
   const resolveLandingCueForViewer = useCallback(
     ({ tileId, actorId }) =>
       resolveRobberLandingCue({
@@ -426,7 +430,6 @@ export function GameScreen(bgioProps) {
     },
     [effectsBus, playerID, resolveLandingCueForViewer]
   );
-  const matchID = bgioProps.matchID ?? "default";
 
   const liveMatch = React.useContext(LiveMatchContext);
   const turnFrame = getTurnInteractionFrame(bgioProps, liveMatch);
@@ -500,17 +503,14 @@ export function GameScreen(bgioProps) {
   const pageTitle = getGamePageTitle({ playerID, nameMap, isReplay });
   useEffect(() => tabAttention.setPageTitle(pageTitle), [pageTitle]);
 
-  const hasBotOpponent = useMemo(
-    () =>
-      mergedMatchData.some(
-        (seat) =>
-          String(seat?.id) !== String(playerID) &&
-          (seat?.data?.participantType === "bot" ||
-            seat?.data?.isBot === true ||
-            Boolean(seat?.data?.bot))
-      ),
+  const botOpponents = useMemo(
+    () => new Set(mergedMatchData.filter(seat =>
+      String(seat?.id) !== String(playerID) &&
+      (seat?.data?.participantType === "bot" || seat?.data?.isBot === true || seat?.data?.bot)
+    ).map(seat => String(seat.id))),
     [mergedMatchData, playerID]
   );
+  const hasBotOpponent = botOpponents.size > 0;
   const opponentType = hasBotOpponent ? "bot" : "human";
   const canOfferAlertResume = shouldOfferMatchAlertResume({
     preference: matchAlerts.preference,
@@ -1406,6 +1406,7 @@ export function GameScreen(bgioProps) {
 
   const handleScreenClickCapture = (event) => {
     const target = event?.target;
+    if (target?.closest?.(".player-chat-trigger, [data-player-chat]")) return;
     const targetIsActionCircle = Boolean(
       target?.closest?.('[data-action-circle="true"]')
     );
@@ -1850,7 +1851,7 @@ export function GameScreen(bgioProps) {
     ["Friendly robber", friendlyRobberRule],
     ["Development cards", ruleset.devCardsEnabled === false ? "Off" : "On"],
   ];
-  return (
+  return <ChatMuteContext.Provider value={chatMutes}>
     <div
       className="settlehex-game-screen select-none"
       style={{
@@ -2207,6 +2208,7 @@ TODO: accurately colour it
             {spectatorMobileFeed}
             <OpponentPlayerBox
               player={bottomOpponent}
+              chatPlayer={!isReplay && !botOpponents.has(String(bottomOpponent.id)) ? logPlayerMap[bottomOpponent.id] : null}
               pendingPayout={pendingProduction[bottomOpponent.id]}
               compact={isPhoneLayout}
               revealHand={isReplay && bgioProps.replayRevealAllHands === true}
@@ -2276,6 +2278,7 @@ TODO: accurately colour it
                   revealHand={isReplay && bgioProps.replayRevealAllHands === true}
                   themeId={themeId}
                   player={opponent}
+                  chatPlayer={!isReplay && !botOpponents.has(String(opponent.id)) ? logPlayerMap[opponent.id] : null}
                   pendingPayout={pendingProduction[opponent.id]}
                   presence={disconnectStateByPlayerId[opponent.id] ?? idleStateByPlayerId[opponent.id] ?? null}
                   core={bgioProps.G.core}
@@ -2363,7 +2366,7 @@ TODO: accurately colour it
         }}
       />
     </div>
-  );
+  </ChatMuteContext.Provider>;
 }
 
 const LiveGameScreenWithEffects = EffectsBoardWrapper(GameScreen, {

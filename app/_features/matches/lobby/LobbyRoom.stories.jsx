@@ -5,6 +5,7 @@ import { presentLobby } from "../../../../lib/shared/lobbyState.js";
 import { Button } from "../../../ui/Button";
 import { LobbyBrowser } from "./LobbyBrowser";
 import { LobbyRoom } from "./LobbyRoom";
+import { ChatMuteContext, useChatMutes } from "../../game/feed/PlayerChatMenu";
 
 // Stories build lobbies with the same presenter the API uses, so their data
 // can't drift from what the room really receives.
@@ -26,7 +27,7 @@ const lobby = ({ viewer = "a1", seats = [hostSeat], settings = resolveLobbyPrese
       seats,
       ...record,
     },
-    { viewerAccountId: viewer, now }
+    { viewerAccountId: viewer, now, chatKeyFor: id => `chat-${id}` }
   );
 
 const custom = applyLobbySettingsPatch(resolveLobbyPreset("duel"), { victoryPoints: 12, timer: "fast", firstPlayer: "host" });
@@ -65,6 +66,9 @@ export const HostRemoveAgain = {
   play: async ({ canvasElement, args }) => {
     const screen = within(canvasElement.ownerDocument.body);
     await userEvent.click(screen.getByRole("button", { name: "Player options for Grace_H" }));
+    const profile = await screen.findByRole("link", { name: /View profile for Grace_H/ });
+    expect(profile).toHaveAttribute("href", "/u/Grace_H");
+    expect(profile).toHaveAttribute("target", "_blank");
     await userEvent.click(await screen.findByRole("button", { name: "Remove from lobby" }));
     const dialog = within(await screen.findByRole("alertdialog", { name: "Remove Grace_H?" }));
     await waitFor(() => expect(dialog.getByRole("button", { name: "Cancel" })).toHaveFocus());
@@ -72,12 +76,15 @@ export const HostRemoveAgain = {
   },
 };
 function SeatedChatExample(args) {
+  const chat = useChatMutes("story:seated-chat");
   const [messages, setMessages] = useState(args.lobby.messages);
   const send = ({ text, requestId }) => {
     setMessages((rows) => [...rows, { id: requestId, requestId, isYou: true, name: hostSeat.name, color: hostSeat.color, emoji: hostSeat.emoji, text }]);
     return { id: requestId };
   };
-  return <LobbyRoom {...args} lobby={{ ...args.lobby, messages }} onSendMessage={send} />;
+  return <ChatMuteContext.Provider value={chat}>
+    <LobbyRoom {...args} lobby={{ ...args.lobby, messages }} onSendMessage={send} />
+  </ChatMuteContext.Provider>;
 }
 
 export const SeatedChat = {
@@ -86,10 +93,35 @@ export const SeatedChat = {
     messages: [
       { id: "joined", kind: "activity", event: "join", text: `${guestSeat.name} joined the lobby.` },
       { id: "rules", kind: "activity", event: "timer", text: `${hostSeat.name} changed turn timer to Fast.` },
-      { id: "guest-1", name: guestSeat.name, color: guestSeat.color, emoji: guestSeat.emoji, text: "Shall we play to 12?" },
+      { id: "guest-1", authorId: guestSeat.accountId, name: guestSeat.name, color: guestSeat.color, emoji: guestSeat.emoji, text: "Shall we play to 12?" },
     ],
   }) },
   render: SeatedChatExample,
+};
+export const SpectatorChat = {
+  args: { lobby: lobby({
+    seats: [hostSeat, guestSeat],
+    kicks: { a3: { spectatorKey: "visitor", name: "Quinn", count: 1 } },
+    messages: [
+      { id: "first", authorId: "a3", name: "Quinn", text: "Can I watch?", color: "green" },
+      { id: "second", authorId: "a3", name: "Quinn", text: "Good luck!", color: "green" },
+    ],
+  }) },
+  render: SeatedChatExample,
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement.ownerDocument.body);
+    const options = () => screen.getAllByRole("button", { name: /^Player options for Quinn/ });
+    await userEvent.click(options()[1]);
+    await userEvent.click(await screen.findByRole("button", { name: "Mute player" }));
+    expect(screen.queryByText(/Can I watch/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Good luck!/)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Remove Quinn from lobby" })).toBeEnabled();
+    await userEvent.click(options()[0]);
+    expect(await screen.findByRole("link", { name: /View profile for Quinn/ })).toHaveAttribute("href", "/u/Quinn");
+    await userEvent.click(await screen.findByRole("button", { name: "Unmute player" }));
+    expect(screen.getByText(/Can I watch/)).toBeVisible();
+    canvasElement.dataset.spectatorChat = "passed";
+  },
 };
 export const HostWaitingPublic = { args: { lobby: lobby({ visibility: "public" }) } };
 // The host taps a rule tile to change it; each choice explains itself there.

@@ -1,5 +1,24 @@
 # Current integration progress
 
+## 2026-12-15 chat
+
+The Blocked Chat story under Game Feeds simulates a false positive.
+Measured the notice opening in 240 ms and closing in 160 ms after five
+seconds on desktop and phone. The input stayed still. Checked Edit, fresh
+typing, expiry while chat is hidden and reduced motion.
+
+In Chrome at 1440×900 and 390×844, a block cleared the input, Edit restored
+the full draft and fresh typing dismissed the private notice. Checked masked
+sends, avatar and chat menus, opening a profile link in a separate tab and
+unmuting from the player box after reload. Storybook covers Player Chat
+under Feed Availability, Seated Chat and Spectator Chat under Lobby Room,
+and the neutral live/replay views. The host can still remove a muted spectator.
+
+Checked the opponent menu in `/dev/sandbox?viewportWall=1&preset=pre-roll`
+at 375×667, 390×844, 430×932 and 1440×900. On phone also checked waiting,
+post-roll, settlement and road placement, discard, robber, dev card, trade
+and game over, including board pan and the end-turn hold.
+
 ## 2026-12-15 portrait and action clocks
 
 In Chrome on `/dev/sandbox?preset=trade-ready` at 390×844 the old portrait

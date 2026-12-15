@@ -10,6 +10,7 @@ const messageKey = (message) =>
 export function getChatMessageCueDecision({
   chatMessages = [],
   playerID,
+  muted,
   now,
   prevState
 } = {}) {
@@ -21,6 +22,7 @@ export function getChatMessageCueDecision({
   const incoming = chatMessages.some(
     (message) =>
       !prevState.seen.has(messageKey(message)) &&
+      !muted?.has(String(message?.sender)) &&
       (playerID == null || String(message?.sender) !== String(playerID))
   );
   const quiet =

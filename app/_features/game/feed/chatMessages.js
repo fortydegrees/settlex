@@ -1,3 +1,5 @@
+import { moderateChat } from "../../../../lib/shared/chatModeration.js";
+
 const normalizeChatPayload = (payload) => {
   if (typeof payload === "string") {
     return payload.trim();
@@ -43,7 +45,9 @@ export const submitChatDraft = ({
     return { sent: false, nextDraft: draft };
   }
 
-  const delivery = sendChatMessage(nextMessage);
+  const message = moderateChat(nextMessage);
+  if (message === null) return { sent: false, nextDraft: "", blockedText: draft };
+  const delivery = sendChatMessage(message);
   const sent = { sent: true, nextDraft: "" };
   return delivery && typeof delivery.then === "function" ? delivery.then(() => sent) : sent;
 };

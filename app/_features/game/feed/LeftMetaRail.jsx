@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { GameLogPanel } from "./GameLogPanel";
 import { ChatPanel } from "./ChatPanel";
+import { useChatDraft } from "./useChatDraft";
 import { Tooltip } from "../../../ui/Tooltip";
 import {
   META_PANEL_FRAME_CLASS_NAME,
@@ -541,15 +542,14 @@ MobileMetaRail.displayName = "MobileMetaRail";
 const LeftMetaRailComponent = (props) => {
   const matchID = props.bgioProps?.matchID;
   const playerID = props.playerID;
-  const [scopedDraft, setScopedDraft] = useState(() => ({ matchID, playerID, value: "" }));
-  const isCurrentScope = scopedDraft.matchID === matchID && scopedDraft.playerID === playerID;
+  const [scope, setScope] = useState({ matchID, playerID });
+  const [draft, onDraftChange] = useChatDraft();
   // Reset before rendering either host, including transitions through read-only
   // viewers. Returning to a previous viewer must not restore their old draft.
-  if (!isCurrentScope) setScopedDraft({ matchID, playerID, value: "" });
-  const draft = isCurrentScope ? scopedDraft.value : "";
-  const onDraftChange = useCallback((value) => {
-    setScopedDraft({ matchID, playerID, value });
-  }, [matchID, playerID]);
+  if (scope.matchID !== matchID || scope.playerID !== playerID) {
+    setScope({ matchID, playerID });
+    onDraftChange({ text: "" });
+  }
   return props.isPhoneLayout
     ? <MobileMetaRail {...props} draft={draft} onDraftChange={onDraftChange} />
     : <DesktopMetaDock {...props} draft={draft} onDraftChange={onDraftChange} />;
