@@ -51,7 +51,7 @@ export function desktopFeedLayout({ openPanels, panelHeights }, height, rem = 16
     : tile;
   const chat = chatOpen ? clamp(preferred("chat", chatDefault), min, available - log) : tile;
   const split = logOpen && chatOpen ? {
-    id: "split", value: log, top: log, min, max: log + chat - min,
+    id: "split", value: log, top: log, min, max: available - min,
   } : null;
   const lower = chatOpen
     ? { id: "chat", value: chat, top: log + gap + chat, min, max: available - log }
@@ -70,7 +70,8 @@ export function resizeDesktopFeed(heights, layout, edge, value) {
   }
   const pixels = clamp(Math.round(value), edge.min, edge.max);
   if (edge.id === "split") {
-    return { log: pixels / room, chat: (log + chat - pixels) / room };
+    // Shrink chat first, then push it down at its minimum height.
+    return { log: pixels / room, chat: Math.max(edge.min, log + chat - pixels) / room };
   }
   next[edge.id] = pixels / room;
   return next;

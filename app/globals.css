@@ -877,6 +877,7 @@
     inset: 0 calc(-1 * var(--settlehex-ui-space-2)) auto 0;
     display: flex;
     align-items: center;
+    justify-content: flex-end;
     height: 100%;
     padding-inline: var(--settlehex-ui-space-3-5);
     pointer-events: none;

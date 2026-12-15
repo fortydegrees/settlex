@@ -590,7 +590,8 @@ Drag the right edge of either open panel for a shared width. Double-click or
 press Enter on the edge to restore automatic sizing. Width starts at 300px
 for manual resizing and stops before the board or at 448px. On tight screens
 the panel can fit down to 250px without replacing the saved preference.
-The divider redistributes height and the bottom edge resizes the lower panel.
+Dragging the divider down shrinks chat to its minimum height, then moves it
+down until the stack runs out of room. The bottom edge resizes the lower panel.
 Save preferences locally on release. During a drag, apply dimensions directly
 to the frames and bodies so changing size does not invalidate inherited
 styles on every event in the log.

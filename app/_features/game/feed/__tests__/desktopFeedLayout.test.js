@@ -48,7 +48,7 @@ describe("desktop game feed", () => {
     expect(desktopFeedWidth(restored, desktopFeedWidths({ width: 1920, height: 1080 }))).toBe(432);
   });
 
-  it("shares a fixed height at the divider and changes just the lower panel at its bottom", () => {
+  it("takes space from chat first and changes just the lower panel at its bottom", () => {
     const before = size(both);
     const divided = resize(both, "split", before.log + 32);
     expect(size(divided)).toMatchObject({ log: before.log + 32, chat: before.chat - 32 });
@@ -56,6 +56,26 @@ describe("desktop game feed", () => {
     expect(size(taller)).toMatchObject({ log: before.log + 32, chat: before.chat + 64 });
     expect(size(normalizeLeftMetaRailDesktopPrefs(taller))).toEqual(size(taller));
     expect(size(resize(taller, "split", null))).toEqual(before);
+  });
+
+  it("pushes minimum-height chat down in the same drag or a new drag", () => {
+    const { log, chat, lower } = size(both);
+    const threshold = log + chat - lower.min;
+    const atMinimum = resize(both, "split", threshold);
+    for (const start of [both, atMinimum]) {
+      const pushed = resize(start, "split", threshold + 48);
+      expect(size(pushed)).toMatchObject({
+        log: threshold + 48, chat: lower.min, lower: { top: lower.top + 48 },
+      });
+    }
+  });
+
+  it("stops the divider before chat would overlap the hand", () => {
+    const layout = desktopFeedLayout(both, 700, 16, 620);
+    const panelHeights = resizeDesktopFeed(both.panelHeights, layout, layout.split, 2000);
+    const pushed = desktopFeedLayout({ ...both, panelHeights }, 700, 16, 620);
+    expect(pushed.chat).toBe(layout.lower.min);
+    expect(pushed.lower.top).toBe(620);
   });
 
   it("does not scale the split on a sideways drag and only clips what reaches the hand", () => {
