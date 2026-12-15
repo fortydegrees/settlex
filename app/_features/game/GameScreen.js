@@ -118,7 +118,7 @@ import {
   removeStaleKnightActors,
   upsertKnightDisplayOverride
 } from "./effects/devCardPlayPresentation";
-import { getVisibleGameLog } from "./feed/animatedGameLog";
+import { getPendingProduction, getVisibleGameLog } from "./feed/animatedGameLog";
 import useWindowSize from "../../../lib/client/useWindowSize";
 import { getBoardLayout, shouldResetBoardViewport } from "./board/boardLayout";
 import {
@@ -709,6 +709,10 @@ export function GameScreen(bgioProps) {
 
   const latestLogProps = useLatestPropsOnEffect("*");
   const [pendingLogRows, setPendingLogRows] = useState(() => new Set());
+  const pendingProduction = useMemo(
+    () => getPendingProduction(bgioProps.G.gameLog, pendingLogRows),
+    [bgioProps.G.gameLog, pendingLogRows]
+  );
   const holdLogRows = useCallback((ids) => {
     if (!ids.length) return;
     setPendingLogRows((pending) => new Set([...pending, ...ids]));
@@ -2108,6 +2112,7 @@ TODO: accurately colour it
             effectsBus={effectsBus}
             bgioProps={bgioProps}
             player={displayPlayer}
+            pendingPayout={pendingProduction[player.id]}
             presence={disconnectStateByPlayerId[player.id] ?? idleStateByPlayerId[player.id] ?? null}
             onDevCardPurchaseStart={handleDevCardPurchaseStart}
             devCardDisplayRef={devCardDisplayRef}
@@ -2152,6 +2157,7 @@ TODO: accurately colour it
             bgioProps={bgioProps}
             //playerID={bgioProps.playerID} //for multiplayer
             player={displayPlayer} //for testing/dev
+            pendingPayout={pendingProduction[player.id]}
             presence={disconnectStateByPlayerId[player.id] ?? idleStateByPlayerId[player.id] ?? null}
             onDevCardPurchaseStart={handleDevCardPurchaseStart}
             devCardDisplayRef={devCardDisplayRef}
@@ -2201,6 +2207,7 @@ TODO: accurately colour it
             {spectatorMobileFeed}
             <OpponentPlayerBox
               player={bottomOpponent}
+              pendingPayout={pendingProduction[bottomOpponent.id]}
               compact={isPhoneLayout}
               revealHand={isReplay && bgioProps.replayRevealAllHands === true}
               themeId={themeId}
@@ -2269,6 +2276,7 @@ TODO: accurately colour it
                   revealHand={isReplay && bgioProps.replayRevealAllHands === true}
                   themeId={themeId}
                   player={opponent}
+                  pendingPayout={pendingProduction[opponent.id]}
                   presence={disconnectStateByPlayerId[opponent.id] ?? idleStateByPlayerId[opponent.id] ?? null}
                   core={bgioProps.G.core}
                   coreTopology={bgioProps.G.coreTopology}

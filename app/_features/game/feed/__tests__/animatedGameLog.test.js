@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getActionLogRows, getVisibleGameLog } from "../animatedGameLog.js";
+import { getActionLogRows, getPendingProduction, getVisibleGameLog } from "../animatedGameLog.js";
 
 const entries = [
   { id: 1, type: "build:settlement" },
@@ -14,6 +14,26 @@ const entries = [
 ];
 
 describe("animated game log", () => {
+  it("holds only gains already in the presented hand until their cards land", () => {
+    const roll = [
+      { id: 1, type: "roll" },
+      { id: 2, type: "resource:gain", actorId: "0", data: { resources: { Sheep: 2 } } },
+      { id: 3, type: "resource:gain", actorId: "1", data: { resources: { Ore: 1, Wood: 1 } } },
+      { id: 4, type: "resource:shortage" }
+    ];
+    const pending = new Set(getActionLogRows(roll, "roll").payoutIds);
+    expect(getPendingProduction([], pending)).toEqual({});
+    expect(getPendingProduction(roll, pending)).toEqual({
+      0: { resources: { Sheep: 2 }, total: 2 },
+      1: { resources: { Ore: 1, Wood: 1 }, total: 2 }
+    });
+    expect(getPendingProduction(roll, new Set())).toEqual({});
+    expect(getPendingProduction([...roll, { id: 5, type: "turn:end" }], pending)[0].total).toBe(2);
+    expect(getPendingProduction([...roll, { id: 5, type: "build:road" }], pending)).toEqual({});
+    expect(getPendingProduction([{ type: "dev:play" }, roll[1]], pending)).toEqual({});
+    expect(getPendingProduction([{ type: "build:settlement" }, roll[1]], pending)[0].total).toBe(2);
+  });
+
   it("shows the roll result before the cards finish and allows following actions through", () => {
     const { actionId, payoutIds } = getActionLogRows(entries.slice(0, 5), "roll");
     expect(getVisibleGameLog(entries, new Set([actionId, ...payoutIds])).map(({ id }) => id))

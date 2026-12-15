@@ -157,7 +157,7 @@ export function CatanBoard({
   const { isPending: buildPending, begin: beginBuild } = usePendingMove(
     inputFrame._stateID ?? G.core
   );
-  const [localPendingCityNodeId, setLocalPendingCityNodeId] = useState(null);
+  const [pendingCityPreviewId, setPendingCityPreviewId] = useState(null);
   const [pendingRobberPlacement, setPendingRobberPlacement] = useState(null);
   // Tile whose landing sound is waiting on the dragged robber coming to rest.
   const awaitingRobberLandingTileIdRef = useRef(null);
@@ -176,6 +176,7 @@ export function CatanBoard({
     playerStage,
     isCurrentPlayerPerspective,
     isInteractiveStageOwner,
+    isWatchingRobberPlacement,
     isPlacementSettlementStage,
     isPlacementRoadStage
   } = useMemo(
@@ -257,17 +258,6 @@ export function CatanBoard({
     isPlacePieceActive && placePiecePayload?.pieceType === "city"
       ? Number(placePiecePayload.id)
       : null;
-  const effectiveCityPlacementId =
-    activeCityPlacementId ?? localPendingCityNodeId;
-
-  useEffect(() => {
-    if (
-      localPendingCityNodeId != null &&
-      activeCityPlacementId === localPendingCityNodeId
-    ) {
-      setLocalPendingCityNodeId(null);
-    }
-  }, [localPendingCityNodeId, activeCityPlacementId]);
 
   const robberPlacementPresentation = getRobberPlacementPresentationState({
     isPlacementActive: isRobberPlacementActive,
@@ -439,8 +429,13 @@ export function CatanBoard({
     [G, ctx, playerAction, playerID, isCurrentPlayerPerspective]
   );
 
-  const handleBuildCommit = () => {
+  const handleBuildCommit = (cityNodeId = null) => {
     if (!beginBuild()) return false;
+    // Keep a hovered preview through confirmation. A direct tap keeps the
+    // original settlement visible until the upgrade animation takes over.
+    const hasPreview = cityNodeId != null &&
+      (hoveredNode === cityNodeId || activeBuildPresentationTargetId === cityNodeId);
+    setPendingCityPreviewId(hasPreview ? cityNodeId : null);
     setBuildPickup(null);
     return true;
   };
@@ -463,26 +458,32 @@ export function CatanBoard({
   const flashBlockedTiles = useCallback((tileIds) => {
     if (isDocumentHidden() || !tileIds?.length) return;
     setBlockedFlashingTiles(tileIds);
-    scheduleBoardFlashClear(() => setBlockedFlashingTiles([]), 1500);
+    scheduleBoardFlashClear(() => setBlockedFlashingTiles([]), 1300);
+  }, [scheduleBoardFlashClear]);
+
+  const flashPayingTiles = useCallback((tileIds) => {
+    if (isDocumentHidden() || !tileIds?.length) return;
+    setFlashingTiles(tileIds);
+    scheduleBoardFlashClear(() => setFlashingTiles([]), 800);
   }, [scheduleBoardFlashClear]);
 
   useEffect(() => effectsBus?.on("resource:blocked", ({ payload }) => flashBlockedTiles(payload)),
     [effectsBus, flashBlockedTiles]);
 
+  useEffect(() => effectsBus?.on("cue", ({ payload }) => {
+    if (payload?.name === "resource:pop:start") flashPayingTiles(payload.producingTileIds);
+  }), [effectsBus, flashPayingTiles]);
+
   useEffectListener(
     "distributeCardsFromTile",
     (payload) => {
-      if (isDocumentHidden()) {
-        return;
-      }
-      // payload can be: { cards, blockedTileIds } or just cards array (legacy)
+      // Replays have no effects bus. Live flashes follow the pop and blocked cues.
+      if (effectsBus) return;
       const cards = Array.isArray(payload) ? payload : payload.cards || [];
-      // Live blocks arrive with the sound after payout. Replays have no effects bus.
-      if (!effectsBus) flashBlockedTiles(payload.blockedTileIds);
-      setFlashingTiles(cards.map((c) => c.tileId));
-      scheduleBoardFlashClear(() => setFlashingTiles([]), cards.length * 10 + 1500);
+      flashBlockedTiles(payload.blockedTileIds);
+      flashPayingTiles(cards.map(card => card.tileId));
     },
-    [effectsBus, flashBlockedTiles, scheduleBoardFlashClear]
+    [effectsBus, flashBlockedTiles, flashPayingTiles]
   );
 
   // Keep robberBlocked listener for standalone blocked scenarios (no distributions)
@@ -744,6 +745,7 @@ export function CatanBoard({
           showOriginRobber={
             isRobberPlacementActive && tile.id == G.core?.robberTileId
           }
+          robberPending={isWatchingRobberPlacement && tile.id == G.core?.robberTileId}
           canPlaceRobber={robberTiles && robberTiles.includes(tile.id)}
           showRobberHoverGhost={resolvedRobberPlacementMotionMode === "minimal"}
           onRobberTargetHoverChange={handleRobberTargetHoverChange}
@@ -781,14 +783,15 @@ export function CatanBoard({
         playerAction === "placeCity" && hoveredNode === numericNodeId;
       const isPassiveCityUpgradeHover =
         passiveCityNodeSet.has(hoveredNode) && hoveredNode === numericNodeId;
-      const isCityUpgradePending = effectiveCityPlacementId === numericNodeId;
+      const keepCityPreview = building.type === "settlement" &&
+        buildPending && pendingCityPreviewId === numericNodeId;
       if (
         building.type === "settlement" &&
-        (isCityUpgradeHover || isPassiveCityUpgradeHover || isCityUpgradePending)
+        (isCityUpgradeHover || isPassiveCityUpgradeHover)
       ) {
         return;
       }
-      if (building.type === "city" && isCityUpgradePending) {
+      if (building.type === "city" && activeCityPlacementId === numericNodeId) {
         return;
       }
 
@@ -801,7 +804,8 @@ export function CatanBoard({
           size={size}
           coordinate={renderNode.tile_coordinate}
           direction={renderNode.direction}
-          buildingType={building.type}
+          buildingType={keepCityPreview ? "city" : building.type}
+          flashing={keepCityPreview}
           buildingColor={owner.color}
           themeId={themeId}
         />
@@ -858,7 +862,7 @@ export function CatanBoard({
           if (!renderNode) {
             return;
           }
-          if (nodeActionType === "city" && effectiveCityPlacementId === nodeId) {
+          if (nodeActionType === "city" && activeCityPlacementId === nodeId) {
             return;
           }
 
@@ -874,9 +878,8 @@ export function CatanBoard({
               buildingColor={currentPlayerView?.color ?? "red"}
               flashing={isInteractiveStageOwner}
               onClick={() => {
-                if (!handleBuildCommit()) return;
+                if (!handleBuildCommit(nodeActionType === "city" ? nodeId : null)) return;
                 if (nodeActionType === "city") {
-                  setLocalPendingCityNodeId(nodeId);
                   moves.placeCity(nodeId);
                 } else {
                   moves.placeSettlement(nodeId);
@@ -1004,7 +1007,7 @@ export function CatanBoard({
       passiveBuildEnabled &&
       passiveCityNodes.map((nodeId) => {
         const renderNode = nodeRenderById[String(nodeId)];
-        if (!renderNode || effectiveCityPlacementId === nodeId) {
+        if (!renderNode || activeCityPlacementId === nodeId) {
           return null;
         }
         actions.push(
@@ -1018,8 +1021,7 @@ export function CatanBoard({
             buildingType="city"
             buildingColor={currentPlayerView?.color ?? "red"}
             onClick={() => {
-              if (!handleBuildCommit()) return;
-              setLocalPendingCityNodeId(nodeId);
+              if (!handleBuildCommit(nodeId)) return;
               moves.placeCity(nodeId);
               setHoveredNode(null);
               setHoveredTiles([]);

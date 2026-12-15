@@ -8,7 +8,8 @@ import {
 } from "../../theme/themes";
 
 const ROBBER_SCALE = 1 / 1.5;
-const ROBBER_OFFSET_X = 0.6;
+// The static piece is centered on the tile, then shifted left by 60% of its width.
+const ROBBER_OFFSET_X = 0.5 + 0.6;
 const ROBBER_OFFSET_Y = 0.5;
 const MOVE_DURATION = 0.62;
 const TAKEOFF_DURATION = 0.16;
@@ -135,6 +136,19 @@ function getRobberStaticEl(tileId) {
   return document.querySelector(`[data-settlehex-robber-tile-id="${tileId}"]`);
 }
 
+function readHoverPose(tileId) {
+  const source = getRobberStaticEl(tileId);
+  if (!source?.hasAttribute("data-robber-pending")) return null;
+  const base = source.getBoundingClientRect();
+  const image = source.querySelector("img")?.getBoundingClientRect();
+  if (!image || !base.height || !image.height) return null;
+  // Both boxes include board zoom. The image scales about its feet.
+  return {
+    lift: (base.bottom - image.bottom) / base.height,
+    scale: image.height / base.height
+  };
+}
+
 function temporarilyHideStaticRobbers(payload) {
   const hidden = [];
   const tileIds = [];
@@ -190,7 +204,8 @@ export function createRobberMoveRunner({
       return;
     }
 
-    afterPaint(() => {
+    const hover = payload.debugReplay ? null : readHoverPose(payload.fromTileId);
+    const startHop = () => {
       const layerEl =
         typeof getLayerEl === "function" ? getLayerEl(payload) : getLayerEl;
       const layout = getLayout?.();
@@ -243,11 +258,17 @@ export function createRobberMoveRunner({
         return;
       }
 
-      const liftPx = Math.max(18, size * 0.42);
+      const liftPx = hover ? size * 0.45 : Math.max(18, size * 0.42);
       const travelX = toCenter.x - fromCenter.x;
       const travelY = toCenter.y - fromCenter.y;
       const lean = travelX < 0 ? -5 : travelX > 0 ? 5 : 0;
-      const restoreStaticRobbers = temporarilyHideStaticRobbers(payload);
+      // A pending piece is still at the origin. Hide both static positions
+      // across the React commit that replaces it with the destination.
+      const board = hover && layerEl.parentElement;
+      const restoreStaticRobbers = board
+        ? () => board.removeAttribute("data-robber-in-flight")
+        : temporarilyHideStaticRobbers(payload);
+      board?.setAttribute("data-robber-in-flight", "");
       const { wrapper, image, shadow } = createRobberEl({
         size: pieceSize,
         x: fromCenter.x,
@@ -257,20 +278,19 @@ export function createRobberMoveRunner({
 
       layerEl.appendChild(wrapper);
 
-      gsap.set(image, { transformOrigin: "50% 92%" });
+      gsap.set(image, { transformOrigin: hover ? "50% 100%" : "50% 92%" });
       gsap.set(shadow, { transformOrigin: "50% 50%" });
+      if (hover) {
+        gsap.set(image, { y: -hover.lift * pieceSize, scale: hover.scale });
+        gsap.set(shadow, { scale: 0.75, opacity: 0.64 });
+      }
 
+      const cleanUp = () => {
+        wrapper.remove();
+        restoreStaticRobbers();
+      };
       gsap
-        .timeline({
-          onComplete: () => {
-            wrapper.remove();
-            restoreStaticRobbers();
-          },
-          onInterrupt: () => {
-            wrapper.remove();
-            restoreStaticRobbers();
-          }
-        })
+        .timeline({ onComplete: cleanUp, onInterrupt: cleanUp })
         .to(image, {
           y: -liftPx,
           scale: 1.06,
@@ -345,6 +365,8 @@ export function createRobberMoveRunner({
           duration: payload?.debugReplay ? HOLD_DURATION : 0.01,
           ease: "power1.out"
         });
-    });
+    };
+    if (hover) startHop();
+    else afterPaint(startHop);
   };
 }

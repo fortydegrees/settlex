@@ -28,6 +28,8 @@ export function getBoardInteractionState({ ctx, playerID, readOnly = false } = {
     playerStage,
     isCurrentPlayerPerspective,
     isInteractiveStageOwner,
+    isWatchingRobberPlacement: !readOnly && !isCurrentPlayerPerspective &&
+      ctx?.activePlayers?.[ctx.currentPlayer] === "moveRobber",
     isPlacementSettlementStage:
       ctx?.phase === "placement" && playerStage === "settlement",
     isPlacementRoadStage: ctx?.phase === "placement" && playerStage === "road"

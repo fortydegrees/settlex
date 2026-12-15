@@ -8,7 +8,7 @@ import {
   tilePixelVector
 } from "../board/coordinates";
 import { isDocumentHidden } from "../../../../lib/client/visibility";
-import { PLACE_PIECE_DEFAULT_TUNING } from "./placePieceDefaults";
+import { getPlacementEffectDuration, PLACE_PIECE_DEFAULT_TUNING } from "./placePieceDefaults";
 import { getBackgroundImageWithFallback } from "../../theme/themes";
 import { getPieceSvgFile } from "../../theme/pieceAssets.js";
 
@@ -21,6 +21,9 @@ const SHADOW_GRADIENT =
 
 const DUST_GRADIENT =
   "radial-gradient(50% 50% at 50% 50%, rgba(255,255,255,0.85) 0%, rgba(255,255,255,0.35) 40%, rgba(255,255,255,0) 70%)";
+
+const CITY_GLOW =
+  "radial-gradient(closest-side, white 20%, rgba(255, 247, 190, .88) 38%, rgba(255, 214, 90, .32) 60%, transparent 100%)";
 
 function createRing({ size, x, y, gradient, zIndex }) {
   const ring = document.createElement("div");
@@ -36,28 +39,8 @@ function createRing({ size, x, y, gradient, zIndex }) {
   return ring;
 }
 
-function createSettlementEl({ size, x, y, color, themeId }) {
-  const pieceFile = getPieceSvgFile("settlement", color);
-  const el = document.createElement("div");
-  el.style.position = "absolute";
-  el.style.width = `${size}px`;
-  el.style.height = `${size}px`;
-  el.style.left = `${x - size * PIECE_OFFSET_X}px`;
-  el.style.top = `${y - size * PIECE_OFFSET_Y}px`;
-  el.style.backgroundImage = getBackgroundImageWithFallback(
-    themeId,
-    pieceFile
-  );
-  el.style.backgroundRepeat = "no-repeat";
-  el.style.backgroundSize = "cover";
-  el.style.backgroundPosition = "center";
-  el.style.pointerEvents = "none";
-  el.style.zIndex = "1001";
-  return el;
-}
-
-function createCityEl({ size, x, y, color, themeId }) {
-  const pieceFile = getPieceSvgFile("city", color);
+function createBuildingEl(type, { size, x, y, color, themeId }) {
+  const pieceFile = getPieceSvgFile(type, color);
   const el = document.createElement("div");
   el.style.position = "absolute";
   el.style.width = `${size}px`;
@@ -233,84 +216,71 @@ function runCityUpgradeAnimation({
   settlementEl,
   cityEl,
   shadowEl,
-  dustEl,
+  glowEl,
+  isObserver,
   tuning,
   liftPx,
-  dropPx,
   emitCue,
   createTimeline
 }) {
-  gsap.set(settlementEl, { y: 0, scale: 1, opacity: 1 });
-  gsap.set(cityEl, { y: -dropPx, scale: 1.04, opacity: 0 });
-  gsap.set(shadowEl, { scale: tuning.shadowScaleFrom, opacity: 0 });
-  gsap.set(dustEl, { scale: tuning.dustScaleFrom, opacity: 0 });
+  const timeline = createTimeline([settlementEl, cityEl, shadowEl, glowEl]);
+  const reducedMotion = typeof window !== "undefined" &&
+    window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+  // The builder gets an immediate lift. A short wind-up draws observers' eyes
+  // to the house before it leaves the board.
+  const lead = isObserver ? tuning.upgradeLeadDuration : 0;
+  const top = reducedMotion ? 0 : lead + tuning.upgradeLiftDuration;
+  const drop = top + tuning.upgradeChangeDuration;
+  const impact = reducedMotion ? drop : drop + tuning.upgradeDropDuration;
 
-  createTimeline([settlementEl, cityEl, dustEl, shadowEl])
-    .to(settlementEl, {
-      y: -liftPx,
-      scale: tuning.upgradeLiftScale,
-      opacity: 0,
-      duration: tuning.upgradeLiftDuration,
-      ease: "power2.out"
-    })
-    .to(cityEl, {
-      y: 0,
-      opacity: 1,
-      duration: tuning.dropDuration,
-      ease: tuning.easeDrop
-    }, `-=${tuning.upgradeCityDropOverlap}`)
-    .to(
-      shadowEl,
-      {
-        scale: tuning.shadowScaleTo,
-        opacity: tuning.shadowOpacity,
-        duration: tuning.dropDuration,
-        ease: tuning.shadowEase
-      },
-      "<"
-    )
-    .add(() => emitCue?.("build:city"))
-    .fromTo(
-      dustEl,
-      { scale: tuning.dustScaleFrom, opacity: tuning.dustOpacity },
-      {
-        scale: tuning.dustScaleTo,
-        opacity: 0,
-        duration: tuning.dustDuration,
-        ease: tuning.easeDust
-      },
-      "<"
-    )
-    .to(
-      shadowEl,
-      {
-        opacity: 0,
-        duration: tuning.shadowFadeOutDuration,
-        ease: "power1.out"
-      },
-      "<"
-    )
-    .to(
-      cityEl,
-      {
-        scaleX: tuning.squishScaleX,
-        scaleY: tuning.squishScaleY,
-        duration: tuning.squishDuration,
-        ease: tuning.easeSquish
-      },
-      "<"
-    )
-    .to(cityEl, {
-      scaleX: 1,
-      scaleY: 1,
-      duration: tuning.settleDuration,
-      ease: tuning.easeSettle
-    })
-    .to(cityEl, {
-      opacity: 1,
-      duration: tuning.postHoldDuration,
-      ease: "none"
-    });
+  gsap.set([glowEl, shadowEl], { opacity: 0 });
+  gsap.set([settlementEl, cityEl], { transformOrigin: "50% 90%" });
+  gsap.set(cityEl, { opacity: 0 });
+  if (!reducedMotion) {
+    if (lead) {
+      timeline.to(settlementEl, {
+        scaleX: 1.06, scaleY: 0.86, duration: lead, ease: "power2.in"
+      }, 0);
+    }
+    // A hidden tab finishes both beats at once. Keep just the landing there.
+    timeline.call(() => {
+      if (!isDocumentHidden()) emitCue?.("build:city:lift");
+    }, null, lead);
+    // Line the roof up with the city's tower as the side wing appears.
+    timeline.to(settlementEl, {
+      xPercent: -15, y: -liftPx, scaleX: 0.96, scaleY: 1.06,
+      duration: tuning.upgradeLiftDuration, ease: "power2.out"
+    }, lead);
+    gsap.set(cityEl, { y: -liftPx, scaleX: 1, scaleY: 1.06 });
+    timeline
+      .to(cityEl, {
+        scaleX: 1.12, scaleY: 1.14,
+        duration: tuning.upgradeChangeDuration, ease: "power1.out"
+      }, top)
+      .to(cityEl, {
+        y: 0, scaleX: 1.1, scaleY: 0.88,
+        duration: tuning.upgradeDropDuration, ease: tuning.easeDrop
+      }, drop)
+      .to(cityEl, {
+        scaleX: 1, scaleY: 1, duration: tuning.settleDuration, ease: "back.out(2)"
+      }, impact)
+      .to(shadowEl, { opacity: 0.65, scale: 1.3, duration: top }, 0)
+      .to(shadowEl, { opacity: 0, duration: tuning.shadowFadeOutDuration }, impact)
+      .fromTo(glowEl, { scale: tuning.dustScaleFrom, opacity: 0 }, {
+        y: -liftPx, scale: 1, opacity: 1, duration: tuning.upgradeLiftDuration, ease: "power1.in"
+      }, lead)
+      .to(glowEl, { y: 0, duration: tuning.upgradeDropDuration, ease: tuning.easeDrop }, drop)
+      .to(glowEl, {
+        scale: 1.4, opacity: 0, duration: tuning.dustDuration, ease: "power1.out"
+      }, impact);
+  }
+
+  // Exchange silhouettes at the same position. Reduced motion only fades in place.
+  timeline
+    .to(settlementEl, { opacity: 0, duration: tuning.upgradeChangeDuration, ease: "power1.in" }, top)
+    .to(cityEl, { opacity: 1, duration: tuning.upgradeChangeDuration, ease: "power1.out" }, top)
+    .call(() => emitCue?.("build:city"), null, impact)
+    .to(cityEl, { opacity: 1, duration: tuning.postHoldDuration }, getPlacementEffectDuration(tuning));
 }
 
 export const shouldUseCityUpgradeReplacementAnimation = ({
@@ -413,7 +383,7 @@ export function createPiecePlacementRunner({
         dropPx
       });
 
-      const pieceEl = createSettlementEl({
+      const pieceEl = createBuildingEl("settlement", {
         size: pieceSize,
         x,
         y,
@@ -454,107 +424,38 @@ export function createPiecePlacementRunner({
 
     if (payload.pieceType === "city") {
       const placement = resolveNodePlacement({
-        nodeId: payload.id,
-        nodeRenderById,
-        size,
-        center
+        nodeId: payload.id, nodeRenderById, size, center
       });
       if (!placement) return;
 
       const pieceSize = size * PIECE_SCALE * scale;
       const x = offsetLeft + placement.x * scale;
       const y = offsetTop + placement.y * scale;
-      const startYOffset = getPlacementStartYOffset({
-        payload,
-        layerEl,
-        finalElementTop: y - pieceSize * PIECE_OFFSET_Y,
-        elementSize: pieceSize,
-        dropPx
-      });
-      const viewerPlayerId = getViewerPlayerId?.();
       const isRemoteCityUpgrade = shouldUseCityUpgradeReplacementAnimation({
-        viewerPlayerId,
+        viewerPlayerId: getViewerPlayerId?.(),
         actorPlayerId: payload.playerId
       });
-
-      if (isRemoteCityUpgrade) {
-        const settlementEl = createSettlementEl({
-          size: pieceSize,
-          x,
-          y,
-          color,
-          themeId
-        });
-        const cityEl = createCityEl({
-          size: pieceSize,
-          x,
-          y,
-          color,
-          themeId
-        });
-        const shadowEl = createRing({
-          size: pieceSize * tuning.shadowSizeSettlement,
-          x,
-          y,
-          gradient: SHADOW_GRADIENT,
-          zIndex: 999
-        });
-        const dustEl = createRing({
-          size: pieceSize * tuning.dustSizeSettlement,
-          x,
-          y,
-          gradient: DUST_GRADIENT,
-          zIndex: 1000
-        });
-
-        layerEl.appendChild(shadowEl);
-        layerEl.appendChild(dustEl);
-        layerEl.appendChild(settlementEl);
-        layerEl.appendChild(cityEl);
-
-        runCityUpgradeAnimation({
-          settlementEl,
-          cityEl,
-          shadowEl,
-          dustEl,
-          tuning,
-          liftPx: size * tuning.upgradeLiftDistance * scale,
-          dropPx,
-          emitCue,
-          createTimeline
-        });
-        return;
-      }
-
-      const pieceEl = createCityEl({ size: pieceSize, x, y, color, themeId });
+      const building = { size: pieceSize, x, y, color, themeId };
+      const settlementEl = createBuildingEl("settlement", building);
+      const cityEl = createBuildingEl("city", building);
       const shadowEl = createRing({
         size: pieceSize * tuning.shadowSizeSettlement,
-        x,
-        y,
-        gradient: SHADOW_GRADIENT,
-        zIndex: 999
+        x, y: y + pieceSize * 0.18, gradient: SHADOW_GRADIENT, zIndex: 999
       });
-      const dustEl = createRing({
-        size: pieceSize * tuning.dustSizeSettlement,
-        x,
-        y,
-        gradient: DUST_GRADIENT,
-        zIndex: 1000
+      const glowEl = createRing({
+        size: pieceSize * 2,
+        x, y: y - pieceSize * 0.12, gradient: CITY_GLOW, zIndex: 1000
       });
 
       layerEl.appendChild(shadowEl);
-      layerEl.appendChild(dustEl);
-      layerEl.appendChild(pieceEl);
-
-      runNodePlacementAnimation({
-        pieceEl,
-        shadowEl,
-        dustEl,
-        tuning,
-        startYOffset,
-        emitCue,
-        cueName: "build:city",
-        createTimeline
+      layerEl.appendChild(glowEl);
+      layerEl.appendChild(settlementEl);
+      layerEl.appendChild(cityEl);
+      runCityUpgradeAnimation({
+        settlementEl, cityEl, shadowEl, glowEl, tuning,
+        isObserver: isRemoteCityUpgrade,
+        liftPx: size * tuning.upgradeLiftDistance * scale,
+        emitCue, createTimeline
       });
       return;
     }

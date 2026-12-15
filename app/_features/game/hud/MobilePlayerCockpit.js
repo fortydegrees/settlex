@@ -199,6 +199,7 @@ export function MobilePlayerCockpit({
   replayStatusText = "Replay",
   resourceAction = null,
   tradeAction = null,
+  pendingPayout,
 }) {
   const { G, ctx, moves } = bgioProps;
   const clientPlayerID = bgioProps.playerID;
@@ -244,6 +245,7 @@ export function MobilePlayerCockpit({
     G,
     ctx,
     player,
+    pendingPayout: tradeAction || resourceAction ? null : pendingPayout,
     clientPlayerID,
     buildPickup,
     displayDevCards,

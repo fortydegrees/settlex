@@ -109,6 +109,7 @@ function TileImpl({
   isFlashing,
   isBlockedFlashing,
   hasRobber,
+  robberPending = false,
   showOriginRobber = false,
   canPlaceRobber,
   showRobberHoverGhost = true,
@@ -202,28 +203,9 @@ function TileImpl({
         data-hex-ring={Math.max(...coordinate.map(Math.abs))}
         style={style}
       >
-        {/* {coordinate.join(', ')} */}
-        <div style={tileVisualStyle}>
+        <div data-tile-face={hasRobber ? "blocked" : ""} style={tileVisualStyle}>
           {(isFlashing || isBlockedFlashing) && (
-            <div
-              data-production-sweep=""
-              style={{
-                content: "",
-                display: "block",
-                position: "absolute",
-                background: isBlockedFlashing
-                  ? "rgba(200, 50, 50, 0.5)"
-                  : "rgba(255, 255, 255, 0.5)",
-                width: "60px",
-                height: "100%",
-                top: "0",
-                left: "-50%",
-                opacity: 1,
-                filter: "blur(30px)",
-                willChange: "transform",
-                animation: "flash 1s 1",
-              }}
-            />
+            <div data-production-glow={isBlockedFlashing ? "blocked" : "paying"} aria-hidden="true" />
           )}
           {tileResourceIconSrc && (
             <img
@@ -249,6 +231,8 @@ function TileImpl({
         {hasRobber && (
           <div
             data-settlehex-robber-tile-id={id}
+            data-robber-pending={robberPending ? "" : undefined}
+            data-robber-bracing={isBlockedFlashing ? "" : undefined}
             style={{
               position: "absolute",
               width: size / 1.5,
@@ -284,9 +268,6 @@ function TileImpl({
                 position: "absolute",
                 inset: 0,
                 opacity: showOriginRobber ? 0.4 : 1,
-                animation: isBlockedFlashing
-                  ? "robberPulse 0.5s ease-in-out 2"
-                  : "none",
                 width: "100%",
                 height: "100%"
               }}

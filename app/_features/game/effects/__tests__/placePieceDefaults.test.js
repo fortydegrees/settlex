@@ -33,7 +33,7 @@ describe.each([
   it("excludes post-hold and city-upgrade presentation phases", () => {
     expect(calculate({
       dropDuration: 1, dustDuration: 2, settleDuration: 3,
-      postHoldDuration: 20, upgradeLiftDuration: 30, upgradeCityDropOverlap: 40
+      postHoldDuration: 20, upgradeLiftDuration: 30, upgradeLeadDuration: 40
     })).toBe(6);
   });
 

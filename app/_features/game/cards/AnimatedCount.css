@@ -27,35 +27,20 @@
 }
 
 .animated-count__value--enter {
-  animation: settlehex-animated-count-enter var(--settlehex-animated-count-enter-duration, var(--settlehex-ui-motion-update)) var(--settlehex-ui-motion-settle) both;
+  animation: settlehex-animated-count-enter var(--settlehex-ui-motion-update) var(--settlehex-ui-motion-settle) both;
 }
 
 .animated-count__value--exit {
-  animation: settlehex-animated-count-exit var(--settlehex-animated-count-exit-duration, var(--settlehex-ui-motion-update)) var(--settlehex-ui-motion-settle) both;
+  animation: settlehex-animated-count-exit var(--settlehex-ui-motion-update) var(--settlehex-ui-motion-settle) both;
 }
 
 .resource-dock-count {
-  --settlehex-animated-count-enter-duration: 440ms;
-  --settlehex-animated-count-exit-duration: 360ms;
-
   color: var(--settlehex-ui-text-hud-on-glass);
   font-variant-numeric: normal;
 }
 
-/* Resource gain/loss is existing game-event choreography, not generic feedback. */
-.resource-dock-count .animated-count__value--enter { animation-timing-function: var(--settlehex-ui-ease-standard); }
-.resource-dock-count .animated-count__value--exit { animation-timing-function: ease-out; }
-
 .resource-dock-count .animated-count__stack {
   overflow: visible;
-}
-
-.animated-count.resource-dock-count[data-direction="increase"] .animated-count__value--enter {
-  animation-name: settlehex-resource-count-gain;
-}
-
-.animated-count.resource-dock-count[data-direction="decrease"] .animated-count__value--enter {
-  animation-name: settlehex-resource-count-loss;
 }
 
 .animated-count[data-direction="decrease"] .animated-count__value--enter {
@@ -164,63 +149,96 @@
   }
 }
 
-@keyframes settlehex-resource-count-gain {
-  from {
-    color: var(--settlehex-ui-text-hud-count-gain-start);
-    opacity: 0;
-    text-shadow:
-      0 0 8px rgb(34 197 94 / 0.85),
-      0 0 18px rgb(34 197 94 / 0.45);
-    transform: translateY(0.34em) scale(0.96);
+/* Let the outgoing digit clear quickly, then hold the colour as the new one settles. */
+@media (prefers-reduced-motion: no-preference) {
+  .resource-dock-count {
+    --count-duration: 400ms;
+    --settlehex-count-ink: var(--settlehex-ui-text-hud-count-gain-peak);
+    --count-glow: rgb(34 197 94 / 0.6);
   }
 
-  58% {
-    color: var(--settlehex-ui-text-hud-count-gain-peak);
-    opacity: 1;
-    text-shadow:
-      0 0 10px rgb(34 197 94 / 0.9),
-      0 0 22px rgb(34 197 94 / 0.52);
-    transform: translateY(-0.04em) scale(1.12);
+  .resource-dock-count[data-direction="decrease"] {
+    --settlehex-count-ink: var(--settlehex-ui-text-hud-count-loss-peak);
+    --count-glow: rgb(244 63 94 / 0.55);
   }
 
-  to {
-    color: var(--settlehex-ui-text-hud-on-glass);
-    opacity: 1;
-    text-shadow: 0 0 0 rgb(34 197 94 / 0);
-    transform: translateY(0) scale(1);
+  .player-vp-count {
+    --count-duration: 480ms;
+    --settlehex-count-ink: var(--settlehex-ui-text-highlight);
+    --vp-fill: var(--settlehex-ui-surface-winner);
+    --vp-edge: var(--settlehex-ui-border-winner);
+  }
+
+  .player-vp-count[data-direction="decrease"] {
+    --settlehex-count-ink: var(--settlehex-ui-text-danger);
+    --vp-fill: var(--settlehex-ui-surface-hud-badge-danger);
+    --vp-edge: var(--settlehex-ui-border-hud-danger-avatar);
+  }
+
+  :is(.resource-dock-count, .player-vp-count)[data-direction="decrease"] {
+    --count-direction: -1;
+    --count-peak: 1.06;
+  }
+
+  :is(.resource-dock-count, .player-vp-count):not([data-direction="steady"]) .animated-count__value--exit {
+    animation: settlehex-hud-count-out 100ms ease-out both;
+  }
+
+  :is(.resource-dock-count, .player-vp-count):not([data-direction="steady"]) .animated-count__value--enter {
+    animation: settlehex-hud-count-in var(--count-duration) ease-out both;
+  }
+
+  /* Both VP badges are positioned. Follow the whole pill, including private points. */
+  .player-vp-count[data-animating="true"]:not([data-direction="steady"])::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    border-radius: var(--settlehex-ui-radius-pill);
+    background: linear-gradient(var(--vp-fill), var(--vp-edge));
+    box-shadow: 0 0 0 2px var(--vp-edge), 0 0 0.7em var(--vp-edge);
+    animation: settlehex-vp-pulse var(--count-duration) ease-out both;
   }
 }
 
-@keyframes settlehex-resource-count-loss {
-  from {
-    color: var(--settlehex-ui-text-hud-count-loss-start);
-    opacity: 0;
-    text-shadow:
-      0 0 8px rgb(244 63 94 / 0.85),
-      0 0 18px rgb(244 63 94 / 0.45);
-    transform: translateY(-0.34em) scale(0.96);
-  }
-
-  58% {
-    color: var(--settlehex-ui-text-hud-count-loss-peak);
-    opacity: 1;
-    text-shadow:
-      0 0 10px rgb(244 63 94 / 0.9),
-      0 0 22px rgb(244 63 94 / 0.52);
-    transform: translateY(0.04em) scale(1.12);
-  }
-
+@keyframes settlehex-hud-count-out {
   to {
-    color: var(--settlehex-ui-text-hud-on-glass);
-    opacity: 1;
-    text-shadow: 0 0 0 rgb(244 63 94 / 0);
-    transform: translateY(0) scale(1);
+    opacity: 0;
+    transform: translateY(calc(-0.68em * var(--count-direction, 1))) scale(0.86);
   }
+}
+
+@keyframes settlehex-hud-count-in {
+  from {
+    opacity: 0;
+    transform: translateY(calc(0.64em * var(--count-direction, 1))) scale(0.92);
+  }
+
+  0%, 48% {
+    color: var(--settlehex-count-ink);
+    text-shadow: 0 0 0.28em var(--count-glow, transparent);
+  }
+
+  22% { opacity: 1; }
+
+  34% {
+    transform: translateY(calc(-0.055em * var(--count-direction, 1))) scale(var(--count-peak, 1.12));
+  }
+
+  72%, to { transform: translateY(0) scale(1); }
+}
+
+@keyframes settlehex-vp-pulse {
+  from { opacity: 0; transform: scale(0.95); }
+  30% { opacity: 1; transform: scale(var(--count-peak, 1.12)); }
+  50% { opacity: 0.9; }
+  to { opacity: 0; transform: scale(1); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animated-count__value--enter,
-  .animated-count__value--exit {
+  .animated-count[data-direction] .animated-count__value--enter,
+  .animated-count[data-direction] .animated-count__value--exit {
     animation: none;
   }
 

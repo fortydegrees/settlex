@@ -31,6 +31,7 @@ import {
   getCardAnimationConfig,
   createResourceDistributionRunner,
   getDistributionTimings,
+  getPayoutOffsets,
   getTileCardStartPosition,
   getRandomizedOffsets,
   scheduleResourceCues
@@ -93,6 +94,37 @@ describe("resourceDistribution cues", () => {
     expect(offsets.jitterX).toBeGreaterThan(0);
     expect(offsets.jitterY).toBeGreaterThan(0);
     expect(offsets.rotate).toBeGreaterThan(0);
+    expect(getRandomizedOffsets(rand, 15).jitterY).toBeCloseTo(offsets.jitterY / 2);
+  });
+
+  it("fans cards from each hex together, including interleaved payouts", () => {
+    const cards = [{ tileId: 0 }, { tileId: 1 }, { tileId: 0 }];
+    const [left, single, right] = getPayoutOffsets(cards, 30, () => 0.5);
+    expect(single.jitterX).toBe(0);
+    expect(right.jitterX - left.jitterX).toBeGreaterThan(20);
+    expect(left.jitterX).toBe(-right.jitterX);
+    expect(left.rotate).toBeLessThan(0);
+    expect(right.rotate).toBe(-left.rotate);
+    expect(getPayoutOffsets(cards, 15)[0].jitterX).toBeCloseTo(left.jitterX / 2);
+
+    const crowded = getPayoutOffsets(Array(6).fill(cards[0]), 30);
+    expect(new Set(crowded.map(card => card.jitterX)).size).toBe(6);
+    expect(crowded[5].jitterX - crowded[0].jitterX).toBeLessThan(75);
+  });
+
+  it("keeps the cards still and preserves the cue timings with reduced motion", () => {
+    const positions = { startX: 5, startY: 6, endX: 200, endY: 300 };
+    const normal = getCardAnimationConfig(positions);
+    const reduced = getCardAnimationConfig({ ...positions, reducedMotion: true });
+    expect(reduced.from).toMatchObject({ x: 5, y: 6, opacity: 0, scale: 1 });
+    expect(reduced.pop.opacity).toBe(1);
+    expect(reduced.travel.opacity).toBe(0);
+    for (const phase of ["pop", "settle", "travel"]) {
+      expect(reduced[phase].duration).toBe(normal[phase].duration);
+      for (const prop of ["x", "y", "scale", "rotation"]) {
+        expect(reduced[phase][prop]).toBeUndefined();
+      }
+    }
   });
 
   it("schedules travel after the final pop settles", () => {
@@ -140,33 +172,34 @@ describe("resourceDistribution cues", () => {
       tileY: 400,
       size: 100,
       cardWidth: 50,
+      cardHeight: 70,
       scale
     });
 
     expect(scale).toBe(2);
     expect(startX).toBe(585);
-    expect(startY).toBe(620);
+    expect(startY + 35).toBe(720);
   });
 
-  it("keeps the legacy lift for specific resource-row targets", () => {
+  it("centers the card on the resource icon", () => {
     expect(
       getCardTravelTargetPosition({
-        targetRect: { left: 120, top: 200, height: 40 },
-        cardHeight: 63,
-        targetKind: "specific"
+        targetRect: { left: 120, top: 200, width: 40, height: 40 },
+        cardWidth: 45,
+        cardHeight: 63
       })
     ).toEqual({
-      endX: 120,
-      endY: 185
+      endX: 117.5,
+      endY: 188.5
     });
   });
 
   it("centers vertically when targeting a generic resource stack", () => {
     expect(
       getCardTravelTargetPosition({
-        targetRect: { left: 120, top: 200, height: 72 },
-        cardHeight: 63,
-        targetKind: "stack"
+        targetRect: { left: 120, top: 200, width: 45, height: 72 },
+        cardWidth: 45,
+        cardHeight: 63
       })
     ).toEqual({
       endX: 120,
@@ -174,7 +207,7 @@ describe("resourceDistribution cues", () => {
     });
   });
 
-  it("spawns bespoke resource-card fronts for the distributed resource", () => {
+  it("sends the matching resource card to the icon inside the hand control", () => {
     const makeElement = (tagName) => ({
       tagName: tagName.toUpperCase(),
       className: "",
@@ -187,8 +220,12 @@ describe("resourceDistribution cues", () => {
       remove() {}
     });
     const layerEl = makeElement("div");
+    const icon = {
+      getBoundingClientRect: () => ({ left: 320, top: 180, width: 40, height: 40 })
+    };
     const targetEl = {
-      getBoundingClientRect: () => ({ left: 320, top: 180 })
+      querySelector: selector => selector === "img" ? icon : null,
+      getBoundingClientRect: () => ({ left: 280, top: 180, width: 80, height: 40 })
     };
     const fakeDocument = {
       hidden: false,
@@ -237,6 +274,12 @@ describe("resourceDistribution cues", () => {
       expect(layerEl.children[0].children[0].src).toBe("/svgs/cards/resource/card_wood.svg");
       expect(layerEl.children[0].children[0].draggable).toBe(false);
       expect(layerEl.children[0].children[0].style.objectFit).toBe("contain");
+      const timeline = gsap.timeline.mock.results.at(-1).value;
+      expect(timeline.to).toHaveBeenCalledWith(
+        layerEl.children[0],
+        expect.objectContaining({ x: 317.5, y: 168.5 }),
+        "travel"
+      );
     } finally {
       if (previousDocument === undefined) {
         delete global.document;
@@ -283,7 +326,7 @@ describe("resourceDistribution cues", () => {
     });
     const layerEl = makeElement("div");
     const targetEl = {
-      getBoundingClientRect: () => ({ left: 320, top: 180, height: 40 })
+      getBoundingClientRect: () => ({ left: 320, top: 180, width: 40, height: 40 })
     };
     const fakeDocument = {
       hidden: false,
@@ -291,10 +334,11 @@ describe("resourceDistribution cues", () => {
         return makeElement(tagName);
       },
       getElementById(id) {
-        return id === "p0-Wood" ? targetEl : null;
+        return id === "p0-resources" ? targetEl : null;
       }
     };
     const onComplete = vi.fn();
+    const emitCue = vi.fn();
     const previousDocument = global.document;
 
     global.document = fakeDocument;
@@ -314,12 +358,15 @@ describe("resourceDistribution cues", () => {
         }),
         random: () => 0.5,
         themeId: "classic",
+        emitCue,
         onComplete
       });
 
-      const card = { coordinate: [0, 0, 0], playerID: 0, resource: "Wood" };
+      const card = { tileId: 0, coordinate: [0, 0, 0], playerID: 0, resource: "Wood" };
       const onThisRollComplete = vi.fn();
       run([card, card], onThisRollComplete);
+      const pops = emitCue.mock.calls.filter(([name]) => name === "resource:pop:start");
+      expect(pops.map(([, detail]) => detail?.producingTileIds)).toEqual([[0], undefined]);
 
       const [first, last] = gsap.timeline.mock.calls.slice(-2).map(([options]) => options);
       expect(onThisRollComplete).not.toHaveBeenCalled();

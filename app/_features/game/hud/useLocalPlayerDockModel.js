@@ -39,6 +39,7 @@ export function useLocalPlayerDockModel({
   G,
   ctx,
   player,
+  pendingPayout,
   clientPlayerID,
   buildPickup,
   displayDevCards,
@@ -68,13 +69,19 @@ export function useLocalPlayerDockModel({
     return getPlayableDevCardCounts(G.core, player.id, G.coreTopology);
   }, [G.core, G.coreTopology, player?.devCards, player.id, canStartDev]);
 
+  // Only the displayed totals wait for the flight. Commands use the confirmed hand.
   const resourceCounts = useMemo(() => {
     const counts = {};
     for (const resource of player.resources ?? []) {
       counts[resource] = (counts[resource] ?? 0) + 1;
     }
+    if (pendingPayout) {
+      for (const [resource, incoming] of Object.entries(pendingPayout.resources)) {
+        counts[resource] = Math.max(0, (counts[resource] ?? 0) - incoming);
+      }
+    }
     return counts;
-  }, [player.resources]);
+  }, [player.resources, pendingPayout]);
 
   const actionAvailability = useMemo(() => {
     const disabled = {
@@ -273,7 +280,7 @@ export function useLocalPlayerDockModel({
     ]
   );
 
-  const totalResources = player.resources?.length ?? 0;
+  const totalResources = Math.max(0, (player.resources?.length ?? 0) - (pendingPayout?.total ?? 0));
   const discardLimit = G.core?.ruleset?.discardLimit ?? 7;
   const isOverLimit = totalResources > discardLimit;
   const visibleDevCards = displayDevCards ?? player.devCards ?? [];

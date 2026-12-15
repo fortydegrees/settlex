@@ -10,6 +10,7 @@ import { ReplayHandCards } from "../cards/ReplayHandCards";
 
 const OpponentPlayerBoxComponent = ({
   player,
+  pendingPayout,
   presence,
   core,
   coreTopology,
@@ -23,7 +24,7 @@ const OpponentPlayerBoxComponent = ({
 }) => {
   if (!player) return null;
 
-  const resourceCount = player.resources?.length ?? 0;
+  const resourceCount = Math.max(0, (player.resources?.length ?? 0) - (pendingPayout?.total ?? 0));
   const devCount = player.devCards?.length ?? 0;
   const isSeatWarning =
     presence?.status === "disconnected" || presence?.status === "idle";

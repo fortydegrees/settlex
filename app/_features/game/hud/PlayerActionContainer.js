@@ -62,6 +62,7 @@ export const PlayerActionContainer = ({
   replayStatusText = null,
   resourceAction = null,
   tradeAction = null,
+  pendingPayout,
 }) => {
   const { G, ctx, moves } = bgioProps;
   const SHOW_PLAYER_HAND_BADGES = false;
@@ -101,6 +102,7 @@ export const PlayerActionContainer = ({
     G,
     ctx,
     player,
+    pendingPayout: tradeAction || resourceAction ? null : pendingPayout,
     clientPlayerID,
     buildPickup,
     displayDevCards,

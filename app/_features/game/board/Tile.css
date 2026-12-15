@@ -1,3 +1,75 @@
+[data-robber-in-flight] [data-settlehex-robber-tile-id] {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-robber-in-flight] [data-tile-face] {
+    transition: filter 240ms ease-out;
+  }
+
+  [data-robber-in-flight] [data-tile-face="blocked"] {
+    transition-delay: 620ms;
+  }
+
+  [data-robber-pending] img {
+    transform-origin: 50% 100%;
+    animation: robber-lift 340ms ease-out forwards, robber-hover 1.15s 340ms ease-in-out infinite alternate;
+  }
+
+  [data-robber-pending] > div {
+    animation: robber-shadow-lift 340ms ease-out forwards;
+  }
+
+  @keyframes robber-lift {
+    from { transform: translateY(0) scale(1); }
+    to { transform: translateY(-53%) scale(1.06); }
+  }
+
+  @keyframes robber-hover {
+    from { transform: translateY(-53%) scale(1.06); }
+    to { transform: translateY(-64%) scale(1.06); }
+  }
+
+  @keyframes robber-shadow-lift {
+    to { scale: .75; opacity: .64; filter: blur(2px); }
+  }
+}
+
+[data-production-glow] {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 58%,
+    var(--settlehex-ui-surface-selected) 20%, var(--settlehex-ui-surface-winner) 36%, transparent 72%);
+  animation: production-glow 720ms ease-out both;
+}
+
+[data-production-glow="blocked"] {
+  background: radial-gradient(ellipse, transparent 12%, var(--settlehex-ui-feedback-danger-marker) 88%);
+  animation: production-block-glow 1200ms both;
+}
+
+@keyframes production-glow {
+  0%, 100% { opacity: 0; }
+  18% { opacity: .86; }
+}
+
+@keyframes production-block-glow {
+  0%, 100% { opacity: 0; }
+  11% { opacity: .86; animation-timing-function: cubic-bezier(.35, 0, .29, 1); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-robber-bracing] img {
+    transform-origin: 50% 90%;
+    animation: robber-brace 360ms ease-out;
+  }
+
+  @keyframes robber-brace {
+    30% { transform: scale(1.1, .86); }
+    60% { transform: scale(.98, 1.04); }
+  }
+}
+
 [data-board-departure] [data-hex-ring]::before,
 [data-board-reveal] [data-hex-ring]::before {
     content: "";

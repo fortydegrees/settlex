@@ -91,7 +91,8 @@ Everything is in **D major**, built from the Glasslift game-start anchor.
 | award:lost:army | award-lost-army.mp3 | the army claim mirrored around D: three high G pickups fall a sixth to B♭, G blooming in under it; only the player who lost it |
 | discard:required | discard-required.mp3 | "Chromatic Sigh": G–F♯–F, last note sags flat |
 | resource:blocked | resource-blocked.mp3 | payout that deflates (A→F micro-droop) |
-| build:city | city.mp3 | table layer: the settlement knock three semitones down and softened, over a short audible body thump that starts exactly with it; heavier than a settlement, longer than a road's click |
+| build:city:lift | city-lift.mp3 | A 145 ms reversed excerpt of David Pratt’s settle.mp3 plays as the settlement rises. Skip it for reduced motion and when finishing unseen moves in a hidden tab. |
+| build:city | city.mp3 | The original softened settlement knock, down three semitones, with a short body thump. Skip 40 ms of silence so both hit on contact. |
 | robber:land | robber-land.mp3 | table layer: landing thud, low settle noise, a whisper of air; no pitch; everyone hears it |
 | robber:land:you | robber-land-you.mp3 | the same thud with a low-F breath glyph premixed under it; only for a viewer whose buildings the landing blocks |
 | resource:travel:start | card_woosh.mp3 | table layer: a card arriving in a hand (payouts, a trade's received cards, Year of Plenty) |

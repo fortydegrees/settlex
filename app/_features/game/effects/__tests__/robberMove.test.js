@@ -30,6 +30,7 @@ function makeElement() {
     scaleX: 1,
     scaleY: 1,
     rotate: 0,
+    transformOrigin: "",
     opacity: 1,
     children: [],
     style: {},
@@ -120,6 +121,38 @@ describe("robber move sound", () => {
 });
 
 describe("robber landing report", () => {
+  it.each(["finish", "interrupt"])("takes over a lifted robber without a second piece on %s", (action) => {
+    const afterPaint = vi.fn();
+    const { run, layer, emitCue } = makeRunner({ afterPaint });
+    const board = new Set();
+    layer.parentElement = {
+      setAttribute: name => board.add(name),
+      removeAttribute: name => board.delete(name)
+    };
+    layer.getBoundingClientRect = () => ({ left: 0, top: 0 });
+    const source = {
+      hasAttribute: name => name === "data-robber-pending",
+      getBoundingClientRect: () => ({ left: 0, top: 0, bottom: 40, width: 40, height: 40 }),
+      querySelector: () => ({
+        getBoundingClientRect: () => ({ bottom: 20, width: 42, height: 42 })
+      })
+    };
+    document.querySelector = selector => selector.includes('"1"') ? source : null;
+    run(opponentMove);
+    expect(afterPaint).not.toHaveBeenCalled();
+    const hop = hopTimeline(layer);
+    const [wrapper] = layer.children;
+    const image = wrapper.children[1];
+    expect(image.y).toBeCloseTo(-40 / 3);
+    expect(image.scale).toBeCloseTo(1.05);
+    expect(board.has("data-robber-in-flight")).toBe(true);
+    if (action === "finish") hop.progress(1);
+    else hop.kill();
+    expect(board.size).toBe(0);
+    expect(wrapper.remove).toHaveBeenCalledOnce();
+    expect(emitCue).toHaveBeenCalledTimes(action === "finish" ? 1 : 0);
+  });
+
   it("reports the landing on the squash frame, together with the thud", () => {
     const onLanded = vi.fn();
     const { run, layer } = makeRunner({ onLanded });

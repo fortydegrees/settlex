@@ -67,8 +67,11 @@ describe("soundThemes", () => {
     expect(DEFAULT_THEME["robber:land:you"]).toMatchObject({
       src: "/sounds/robber-land-you.mp3"
     });
+    expect(DEFAULT_THEME["build:city:lift"]).toMatchObject({
+      src: "/sounds/city-lift.mp3"
+    });
     expect(DEFAULT_THEME["build:city"]).toMatchObject({
-      src: "/sounds/city.mp3"
+      src: "/sounds/city.mp3", volume: 0.7, startMs: 40
     });
     expect(DEFAULT_THEME["resource:travel:out"]).toMatchObject({
       src: "/sounds/card-woosh-out.mp3"

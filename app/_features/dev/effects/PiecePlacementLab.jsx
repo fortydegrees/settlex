@@ -119,6 +119,7 @@ export function PiecePlacementLab({ layerRef, emitCue }) {
               }}
             >
               <option value="settlement">Settlement</option>
+              <option value="city">City upgrade</option>
               <option value="road">Road</option>
             </select>
           </label>

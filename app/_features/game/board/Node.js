@@ -40,6 +40,7 @@ function NodeImpl({
   return (
 //TODO: make this better
         <Piece
+          highlight={flashing}
           buildingSVG={buildingSVG}
           buildingSVGFallback={buildingSVGFallback}
           size={size * 0.8} //this should really be in Piece.js

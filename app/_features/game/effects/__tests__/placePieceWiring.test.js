@@ -67,15 +67,9 @@ describe("placePiece wiring", () => {
     expect(source).toContain("y: startYOffset");
   });
 
-  it("uses a remote-only lift/drop animation for city upgrades", () => {
-    const source = read("../placePiece.js");
+  it("passes the viewer's seat to the placement runner", () => {
     const screen = read("../../GameScreen.js");
-
     expect(screen).toContain("getViewerPlayerId: () => playerID");
-    expect(source).toContain("runCityUpgradeAnimation");
-    expect(source).toContain("isRemoteCityUpgrade");
-    expect(source).toContain('createSettlementEl({');
-    expect(source).toContain("upgradeLiftDuration");
   });
 
   it("does not keep raster-specific settlement placement logic", () => {

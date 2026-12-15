@@ -66,6 +66,19 @@ const mainCtx = {
 };
 
 describe("board build interaction helpers", () => {
+  it("signals a pending robber only to observers during a live choice", () => {
+    const pending = (playerID, stage = "moveRobber", readOnly = false) =>
+      getBoardInteractionState({
+        playerID, readOnly, ctx: { phase: "main", currentPlayer: "0", activePlayers: { 0: stage } }
+      }).isWatchingRobberPlacement;
+    expect(pending("1")).toBe(true);
+    expect(pending(null)).toBe(true);
+    expect(pending(0)).toBe(false);
+    expect(pending("1", "robberDiscard")).toBe(false);
+    expect(pending("1", "postRoll")).toBe(false);
+    expect(pending("1", "moveRobber", true)).toBe(false);
+  });
+
   it("keeps the selected player's replay perspective read-only during board placement", () => {
     expect(getBoardInteractionState({
       ctx: { phase: "placement", currentPlayer: "0", activePlayers: { "0": "settlement" } },
@@ -87,6 +100,7 @@ describe("board build interaction helpers", () => {
       playerStage: "settlement",
       isCurrentPlayerPerspective: true,
       isInteractiveStageOwner: true,
+      isWatchingRobberPlacement: false,
       isPlacementSettlementStage: true,
       isPlacementRoadStage: false
     });

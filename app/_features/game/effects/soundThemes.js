@@ -42,7 +42,9 @@ export const DEFAULT_THEME = {
   },
   "resource:steal": { src: "/sounds/card-woosh-steal.mp3", volume: 0.3 },
   "build:settlement": { src: "/sounds/settle.mp3", volume: 0.6 },
-  "build:city": { src: "/sounds/city.mp3", volume: 0.7 },
+  "build:city:lift": { src: "/sounds/city-lift.mp3", volume: 1 },
+  // The runner cues on contact. Skip the quiet lead-in before the city knock.
+  "build:city": { src: "/sounds/city.mp3", volume: 0.7, startMs: 40 },
   "build:road": { src: "/sounds/road.mp3", volume: 0.76 },
   // Table layer: the robber hitting the board, heard by everyone. The ":you"
   // variant is the same thud with the low-F misfortune glyph premixed under it,

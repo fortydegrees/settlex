@@ -27,6 +27,66 @@ at 1440×900, 1024×768, 390×844 and 320×568. Spectators saw “Players
 discarding” change to one name and then clear. Compact replays showed
 the message beside the menu, clear of the playback controls.
 
+## 2026-12-15 settlement to city
+
+The approved sound pairs a 145 ms reversed settlement with the existing
+city knock. In Chrome at 1440×900 the loaded clips started 333 ms apart
+in both the sandbox and the observer preview in `/dev/effects`. Reduced
+motion played only the knock. Ordinary settlements kept their own sound.
+
+Rechecked the two-stage upgrade on `/dev/sandbox?preset=post-roll`.
+The settlement rises and changes into a city in mid-air. Contact moved
+from 220 to 340 ms for the builder and 320 to 400 ms for observers.
+Chrome decoded about 40 ms of silence at the start of the city sound.
+Checked the playback offset and landing against 60 fps captures at
+1440×900, a tap at 390×844, a stationary fade at 320×568 with reduced
+motion, and no second knock on returning to the tab.
+
+In Chrome at 1440×900, `/dev/sandbox?preset=post-roll` covered the City
+button, direct upgrade, and a simulated opponent's view. Compared the
+rise, landing and handoff to the static city frame by frame. A simulated
+480 ms delay kept the preview or original house visible. A dropped move
+restored the house and targets after three seconds. Hiding the tab mid-rise
+left one city on return. Checked 390×844 and reduced motion at 320×568.
+On `settlement-placement` the first road could still be placed during
+the settlement drop.
+
+## 2026-12-15 pending robber and counter timing
+
+In Chrome at 1440×900, `/dev/sandbox?preset=robber-move&viewerSeat=1`
+showed the pending robber without placement targets. Checked the handoff
+to a confirmed move and steal, the mover's cursor and victim picker, and
+the 390×844 and reduced-motion 320×568 views. Simulated hiding the tab
+mid-flight and checked that one static robber remained.
+
+On `production-eight-current`, the sandbox clock's second render flushed
+the effects queue. With and without that update, the sheep total now changed
+within one frame of the last card landing. Ending the turn during flight
+kept the payout in sync. Checked the opposing stack and the longer fade
+back to the wheat tile's normal shade.
+
+Compared the same blocked 8 with and without the symbol at 1440×900.
+Removing it kept the wheat visible and preserved the brace and fade.
+Checked 390×844 and the fade alone with reduced motion at 320×568.
+
+## 2026-12-15 resource payout and blocked tile
+
+In Chrome, `/dev/sandbox?preset=production-eight-current` showed two sheep
+cards spreading above the 8 and landing on the sheep icon. The wheat block
+appeared about 300 ms after landing. Checked 1440×900, 390×844 and 320×568.
+With reduced motion at 390×844, the cards faded in place and the block
+appeared without moving the robber.
+
+## 2026-12-15 resource and victory point counters
+
+In Chrome at 1440×900, `/dev/sandbox` covered a two-card payout on
+`production-eight-current`, a city upgrade and a private VP card. Stepping
+through `/dev/analysis?analysis=0` showed the opponent's public score rising
+and falling with hands hidden and revealed. Checked phone layouts at
+320×568, 375×667, 390×844 and 430×932. The narrow badge cleared Trade,
+reversing a four-wood trade selection restored the count, and reduced
+motion showed the new resource and VP totals without animation.
+
 ## 2026-12-13 fresh match opening
 
 Chrome followed a host and guest from `/lobby/[lobbyID]` into the same

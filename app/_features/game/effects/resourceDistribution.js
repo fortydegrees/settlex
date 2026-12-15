@@ -7,7 +7,7 @@ import {
   handleThemeImageError,
 } from "../../theme/themes";
 
-const TOKEN_CLASS = "pointer-events-none drop-shadow-lg";
+const TOKEN_CLASS = "pointer-events-none drop-shadow-[0_2px_2px_rgba(15,23,42,0.42)]";
 const RESOURCE_CARD_BACK_FILE = "cards/resource/card_rescardback.svg";
 const RESOURCE_CARD_SIZE_MULTIPLIER = 0.9;
 const RESOURCE_CARD_FILES_BY_RESOURCE = Object.freeze({
@@ -35,10 +35,8 @@ const TRAVEL_STAGGER = 0.02;
 const TRAVEL_CUE_LEAD = 0.15;
 
 const TRAVEL_DURATION = 0.6;
-const JITTER_X = 4;
-const JITTER_Y = 6;
 const ROTATE_DEG = 3;
-const SPECIFIC_RESOURCE_TARGET_Y_OFFSET = 15;
+const LANDING_FADE = 0.12;
 
 function createCardElement(resource, themeId) {
   const el = document.createElement("div");
@@ -61,9 +59,9 @@ function createCardElement(resource, themeId) {
   return el;
 }
 
-export function scheduleResourceCues(timeline, emitCue) {
+export function scheduleResourceCues(timeline, emitCue, producingTileIds) {
   if (!timeline || !emitCue) return;
-  timeline.call(() => emitCue("resource:pop:start"), null, "pop");
+  timeline.call(() => emitCue("resource:pop:start", { producingTileIds }), null, "pop");
 }
 
 export function getDistributionTimings({
@@ -93,26 +91,35 @@ export function getCardAnimationConfig({
   jitterY = 0,
   rotate = 0,
   scaleMultiplier = 1,
-  endScale = 1
+  endScale = 1,
+  reducedMotion = false
 }) {
+  const from = {
+    x: startX + jitterX,
+    y: startY + jitterY,
+    opacity: 0,
+    scale: (reducedMotion ? 1 : POP_SCALES.from) * scaleMultiplier,
+    rotation: rotate
+  };
+  if (reducedMotion) {
+    return {
+      from,
+      pop: { opacity: 1, duration: POP_DURATIONS.pop },
+      settle: { duration: POP_DURATIONS.settle },
+      travel: { opacity: 0, duration: TRAVEL_DURATION }
+    };
+  }
+
   return {
-    from: {
-      x: startX + jitterX,
-      y: startY + jitterY,
-      opacity: 0,
-      scale: POP_SCALES.from * scaleMultiplier,
-      rotation: rotate
-    },
+    from,
     pop: {
       opacity: 1,
       scale: POP_SCALES.overshoot * scaleMultiplier,
-      rotation: rotate,
       duration: POP_DURATIONS.pop,
       ease: "back.out(2)"
     },
     settle: {
       scale: POP_SCALES.settle * scaleMultiplier,
-      rotation: 0,
       duration: POP_DURATIONS.settle,
       ease: "power2.out"
     },
@@ -120,18 +127,43 @@ export function getCardAnimationConfig({
       x: endX,
       y: endY,
       scale: endScale,
+      rotation: 0,
       duration: TRAVEL_DURATION,
-      ease: "power2.out"
+      ease: "power1.inOut"
     }
   };
 }
 
-export function getRandomizedOffsets(random = Math.random) {
+export function getRandomizedOffsets(random = Math.random, cardWidth = 30) {
   return {
-    jitterX: (random() * 2 - 1) * JITTER_X,
-    jitterY: (random() * 2 - 1) * JITTER_Y,
+    jitterX: (random() * 2 - 1) * cardWidth * 0.12,
+    jitterY: (random() * 2 - 1) * cardWidth * 0.08,
     rotate: (random() * 2 - 1) * ROTATE_DEG
   };
+}
+
+export function getPayoutOffsets(cards, cardWidth, random) {
+  const byTile = new Map();
+  cards.forEach((card, index) => {
+    const key = card.tileId ?? card.coordinate.join(",");
+    if (!byTile.has(key)) byTile.set(key, []);
+    byTile.get(key).push(index);
+  });
+
+  const offsets = [];
+  for (const indices of byTile.values()) {
+    if (indices.length === 1) {
+      offsets[indices[0]] = getRandomizedOffsets(random, cardWidth);
+      continue;
+    }
+    // Keep even a full hex of cities within the width of the producing tile.
+    const span = cardWidth * Math.min(2.1, 0.8 * (indices.length - 1));
+    indices.forEach((index, slot) => {
+      const position = slot / (indices.length - 1) - 0.5;
+      offsets[index] = { jitterX: position * span, jitterY: 0, rotate: position * 12 };
+    });
+  }
+  return offsets;
 }
 
 export function getBoardViewportScale({
@@ -152,18 +184,19 @@ export function getTileCardStartPosition({
   tileY,
   size,
   cardWidth,
+  cardHeight,
   scale = 1
 }) {
   return {
     startX: boardRect.left + tileX * scale - cardWidth / 2,
-    startY: boardRect.top + (tileY - size) * scale
+    startY: boardRect.top + (tileY - size / 2) * scale - cardHeight / 2
   };
 }
 
 export function getCardTravelTargetPosition({
   targetRect,
-  cardHeight,
-  targetKind = "specific"
+  cardWidth,
+  cardHeight
 } = {}) {
   if (!targetRect) {
     return {
@@ -172,17 +205,9 @@ export function getCardTravelTargetPosition({
     };
   }
 
-  const endX = targetRect.left;
-  if (targetKind === "stack") {
-    return {
-      endX,
-      endY: targetRect.top + (targetRect.height - cardHeight) / 2
-    };
-  }
-
   return {
-    endX,
-    endY: targetRect.top - SPECIFIC_RESOURCE_TARGET_Y_OFFSET
+    endX: targetRect.left + (targetRect.width - cardWidth) / 2,
+    endY: targetRect.top + (targetRect.height - cardHeight) / 2
   };
 }
 
@@ -243,37 +268,40 @@ export function createResourceDistributionRunner({
       layoutContainerWidth: layout.containerWidth
     });
 
+    const cardWidth = size * 0.5 * RESOURCE_CARD_SIZE_MULTIPLIER;
+    const cardHeight = size * 0.7 * RESOURCE_CARD_SIZE_MULTIPLIER;
+    const offsets = getPayoutOffsets(cards, cardWidth * scale, random);
+    const producingTileIds = [...new Set(cards.map(card => card.tileId).filter(id => id != null))];
+    const reducedMotion = typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
     let activeAnimations = 0;
 
     cards.forEach((card, index) => {
       const [centerX, centerY] = center;
       const [tileX, tileY] = tilePixelVector(card.coordinate, size, centerX, centerY);
 
-      const cardWidth = size * 0.5 * RESOURCE_CARD_SIZE_MULTIPLIER;
-      const cardHeight = size * 0.7 * RESOURCE_CARD_SIZE_MULTIPLIER;
       const { startX, startY } = getTileCardStartPosition({
         boardRect,
         tileX,
         tileY,
         size,
         cardWidth,
+        cardHeight,
         scale
       });
 
       const specificId = `p${card.playerID}-${card.resource}`;
       const genericId = `p${card.playerID}-resources`;
       const specificTargetEl = document.getElementById(specificId);
-      const genericTargetEl = specificTargetEl
-        ? null
-        : document.getElementById(genericId);
-      const targetEl = specificTargetEl || genericTargetEl;
+      const targetEl = specificTargetEl?.querySelector("img") ??
+        specificTargetEl ?? document.getElementById(genericId);
       if (!targetEl) return;
 
       const targetRect = targetEl.getBoundingClientRect();
       const { endX, endY } = getCardTravelTargetPosition({
         targetRect,
-        cardHeight,
-        targetKind: genericTargetEl ? "stack" : "specific"
+        cardWidth,
+        cardHeight
       });
 
       const el = createCardElement(card.resource, themeId);
@@ -282,17 +310,15 @@ export function createResourceDistributionRunner({
       resolvedLayer.appendChild(el);
       activeAnimations += 1;
 
-      const { jitterX, jitterY, rotate } = getRandomizedOffsets(random);
       const anim = getCardAnimationConfig({
         startX,
         startY,
         endX,
         endY,
-        jitterX,
-        jitterY,
-        rotate,
+        ...offsets[index],
+        reducedMotion,
         scaleMultiplier: scale,
-        endScale: 1
+        endScale: specificTargetEl ? 0.72 : 0.9
       });
       const timings = getDistributionTimings({
         index,
@@ -307,6 +333,7 @@ export function createResourceDistributionRunner({
       gsap.set(el, anim.from);
 
       const tl = gsap.timeline({
+        onInterrupt: () => el.remove(),
         onComplete: () => {
           el.remove();
           activeAnimations -= 1;
@@ -320,8 +347,13 @@ export function createResourceDistributionRunner({
         .addLabel("travel", timings.travelStartForCard)
         .to(el, anim.travel, "travel");
 
-      scheduleResourceCues(tl, emitCue);
-      if (emitCue && index === 0) {
+      if (!reducedMotion) {
+        tl.to(el, { opacity: 0, duration: LANDING_FADE, ease: "power1.in" }, `>-${LANDING_FADE}`);
+      }
+
+      const firstCard = activeAnimations === 1;
+      scheduleResourceCues(tl, emitCue, firstCard ? producingTileIds : undefined);
+      if (emitCue && firstCard) {
         tl.call(() => emitCue("resource:travel:start"), null, timings.travelCueAt);
       }
     });
