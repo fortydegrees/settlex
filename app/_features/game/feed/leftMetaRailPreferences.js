@@ -77,7 +77,11 @@ export function readLeftMetaRailDesktopPrefs(
       return normalizeLeftMetaRailDesktopPrefs(null, options);
     }
 
-    return normalizeLeftMetaRailDesktopPrefs(JSON.parse(raw), options);
+    const saved = JSON.parse(raw);
+    // Sizes travel between games. A fold only applies when returning to
+    // the same table, including after a reload or a narrow window.
+    if (saved && saved.matchID !== options?.matchID) delete saved.openPanels;
+    return normalizeLeftMetaRailDesktopPrefs(saved, options);
   } catch (error) {
     return normalizeLeftMetaRailDesktopPrefs(null, options);
   }
@@ -93,7 +97,7 @@ export function writeLeftMetaRailDesktopPrefs(
   try {
     writeBrowserStorage(storage,
       LEFT_META_RAIL_DESKTOP_STORAGE_KEY,
-      JSON.stringify(normalized)
+      JSON.stringify({ ...normalized, matchID: options?.matchID })
     );
   } catch (error) {
     // ignore storage failures

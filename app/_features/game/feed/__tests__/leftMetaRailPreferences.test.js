@@ -56,19 +56,37 @@ describe("leftMetaRailPreferences", () => {
     });
   });
 
-  it("normalizes and persists shared desktop prefs", () => {
+  it("restores a fold only in the same match and shares resized dimensions", () => {
     const storage = createMemoryStorage();
 
     writeLeftMetaRailDesktopPrefs(storage, {
       openPanels: ["chat", "chat", "bogus"],
       panelWidth: 999,
-      panelHeights: { log: 999, chat: 123 },
-    });
+      customWidth: true,
+      panelHeights: { log: 0.4, chat: 123 },
+    }, { matchID: "first" });
 
-    expect(readLeftMetaRailDesktopPrefs(storage)).toEqual({
-      openPanels: ["chat"],
+    const sizes = {
       panelWidth: LEFT_META_RAIL_DESKTOP_MAX_WIDTH,
-      panelHeights: {},
+      customWidth: true,
+      panelHeights: { log: 0.4 },
+    };
+    expect(readLeftMetaRailDesktopPrefs(storage, { matchID: "first" })).toEqual({
+      ...sizes, openPanels: ["chat"],
+    });
+    expect(readLeftMetaRailDesktopPrefs(storage, { matchID: "second" })).toEqual({
+      ...sizes, openPanels: ["log", "chat"],
+    });
+  });
+
+  it("ignores old browser-wide minimisation even when both panels were closed", () => {
+    const storage = createMemoryStorage({
+      [LEFT_META_RAIL_DESKTOP_STORAGE_KEY]: JSON.stringify({
+        openPanels: [], panelWidth: 320, customWidth: true,
+      }),
+    });
+    expect(readLeftMetaRailDesktopPrefs(storage, { matchID: "new" })).toMatchObject({
+      openPanels: ["log", "chat"], panelWidth: 320, customWidth: true,
     });
   });
 });

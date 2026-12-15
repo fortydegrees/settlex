@@ -1,5 +1,25 @@
 # Current integration progress
 
+## 2026-12-15 sound, placement and desktop feed regression checks
+
+On the live build's source, WebKit showed a blank frame between the moving
+road and the static road. Suspending Web Audio after the first unlocked
+placement also reproduced silent moves with a stationary audio clock.
+The cause of the original Safari session's silence remains unconfirmed.
+
+Checked WebKit and Chrome at 1440×900 on `/dev/sandbox` with
+`settlement-placement` and `post-roll`. Sampled consecutive frames through a
+quick settlement and road, then a city upgrade with normal and reduced
+motion. Each piece remained visible at the same coordinates during the
+swap. Checked the opening cue with a simulated start marker, mute, unmute,
+audio recovery and output at the master gain. Replayed all three pieces
+in `/dev/effects` and checked cleanup.
+
+Old folded preferences and a different match restored the saved sizes with
+both feeds open. Reloading the same match restored the folds. Sampled both
+directions, mid-fold reversal and immediate reduced-motion changes. Checked
+the phone layout at 390×844 and 320×568. These were local checks.
+
 ## 2026-12-15 resign confirmation
 
 In Storybook’s four-player Desktop Match Feed at 1440×900, measured from

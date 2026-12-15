@@ -161,13 +161,13 @@ function ResizeEdge({ edge, resize, onPreview, onCommit }) {
   );
 }
 
-export function DesktopFeedStack({ panels, boardTiles, initialOpenPanels, chatMessages, playerID, playerMap, live }) {
+export function DesktopFeedStack({ matchID, panels, boardTiles, initialOpenPanels, chatMessages, playerID, playerMap, live }) {
   const dock = useRef(null);
   const viewport = useWindowSize();
   const [bounds, setBounds] = useState({ top: 0, height: 640, rem: 16 });
-  const [prefs, setPrefs] = useState(() => readLeftMetaRailDesktopPrefs(undefined, { initialOpenPanels }));
+  const [prefs, setPrefs] = useState(() => readLeftMetaRailDesktopPrefs(undefined, { initialOpenPanels, matchID }));
   const [preview, setPreview] = useState(null);
-  const save = (next) => setPrefs(writeLeftMetaRailDesktopPrefs(undefined, next));
+  const save = (next) => setPrefs(writeLeftMetaRailDesktopPrefs(undefined, next, { matchID }));
   const widths = useMemo(() => desktopFeedWidths(viewport, boardTiles, bounds.rem), [viewport, boardTiles, bounds.rem]);
   const width = desktopFeedWidth(preview ?? prefs, widths);
   // Leave the centred hand and its dock clear when a wider panel could

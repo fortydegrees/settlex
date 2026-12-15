@@ -137,6 +137,33 @@ function removeElements(elements) {
   elements.forEach((element) => element?.remove?.());
 }
 
+// The effect queue and React can finish on different frames. Keep the
+// landed artwork until the board has committed that exact piece.
+export function createPieceHandoff() {
+  const waiting = new Map();
+  const release = (key) => {
+    removeElements(waiting.get(key).elements);
+    waiting.delete(key);
+  };
+  return {
+    hold(key, type, elements) {
+      if (waiting.has(key)) release(key);
+      waiting.set(key, { type, elements });
+    },
+    commit(placed) {
+      for (const [key, { type }] of waiting) {
+        // A fast upgrade can skip the static settlement altogether. An
+        // older settlement at the same node cannot replace a landed city.
+        const current = placed.get(key);
+        if (current === type || (type === "settlement" && current === "city")) release(key);
+      }
+    },
+    clear() {
+      for (const key of waiting.keys()) release(key);
+    }
+  };
+}
+
 function runNodePlacementAnimation({
   pieceEl,
   shadowEl,
@@ -298,26 +325,28 @@ export function createPiecePlacementRunner({
   getPlayerColor,
   getViewerPlayerId,
   onPieceLanding,
+  handoff,
   emitCue,
   useBoardSpace = false,
   playWhileHidden = false,
   themeId
 } = {}) {
   const activeEffects = new Set();
-  const createPlacementTimeline = (elements, piece) => {
+  const createPlacementTimeline = (elements, piece, pieceType) => {
     const effect = {
       elements,
       timeline: null
     };
-    const cleanup = () => {
+    const cleanup = (completed) => {
       if (!activeEffects.delete(effect)) return;
-      removeElements(elements);
+      if (completed && handoff && !isDocumentHidden()) handoff.hold(piece, pieceType, elements);
+      else removeElements(elements);
       onPieceLanding?.(piece, false);
     };
 
     effect.timeline = gsap.timeline({
-      onComplete: cleanup,
-      onInterrupt: cleanup
+      onComplete: () => cleanup(true),
+      onInterrupt: () => cleanup(false)
     });
     activeEffects.add(effect);
     onPieceLanding?.(piece, true);
@@ -359,7 +388,7 @@ export function createPiecePlacementRunner({
     };
 
     const piece = `${payload.pieceType === "road" ? "road" : "node"}:${payload.id}`;
-    const createTimeline = (elements) => createPlacementTimeline(elements, piece);
+    const createTimeline = (elements) => createPlacementTimeline(elements, piece, payload.pieceType);
     const color = getPlayerColor?.(payload.playerId) ?? "red";
     const dropPx = size * tuning.dropDistance * scale;
 

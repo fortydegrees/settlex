@@ -1,11 +1,24 @@
 # Project record and provenance
 
+## 15 December 2026 — returning to a game
+
+The desktop log and chat open together for each new match. Saved dimensions
+apply across matches. The open panels in the last save apply only to the
+matching game, so refreshing a game preserves a deliberate fold.
+
+The live placement runner holds a landed piece until the board commits
+its replacement. The board releases the temporary artwork before paint.
+The event queue and the timing of the player's next action stay unchanged.
+
+The game checks the browser's audio context after the first unlock as well.
+Input or a return to the tab can resume suspended audio. Mute still applies.
+
 ## 15 December 2026 — desktop game log and chat
 
 `DesktopFeedStack` positions the two feeds below the game utilities without
 moving the board or turn controls. It keeps both feeds mounted when folded.
-The existing rail preferences hold open panels and the user's height choices
-as fractions of the available space. The divider redistributes that space.
+The rail saves the user's height choices as fractions of the available
+space. The divider redistributes that space.
 The lower edge changes only the bottom open panel.
 
 `FeedPanel` still owns following the latest entry and animating arrivals.

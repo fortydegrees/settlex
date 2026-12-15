@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
+import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from "react";
 import { getRobberStealTargets } from "@settlehex/game-core";
 import { LazyDialog } from "../../../ui/LazyDialog";
 
@@ -99,6 +99,7 @@ export function CatanBoard({
   playerAction,
   placementFrame,
   landingPieces,
+  pieceHandoff,
   liveFrame,
   setPlayerAction,
   buildPickup,
@@ -129,6 +130,11 @@ export function CatanBoard({
   //surely gotta be state...
   const buildings = [];
   const actions = [];
+  const placed = new Map();
+  // Retire the moving copy in the same paint as the static piece, even
+  // when a second placement has already started.
+  useLayoutEffect(() => pieceHandoff?.commit(placed));
+  useLayoutEffect(() => () => pieceHandoff?.clear(), [pieceHandoff]);
 
   const latestEffectProps = useLatestPropsOnEffect("distributeCardsFromTile");
   const inputFrame = isReplay ? { G: presentedG, ctx: presentedCtx } : placementFrame ?? latestEffectProps;
@@ -776,7 +782,8 @@ export function CatanBoard({
       const numericNodeId = Number(nodeId);
       const renderNode = nodeRenderById[String(nodeId)];
       const owner = playerViewMap[building.ownerId];
-      if (!renderNode || !owner || landingPieces?.has(`node:${nodeId}`)) {
+      const piece = `node:${nodeId}`;
+      if (!renderNode || !owner || landingPieces?.has(piece)) {
         return;
       }
       const isCityUpgradeHover =
@@ -795,6 +802,7 @@ export function CatanBoard({
         return;
       }
 
+      placed.set(piece, building.type);
       buildings.push(
         <Node
           key={nodeId}
@@ -816,10 +824,12 @@ export function CatanBoard({
   Object.entries(paintedG.core?.roadsByEdgeId ?? {}).forEach(([edgeId, ownerId]) => {
     const renderEdge = edgeRenderById[edgeId];
     const owner = playerViewMap[ownerId];
-    if (!renderEdge || !owner || landingPieces?.has(`road:${edgeId}`)) {
+    const piece = `road:${edgeId}`;
+    if (!renderEdge || !owner || landingPieces?.has(piece)) {
       return;
     }
 
+    placed.set(piece, "road");
     buildings.push(
       <Edge
         key={edgeId}

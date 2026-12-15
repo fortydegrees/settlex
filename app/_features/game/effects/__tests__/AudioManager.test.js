@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Howl } from "howler";
+import { Howl, Howler } from "howler";
 import { createEffectBus } from "../EffectBus";
 import { createAudioManager, primeGameStartSound } from "../AudioManager";
 
@@ -8,6 +8,7 @@ const howlInstances = [];
 const playLog = [];
 
 vi.mock("howler", () => ({
+  Howler: { ctx: null },
   Howl: vi.fn((config) => {
     const listeners = new Map();
     const instance = {
@@ -50,9 +51,47 @@ describe("AudioManager", () => {
   });
 
   afterEach(() => {
+    Howler.ctx = null;
     vi.useRealTimers();
     vi.restoreAllMocks();
     global.document = originalDocument;
+  });
+
+  it.each(["interrupted", "suspended"])("retries when audio is %s on later gestures even after unlock", async (state) => {
+    const audio = createAudioManager();
+    const resume = vi.fn().mockRejectedValueOnce(new Error("gesture required")).mockResolvedValue(undefined);
+    Howler.ctx = { state: "running", resume };
+    audio.unlock();
+    expect(resume).not.toHaveBeenCalled();
+    Howler.ctx.state = state;
+    audio.unlock();
+    expect(resume).toHaveBeenCalledOnce();
+    await Promise.resolve();
+    audio.unlock();
+    expect(resume).toHaveBeenCalledTimes(2);
+    Howler.ctx.state = "running";
+    audio.unlock();
+    expect(resume).toHaveBeenCalledTimes(2);
+    expect(playLog).toEqual([]);
+    audio.destroy();
+  });
+
+  it("recovers on return only for an unlocked, unmuted game and stops after teardown", () => {
+    const audio = createAudioManager();
+    const resume = vi.fn().mockResolvedValue(undefined);
+    Howler.ctx = { state: "suspended", resume };
+    audio.resume();
+    audio.setMuted(true);
+    audio.unlock();
+    audio.resume();
+    expect(resume).not.toHaveBeenCalled();
+    audio.setMuted(false);
+    expect(resume).toHaveBeenCalledOnce();
+    audio.resume();
+    expect(resume).toHaveBeenCalledTimes(2);
+    audio.destroy();
+    audio.resume();
+    expect(resume).toHaveBeenCalledTimes(2);
   });
 
   it("preloads only shipped default assets, including dice variants and lead-ins", () => {
@@ -78,7 +117,11 @@ describe("AudioManager", () => {
   });
 
   it("decodes the opening once, then transfers playback and cleanup to the live game", () => {
+    const resume = vi.fn().mockResolvedValue(undefined);
+    Howler.ctx = { state: "suspended", resume };
     primeGameStartSound();
+    expect(resume).toHaveBeenCalledOnce();
+    Howler.ctx.state = "running";
     primeGameStartSound();
     expect(howlInstances).toHaveLength(1);
     expect(playLog).toEqual([]);

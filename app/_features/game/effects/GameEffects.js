@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useEffectListener, useEffectQueue } from "bgio-effects/react";
-import { createGamePresentation, syncGameVisibility } from "./gamePresentation";
+import { bindGameFeedback, createGamePresentation, syncGameVisibility } from "./gamePresentation";
 import { isDocumentHidden } from "../../../../lib/client/visibility";
 import { createEffectBus } from "./EffectBus";
 import { createAudioManager } from "./AudioManager";
@@ -138,19 +138,7 @@ export function GameEffects({
     gameStartCueRef.current = { matchID: gameStartMatchID, played };
   }, [audio, bus, gameStartMatchID, turnStartGate, opening, playerID, phase, gameOverState]);
 
-  useEffect(() => {
-    const unlock = () => {
-      audio.unlock();
-      haptics.unlock();
-    };
-    const unlockOptions = { once: true, capture: true };
-    window.addEventListener("pointerdown", unlock, unlockOptions);
-    window.addEventListener("keydown", audio.unlock, unlockOptions);
-    return () => {
-      window.removeEventListener("pointerdown", unlock, unlockOptions);
-      window.removeEventListener("keydown", audio.unlock, unlockOptions);
-    };
-  }, [audio, haptics]);
+  useEffect(() => bindGameFeedback(audio, haptics), [audio, haptics]);
 
   useEffect(() => {
     return () => haptics.destroy();

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { gsap } from "gsap";
 import { createGamePresentation } from "../gamePresentation";
-import { createPiecePlacementRunner } from "../placePiece";
+import { createPieceHandoff, createPiecePlacementRunner } from "../placePiece";
 import { getPlacementEffectDuration } from "../placePieceDefaults";
 
 const runners = [];
@@ -211,6 +211,47 @@ describe("piece placement cleanup", () => {
     expect(onPieceLanding.mock.calls).toEqual([
       ["node:1", true], ["road:1,2", true], ["node:1", false], ["road:1,2", false],
     ]);
+  });
+
+  it.each(placements)("keeps the landed %s at %s until its static replacement commits", (pieceType, id, playerId) => {
+    const layer = makeElement();
+    const handoff = createPieceHandoff();
+    const run = makeRunner(layer, { handoff });
+    run({ pieceType, id, playerId });
+    const nodes = [...layer.children];
+    placementTimeline(layer).totalProgress(1);
+    const placed = new Map([["road:other", "road"]]);
+    if (pieceType === "city") placed.set("node:1", "settlement");
+    handoff.commit(placed);
+    expect(layer.children).toEqual(nodes);
+    placed.set(pieceType === "road" ? "road:1,2" : "node:1", pieceType);
+    handoff.commit(placed);
+    expect(layer.children).toHaveLength(0);
+    handoff.clear();
+    nodes.forEach((node) => expect(node.remove).toHaveBeenCalledOnce());
+  });
+
+  it("retires a settlement if a fast upgrade has already committed the city", () => {
+    const layer = makeElement();
+    const handoff = createPieceHandoff();
+    const run = makeRunner(layer, { handoff });
+    run({ id: 1, pieceType: "settlement", playerId: "a" });
+    placementTimeline(layer).totalProgress(1);
+    handoff.commit(new Map([["node:1", "city"]]));
+    expect(layer.children).toHaveLength(0);
+  });
+
+  it("clears unfinished and landed pieces when leaving before the next board commit", () => {
+    const layer = makeElement();
+    const handoff = createPieceHandoff();
+    const run = makeRunner(layer, { handoff });
+    run({ id: 1, pieceType: "settlement", playerId: "a" });
+    placementTimeline(layer).totalProgress(1);
+    run({ id: "1,2", pieceType: "road", playerId: "a" });
+    run.cancelAll();
+    expect(layer.children).toHaveLength(3);
+    handoff.clear();
+    expect(layer.children).toHaveLength(0);
   });
 
   it("cancels only effects owned by the placement runner and tolerates repeated cancellation", () => {

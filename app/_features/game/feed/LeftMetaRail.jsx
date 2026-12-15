@@ -229,6 +229,7 @@ const DesktopMetaDockComponent = ({
   return (
     <DesktopFeedStack
       key={JSON.stringify([bgioProps?.matchID, playerID])}
+      matchID={bgioProps?.matchID}
       panels={panels}
       boardTiles={bgioProps?.G?.tiles}
       initialOpenPanels={initialOpenPanels}

@@ -1,6 +1,21 @@
 import { gsap } from "gsap";
 import { isDocumentHidden } from "../../../../lib/client/visibility";
 
+export function bindGameFeedback(audio, haptics) {
+  const controller = new AbortController();
+  const options = { capture: true, signal: controller.signal };
+  window.addEventListener("pointerdown", haptics.unlock, { ...options, once: true });
+  // A touch may only permit playback on click. Keep listening in case
+  // the browser suspends the context again after the first gesture.
+  for (const event of ["pointerdown", "click", "keydown"]) {
+    window.addEventListener(event, audio.unlock, options);
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (!isDocumentHidden()) audio.resume();
+  }, { signal: controller.signal });
+  return () => controller.abort();
+}
+
 // Own only the live game's timelines and deferred paint work. Home-demo timing
 // and unrelated GSAP animations never enter this scope.
 export function createGamePresentation({

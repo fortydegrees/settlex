@@ -92,7 +92,7 @@ import { GameEffects } from "./effects/GameEffects";
 import { LowTimerCue } from "./hud/LowTimerCue";
 import { createEffectBus } from "./effects/EffectBus";
 import { createResourceDistributionRunner } from "./effects/resourceDistribution";
-import { createPiecePlacementRunner } from "./effects/placePiece";
+import { createPieceHandoff, createPiecePlacementRunner } from "./effects/placePiece";
 import { createDevCardPlayRunner } from "./effects/devCardPlay";
 import { getChatMessageCueDecision } from "./effects/chatMessageCue";
 import {
@@ -287,6 +287,7 @@ export function GameScreen(bgioProps) {
   useEffect(() => boardMomentum?.attach(), [boardMomentum]);
   const settledBoardViewportRef = useRef(null);
   const placementLayerRef = useRef(null);
+  const pieceHandoff = useMemo(() => createPieceHandoff(), []);
   const [landingPieces, setLandingPieces] = useState(() => new Map());
   const onPieceLanding = useCallback((piece, active) => {
     setLandingPieces((pieces) => {
@@ -1498,6 +1499,7 @@ export function GameScreen(bgioProps) {
       piecePlacement: ({ layerRef, boardRef, emitCue }) => {
         const runner = createPiecePlacementRunner({
           onPieceLanding,
+          handoff: pieceHandoff,
           getLayerEl: (payload) =>
             payload?.pieceType === "road"
               ? placementRoadLayerRef.current
@@ -1713,6 +1715,7 @@ export function GameScreen(bgioProps) {
     height,
     boardLayoutReservedHeight,
     onPieceLanding,
+    pieceHandoff,
     effectiveColorByPlayerId,
     handleDevCardPlayResolveComplete,
     freezeKnightDisplayFromPayload,
@@ -1883,6 +1886,7 @@ export function GameScreen(bgioProps) {
             placementRoadLayerRef={placementRoadLayerRef}
             boardViewportScale={boardViewportScale}
             landingPieces={landingPieces}
+            pieceHandoff={pieceHandoff}
             placementFrame={getPlacementInputFrame(bgioProps, liveMatch)}
             liveFrame={liveMatch}
             playerAction={boardPlayerAction}

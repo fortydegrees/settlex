@@ -1,4 +1,4 @@
-import { Howl } from "howler";
+import { Howl, Howler } from "howler";
 import { soundUrl } from "../../../../lib/client/audio.js";
 import { DEFAULT_THEME } from "./soundThemes";
 
@@ -8,19 +8,34 @@ const createHowl = (src, entry) => new Howl({
   format: entry.format
 });
 
+// A browser can suspend Web Audio independently of Howler's idle timer,
+// even after its one-time unlock. Retry on the next gesture if blocked.
+async function resumeContext() {
+  const context = Howler.ctx;
+  if (context?.state !== "suspended" && context?.state !== "interrupted") return;
+  try {
+    await context.resume();
+  } catch {
+    // A refused resume must not interrupt the move or disable later retries.
+  }
+}
+
 // Decode during matchmaking. Fetching the file alone still left the first
 // pluck a beat late. The live manager takes ownership on first playback.
 let primedStart = null;
 export function primeGameStartSound() {
-  if (primedStart) return;
-  const entry = DEFAULT_THEME["game:start"];
-  const sound = createHowl(entry.src, entry);
-  primedStart = sound;
-  sound.once("loaderror", () => {
-    if (primedStart !== sound) return;
-    primedStart = null;
-    sound.unload();
-  });
+  if (!primedStart) {
+    const entry = DEFAULT_THEME["game:start"];
+    const sound = createHowl(entry.src, entry);
+    primedStart = sound;
+    sound.once("loaderror", () => {
+      if (primedStart !== sound) return;
+      primedStart = null;
+      sound.unload();
+    });
+  }
+  // The first Howl can create or replace the context.
+  resumeContext();
 }
 
 export function createAudioManager({ bus, theme = DEFAULT_THEME, soundOverrides, settings = {} } = {}) {
@@ -360,8 +375,13 @@ export function createAudioManager({ bus, theme = DEFAULT_THEME, soundOverrides,
     playMainLayers(entry, plan, onComplete);
   };
 
+  const resume = () => {
+    if (unlocked && !muted && !destroyed) resumeContext();
+  };
+
   const unlock = () => {
     unlocked = true;
+    resume();
   };
 
   const preload = () => {
@@ -383,8 +403,12 @@ export function createAudioManager({ bus, theme = DEFAULT_THEME, soundOverrides,
   return {
     planCue,
     preload,
-    setMuted: (value) => { muted = value; },
+    setMuted: (value) => {
+      muted = value;
+      resume();
+    },
     unlock,
+    resume,
     destroy: () => {
       destroyed = true;
       pendingTimeouts.forEach((timeoutId) => clearTimeout(timeoutId));
