@@ -31,7 +31,9 @@ import { clearReleasedDuel, isInterruptedCredentialedDuel, recoverInterruptedDue
 import {
   createMatchRoomRefresh,
   resolveLiveMatchClientMode,
+  resolveMatchRoomIdentity,
   resolveOpenSeatSelection,
+  startRoomProfileLookup,
 } from "./matchRoomState";
 
 function normalizeMatch(raw) {
@@ -55,7 +57,7 @@ export function MatchPageClient({
 }) {
   const router = useRouter();
 
-  const [playerName, setPlayerName] = useState("");
+  const [profile, setProfile] = useState({ status: "pending" });
   const [match, setMatch] = useState(() => normalizeMatch(initialLiveMatch));
   const [isLoadingMatch, setIsLoadingMatch] = useState(false);
   const [error, setError] = useState("");
@@ -91,22 +93,10 @@ export function MatchPageClient({
       onError: setMatchError,
     }),
   [matchID]);
-  useEffect(() => cancelMatchRefresh, [cancelMatchRefresh]);
-
   useEffect(() => {
-    let active = true;
-    loadCurrentAccount()
-      .then((response) => {
-        if (active && response?.account?.currentUsername) {
-          setPlayerName(response.account.currentUsername);
-        }
-      })
-      .catch(() => {
-        /* ignore */
-      });
-    refreshMatch();
-    return () => { active = false; };
-  }, [refreshMatch]);
+    void refreshMatch();
+    return cancelMatchRefresh;
+  }, [refreshMatch, cancelMatchRefresh]);
 
   useEffect(() => {
     if (!playerID) return;
@@ -120,25 +110,6 @@ export function MatchPageClient({
       // ignore
     }
   }, [credentials, matchID, playerID]);
-
-  useEffect(() => {
-    if (!credentials || recoveryRequest.current?.released) return;
-    if (playerID == null || playerID === "") return;
-
-    const seatedPlayer = match?.players?.find(
-      (seat) => String(seat?.id) === String(playerID)
-    );
-    const persistedName =
-      sanitizeDisplayName(seatedPlayer?.name) ||
-      sanitizeDisplayName(playerName) ||
-      undefined;
-
-    writeLastActiveMatch(getLocalStorage(), {
-      matchID,
-      playerID: String(playerID),
-      playerName: persistedName
-    });
-  }, [credentials, match, matchID, playerID, playerName]);
 
   const openSeats = useMemo(() => {
     if (!match?.players) return [];
@@ -165,6 +136,29 @@ export function MatchPageClient({
     playerID,
     isSpectating,
   });
+  const { ranked, seatName, needsProfile } = resolveMatchRoomIdentity({
+    match, playerID, credentials, clientMode, isEndedInvite,
+  });
+  useEffect(() => {
+    if (!needsProfile || profile.status !== "pending" || joinPending) return;
+    return startRoomProfileLookup({
+      loadAccount: loadCurrentAccount,
+      onResult: next => setProfile(current => current === profile ? next : current),
+    });
+  }, [matchID, needsProfile, profile, joinPending]);
+
+  const persistedName = seatName || (profile.status === "ready" && sanitizeDisplayName(profile.name)) || undefined;
+  useEffect(() => {
+    if (!credentials || recoveryRequest.current?.released) return;
+    if (playerID == null || playerID === "") return;
+
+    writeLastActiveMatch(getLocalStorage(), {
+      matchID,
+      playerID: String(playerID),
+      playerName: persistedName
+    });
+  }, [credentials, match, matchID, playerID, persistedName]);
+
   const opening = useMatchOpening();
   useLayoutEffect(() => {
     if (clientMode === "player" && !isEndedInvite) return opening?.enter(matchID);
@@ -195,7 +189,6 @@ export function MatchPageClient({
     setJoinPending(true);
     setError("");
     try {
-      const ranked = getMatchSetupData(match)?.matchKind === "public";
       const { account } = ranked ? await loadCurrentAccount() : await ensurePlayAccount();
       if (ranked && account?.status !== "claimed") {
         setError("Sign in or create an account on the Account page, then return to take this seat.");
@@ -226,7 +219,7 @@ export function MatchPageClient({
       }
 
       setCredentials(nextCreds);
-      setPlayerName(account.currentUsername);
+      setProfile({ status: "ready", name: account.currentUsername });
       router.replace(`/g/${matchID}`);
       await refreshMatch();
     } catch (err) {
@@ -251,7 +244,15 @@ export function MatchPageClient({
       setRecoveryAction(null);
     };
     reset();
-    const unsubscribe = subscribeAccountChanged(reset);
+    const unsubscribe = subscribeAccountChanged(() => {
+      reset();
+      setProfile(current => {
+        // The join label follows account changes. A new account must never
+        // supply the fallback name for an already credentialed seat.
+        if (!credentials) return { ...current, status: "pending" };
+        return current.status === "pending" ? { status: "unavailable" } : current;
+      });
+    });
     return () => {
       recoveryRequest.current = null;
       unsubscribe();
@@ -345,7 +346,7 @@ export function MatchPageClient({
         credentials={credentials}
         matchMetadata={match?.players ?? []}
         returnMatchID={getMatchSetupData(match)?.lobbyId ? matchID : null}
-        isPublicMatchmaking={getMatchSetupData(match)?.matchKind === "public"}
+        isPublicMatchmaking={ranked}
       />
     );
   }
@@ -357,7 +358,7 @@ export function MatchPageClient({
         reactionChannel={reactionChannel}
         playerID={null}
         matchMetadata={match?.players ?? []}
-        isPublicMatchmaking={getMatchSetupData(match)?.matchKind === "public"}
+        isPublicMatchmaking={ranked}
       />
     );
   }
@@ -369,7 +370,7 @@ export function MatchPageClient({
       match={match}
       openSeats={openSeats}
       hasTakenSeats={hasTakenSeats}
-      playerName={playerName}
+      profile={profile}
       playerID={playerID}
       isLoadingMatch={isLoadingMatch}
       joinPending={joinPending}

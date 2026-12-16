@@ -19,25 +19,18 @@ const openMatch = {
 
 const callbacks = {
   onJoin: fn((event) => event.preventDefault()),
-  onPlayerNameChange: fn(),
   onRefresh: fn(),
   onSeatChange: fn(),
   onSpectate: fn(),
 };
 
 function OpenMatchRoomHarness(args) {
-  const [playerName, setPlayerName] = useState(args.playerName);
   const [playerID, setPlayerID] = useState(args.playerID);
 
   return (
     <OpenMatchRoom
       {...args}
-      playerName={playerName}
       playerID={playerID}
-      onPlayerNameChange={(nextName) => {
-        setPlayerName(nextName);
-        args.onPlayerNameChange(nextName);
-      }}
       onSeatChange={(nextPlayerID) => {
         setPlayerID(nextPlayerID);
         args.onSeatChange(nextPlayerID);
@@ -57,7 +50,7 @@ const meta = {
     match: openMatch,
     openSeats: openMatch.players.slice(1),
     hasTakenSeats: true,
-    playerName: "BoldTraderYM",
+    profile: { status: "ready", name: "BoldTraderYM" },
     playerID: "1",
     isLoadingMatch: false,
     joinPending: false,
@@ -68,7 +61,7 @@ const meta = {
     match: { control: false },
     openSeats: { control: false },
     hasTakenSeats: { control: false },
-    playerName: { control: false },
+    profile: { control: false },
     playerID: { control: false },
     isLoadingMatch: { control: false },
     joinPending: { control: false },
@@ -81,27 +74,39 @@ export default meta;
 export const OpenSeats = {
   play: async ({ canvasElement, args }) => {
     const screen = within(canvasElement);
-    args.onPlayerNameChange.mockClear();
     args.onSeatChange.mockClear();
     args.onJoin.mockClear();
-    await userEvent.clear(screen.getByRole("textbox", { name: "Player name" }));
-    await userEvent.type(
-      screen.getByRole("textbox", { name: "Player name" }),
-      "MapleMason"
-    );
+    expect(screen.getByText("Joining as BoldTraderYM")).toBeVisible();
     await userEvent.selectOptions(
       screen.getByRole("combobox", { name: "Seat" }),
       "2"
     );
     await userEvent.click(screen.getByRole("button", { name: "Join & Play" }));
-    expect(args.onPlayerNameChange).toHaveBeenLastCalledWith("MapleMason");
     expect(args.onSeatChange).toHaveBeenCalledWith("2");
     expect(args.onJoin).toHaveBeenCalledOnce();
   },
 };
 
+export const ProfilePending = {
+  args: { profile: { status: "pending" } },
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement);
+    expect(screen.getByText("Checking your profile…")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Join & Play" })).toBeEnabled();
+  },
+};
+
+export const ProfileUnavailable = {
+  args: { profile: { status: "unavailable" } },
+};
+
+export const Guest = {
+  args: { profile: { status: "ready", name: "" } },
+};
+
 export const Loading = {
   args: {
+    profile: { status: "pending" },
     match: null,
     openSeats: [],
     hasTakenSeats: false,

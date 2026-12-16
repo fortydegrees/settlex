@@ -5,6 +5,7 @@ import { getMatchSetupData } from "../../../../lib/server/matches/matchSetupData
 import { Banner } from "../../../ui/Banner";
 import { Button } from "../../../ui/Button";
 import { Panel } from "../../../ui/Panel";
+import { PendingLabel } from "../../../ui/PendingLabel";
 import { Select } from "../../../ui/Select";
 import { SETTLEHEX_TABLE_BACKGROUND } from "../../theme/backgrounds";
 import { sanitizeDisplayName } from "../../../../lib/shared/playerIdentity";
@@ -16,13 +17,20 @@ export function seatLabel(seat) {
   return sanitizeDisplayName(seat.name) || seat.name;
 }
 
+function joinProfileLabel({ status, name }) {
+  if (status === "unavailable") return "We’ll check your profile when you join.";
+  if (name) return `Joining as ${name}`;
+  if (name === "") return "You’ll join with a generated guest profile.";
+  return null;
+}
+
 export function OpenMatchRoom({
   matchID,
   gameServer,
   match,
   openSeats,
   hasTakenSeats,
-  playerName,
+  profile,
   playerID,
   isLoadingMatch,
   joinPending,
@@ -87,10 +95,14 @@ export function OpenMatchRoom({
             <section className="min-w-0">
               <h2 className="settlehex-ui-heading mb-ui-4">Join Seat</h2>
               <form className="space-y-ui-3" onSubmit={onJoin}>
-                <p className="type-body-small text-ink-secondary">
-                  {getMatchSetupData(match)?.matchKind === "public"
-                    ? "Ranked 1v1 requires a signed-in account."
-                    : playerName ? `Joining as ${playerName}` : "You’ll join with a generated guest profile."}
+                <p role="status" className="w-fit max-w-full type-body-small text-ink-secondary">
+                  {getMatchSetupData(match)?.matchKind === "public" ? (
+                    "Ranked 1v1 requires a signed-in account."
+                  ) : (
+                    <PendingLabel pending={profile.status === "pending"} pendingLabel="Checking your profile…">
+                      {joinProfileLabel(profile)}
+                    </PendingLabel>
+                  )}
                 </p>
                 <div>
                   <label

@@ -2,8 +2,65 @@ import { describe, expect, it, vi } from "vitest";
 import {
   createMatchRoomRefresh,
   resolveLiveMatchClientMode,
+  resolveMatchRoomIdentity,
   resolveOpenSeatSelection,
+  startRoomProfileLookup,
 } from "../matchRoomState.js";
+
+describe("optional match room profile", () => {
+  const match = { players: [{ id: 1, name: "Ben" }, { id: 0, name: "  Ada  " }] };
+  const seat = { playerID: "0", credentials: "secret", clientMode: "player" };
+
+  it("uses the matching seat name for reconnects, including interrupted duels", () => {
+    for (const clientMode of ["player", "interrupted"]) {
+      expect(resolveMatchRoomIdentity({ ...seat, match, clientMode })).toMatchObject({
+        seatName: "Ada", needsProfile: false,
+      });
+    }
+  });
+
+  it.each([undefined, "", "   ", " [bot] "])("keeps a fallback for an unusable seat name (%j)", name => {
+    const updated = { players: [match.players[0], { id: 0, name }], setupData: { matchKind: "public" } };
+    expect(resolveMatchRoomIdentity({ ...seat, match: updated })).toMatchObject({
+      seatName: "", needsProfile: true,
+    });
+  });
+
+  it("falls back to the account if a refresh removes the seat or the match", () => {
+    const updated = { players: [match.players[0]] };
+    expect(resolveMatchRoomIdentity({ ...seat, match: updated }).needsProfile).toBe(true);
+    expect(resolveMatchRoomIdentity({ ...seat, match: null }).needsProfile).toBe(true);
+  });
+
+  it("only looks up the join label when a custom room is open to the viewer", () => {
+    const room = { match: { players: [match.players[0], { id: 0 }] }, clientMode: "room" };
+    expect(resolveMatchRoomIdentity({ ...room, clientMode: "spectator" }).needsProfile).toBe(false);
+    expect(resolveMatchRoomIdentity(room).needsProfile).toBe(true);
+    expect(resolveMatchRoomIdentity({ ...room, isEndedInvite: true }).needsProfile).toBe(false);
+    const ranked = { ...room.match, metadata: { setupData: { matchKind: "public" } } };
+    expect(resolveMatchRoomIdentity({ ...room, match: ranked }).needsProfile).toBe(false);
+  });
+
+  it("distinguishes a confirmed guest from a failed or incomplete lookup", async () => {
+    const lookup = (loadAccount) => new Promise(onResult => startRoomProfileLookup({ loadAccount, onResult }));
+    expect(await lookup(async () => ({ account: null }))).toEqual({ status: "ready", name: "" });
+    expect(await lookup(async () => null)).toEqual({ status: "unavailable" });
+    expect(await lookup(async () => ({ account: { currentUsername: " " } }))).toEqual({ status: "unavailable" });
+    expect(await lookup(async () => { throw new Error("offline"); })).toEqual({ status: "unavailable" });
+  });
+
+  it("ignores an obsolete profile after changing account, leaving the room or joining", async () => {
+    let finish;
+    const previous = new Promise(resolve => { finish = resolve; });
+    const onResult = vi.fn();
+    const cancel = startRoomProfileLookup({ loadAccount: () => previous, onResult });
+    cancel();
+    startRoomProfileLookup({ loadAccount: async () => ({ account: { currentUsername: "Ben" } }), onResult });
+    finish({ account: { currentUsername: "Ada" } });
+    await previous;
+    expect(onResult.mock.calls).toEqual([[{ status: "ready", name: "Ben" }]]);
+  });
+});
 
 describe("match room state", () => {
   it("keeps the current invite across a temporary poll error and clears it only after confirmed removal", async () => {
