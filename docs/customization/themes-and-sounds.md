@@ -120,8 +120,10 @@ also accepts a per-transfer `cueName` for a semantic variant.
 
 Some cues come from UI state: `LowTimerCue.js` owns local clock warnings;
 GameScreen owns the discard prompt; GameEffects owns turn/outcome/award cues.
-Fresh-board `game:start` is armed by the successful lobby transition and consumed
-once by `gameStartTransition.js`; refresh/reconnect/direct links stay silent.
+The successful home or lobby transition queues `game:start` in the layout's
+`MatchOpeningProvider`. Only the matching board can consume it, once. Refresh,
+reconnect and direct links stay silent. Skipping the visual for reduced motion
+leaves the sound eligible for playback.
 Its actual playback completion releases the first local-turn cue after the
 existing gap. Replacing the audio manager cancels the old playback and releases
 that hold through the same gap; leaving the board cancels the pending turn cue.

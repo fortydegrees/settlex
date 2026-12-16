@@ -11,7 +11,7 @@ values must not be mechanically replaced with product typography or colours.
 
 | Owner | Retained contract | Why product tokens do not apply |
 | --- | --- | --- |
-| `app/_features/game/board/Tile.js`, `board/Tile.css`, `board/Board.css` | Resource-tile number chips, pips and board marker geometry | Font size, spacing and corners scale with tile/board coordinates, not document headings or controls. |
+| `app/_features/game/board/Tile.js`, `board/NumberTokenFace.jsx`, `board/Tile.css`, `board/Board.css` | Resource-tile number chips, pips and board marker geometry | SVG outlines, spacing and corners scale with tile and board coordinates. |
 | `app/_features/game/board/ActionNode.js`, `board/BoardPortChannels.jsx`, `board/BuildPlacementPreview.js`, `board/RobberPlacementPreview.js` | Circular nodes, connector and placement shapes | These are board-positioned graphics, not panels or form controls. |
 | `app/_features/game/board/Port.jsx`, `board/Port.css` | Port resource and ratio artwork | Ratio-label fit is part of the small port graphic. |
 | `app/_features/game/feed/FeedTokenRow.jsx` | Miniature dice, resource and tile tokens | Feed prose uses normal roles; miniature artwork preserves its source token proportions. |

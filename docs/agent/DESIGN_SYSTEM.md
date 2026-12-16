@@ -314,10 +314,11 @@ The exposed homepage title chrome uses `--settlehex-ui-text-home-chrome` and its
 muted companion for small sky-layer copy; product controls and light panels
 keep their normal ink roles.
 
-Outfit is the normal UI family. `DisplayText` explicitly opts into the custom
+Outfit is the normal UI family, followed by `ui-rounded`, `system-ui` and
+`sans-serif`. `DisplayText` explicitly opts into the custom
 Black/900 display font. The face has a partial alphabet; unsupported copy falls
 back to Outfit for the entire string. Do not make it the default for names or
-localization. `BrandWordmark` alone applies the approved per-letter logo fit.
+localization. `BrandWordmark` draws the fitted logo as a single labelled SVG.
 The legacy optional Sx icon still has its own Fredoka artwork, not UI typography.
 
 `type-code-caption` owns the full monospace role for technical metadata such as

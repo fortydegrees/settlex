@@ -1,5 +1,16 @@
 # Project record and provenance
 
+## 16 December 2026 — Match openings and board lettering
+
+The layout holds a fresh match opening in memory across the route change.
+The matching board consumes the cue once, even when motion is skipped. A
+reload discards the opening. Seat recovery and preferences are unchanged.
+
+The wordmark and number squares use labelled SVG outlines from SettleHex J
+Black and Outfit Black. The homepage poster and playable board share
+`NumberTokenFace`. The square around it still owns the animation and shadow.
+Regular text falls back to the rounded system face when available.
+
 ## 16 December 2026 — Live avatar reactions
 
 The match socket carries a single preset reaction through boardgame.io's

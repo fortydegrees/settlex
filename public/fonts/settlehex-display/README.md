@@ -5,8 +5,13 @@ task (01a0c85b-261f-7ac0-9d61-a343f5676776). Copied without modification from
 `wordmark-research/app-validation/SettleHexJStudy-Black.woff2`, 22 September 2026.
 The original v0.3 e and existing metrics/outlines are retained; v0.4 adds w.
 
-Use live font text for the wordmark, with its separately fitted letter spacing.
-Do not apply that spacing to headings. Regular UI remains Outfit. This font only
+`BrandWordmark` uses the outlines from this file in `app/ui/wordmarkPath.js`.
+The SVG keeps the fitted spacing when web fonts are unavailable. To reproduce
+it, draw SettleHex in a 1000-unit em, with the baseline at 810, flip the glyph
+y-axis and reduce the first eight advances by 18.9333, 40, 64, 32, 24, 48, 24
+and 53.8 units before rounding the path coordinates.
+
+Keep headings as live text with normal spacing. Regular UI remains Outfit. This font only
 has Black/900; do not synthesize other weights or italics.
 
 Coverage is recorded in `app/ui/displayFont.js`. `DisplayText` falls back to the

@@ -9,6 +9,7 @@ import {
   getTilePath
 } from "../../theme/themes";
 import { SQRT3, cubeToAxial, getNodeDelta } from "../../game/board/coordinates";
+import { NumberTokenFace } from "../../game/board/NumberTokenFace";
 import { HOME_DEMO_BOARD_PRESET } from "./homeDemoPreset";
 import styles from "./HomeDemoBoardPoster.module.css";
 
@@ -43,28 +44,6 @@ const CONNECTOR_MAX_LENGTH_RATIO = 0.94;
 const CONNECTOR_THICKNESS_RATIO = 0.1;
 const CONNECTOR_MIN_THICKNESS = 8;
 const CONNECTOR_MAX_THICKNESS = 10;
-
-function numberToPips(number) {
-  switch (number) {
-    case 2:
-    case 12:
-      return "•";
-    case 3:
-    case 11:
-      return "••";
-    case 4:
-    case 10:
-      return "•••";
-    case 5:
-    case 9:
-      return "••••";
-    case 6:
-    case 8:
-      return "•••••";
-    default:
-      return "";
-  }
-}
 
 function clamp(value, min, max) {
   return Math.min(Math.max(value, min), max);
@@ -204,22 +183,6 @@ function getPosterConnectorBarStyle({ coordinate, nodeDirection }) {
   };
 }
 
-function PosterNumberToken({ number }) {
-  const pips = numberToPips(number);
-  const isHot = number === 6 || number === 8;
-
-  return (
-    <div
-      className={`${styles.numberToken} ${isHot ? styles.numberHot : ""}`}
-    >
-      <div className={styles.numberContent}>
-        <span className={styles.numberValue}>{number}</span>
-        <span className={styles.pips}>{pips}</span>
-      </div>
-    </div>
-  );
-}
-
 function PosterPortChannels() {
   const portTiles = HOME_DEMO_BOARD_PRESET.tiles.filter(
     ({ type }) => type === TileTypes.PORT
@@ -279,7 +242,11 @@ function PosterTile({ coordinate, tile, themeId }) {
           src={resourceIconSrc}
         />
       ) : null}
-      {tile.number ? <PosterNumberToken number={tile.number} /> : null}
+      {tile.number ? (
+        <div className={styles.numberToken} data-number-token="">
+          <NumberTokenFace number={tile.number} />
+        </div>
+      ) : null}
       {hasRobber ? (
         <div className={styles.robber}>
           <div aria-hidden="true" className={styles.robberShadow} />

@@ -6,7 +6,8 @@ import { expect, waitFor, within } from "@storybook/test";
 import { soundUrl } from "../../../../lib/client/audio.js";
 import { GameEffects } from "../../game/effects/GameEffects";
 import { createEffectBus } from "../../game/effects/EffectBus";
-import { markGameStartTransition } from "../../game/effects/gameStartTransition";
+import { createMatchOpening } from "../../matches/room/matchOpening";
+import { MatchOpeningContext } from "../../matches/room/MatchOpeningProvider";
 
 const Effects = EffectsBoardWrapper(GameEffects);
 const meta = {
@@ -81,19 +82,20 @@ export const ResetDuringOpeningJingle = {
     const cues = [];
     const originalPlay = Howl.prototype.play;
     const oldAct = globalThis.IS_REACT_ACT_ENVIRONMENT;
-    const storageKey = "settlehex:game-start-transition";
-    const oldMarker = sessionStorage.getItem(storageKey);
+    const opening = createMatchOpening(() => {});
     const overrides = { "game:start": { src: "/sounds/road.mp3" } };
     const stopObserving = bus.on("cue", event => cues.push(event.payload.name));
     Howl.prototype.play = () => 1;
     globalThis.IS_REACT_ACT_ENVIRONMENT = true;
     const render = (soundOverrides, currentPlayerId = "0") => act(async () => root.render(
-      <Effects plugins={{}} effectsBus={bus} soundOverrides={soundOverrides}
-        gameStartMatchID="audio-reset-story" currentPlayerId={currentPlayerId}
-        playerID="0" phase="placement" />
+      <MatchOpeningContext.Provider value={opening}>
+        <Effects plugins={{}} effectsBus={bus} soundOverrides={soundOverrides}
+          gameStartMatchID="audio-reset-story" currentPlayerId={currentPlayerId}
+          playerID="0" phase="placement" />
+      </MatchOpeningContext.Provider>
     ));
     const start = async () => {
-      markGameStartTransition({ matchID: "audio-reset-story" });
+      opening.begin("audio-reset-story", null);
       await render(overrides);
       expect(cues.at(-1)).toBe("game:start");
     };
@@ -133,8 +135,7 @@ export const ResetDuringOpeningJingle = {
       stopObserving();
       Howl.prototype.play = originalPlay;
       globalThis.IS_REACT_ACT_ENVIRONMENT = oldAct;
-      if (oldMarker == null) sessionStorage.removeItem(storageKey);
-      else sessionStorage.setItem(storageKey, oldMarker);
+      opening.cancel();
     }
   },
 };

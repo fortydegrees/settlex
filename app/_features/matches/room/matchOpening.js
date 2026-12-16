@@ -1,5 +1,4 @@
 import { readStoredMute } from "../../../../lib/client/audio";
-import { GAME_START_MAX_AGE_MS, markGameStartTransition } from "../../game/effects/gameStartTransition";
 
 export async function prepareOpeningSound() {
   try {
@@ -12,74 +11,91 @@ export async function prepareOpeningSound() {
 }
 
 export function queueMatchOpening(opening, matchID, scene, from = "/") {
-  if (!markGameStartTransition({ matchID }) || !opening || document.hidden ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  opening.begin(matchID, scene, from);
+  if (!opening || !matchID) return;
+  const skipMotion = document.hidden || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  opening.begin(matchID, skipMotion ? null : scene, from);
 }
 
 // Navigation and readyUp proceed immediately. Only the picture and its cue
 // wait for the later of the inward wave and the first live board.
 export const DEPARTURE_MS = 520;
+const MAX_AGE_MS = 60_000;
 
 export function createMatchOpening(render) {
   let current = null;
-  function finish(reveal = false) {
-    if (!current) return;
-    const { timer, show, dismissing } = current;
-    current = null;
-    clearTimeout(timer);
-    if (!dismissing) render(null);
-    show?.(reveal);
+
+  function hide() {
+    if (!current?.visible) return;
+    current.visible = false;
+    render(null);
   }
 
   function cancel() {
-    if (current) current.show = null;
-    finish();
+    if (!current) return;
+    clearTimeout(current.timer);
+    clearTimeout(current.stallTimer);
+    hide();
+    current = null;
   }
 
-  function dismiss() {
-    current.dismissing = true;
-    render(null);
+  function finish(reveal) {
+    const { show } = current;
+    cancel();
+    show(reveal);
+  }
+
+  // Skipping motion leaves the jingle pending until the live board is ready.
+  function skip(matchID) {
+    if (!current || (matchID != null && current.matchID !== matchID)) return;
+    if (current.show) finish(false);
+    else hide();
   }
 
   return {
     begin(matchID, scene, from = "/") {
       cancel();
+      const now = performance.now();
       current = {
-        matchID, from, entered: false, earliest: performance.now() + DEPARTURE_MS,
-        // A slow route load still has the previous page underneath.
-        timer: setTimeout(cancel, GAME_START_MAX_AGE_MS),
+        matchID, from, entered: false, visible: Boolean(scene),
+        earliest: now + DEPARTURE_MS, expires: now + MAX_AGE_MS,
+        timer: setTimeout(cancel, MAX_AGE_MS),
       };
-      render(scene);
+      if (scene) render(scene);
     },
     enter(matchID) {
       if (current?.matchID !== matchID) return;
       const entry = current;
       entry.entered = true;
       // Once the shell is mounted it can handle a stalled socket itself.
-      clearTimeout(entry.timer);
-      entry.timer = setTimeout(cancel, 10_000);
+      if (entry.visible) entry.stallTimer = setTimeout(skip, 10_000);
       return () => { if (current === entry) cancel(); };
     },
     route(path) {
       if (!current) return;
       if (path !== (current.entered ? `/g/${current.matchID}` : current.from)) cancel();
     },
-    ready(matchID, show) {
-      if (current?.matchID !== matchID) return show(false);
+    ready(matchID, show, onStart) {
+      if (!current || current.matchID !== matchID || current.show) return false;
+      const now = performance.now();
+      // A suspended tab can resume before its timeout has run.
+      if (now >= current.expires) {
+        cancel();
+        return false;
+      }
+      clearTimeout(current.stallTimer);
       clearTimeout(current.timer);
       current.show = show;
-      const remaining = current.earliest - performance.now();
-      if (remaining <= 0) dismiss();
-      else current.timer = setTimeout(dismiss, remaining);
+      onStart?.();
+      if (!current.visible) finish(false);
+      else if (now >= current.earliest) hide();
+      else current.timer = setTimeout(hide, current.earliest - now);
+      return true;
     },
     // Start both effects in the commit that actually uncovers the live board.
     presented() {
-      if (current?.dismissing) finish(true);
+      if (current?.show && !current.visible) finish(true);
     },
-    skip(matchID) {
-      if (matchID == null || current?.matchID === matchID) finish();
-    },
+    skip,
     cancel,
   };
 }

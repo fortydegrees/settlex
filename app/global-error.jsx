@@ -11,6 +11,8 @@ const outfit = localFont({
   weight: "100 900",
   variable: "--font-outfit",
   display: "swap",
+  adjustFontFallback: false,
+  fallback: ["ui-rounded", "system-ui", "sans-serif"],
 });
 
 // The root layout itself failed, so it replaces the whole document: no

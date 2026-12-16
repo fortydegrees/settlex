@@ -5,7 +5,11 @@ import { SETTLEHEX_TABLE_BACKGROUND } from "../app/_features/theme/backgrounds";
 import { Outfit } from "next/font/google";
 import { FocusModality } from "../app/ui/FocusModality";
 
-const outfit = Outfit({ subsets: ["latin"] });
+const outfit = Outfit({
+  subsets: ["latin"],
+  adjustFontFallback: false,
+  fallback: ["ui-rounded", "system-ui", "sans-serif"],
+});
 
 const preview = {
   decorators: [

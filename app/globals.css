@@ -120,18 +120,14 @@
   .settlehex-ui-replay-range::-webkit-slider-thumb { appearance: none; width: 17px; height: 17px; border: 3px solid white; border-radius: var(--settlehex-ui-radius-pill); background: #fbbf24; cursor: pointer; box-shadow: 0 6px 16px -8px rgb(15 23 42 / .5); }
   .settlehex-ui-replay-range::-moz-range-thumb { width: 17px; height: 17px; border: 3px solid white; border-radius: var(--settlehex-ui-radius-pill); background: #fbbf24; cursor: pointer; box-shadow: 0 6px 16px -8px rgb(15 23 42 / .5); }
   .settlehex-ui-emoji-shadow { background: radial-gradient(ellipse, rgb(0 0 0 / .25) 0%, transparent 70%); }
-  .settlehex-ui-display,
-  .settlehex-ui-wordmark { font-synthesis: none; }
-  .settlehex-ui-wordmark { font-family: var(--settlehex-ui-font-display); font-weight: 900; font-kerning: none; letter-spacing: normal; white-space: nowrap; }
-  .settlehex-ui-wordmark > span > span { display: inline-block; }
-  .settlehex-ui-wordmark > span > span:nth-child(1) { margin-right: -.0189333333em; }
-  .settlehex-ui-wordmark > span > span:nth-child(2) { margin-right: -.04em; }
-  .settlehex-ui-wordmark > span > span:nth-child(3) { margin-right: -.064em; }
-  .settlehex-ui-wordmark > span > span:nth-child(4) { margin-right: -.032em; }
-  .settlehex-ui-wordmark > span > span:nth-child(5) { margin-right: -.024em; }
-  .settlehex-ui-wordmark > span > span:nth-child(6) { margin-right: -.048em; }
-  .settlehex-ui-wordmark > span > span:nth-child(7) { margin-right: -.024em; }
-  .settlehex-ui-wordmark > span > span:nth-child(8) { margin-right: -.0538em; }
+  .settlehex-ui-display { font-synthesis: none; }
+  .settlehex-ui-wordmark { display: inline-block; vertical-align: top; position: relative; top: -.055em; }
+  /* A filter rasterises the digits before WebKit zooms the board. Keep the
+     square above the production glow and draw only its shadow separately. */
+  [data-number-token] {
+    position: relative;
+    box-shadow: 0 4px 6px rgb(0 0 0 / .07), 0 2px 4px rgb(0 0 0 / .06);
+  }
   .settlehex-ui-brand-heading { font-size: 2.3rem; line-height: .9; color: var(--settlehex-ui-text-brand); }
   .settlehex-ui-brand-heading-compact { font-size: 2.22rem; }
   @media (min-width: 640px) { .settlehex-ui-brand-heading:not(.settlehex-ui-brand-heading-compact) { font-size: 3.18rem; } }

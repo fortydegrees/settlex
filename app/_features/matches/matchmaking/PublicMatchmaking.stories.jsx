@@ -10,7 +10,7 @@ import { MatchAlertContext } from "../alerts/MatchAlertProvider";
 import { matchAlertFixtures } from "../../dev/storybook/accountFixtures";
 import { readLastActiveMatch, writeLastActiveMatch } from "../session/activeMatchStorage";
 import { tabAttention } from "../../../../lib/client/tabAttention";
-import { consumeGameStartTransition, markGameStartTransition } from "../../game/effects/gameStartTransition";
+import { createMatchOpening } from "../room/matchOpening";
 
 const meta = {
   title: "Game State/Public Matchmaking/Lifecycle",
@@ -92,9 +92,7 @@ async function withLobby(canvasElement, exercise, {
   let mounted = true;
   const events = [];
   const marks = [];
-  const transitionKey = "settlehex:game-start-transition";
-  const oldTransition = sessionStorage.getItem(transitionKey);
-  sessionStorage.removeItem(transitionKey);
+  const opening = createMatchOpening(() => {});
   const requests = [];
   const router = { push: fn(href => events.push(["navigate", href])), replace: fn(), back: fn(), forward: fn(), refresh: fn(), hmrRefresh: fn(), prefetch: fn() };
   const alerts = {
@@ -107,7 +105,7 @@ async function withLobby(canvasElement, exercise, {
   };
   const markGameStart = fn(matchID => {
     marks.push({ matchID, title: document.title });
-    markGameStartTransition({ matchID });
+    opening.begin(matchID, null);
     events.push(["mark", matchID]);
   });
   const api = { restoreAccount: async () => restoredAccount, respond: async (route, init, body) => {
@@ -139,7 +137,7 @@ async function withLobby(canvasElement, exercise, {
     </>;
   }
   const view = {
-    api, router, alerts, events, marks, requests,
+    api, router, alerts, events, marks, requests, opening,
     get lobby() { return lobby; },
     get actionResult() { return actionResult; },
     click: name => act(async () => within(host).getByRole("button", { name, exact: true }).click()),
@@ -168,8 +166,7 @@ async function withLobby(canvasElement, exercise, {
   } finally {
     await view.unmount();
     window.fetch = oldFetch;
-    if (oldTransition === null) sessionStorage.removeItem(transitionKey);
-    else sessionStorage.setItem(transitionKey, oldTransition);
+    opening.cancel();
     Object.keys(localStorage).filter(key => key.startsWith("settlehex:")).forEach(key => localStorage.removeItem(key));
     oldStorage.forEach((value, key) => localStorage.setItem(key, value));
     globalThis.IS_REACT_ACT_ENVIRONMENT = oldActEnvironment;
@@ -316,8 +313,8 @@ export const WaitingAndAnnouncements = {
       view.router.push.mockImplementation(href => {
         expect(document.title).toBe("🔔 Match found · SettleHex");
         expect(document.head.querySelector('link[rel~="icon"]').getAttribute("href")).toBe("/match-alert-bell.svg");
-        expect(consumeGameStartTransition({ matchID: "waiting-duel" })).toBe(true);
-        expect(consumeGameStartTransition({ matchID: "waiting-duel" })).toBe(false);
+        expect(view.opening.ready("waiting-duel", fn())).toBe(true);
+        expect(view.opening.ready("waiting-duel", fn())).toBe(false);
         view.events.push(["navigate", href]);
       });
       view.api.respond = async () => ({ players: [{ id: 0, name: "Ada" }, { id: 1, name: "Bea" }] });

@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 import React, { useState } from "react";
 import { SQRT3, tilePixelVector } from "./coordinates";
+import { NumberTokenFace } from "./NumberTokenFace";
 import "./Tile.css";
 import {
   getClassicResourceIconPath,
@@ -28,38 +29,11 @@ const ROBBER_SHADOW_BLUR_PX = 4;
 const ROBBER_SHADOW_OPACITY = 0.82;
 const HEX_CLIP_PATH = "polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%)";
 
-const numberToPips = (number) => {
-  switch (number) {
-    case 2:
-    case 12:
-      return "•";
-    case 3:
-    case 11:
-      return "••";
-    case 4:
-    case 10:
-      return "•••";
-    case 5:
-    case 9:
-      return "••••";
-    case 6:
-    case 8:
-      return "•••••";
-    default:
-      return "";
-  }
-};
-
 export function NumberToken({ number, style, size }) {
-  const pips = numberToPips(number);
-  let numberColor = "text-black";
-  if (number == 6 || number == 8) {
-    numberColor = "text-red-600";
-  }
   return (
     <div
       data-number-token=""
-      className={`drop-shadow-md bg-slate-100 ${
+      className={`bg-slate-100 ${
         size >= 60 ? "rounded-md" : "rounded-sm"
       }`}
       style={{
@@ -69,28 +43,7 @@ export function NumberToken({ number, style, size }) {
         ...style,
       }}
     >
-      <div className="select-none flex flex-col items-center cursor-default">
-        <span
-          className={`${numberColor} font-black`}
-          style={{
-            fontSize: size * 0.4 + "px",
-            lineHeight: 0,
-            marginTop: size * 0.25 + "px",
-          }}
-        >
-          {number}
-        </span>
-        <span
-          className={`${numberColor} leading-none font-bold`}
-          style={{
-            fontSize: size * 0.18 + "px",
-            lineHeight: 0,
-            marginTop: size * 0.22 + "px",
-          }}
-        >
-          {pips}
-        </span>
-      </div>
+      <NumberTokenFace number={number} />
     </div>
   );
 }

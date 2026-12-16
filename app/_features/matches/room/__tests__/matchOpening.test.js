@@ -1,28 +1,44 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createMatchOpening, queueMatchOpening } from "../matchOpening";
-import { consumeGameStartTransition } from "../../../game/effects/gameStartTransition";
+import { playGameStartTransition } from "../../../game/effects/gameStartTransition";
 
 describe("starting a confirmed game", () => {
-  afterEach(() => vi.unstubAllGlobals());
+  beforeEach(() => vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] }));
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
 
   it.each([
     { hidden: false, reduced: false, animate: true },
     { hidden: true, reduced: false, animate: false },
     { hidden: false, reduced: true, animate: false },
   ])("queues the cue once and respects visibility and motion preferences %o", ({ hidden, reduced, animate }) => {
-    const values = new Map();
-    const sessionStorage = {
-      setItem: (key, value) => values.set(key, value),
-      getItem: key => values.get(key) ?? null,
-      removeItem: key => values.delete(key),
-    };
-    vi.stubGlobal("window", { sessionStorage, matchMedia: () => ({ matches: reduced }) });
+    vi.stubGlobal("window", {
+      get sessionStorage() { throw new Error("Storage denied"); },
+      matchMedia: () => ({ matches: reduced }),
+    });
     vi.stubGlobal("document", { hidden });
-    const begin = vi.fn();
-    queueMatchOpening({ begin }, "friends", "flight", "/lobby/table");
-    expect(begin.mock.calls).toEqual(animate ? [["friends", "flight", "/lobby/table"]] : []);
-    expect(consumeGameStartTransition({ matchID: "friends" })).toBe(true);
-    expect(consumeGameStartTransition({ matchID: "friends" })).toBe(false);
+    const render = vi.fn();
+    const opening = createMatchOpening(render);
+    const bus = { emit: vi.fn() };
+    const play = () => playGameStartTransition({ opening, matchID: "friends", bus });
+    queueMatchOpening(opening, "friends", "flight", "/lobby/table");
+    opening.route("/lobby/table");
+    expect(render.mock.calls).toEqual(animate ? [["flight"]] : []);
+    opening.enter("friends");
+    opening.route("/g/friends");
+    expect(play()).toBe(true);
+    expect(play()).toBe(false);
+    if (animate) {
+      expect(bus.emit).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(520);
+      opening.presented();
+    }
+    expect(bus.emit.mock.calls.map(([event]) => event.payload?.name ?? event.type))
+      .toEqual(animate ? ["game:opening", "game:start"] : ["game:start"]);
+    expect(play()).toBe(false);
+    expect(vi.getTimerCount()).toBe(0);
   });
 });
 
@@ -88,6 +104,28 @@ describe("opening the live board", () => {
     expect(render).toHaveBeenLastCalledWith(null);
   });
 
+  it("keeps just the cue when motion is skipped before the board is ready", () => {
+    opening.skip();
+    expect(render).toHaveBeenLastCalledWith(null);
+    opening.enter("duel");
+    opening.route("/g/duel");
+    expect(opening.ready("duel", show)).toBe(true);
+    expect(show.mock.calls).toEqual([[false]]);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("discards a sound-only start when navigating away or leaving the player", () => {
+    opening.begin("friends", null);
+    opening.route("/other");
+    expect(opening.ready("friends", show)).toBe(false);
+    opening.begin("friends", null);
+    const leave = opening.enter("friends");
+    leave();
+    expect(opening.ready("friends", show)).toBe(false);
+    expect(show).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it("clears the layer on an unavailable route, departure or timeout", () => {
     opening.route("/g/duel");
     expect(render).toHaveBeenLastCalledWith(null);
@@ -113,7 +151,7 @@ describe("opening the live board", () => {
     const other = vi.fn();
     opening.ready("other", other);
     opening.skip("other");
-    expect(other).toHaveBeenCalledWith(false);
+    expect(other).not.toHaveBeenCalled();
     expect(render).toHaveBeenLastCalledWith("next board");
     opening.ready("next", show);
     vi.runAllTimers();

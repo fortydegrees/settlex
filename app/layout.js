@@ -13,6 +13,9 @@ const outfit = localFont({
   weight: '100 900',
   variable: '--font-outfit',
   display: 'swap',
+  // Avoid the generated Arial fallback taking precedence over the system's rounded face.
+  adjustFontFallback: false,
+  fallback: ['ui-rounded', 'system-ui', 'sans-serif'],
 })
 
 export const metadata = SITE_METADATA
