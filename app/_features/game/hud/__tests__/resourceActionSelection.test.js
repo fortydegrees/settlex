@@ -96,6 +96,7 @@ describe("resource action selection", () => {
     expect(getTradeShortcut({ key: "Enter", target: inside("button") }, ready)).toBe("confirm");
     expect(getTradeShortcut({ key: "Enter", target: inside("[data-trade-close]") }, ready)).toBeNull();
     expect(getTradeShortcut({ key: "Enter", target: inside("[data-resource-pick-count]") }, ready)).toBeNull();
+    expect(getTradeShortcut({ key: "Enter", target: inside("[data-player-chat]") }, ready)).toBeNull();
     for (const field of ["input", "textarea", "select", "[contenteditable]"]) {
       expect(getTradeShortcut({ key: "Enter", target: inside(field) }, ready)).toBeNull();
     }

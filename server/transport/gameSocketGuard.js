@@ -6,6 +6,7 @@
 
 import { isMatchId } from "../../lib/shared/matchIdentifiers.js";
 import { moderateChat } from "../../lib/shared/chatModeration.js";
+import { isReactionPayload } from "../../lib/shared/avatarReactions.js";
 const SEAT_ID_PATTERN = /^\d{1,2}$/;
 const MAX_CREDENTIALS_LENGTH = 256;
 const MAX_NAME_LENGTH = 64;
@@ -120,9 +121,10 @@ const checkChat = ([matchID, message, credentials], { chatLimits }) => {
   ) {
     return "chat id";
   }
+  if (!isOptionalCredentials(credentials)) return "credentials";
+  if (isReactionPayload(message.payload)) return null;
   const text = chatText(message.payload);
   if (text === null || text.length > chatLimits.maxTextLength) return "chat text";
-  if (!isOptionalCredentials(credentials)) return "credentials";
   return null;
 };
 
@@ -175,6 +177,7 @@ export function createGameSocketGuard({
 
   return (socket, next) => {
     const allowChat = createChatRateLimit(chatLimits, now);
+    const allowReaction = createChatRateLimit({ maxMessages: 3, windowMs: 5000 }, now);
     let loggedDrops = 0;
     const drop = (event, reason) => {
       // Reasons are fixed strings; nothing a client sent is echoed into logs.
@@ -204,7 +207,12 @@ export function createGameSocketGuard({
           drop(event, "unknown match");
           return;
         }
-        if (event === "chat") {
+        if (event === "chat" && isReactionPayload(args[1].payload)) {
+          if (!allowReaction()) {
+            drop(event, "reaction rate limit");
+            return;
+          }
+        } else if (event === "chat") {
           if (!allowChat()) {
             drop(event, "chat rate limit");
             return;

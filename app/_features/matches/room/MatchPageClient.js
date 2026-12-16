@@ -9,6 +9,7 @@ import { SocketIO } from "boardgame.io/multiplayer";
 import { getMatchSetupData, isFriendChallengeMatch } from "../../../../lib/server/matches/matchSetupData.js";
 import { Catan } from "../../../../lib/game-runtime/Game";
 import { PostgameGameBoard } from "../../replay/PostgameGameBoard";
+import { createReactionChannel } from "../../game/reactions/reactionChannel";
 import { InterruptedDuelRecovery } from "./InterruptedDuelRecovery";
 import { LiveMatchLoadingShell } from "./LiveMatchLoadingShell";
 import { OpenMatchRoom } from "./OpenMatchRoom";
@@ -94,15 +95,16 @@ export function MatchPageClient({
   const [spectatorMode, setSpectatorMode] = useState(false);
 
   const gameServer = useMemo(() => getGameServerOrigin(), []);
+  const reactionChannel = useMemo(() => createReactionChannel(matchID), [matchID]);
   const CatanClient = useMemo(() => {
     return Client({
       game: Catan,
       board: PostgameGameBoard,
-      multiplayer: SocketIO({ server: gameServer }),
+      multiplayer: reactionChannel.wrap(SocketIO({ server: gameServer })),
       loading: LiveMatchLoadingShell,
       debug: false,
     });
-  }, [gameServer]);
+  }, [gameServer, reactionChannel]);
   const { refresh: refreshMatch, cancel: cancelMatchRefresh } = useMemo(() =>
     createMatchRoomRefresh({
       loadMatch: (signal) => appRequest({ route: `/api/matches/${matchID}`, init: { signal } }),
@@ -364,6 +366,7 @@ export function MatchPageClient({
     return (
       <CatanClient
         matchID={matchID}
+        reactionChannel={reactionChannel}
         playerID={playerID}
         credentials={credentials}
         matchMetadata={match?.players ?? []}
@@ -377,6 +380,7 @@ export function MatchPageClient({
     return (
       <CatanClient
         matchID={matchID}
+        reactionChannel={reactionChannel}
         playerID={null}
         matchMetadata={match?.players ?? []}
         isPublicMatchmaking={getMatchSetupData(match)?.matchKind === "public"}

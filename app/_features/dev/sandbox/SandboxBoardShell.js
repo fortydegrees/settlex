@@ -1,5 +1,6 @@
 import { useMemo, useRef, useEffect, useState } from "react";
 import { GameScreenWithEffects } from "../../game/GameScreen";
+import { createReactionChannel } from "../../game/reactions/reactionChannel";
 import { buildSandboxMatchMetadata } from "./presets";
 import { createProductionPreview } from "./productionPreview";
 import "./productionPreview.css";
@@ -73,6 +74,7 @@ export function SandboxBoardShell({
   ...bgioProps
 }) {
   const previewRoot = useRef(null);
+  const [channel] = useState(() => bgioProps.reactionChannel ?? createReactionChannel("dev-sandbox"));
   const timerSnapshot = useSandboxClock(preset?.numPlayers === 2 || preset?.showTurnClock, bgioProps);
   const preview = useMemo(() => preset?.id === "production-eight"
     ? createProductionPreview(() => previewRoot.current) : null, [preset?.id]);
@@ -258,6 +260,11 @@ export function SandboxBoardShell({
         presentRollDistribution={preview?.present}
         {...bgioProps}
         matchID="dev-sandbox"
+        reactionChannel={channel}
+        sendChatMessage={payload => {
+          if (payload?.reaction) channel.publish(bgioProps.playerID, payload.reaction);
+          else bgioProps.sendChatMessage?.(payload);
+        }}
         isConnected={true}
         isMultiplayer={false}
         timerSnapshot={timerSnapshot}

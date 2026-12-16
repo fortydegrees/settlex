@@ -1,5 +1,28 @@
 # Current integration progress
 
+## 2026-12-16 Live avatar reactions
+
+Hover your avatar or focus it and press ArrowUp. Click for your profile.
+On touch, tap once to choose a reaction and again for the profile menu.
+The ten options appear in two rows above your avatar. A new reaction
+replaces the last one for 3.5 seconds. An opponent's bubble sits below
+their visible portrait and lets board clicks through.
+
+Checked the shared picker on `/dev/reactions` at 1440×900 in the in-app
+browser. Sampled opening, closing and bubble arrival, checked Escape and
+focus return, profile access, mute and unmute. The shared Next server
+stopped responding, so the WebKit touch checks mounted the same sandbox
+and game components in a temporary local page with the compiled game CSS.
+Checked 375×667, 390×844 and 430×932, including 44px targets, two taps,
+outside dismissal and instant reduced motion. On the 390px layout,
+checked discard, robber, settlement and road placement, and selected
+an emoji with Enter while a wood-for-ore trade stayed ready. Held the
+echo to verify immediate dismissal, then released it and sampled expiry.
+Physical phone testing remains open.
+
+Real socket tests cover two seats and a spectator, sender credentials,
+payload validation, separate burst limits and ordinary typed emoji.
+
 ## 2026-12-16 Avatar reaction design study
 
 The development-only `/dev/reactions` defaults to Above with two rows of

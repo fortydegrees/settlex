@@ -6,6 +6,7 @@ import { Popover } from "../../../ui/Popover";
 import { PlayerAvatarEmoji } from "../../account/PlayerAvatarEmoji";
 import { profileHref } from "../../profile/profileFormat";
 import { getPlayerColorOption } from "../../theme/playerColors";
+import { AvatarReactions } from "../reactions/AvatarReactions";
 import { FeedTokenRow } from "./FeedTokenRow";
 
 export const ChatMuteContext = createContext(null);
@@ -44,6 +45,10 @@ const actionBase = "settlehex-ui-focus settlehex-ui-motion-feedback min-h-[2.75r
 export const playerActionClassName = `${actionBase} grid grid-cols-[2.75rem_1fr] gap-ui-3 px-ui-2`;
 const compactAction = `${actionBase} flex gap-ui-2.5 whitespace-nowrap px-ui-3 text-ink-primary`;
 
+function hasPlayerProfile(player, chatKey) {
+  return player.name && player.name !== `Player ${chatKey ?? player.id}`;
+}
+
 export function PlayerMenu({ player, chatKey, triggerClassName, triggerContent, sideOffset = 4, showHeader = false, children }) {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
@@ -51,7 +56,7 @@ export function PlayerMenu({ player, chatKey, triggerClassName, triggerContent, 
   const canMute = Boolean(chat && chatKey);
   const muted = canMute && chat.muted.has(chatKey);
   const Icon = muted ? SpeakerWaveIcon : SpeakerXMarkIcon;
-  const hasProfile = player.name && player.name !== `Player ${chatKey ?? player.id}`;
+  const hasProfile = hasPlayerProfile(player, chatKey);
   if (!hasProfile && !canMute && !children) return null;
   const profileHeader = showHeader && hasProfile;
   return (
@@ -110,18 +115,20 @@ export const PlayerChatMenu = React.memo(function PlayerChatMenu({ chatKey, play
   );
 });
 
-// Only opponents receive a chat key. The local portrait opens just the profile action.
+// Only opponents receive a chat key. The local portrait can send reactions.
 export function PlayerAvatarMenu({ player, chatKey }) {
   const chat = useContext(ChatMuteContext);
   if (!chat) return null;
-  return (
+  const muted = chat.muted.has(chatKey);
+  const menu = chatKey != null || hasPlayerProfile(player, chatKey) ? (
     <PlayerMenu player={player} chatKey={chatKey} sideOffset={22}
       triggerClassName="player-chat-trigger settlehex-ui-choice absolute inset-0 rounded-control"
-      triggerContent={chat.muted.has(chatKey) && (
+      triggerContent={muted && (
         <span aria-hidden="true" className="pointer-events-none absolute -bottom-ui-1 -left-ui-1 grid h-7 w-7 place-items-center rounded-pill bg-surface-selected text-ink-secondary shadow-sm">
           <SpeakerXMarkIcon className="h-4 w-4" />
         </span>
       )}
     />
-  );
+  ) : null;
+  return <AvatarReactions chatKey={chatKey} muted={muted} name={player.name}>{menu}</AvatarReactions>;
 }

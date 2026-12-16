@@ -77,6 +77,7 @@ import { MobileMatchMenu } from "./hud/MobileMatchMenu";
 import { OpponentPlayerBox } from "./hud/OpponentPlayerBox";
 import { LeftMetaRail } from "./feed/LeftMetaRail";
 import { ChatMuteContext, useChatMutes } from "./feed/PlayerChatMenu";
+import { AvatarReactionProvider } from "./reactions/AvatarReactions";
 import { StatusBanner } from "../../ui/StatusBanner";
 import { IdlePromptModal } from "./dialogs/IdlePromptModal";
 import { ResignConfirmDialog } from "./dialogs/ResignConfirmDialog";
@@ -1835,6 +1836,7 @@ export function GameScreen(bgioProps) {
     ["Development cards", ruleset.devCardsEnabled === false ? "Off" : "On"],
   ];
   return <ChatMuteContext.Provider value={chatMutes}>
+    <AvatarReactionProvider match={liveMatch ?? bgioProps} blocked={isReplay || isGameOver || resourceActionBlocked}>
     <div
       className="settlehex-game-screen select-none"
       style={{
@@ -2353,6 +2355,7 @@ TODO: accurately colour it
         }}
       />
     </div>
+    </AvatarReactionProvider>
   </ChatMuteContext.Provider>;
 }
 

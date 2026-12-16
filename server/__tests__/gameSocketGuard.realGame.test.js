@@ -5,6 +5,8 @@ import { InitializeGame, Sync } from "boardgame.io/dist/cjs/internal.js";
 import { SocketIO as Multiplayer } from "boardgame.io/dist/cjs/multiplayer.js";
 import { Server } from "boardgame.io/dist/cjs/server.js";
 import { createCatanGame } from "../../lib/game-runtime/Game.js";
+import { createReactionChannel } from "../../app/_features/game/reactions/reactionChannel.js";
+import { MatchChatStore } from "../chat/MatchChatStore.js";
 import { SocketCatan } from "../serverGame.js";
 import { isClientCallableMove } from "../transport/clientMovePolicy.js";
 import { installGameSocketGuard } from "../transport/gameSocketGuard.js";
@@ -96,10 +98,11 @@ afterEach(async () => {
 
 const stored = () => db.fetch(matchID, { state: true }).state;
 
-const startClient = (playerID, credentials) => {
+const startClient = (playerID, credentials, channel) => {
+  const transport = Multiplayer({ server: origin });
   const client = Client({
     game: clientGame, matchID, playerID, credentials, debug: false,
-    multiplayer: Multiplayer({ server: origin })
+    multiplayer: channel ? channel.wrap(transport) : transport
   });
   clients.push(client);
   client.start();
@@ -107,6 +110,69 @@ const startClient = (playerID, credentials) => {
 };
 
 describe("game socket guard with the real game", () => {
+  it("echoes reactions to the two seats and spectators without a chat entry or game update", async () => {
+    const channels = Array.from({ length: 3 }, () => createReactionChannel(matchID));
+    const seen = channels.map(channel => {
+      const received = [];
+      channel.subscribe("0", symbol => received.push(symbol));
+      return received;
+    });
+    const sender = startClient("0", "credential-zero", channels[0]);
+    startClient("1", "credential-one", channels[1]);
+    startClient(null, undefined, channels[2]);
+    await waitFor(() => clients.every(client => client.getState()?.isConnected), "all clients to sync");
+    const revision = stored()._stateID;
+    sender.sendChatMessage({ reaction: "👍" });
+    await waitFor(() => seen.every(reactions => reactions.length), "reaction delivery");
+    expect(seen).toEqual([["👍"], ["👍"], ["👍"]]);
+    for (const client of clients) expect(client.chatMessages).toEqual([]);
+    expect(stored()._stateID).toBe(revision);
+    sender.sendChatMessage("👍");
+    await waitFor(() => clients.every(client => client.chatMessages.length), "typed emoji");
+    for (const client of clients) expect(client.chatMessages.map(row => row.payload)).toEqual(["👍"]);
+    expect(drops).toEqual([]);
+  });
+
+  it("rejects mixed and unknown reactions, and limits bursts separately from chat", async () => {
+    const channel = createReactionChannel(matchID);
+    const received = [];
+    channel.subscribe("0", symbol => received.push(symbol));
+    const sender = startClient("0", "credential-zero");
+    const viewer = startClient("1", "credential-one", channel);
+    await waitFor(() => sender.getState()?.isConnected && viewer.getState()?.isConnected, "both clients to sync");
+    sender.sendChatMessage({ reaction: "🤔" });
+    sender.sendChatMessage({ reaction: "👀", message: "extra" });
+    for (const reaction of ["👀", "💀", "😂", "🙏"]) sender.sendChatMessage({ reaction });
+    for (let i = 0; i < 10; i++) sender.sendChatMessage(String(i));
+    await waitFor(() => viewer.chatMessages.length === 10, "independent chat allowance");
+    expect(received).toEqual(["👀", "💀", "😂"]);
+    expect(drops).toHaveLength(3);
+    expect(drops.join(" ")).toContain("reaction rate limit");
+  });
+
+  it("requires the credentials of the reacting seat", async () => {
+    const channel = createReactionChannel(matchID);
+    const received = [];
+    channel.subscribe("1", symbol => received.push(symbol));
+    const viewer = startClient("0", "credential-zero", channel);
+    const sender = startClient("1", "credential-one");
+    await waitFor(() => sender.getState()?.isConnected && viewer.getState()?.isConnected, "both clients to sync");
+    viewer.transport.sendChatMessage(matchID, { sender: "1", payload: { reaction: "👎" } });
+    viewer.sendChatMessage("gg");
+    await waitFor(() => sender.chatMessages.length === 1, "the next authenticated message");
+    sender.sendChatMessage({ reaction: "👍" });
+    await waitFor(() => received.includes("👍"), "the real seat's reaction");
+    expect(received).toEqual(["👍"]);
+  });
+
+  it("keeps reactions out of archived chat and table talk", () => {
+    const archive = new MatchChatStore();
+    archive.onChatMessage(matchID, { sender: "0", payload: { reaction: "👍" } });
+    expect(archive.getMessages(matchID)).toEqual([]);
+    expect(archive.getTableChat(matchID, 0, ["0"])).toEqual({ messages: [], lastSeq: 0 });
+    expect(archive.onChatMessage(matchID, { sender: "0", payload: "👍" })).toMatchObject({ seq: 1 });
+  });
+
   it("moderates both chat packet formats before broadcasting, even without client checks", async () => {
     const sender = startClient("0", "credential-zero");
     const viewer = startClient("1", "credential-one");

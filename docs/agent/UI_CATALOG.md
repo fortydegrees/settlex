@@ -83,6 +83,11 @@ Under `Composed Surfaces/Gameplay/Meta Rail`,
 `DesktopWidthAndCollapse` checks the shared minimum, saved width, reset
 and transcript position throughout a collapse.
 
+The live avatar picker in `game/reactions/AvatarReactions.jsx` is shared
+with `/dev/sandbox` and `/dev/reactions`. Use the comparison's Opponent
+button to check incoming reactions and mutes. Only the comparison varies
+the layout and number of options.
+
 The following game-chrome slice adds `Composed Surfaces/Gameplay/Game Chrome`:
 `MobileMenu`, `MobileMenuSpectatorOrReplay`, `MobileFeedDrawer`,
 `MobileFeedDrawerReadOnly` and `DesktopFeedDock`. They render the production

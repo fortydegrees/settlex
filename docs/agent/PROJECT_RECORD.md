@@ -1,5 +1,16 @@
 # Project record and provenance
 
+## 16 December 2026 — Live avatar reactions
+
+The match socket carries a single preset reaction through boardgame.io's
+existing seat authentication. The guard allows three per connection in
+five seconds and counts text chat separately. A match-scoped listener
+delivers each accepted symbol to its portrait before boardgame.io appends
+chat messages. The sender waits for the same echo as other viewers.
+Reactions have no game state, text entry, unread indicator, sound or archive
+row. A muted or absent portrait discards events, with no catch-up on return.
+Spectators can watch. Bots do not send reactions.
+
 ## 15 December 2026 — visible hover feedback and recovery
 
 On build 21, a 140ms underline using the movement curve completed roughly
