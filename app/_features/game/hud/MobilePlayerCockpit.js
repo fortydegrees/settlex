@@ -1,9 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  getLongestRoadLength,
-  getVictoryPoints,
-} from "@settlehex/game-core";
+import { getLongestRoadLength } from "@settlehex/game-core";
 import { PlayerAvatarEmoji } from "../../account/PlayerAvatarEmoji";
 import { ResizeRegion } from "../../../ui/ResizeRegion";
 import { DockCard } from "./ActionsDock/DockCard";
@@ -15,6 +12,7 @@ import { MiniDiceFace } from "./MiniDiceFace";
 import { TurnPromptText } from "./TurnPromptText";
 import { MobilePrimaryTurnButton } from "./MobilePrimaryTurnButton";
 import { PortraitTurnClock } from "./PlayerAvatarStats";
+import { VictoryPointBadge } from "./VictoryPointBadge";
 import { PlayerAvatarMenu } from "../feed/PlayerChatMenu";
 import { useLiveTurnTimer } from "./LiveTurnTimer";
 import { useLocalPlayerDockModel } from "./useLocalPlayerDockModel";
@@ -205,6 +203,7 @@ export function MobilePlayerCockpit({
   const { G, ctx, moves } = bgioProps;
   const clientPlayerID = bgioProps.playerID;
   const [isDevTrayOpen, setIsDevTrayOpen] = useState(false);
+  const actionDockRef = useRef(null);
   const devCardButtonRef = useRef(null);
   const setDevCardButtonNode = useCallback((node) => {
     devCardButtonRef.current = node;
@@ -305,12 +304,6 @@ export function MobilePlayerCockpit({
   const displayedLargestArmyOwnerId =
     knightDisplayOverride?.largestArmyOwnerId ?? G.core?.awards?.largestArmyOwnerId;
   const hasLargestArmy = displayedLargestArmyOwnerId === player.id;
-  const mobileVpDisplay = useMemo(
-    () =>
-      vpDisplayOverride?.totalPoints ??
-      (G.core ? getVictoryPoints(G.core, player.id) : 0),
-    [G.core, player.id, vpDisplayOverride?.totalPoints]
-  );
   const isSeatWarning =
     presence?.status === "disconnected" || presence?.status === "idle";
   const { flightLayer, playFlight, captureDiscardSlots, captureTradeSlots } = useResourceActionFlight(themeId);
@@ -386,6 +379,7 @@ export function MobilePlayerCockpit({
           data-allow-interaction="true"
         >
           <div
+            ref={actionDockRef}
             inert={Boolean(handDrawer)}
             data-open={!handDrawer}
             className={`resource-action-dock relative flex h-[3.15rem] items-end justify-center gap-ui-4 overflow-visible ${
@@ -450,12 +444,14 @@ export function MobilePlayerCockpit({
               >
                 <PlayerAvatarEmoji emoji={player.emoji || "🤠"} />
                 {!readOnly && <PlayerAvatarMenu player={player} />}
-                <span className="mobile-player-vp-badge absolute left-0 top-0 z-10 flex h-5 min-w-5 -translate-x-[35%] -translate-y-1/2 transform items-center justify-center rounded-pill border px-ui-1 type-hud-vp-mobile">
-                  <AnimatedCount
-                    value={mobileVpDisplay}
-                    className="player-vp-count"
-                  />
-                </span>
+                <VictoryPointBadge
+                  className="mobile-player-vp-badge absolute left-0 top-0 z-10 flex h-5 min-w-5 -translate-x-[35%] -translate-y-1/2 transform items-center justify-center rounded-pill border px-ui-1 type-hud-vp-mobile"
+                  core={G.core}
+                  playerId={player.id}
+                  isMe={clientPlayerID === player.id}
+                  vpDisplayOverride={vpDisplayOverride}
+                  clearAboveRef={handDrawer ? motionRef : actionDockRef}
+                />
                 {isSeatWarning ? (
                   <span className="absolute bottom-1 right-1 text-[0.9rem] leading-none">
                     ⚠️

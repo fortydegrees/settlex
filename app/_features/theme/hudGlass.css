@@ -461,6 +461,45 @@
   overflow: visible;
 }
 
+.player-vp-trigger {
+  cursor: help;
+}
+
+/* The transparent ends of the mobile dock overlap the top of the score. */
+[data-mobile-action-dock] { pointer-events: none; }
+[data-mobile-action-dock][data-open="true"] .dock-card-container { pointer-events: auto; }
+
+/* Expand the tap target without moving the badge or the adjacent trade button. */
+@media (any-pointer: coarse) {
+  .player-vp-trigger::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: inherit;
+    translate: -50% -50%;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(.settlehex-hud-vp-badge, .mobile-player-vp-badge):has(.player-vp-trigger) {
+    transition: translate var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle),
+      filter var(--settlehex-ui-motion-fade);
+  }
+  @media (hover: hover) {
+    :is(.settlehex-hud-vp-badge, .mobile-player-vp-badge):has(.player-vp-trigger:hover) {
+      translate: 0 -1px;
+      filter: brightness(1.05);
+    }
+  }
+  :is(.settlehex-hud-vp-badge, .mobile-player-vp-badge):has(.player-vp-trigger:active) {
+    translate: 0 1px;
+    transition-duration: var(--settlehex-ui-motion-press);
+  }
+}
+
 .settlehex-hud-piece-count-badge {
   @apply type-hud-piece-count;
   position: absolute;

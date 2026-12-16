@@ -5,12 +5,8 @@ import largestArmyIcon from "../../../../public/svgs/icon_largest_army.svg";
 import { AnimatedCount } from "../cards/AnimatedCount";
 import { Presence } from "../../../ui/Presence";
 import { useLiveTurnTimer } from "./LiveTurnTimer";
-import {
-  getLongestRoadLength,
-  getVictoryPoints,
-  getPublicVictoryPoints,
-} from "@settlehex/game-core";
-import { getVpDisplay } from "./PlayerAvatarStatsUtils";
+import { getLongestRoadLength } from "@settlehex/game-core";
+import { VictoryPointBadge } from "./VictoryPointBadge";
 import { PlayerAvatarEmoji } from "../../account/PlayerAvatarEmoji";
 import { getPlayerColorOption, getPlayerNameHex } from "../../theme/playerColors";
 import "../../theme/hudGlass.css";
@@ -85,18 +81,6 @@ export const PlayerAvatarStats = ({
         : 0,
     [core, coreTopology, playerId]
   );
-  const totalPoints = useMemo(
-    () =>
-      vpDisplayOverride?.totalPoints ??
-      (playerId != null && core ? getVictoryPoints(core, playerId) : 0),
-    [core, playerId, vpDisplayOverride?.totalPoints]
-  );
-  const publicPoints = useMemo(
-    () =>
-      vpDisplayOverride?.publicPoints ??
-      (playerId != null && core ? getPublicVictoryPoints(core, playerId) : 0),
-    [core, playerId, vpDisplayOverride?.publicPoints]
-  );
 
   if (!player) return null;
 
@@ -109,8 +93,6 @@ export const PlayerAvatarStats = ({
   const displayedLargestArmyOwnerId =
     knightDisplayOverride?.largestArmyOwnerId ?? core?.awards?.largestArmyOwnerId;
   const hasLargestArmy = displayedLargestArmyOwnerId === playerId;
-  const vpDisplay = getVpDisplay({ publicPoints, totalPoints, isMe });
-  const vpMotionValue = isMe ? totalPoints : publicPoints;
   const isDisconnected = presence?.status === "disconnected";
   const isIdle = presence?.status === "idle";
   const isSeatWarning = isDisconnected || isIdle;
@@ -195,13 +177,13 @@ export const PlayerAvatarStats = ({
               {avatarMenu}
             </div>
             <PortraitTurnClock active={turnRole === "turn"} timer={turnTimer} />
-            <span className={vpBadgeClassName}>
-              <AnimatedCount
-                value={vpDisplay}
-                motionValue={vpMotionValue}
-                className="player-vp-count"
-              />
-            </span>
+            <VictoryPointBadge
+              className={vpBadgeClassName}
+              core={core}
+              playerId={playerId}
+              isMe={isMe}
+              vpDisplayOverride={vpDisplayOverride}
+            />
             {isSeatWarning && (
               <span className="absolute bottom-1 right-1 text-[1rem] leading-none">
                 ⚠️
