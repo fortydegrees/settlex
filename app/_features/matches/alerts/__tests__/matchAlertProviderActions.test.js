@@ -18,6 +18,41 @@ const response = ({ status = 200, body = {} } = {}) => ({
 });
 
 describe("latest refresh wins", () => {
+  it("loads on mount when no child requested alerts, once per provider", () => {
+    const guard = createLatestRefreshGuard();
+    const refresh = vi.fn(() => guard.begin());
+    guard.refreshOnMount(refresh);
+    guard.refreshOnMount(refresh);
+    expect(refresh).toHaveBeenCalledOnce();
+
+    const nextProvider = createLatestRefreshGuard();
+    const nextRefresh = vi.fn(() => nextProvider.begin());
+    nextProvider.refreshOnMount(nextRefresh);
+    expect(nextRefresh).toHaveBeenCalledOnce();
+  });
+
+  it.each(["older first", "newer first"])(
+    "keeps the child's startup read and honours a later session refresh (%s)",
+    (order) => {
+      const guard = createLatestRefreshGuard();
+      const refresh = vi.fn(() => guard.begin());
+      const beforeSignOut = refresh();
+      guard.refreshOnMount(refresh);
+      expect(refresh).toHaveBeenCalledOnce();
+      expect(guard.isCurrent(beforeSignOut)).toBe(true);
+
+      const afterSignOut = refresh();
+      const applied = [];
+      const replies = [
+        () => guard.commit(beforeSignOut, () => applied.push("signed in")),
+        () => guard.commit(afterSignOut, () => applied.push("signed out")),
+      ];
+      if (order === "newer first") replies.reverse();
+      replies.forEach(reply => reply());
+      expect(applied).toEqual(["signed out"]);
+    }
+  );
+
   it("suppresses an older refresh that resolves after a newer request", () => {
     const guard = createLatestRefreshGuard();
     const committed = [];

@@ -94,7 +94,7 @@ export function MatchAlertProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    void refresh();
+    void refreshGuardRef.current.refreshOnMount(refresh);
   }, [refresh]);
 
   const openMatchAlert = useCallback(

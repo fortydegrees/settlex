@@ -29,6 +29,11 @@ const serializeSubscription = (subscription) =>
 export function createLatestRefreshGuard() {
   let latestRequest = 0;
   return {
+    refreshOnMount(refresh) {
+      // A child can start the account or human-game refresh before the
+      // provider's effect runs. Only the provider's initial read is optional.
+      if (latestRequest === 0) return refresh();
+    },
     begin() {
       latestRequest += 1;
       return latestRequest;
