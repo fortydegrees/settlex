@@ -98,6 +98,35 @@ export const DesktopMatchFeed = {
   render: () => <TableFeedFixture />,
 };
 
+export const MobileFeedHistory = {
+  parameters: { viewport: { defaultViewport: "settlehexMobile" } },
+  render: () => <TableFeedFixture />,
+  play: async ({ canvasElement }) => {
+    const body = canvasElement.ownerDocument.body;
+    const screen = within(body);
+    await userEvent.click(await screen.findByRole("button", { name: "Open chat" }));
+    const composer = await screen.findByRole("textbox", { name: "Chat message" });
+    expect(body.querySelector(".game-log-scroll")).toBeNull();
+    await userEvent.type(composer, "Anyone trading?");
+    const logTab = screen.getByRole("tab", { name: "Game Log" });
+    await userEvent.click(logTab);
+    const log = body.querySelector(".game-log-scroll");
+    await waitFor(() => expect(log.scrollTop).toBeGreaterThan(200));
+    fireEvent.wheel(log, { deltaY: -500 });
+    log.scrollTo({ top: 120, behavior: "instant" });
+    fireEvent.scroll(log);
+    await userEvent.click(screen.getByRole("tab", { name: "Chat" }));
+    expect(log).not.toBeVisible();
+    expect(screen.getByRole("textbox", { name: "Chat message" })).toHaveValue("Anyone trading?");
+    await userEvent.click(logTab);
+    expect(body.querySelector(".game-log-scroll")).toBe(log);
+    expect(log.scrollTop).toBe(120);
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(log).not.toBeInTheDocument());
+    canvasElement.dataset.feedAssertions = "passed";
+  },
+};
+
 export const DesktopMatchConfirmation = {
   ...DesktopMatchFeed,
   play: async ({ canvasElement }) => {

@@ -34,6 +34,7 @@ const ChatPanelComponent = ({
   themeId,
   chatMessages = [],
   arrivalMode = "live",
+  showArrivals = true,
   renderEntry,
   showPlayerMenuHeader = false,
   sendChatMessage,
@@ -84,6 +85,17 @@ const ChatPanelComponent = ({
 
     return liveRows.length > 0 ? liveRows : emptyRows;
   }, [chat, chatMessages, playerID, playerMap, desktopFeed, canSend, arrivalMode]);
+
+  const renderRow = React.useCallback((entry) => {
+    const content = entry.tokens.map((token, tokenIndex) => {
+      const key = `${entry.key}-${tokenIndex}`;
+      return chat && entry.chatKey && token.kind === "player"
+        ? <PlayerChatMenu key={key} chatKey={entry.chatKey} player={token} showHeader={showPlayerMenuHeader} />
+        : <FeedTokenRow key={key} token={token} themeId={themeId} />;
+    });
+    if (entry === welcomeRow) return <em>{content}</em>;
+    return renderEntry ? renderEntry(entry.key, content) : content;
+  }, [chat, showPlayerMenuHeader, themeId, renderEntry]);
 
   const footer = canSend || composerDisabled ? (
     <form
@@ -144,7 +156,8 @@ const ChatPanelComponent = ({
   return (
     <FeedPanel
       desktopFeed={desktopFeed ? "chat" : undefined}
-      arrivalMode={arrivalMode}
+      arrivalMode={showArrivals ? arrivalMode : "quiet"}
+      followTail={arrivalMode === "live"}
       title="Chat"
       rows={rows}
       footer={footer}
@@ -162,16 +175,7 @@ const ChatPanelComponent = ({
       entryClassName="feed-panel-entry chat-panel-entry break-words type-body-small text-ink-primary"
       contentClassName="space-y-ui-1.5 py-ui-2 type-body-small"
       footerClassName={footerClassName}
-      renderRow={(entry) => {
-        const content = entry.tokens.map((token, tokenIndex) => {
-          const key = `${entry.key}-${tokenIndex}`;
-          return chat && entry.chatKey && token.kind === "player"
-            ? <PlayerChatMenu key={key} chatKey={entry.chatKey} player={token} showHeader={showPlayerMenuHeader} />
-            : <FeedTokenRow key={key} token={token} themeId={themeId} />;
-        });
-        if (entry === welcomeRow) return <em>{content}</em>;
-        return renderEntry ? renderEntry(entry.key, content) : content;
-      }}
+      renderRow={renderRow}
     />
   );
 };

@@ -67,6 +67,23 @@ describe("FeedPanel", () => {
     expect(markup).toContain('data-feed-row-active="true"');
   });
 
+  it("highlights a single item inside the selected replay group", () => {
+    const markup = renderToStaticMarkup(
+      React.createElement(FeedPanel, {
+        rows: [{ key: "roll", items: ["dice", "gain"] }, { key: "build", items: ["road"] }],
+        activeRowKey: "roll",
+        activeItemKey: "gain",
+        renderRow: (row, index, activeItem) => row.items.map(key =>
+          React.createElement("span", { key, "aria-current": activeItem === key ? "step" : undefined }, key)
+        ),
+      })
+    );
+    expect(markup.match(/data-feed-row-active="true"/g)).toHaveLength(1);
+    expect(markup.match(/aria-current="step"/g)).toHaveLength(1);
+    expect(markup).toContain('<span aria-current="step">gain</span>');
+    expect(markup).toContain('<span>road</span>');
+  });
+
   it("ignores unsupported raw children content", () => {
     const markup = renderToStaticMarkup(
       React.createElement(

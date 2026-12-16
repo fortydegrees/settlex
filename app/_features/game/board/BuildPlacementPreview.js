@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import ReactDOM from "react-dom";
 import { gsap } from "gsap";
+import { createPreviewFrameLoop } from "./previewFrameLoop";
+import { usePlacementCamera } from "./usePlacementCamera";
 import {
   getClassicSvgPath,
   getThemedSvgPath,
@@ -96,25 +98,24 @@ export function BuildPlacementPreview({
   magneticTargets = [],
   landTileCenters = [],
   boardTileSize,
-  boardViewportScale = 1,
   themeId,
   size = PREVIEW_BASE_SIZE,
   prefersReducedMotion = false,
   hasCoarsePointer = false,
   onPresentationChange = null
 }) {
+  const { boardViewportScale, onCameraChange } = usePlacementCamera();
   const previewRef = useRef(null);
   const previewVisualRef = useRef(null);
   const previewShadowRef = useRef(null);
   const previewGraphicRef = useRef(null);
-  const animationFrameRef = useRef(null);
+  const motionRef = useRef(null);
   const pointerSyncFrameRef = useRef(null);
   const handoffTimeoutRef = useRef(null);
   const launchReadyTimeoutRef = useRef(null);
   const launchTimelineRef = useRef(null);
   const launchStartMsRef = useRef(null);
   const launchReadyRef = useRef(launchDelayMs <= 0);
-  const lastTickMsRef = useRef(null);
   const pointerRef = useRef({ x: null, y: null });
   const currentPositionRef = useRef({ x: null, y: null });
   const desiredPositionRef = useRef({ x: null, y: null });
@@ -412,6 +413,7 @@ export function BuildPlacementPreview({
     const flushPointerSync = () => {
       pointerSyncFrameRef.current = null;
       syncDesiredPosition();
+      motionRef.current?.wake(document.timeline.currentTime);
 
       if (reduceMotion) {
         if (!launchReadyRef.current) {
@@ -451,13 +453,17 @@ export function BuildPlacementPreview({
       }
     };
 
-    const updateDesiredFromPointer = (event) => {
-      pointerRef.current = { x: event.clientX, y: event.clientY };
+    const queueSync = () => {
       if (pointerSyncFrameRef.current == null) {
         pointerSyncFrameRef.current = requestAnimationFrame(flushPointerSync);
       }
     };
+    const updateDesiredFromPointer = (event) => {
+      pointerRef.current = { x: event.clientX, y: event.clientY };
+      queueSync();
+    };
 
+    const stopTrackingCamera = onCameraChange(queueSync);
     window.addEventListener("pointermove", updateDesiredFromPointer);
     syncDesiredPosition();
 
@@ -507,7 +513,7 @@ export function BuildPlacementPreview({
           ease: launchMotion.settleEase
         });
 
-      const step = (tickMs) => {
+      const step = (tickMs, lastTickMs) => {
         if (launchReadyRef.current && launchStartMsRef.current == null) {
           launchStartMsRef.current = tickMs;
         }
@@ -515,12 +521,10 @@ export function BuildPlacementPreview({
         const desiredX = desiredPositionRef.current.x;
         const desiredY = desiredPositionRef.current.y;
         if (Number.isFinite(desiredX) && Number.isFinite(desiredY)) {
-          const lastTickMs = lastTickMsRef.current ?? tickMs;
           const deltaSeconds = Math.min(
             (tickMs - lastTickMs) / 1000,
             MAX_SPRING_STEP_SECONDS
           );
-          lastTickMsRef.current = tickMs;
 
           if (
             !Number.isFinite(currentPositionRef.current.x) ||
@@ -550,8 +554,10 @@ export function BuildPlacementPreview({
             currentRotationRef.current,
             desiredRotationRef.current
           );
-          const nextRotation =
-            currentRotationRef.current + rotationDelta * 0.24;
+          const rotationSettled = Math.abs(rotationDelta) < 0.01;
+          const nextRotation = rotationSettled
+            ? desiredRotationRef.current
+            : currentRotationRef.current + rotationDelta * 0.24;
           const leanAngle = getBuildPreviewLeanAngle(nextVelocityX);
           const shouldSnapToRest =
             Math.abs(desiredX - nextX) < 0.5 &&
@@ -634,14 +640,15 @@ export function BuildPlacementPreview({
             scaleX: boardShadowVisible ? (isLocked ? 1.06 : 0.96) : 0.85,
             scaleY: boardShadowVisible ? (isLocked ? 0.92 : 0.84) : 0.7
           });
-        } else {
-          lastTickMsRef.current = tickMs;
+          const awaitingRoad = pieceType === "road" && isLocked && !showTargetPreviewRef.current;
+          return !shouldSnapToRest || !rotationSettled || leanAngle !== 0 ||
+            launchProgress < 1 || awaitingRoad;
         }
-
-        animationFrameRef.current = requestAnimationFrame(step);
+        return false;
       };
 
-      animationFrameRef.current = requestAnimationFrame(step);
+      motionRef.current = createPreviewFrameLoop(step);
+      motionRef.current.wake();
     }
 
     return () => {
@@ -650,11 +657,9 @@ export function BuildPlacementPreview({
         cancelAnimationFrame(pointerSyncFrameRef.current);
       }
       pointerSyncFrameRef.current = null;
-      if (animationFrameRef.current != null) {
-        cancelAnimationFrame(animationFrameRef.current);
-      }
-      animationFrameRef.current = null;
-      lastTickMsRef.current = null;
+      stopTrackingCamera();
+      motionRef.current?.stop();
+      motionRef.current = null;
       launchStartMsRef.current = null;
       gsap.killTweensOf(previewNode);
       gsap.killTweensOf(visualNode);
@@ -673,6 +678,7 @@ export function BuildPlacementPreview({
     landTileCenters,
     launchMotion,
     normalizedLaunchDelayMs,
+    onCameraChange,
     originRect,
     pieceType,
     previewSize,

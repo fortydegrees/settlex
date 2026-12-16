@@ -267,8 +267,6 @@ export function GameScreen(bgioProps) {
   const [showConnectionBanner, setShowConnectionBanner] = useState(false);
   const [knightDisplayOverrideByPlayerId, setKnightDisplayOverrideByPlayerId] =
     useState({});
-  const [boardViewportScale, setBoardViewportScale] = useState(1);
-  const lastReportedBoardScale = useRef(1);
   const robberPlacementMotionMode = DEFAULT_ROBBER_PLACEMENT_MOTION_MODE;
   const gameOverSeenRef = useRef(false);
   const resultPillButtonRef = useRef(null);
@@ -1824,15 +1822,6 @@ export function GameScreen(bgioProps) {
   const handleToggleMute = useCallback(() => {
     setIsMuted((prev) => !prev);
   }, []);
-  const handleBoardTransformed = useCallback((_ref, state) => {
-    const nextScale =
-      Number.isFinite(state?.scale) && state.scale > 0 ? state.scale : 1;
-
-    // Translation only moves the camera layer. React needs updates for zoom.
-    if (Math.abs(lastReportedBoardScale.current - nextScale) < 0.001) return;
-    lastReportedBoardScale.current = nextScale;
-    setBoardViewportScale(nextScale);
-  }, []);
   const friendlyRobberRule = ruleset.friendlyRobber?.enabled
     ? `On up to ${ruleset.friendlyRobber.vpThreshold ?? 2} VP`
     : "Off";
@@ -1876,7 +1865,6 @@ export function GameScreen(bgioProps) {
         disablePadding={true}
         doubleClick={{ mode: "toggle" }}
         {...boardMomentum?.transformProps}
-        onTransformed={handleBoardTransformed}
       >
         <TransformComponent wrapperClass="game-board-viewport">
           <MemoizedCatanBoard
@@ -1884,7 +1872,6 @@ export function GameScreen(bgioProps) {
             effectsBus={isReplay ? null : effectsBus}
             placementLayerRef={placementLayerRef}
             placementRoadLayerRef={placementRoadLayerRef}
-            boardViewportScale={boardViewportScale}
             landingPieces={landingPieces}
             pieceHandoff={pieceHandoff}
             placementFrame={getPlacementInputFrame(bgioProps, liveMatch)}
@@ -2003,25 +1990,27 @@ export function GameScreen(bgioProps) {
           replayStatus={bgioProps.queuedReplayStatus} onRetry={bgioProps.onRetryReplay} />
       )}
 
-      <LeftMetaRail
-        entries={visibleLogEntries}
-        logArrivalMode={isReplay ? "quiet" : "live"}
-        logContext={isReplay ? bgioProps.ctx : latestLogProps.ctx}
-        activeEntryKey={
-          isReplay ? bgioProps.replayActiveLogEntryKey : null
-        }
-        onEntrySelect={
-          isReplay ? bgioProps.onReplayLogEntrySelect : null
-        }
-        seekIndexByKey={isReplay ? bgioProps.replayLogSeekIndexByKey : undefined}
-        logPlayerMap={logPlayerMap}
-        themeId={themeId}
-        playerID={playerID}
-        bgioProps={bgioProps}
-        mobileActivePanel={mobileMetaPanel}
-        onMobileActivePanelChange={handleMobileMetaPanelChange}
-        isPhoneLayout={isPhoneLayout}
-      />
+      {isMeasured && (
+        <LeftMetaRail
+          entries={visibleLogEntries}
+          logArrivalMode={isReplay ? "quiet" : "live"}
+          logContext={isReplay ? bgioProps.ctx : latestLogProps.ctx}
+          activeEntryKey={
+            isReplay ? bgioProps.replayActiveLogEntryKey : null
+          }
+          onEntrySelect={
+            isReplay ? bgioProps.onReplayLogEntrySelect : null
+          }
+          seekIndexByKey={isReplay ? bgioProps.replayLogSeekIndexByKey : undefined}
+          logPlayerMap={logPlayerMap}
+          themeId={themeId}
+          playerID={playerID}
+          bgioProps={bgioProps}
+          mobileActivePanel={mobileMetaPanel}
+          onMobileActivePanelChange={handleMobileMetaPanelChange}
+          isPhoneLayout={isPhoneLayout}
+        />
+      )}
 
       {spectatorMobileFeed && !bottomOpponent && (
         <div

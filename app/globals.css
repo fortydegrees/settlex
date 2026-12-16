@@ -565,15 +565,36 @@
   scrollbar-color: transparent transparent;
 }
 
+/* Only the viewport needs the scroll fade. Inherited updates make the
+   browser recalculate styles for every token in the transcript. */
+@property --feed-ink {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+@property --feed-line-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --feed-top {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 16px;
+}
+@property --feed-bottom {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
 .feed-panel-fade,
 .game-log-fade {
-  --feed-mask: linear-gradient(to bottom,
+  mask-image: linear-gradient(to bottom,
       rgb(0 0 0 / var(--feed-ink, 0)) var(--feed-line-end, 0px),
       #000 var(--feed-top, 16px),
       #000 calc(100% - var(--feed-bottom, 0px)),
       transparent 100%);
-  -webkit-mask-image: var(--feed-mask);
-  mask-image: var(--feed-mask);
 }
 
 /* Stay out of the way during play. Keep the arrow reachable when moving

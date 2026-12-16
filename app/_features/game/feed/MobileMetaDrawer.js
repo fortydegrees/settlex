@@ -1,6 +1,14 @@
-import React, { useCallback, useMemo } from "react";
+import React, { useCallback, useState } from "react";
 import { Drawer } from "vaul";
 import { Tabs, TabsList, TabsPanel } from "../../../ui/Tabs";
+
+// Mount on first visit. While the viewport is hidden, defer arrivals and
+// replay seeks until it has scroll geometry again. Closing drops both tabs.
+function MobileTranscript({ panel, active }) {
+  const [visited, setVisited] = useState(null);
+  if (active && visited !== panel) setVisited(panel);
+  return visited?.renderMobile(active) ?? null;
+}
 
 // Only the transcript scrolls. Focusing a name as the sheet slides in must
 // never scroll the tabs off the top of the drawer.
@@ -11,10 +19,10 @@ export function MobileMetaDrawer({
   panels,
   onActivePanelChange,
 }) {
-  const selectedPanel = useMemo(
-    () => panels.find((panel) => panel.id === activePanel) ?? panels[0] ?? null,
-    [activePanel, panels]
-  );
+  // Keep the outgoing tab through the drawer exit, including Chat-only visits.
+  const [lastPanel, setLastPanel] = useState(activePanel);
+  if (activePanel && activePanel !== lastPanel) setLastPanel(activePanel);
+  const selectedPanel = panels.find(panel => panel.id === (activePanel ?? lastPanel)) ?? panels[0];
 
   const handleOpenChange = useCallback(
     (nextOpen) => {
@@ -64,9 +72,9 @@ export function MobileMetaDrawer({
             </div>
 
             {panels.map(panel => (
-              <TabsPanel key={panel.id} value={panel.id} className="flex-1"
+              <TabsPanel key={panel.id} value={panel.id} keepMounted className="flex-1"
                 data-meta-mobile-drawer-panel={panel.id}>
-                {selectedPanel?.id === panel.id ? panel.renderMobile() : null}
+                <MobileTranscript panel={panel} active={selectedPanel?.id === panel.id} />
               </TabsPanel>
             ))}
           </Tabs>

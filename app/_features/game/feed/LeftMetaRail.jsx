@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { reuseLiveFeedSnapshot } from "./liveFeedSnapshot";
 import { GameLogPanel } from "./GameLogPanel";
 import { ChatPanel } from "./ChatPanel";
 import { useChatDraft } from "./useChatDraft";
@@ -108,8 +109,9 @@ const buildMetaPanels = ({
         headerClassName={desktopFeedHeaderClassName}
       />
     ),
-    renderMobile: () => (
+    renderMobile: (active) => (
       <GameLogPanel
+        showArrivals={active}
         arrivalMode={logArrivalMode}
         entries={entries}
         boardTiles={boardTiles}
@@ -151,8 +153,9 @@ const buildMetaPanels = ({
         headerClassName={desktopFeedHeaderClassName}
       />
     ),
-    renderMobile: () => (
+    renderMobile: (active) => (
       <ChatPanel
+        showArrivals={active}
         arrivalMode={logArrivalMode}
         playerID={playerID}
         playerMap={logPlayerMap}
@@ -182,6 +185,7 @@ const DesktopMetaDockComponent = ({
   draft,
   onDraftChange,
   logContext = bgioProps?.ctx,
+  boardTiles = bgioProps?.G?.tiles,
   initialOpenPanels = defaultDesktopOpenPanels,
 }) => {
   const chatMessages = bgioProps?.chatMessages ?? EMPTY_CHAT_MESSAGES;
@@ -190,7 +194,7 @@ const DesktopMetaDockComponent = ({
     () =>
       buildMetaPanels({
         entries,
-        boardTiles: bgioProps?.G?.tiles,
+        boardTiles,
         phase: logContext?.phase,
         currentPlayerId: logContext?.gameover ? null : logContext?.currentPlayer,
         currentTurn: logContext?.turn,
@@ -208,7 +212,7 @@ const DesktopMetaDockComponent = ({
       }),
     [
       entries,
-      bgioProps?.G?.tiles,
+      boardTiles,
       logContext?.phase,
       logContext?.currentPlayer,
       logContext?.turn,
@@ -231,7 +235,7 @@ const DesktopMetaDockComponent = ({
       key={JSON.stringify([bgioProps?.matchID, playerID])}
       matchID={bgioProps?.matchID}
       panels={panels}
-      boardTiles={bgioProps?.G?.tiles}
+      boardTiles={boardTiles}
       initialOpenPanels={initialOpenPanels}
       chatMessages={chatMessages}
       playerID={playerID}
@@ -254,6 +258,7 @@ const MobileMetaRailComponent = ({
   draft,
   onDraftChange,
   logContext = bgioProps?.ctx,
+  boardTiles = bgioProps?.G?.tiles,
   mobileActivePanel,
   onMobileActivePanelChange,
   initialActivePanel = null,
@@ -324,7 +329,7 @@ const MobileMetaRailComponent = ({
     () =>
       buildMetaPanels({
         entries,
-        boardTiles: bgioProps?.G?.tiles,
+        boardTiles,
         phase: logContext?.phase,
         currentPlayerId: logContext?.gameover ? null : logContext?.currentPlayer,
         currentTurn: logContext?.turn,
@@ -342,7 +347,7 @@ const MobileMetaRailComponent = ({
       }),
     [
       entries,
-      bgioProps?.G?.tiles,
+      boardTiles,
       logContext?.phase,
       logContext?.currentPlayer,
       logContext?.turn,
@@ -368,6 +373,7 @@ const MobileMetaRailComponent = ({
       fallback={null}
     >
       <LazyMobileMetaDrawer
+        key={JSON.stringify([bgioProps?.matchID, playerID])}
         activePanel={activePanel}
         panels={panels}
         onActivePanelChange={setActivePanel}
@@ -382,7 +388,21 @@ DesktopMetaDock.displayName = "DesktopMetaDock";
 export const MobileMetaRail = React.memo(MobileMetaRailComponent);
 MobileMetaRail.displayName = "MobileMetaRail";
 
+// Reconcile only an open live feed. Replays already share event objects
+// between perspectives and frames, and a closed phone drawer needs no work.
+function useLiveFeedSnapshot({ entries, bgioProps, boardTiles = bgioProps?.G?.tiles,
+  logPlayerMap, logArrivalMode, isPhoneLayout, mobileActivePanel }) {
+  const enabled = logArrivalMode === "live" && (!isPhoneLayout || Boolean(mobileActivePanel));
+  const previous = React.useRef(null);
+  const snapshot = useMemo(() => enabled
+    ? reuseLiveFeedSnapshot(previous.current, { entries, boardTiles, logPlayerMap })
+    : null, [enabled, entries, boardTiles, logPlayerMap]);
+  React.useLayoutEffect(() => { previous.current = snapshot; }, [snapshot]);
+  return snapshot;
+}
+
 const LeftMetaRailComponent = (props) => {
+  const snapshot = useLiveFeedSnapshot(props);
   const matchID = props.bgioProps?.matchID;
   const playerID = props.playerID;
   const [scope, setScope] = useState({ matchID, playerID });
@@ -394,8 +414,8 @@ const LeftMetaRailComponent = (props) => {
     onDraftChange({ text: "" });
   }
   return props.isPhoneLayout
-    ? <MobileMetaRail {...props} draft={draft} onDraftChange={onDraftChange} />
-    : <DesktopMetaDock {...props} draft={draft} onDraftChange={onDraftChange} />;
+    ? <MobileMetaRail {...props} {...snapshot} draft={draft} onDraftChange={onDraftChange} />
+    : <DesktopMetaDock {...props} {...snapshot} draft={draft} onDraftChange={onDraftChange} />;
 };
 
 export const LeftMetaRail = React.memo(LeftMetaRailComponent);

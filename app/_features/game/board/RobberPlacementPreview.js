@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import ReactDOM from "react-dom";
 import { gsap } from "gsap";
+import { createPreviewFrameLoop } from "./previewFrameLoop";
+import { usePlacementCamera } from "./usePlacementCamera";
 import {
   getClassicSvgPath,
   getThemedSvgPath,
@@ -76,18 +78,17 @@ export function RobberPlacementPreview({
   magneticTargets = [],
   landTileCenters = [],
   boardTileSize,
-  boardViewportScale = 1,
   committedTargetTileId = null,
   onCommittedTargetSettled = null,
   themeId,
   size = PREVIEW_SIZE_PX
 }) {
+  const { boardViewportScale, onCameraChange } = usePlacementCamera();
   const previewRef = useRef(null);
   const previewShadowRef = useRef(null);
   const previewGraphicRef = useRef(null);
-  const animationFrameRef = useRef(null);
+  const motionRef = useRef(null);
   const pointerSyncFrameRef = useRef(null);
-  const lastTickMsRef = useRef(null);
   const pointerRef = useRef({ x: null, y: null });
   const currentPositionRef = useRef({ x: null, y: null });
   const velocityRef = useRef({ x: 0, y: 0 });
@@ -239,27 +240,30 @@ export function RobberPlacementPreview({
     const flushPointerSync = () => {
       pointerSyncFrameRef.current = null;
       syncDesiredPosition();
+      motionRef.current?.wake(document.timeline.currentTime);
     };
 
-    const handlePointerMove = (event) => {
-      pointerRef.current = { x: event.clientX, y: event.clientY };
+    const queueSync = () => {
       if (pointerSyncFrameRef.current == null) {
         pointerSyncFrameRef.current = requestAnimationFrame(flushPointerSync);
       }
     };
+    const handlePointerMove = (event) => {
+      pointerRef.current = { x: event.clientX, y: event.clientY };
+      queueSync();
+    };
 
+    const stopTrackingCamera = onCameraChange(queueSync);
     window.addEventListener("pointermove", handlePointerMove);
 
-    const step = (tickMs) => {
+    const step = (tickMs, lastTickMs) => {
       const desiredX = desiredPositionRef.current.x;
       const desiredY = desiredPositionRef.current.y;
       if (Number.isFinite(desiredX) && Number.isFinite(desiredY)) {
-        const lastTickMs = lastTickMsRef.current ?? tickMs;
         const deltaSeconds = Math.min(
           (tickMs - lastTickMs) / 1000,
           MAX_SPRING_STEP_SECONDS
         );
-        lastTickMsRef.current = tickMs;
 
         if (
           !Number.isFinite(currentPositionRef.current.x) ||
@@ -350,15 +354,14 @@ export function RobberPlacementPreview({
         gsap.set(graphicNode, {
           rotation: leanAngleRef.current
         });
-      } else {
-        lastTickMsRef.current = tickMs;
+        return !shouldSnapToRest || leanAngleRef.current !== 0 || leanVelocityRef.current !== 0;
       }
-
-      animationFrameRef.current = requestAnimationFrame(step);
+      return false;
     };
 
     syncDesiredPosition();
-    animationFrameRef.current = requestAnimationFrame(step);
+    motionRef.current = createPreviewFrameLoop(step);
+    motionRef.current.wake();
 
     return () => {
       window.removeEventListener("pointermove", handlePointerMove);
@@ -366,11 +369,9 @@ export function RobberPlacementPreview({
         cancelAnimationFrame(pointerSyncFrameRef.current);
       }
       pointerSyncFrameRef.current = null;
-      if (animationFrameRef.current != null) {
-        cancelAnimationFrame(animationFrameRef.current);
-      }
-      animationFrameRef.current = null;
-      lastTickMsRef.current = null;
+      stopTrackingCamera();
+      motionRef.current?.stop();
+      motionRef.current = null;
       gsap.killTweensOf(node);
       gsap.killTweensOf(shadowNode);
       gsap.killTweensOf(graphicNode);
@@ -381,23 +382,18 @@ export function RobberPlacementPreview({
     hoveredTarget,
     landTileCenters,
     magneticTargets,
+    onCameraChange,
     size,
     syncDesiredPosition
   ]);
 
+  // The player can confirm a target after the preview has gone to rest,
+  // without another pointer event or any change to its screen position.
   useEffect(() => {
-    if (!active) {
-      return;
-    }
-
+    if (!active) return;
     syncDesiredPosition();
-  }, [
-    active,
-    hoveredTarget,
-    landTileCenters,
-    magneticTargets,
-    syncDesiredPosition
-  ]);
+    motionRef.current?.wake();
+  }, [active, committedTargetTileId, syncDesiredPosition]);
 
   if (!active || typeof document === "undefined") {
     return null;

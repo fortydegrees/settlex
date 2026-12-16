@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   cleanupFeedPanelScrollState,
   createFeedPanelScrollState,
@@ -45,6 +45,7 @@ const FeedPanelComponent = ({
   contentClassName = "space-y-ui-2 type-body-small pt-ui-2",
   trackPanelInteraction = false,
   activeRowKey = null,
+  activeItemKey = activeRowKey,
   animateRows = true,
   arrivalMode = "live",
   followTail = arrivalMode === "live",
@@ -52,11 +53,11 @@ const FeedPanelComponent = ({
   // Keep the last rendered identity list, not row contents or a second history.
   // Adjusting during render avoids a paint before the arrival classification;
   // unchanged keys retain the cue without restarting it on unrelated rerenders.
-  const keys = animateRows ? rows.filter((row) => row?.animateArrival !== false)
-    .map((row, index) => String(row?.key ?? row?.id ?? index)) : [];
+  const keys = useMemo(() => animateRows ? rows.filter((row) => row?.animateArrival !== false)
+    .map((row, index) => String(row?.key ?? row?.id ?? index)) : [], [animateRows, rows]);
   const [arrival, setArrival] = useState(() => ({ keys, mode: arrivalMode, key: null }));
   if (arrival.mode !== arrivalMode || keys.length !== arrival.keys.length ||
-      keys.some((key, index) => key !== arrival.keys[index])) {
+      (keys !== arrival.keys && keys.some((key, index) => key !== arrival.keys[index]))) {
     setArrival({ keys, mode: arrivalMode,
       key: getFeedArrivalKey(arrival.keys, keys, arrivalMode === "live" && arrival.mode === "live") });
   }
@@ -123,6 +124,35 @@ const FeedPanelComponent = ({
     []
   );
 
+  // The transcript stays mounted for scrolling, selection and copying. Moving
+  // the replay cursor only replaces the highlighted row and restores the old one.
+  const rowElements = useMemo(() => rows.map((row, index) => {
+    const rowKey = String(row?.key ?? row?.id ?? index);
+    return (
+      <div
+        key={rowKey}
+        ref={(node) => {
+          if (node) rowRefs.current.set(rowKey, node);
+          else rowRefs.current.delete(rowKey);
+        }}
+        className={entryClassName}
+        data-feed-arrival={arrival.key === rowKey ? "true" : undefined}
+      >
+        {renderRow ? renderRow(row, index, null) : row}
+      </div>
+    );
+  }), [rows, entryClassName, arrival.key, renderRow]);
+  const activeIndex = activeRowKey == null ? -1
+    : rowElements.findIndex(element => element.key === String(activeRowKey));
+  let content = rowElements;
+  if (activeIndex >= 0) {
+    content = rowElements.slice();
+    const row = rows[activeIndex];
+    content[activeIndex] = React.cloneElement(rowElements[activeIndex],
+      { "data-feed-row-active": "true" },
+      renderRow ? renderRow(row, activeIndex, String(activeItemKey)) : row
+    );
+  }
   const hasRows = rows.length > 0;
   const idleTimerConfig =
     autoScrollIdleMs === null
@@ -183,25 +213,7 @@ const FeedPanelComponent = ({
           >
             {hasRows ? (
               <div className={contentClassName}>
-                {rows.map((row, index) => {
-                  const rowKey = String(row?.key ?? row?.id ?? index);
-                  return (
-                    <div
-                      key={rowKey}
-                      ref={(node) => {
-                        if (node) rowRefs.current.set(rowKey, node);
-                        else rowRefs.current.delete(rowKey);
-                      }}
-                      className={entryClassName}
-                      data-feed-arrival={arrival.key === rowKey ? "true" : undefined}
-                      data-feed-row-active={
-                        String(activeRowKey) === rowKey ? "true" : undefined
-                      }
-                    >
-                      {renderRow ? renderRow(row, index) : row}
-                    </div>
-                  );
-                })}
+                {content}
               </div>
             ) : null}
           </div>

@@ -27,10 +27,10 @@ export function TabsList({ label, options, className, ...props }) {
   );
 }
 
-export function TabsPanel({ value, children, className, ...props }) {
+export function TabsPanel({ value, children, className, keepMounted = false, ...props }) {
   const active = React.useContext(TabValueContext) === value;
   // Base UI may retain an ending panel until the next frame. Inactive content
   // must disappear immediately; only the selected indicator has an exit path.
-  return <BaseTabs.Panel {...props} value={value} hidden={!active}
-    className={cn("settlehex-ui-focus min-h-0", className)}>{active ? children : null}</BaseTabs.Panel>;
+  return <BaseTabs.Panel {...props} value={value} hidden={!active} keepMounted={keepMounted}
+    className={cn("settlehex-ui-focus min-h-0", className)}>{active || keepMounted ? children : null}</BaseTabs.Panel>;
 }

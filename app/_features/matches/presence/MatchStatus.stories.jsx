@@ -134,6 +134,33 @@ export const CountdownAndClearing = {
         expect(clock.intervals.size).toBe(0);
         expect(window.fetch).not.toHaveBeenCalled();
       });
+      await step("Staggered deadlines show zero before each warning expires", async () => {
+        await view.render({
+          matchID: "a", synchronizeTimer: false,
+          disconnectServerTimeMs: 1000,
+          disconnectPresence: { statusByPlayerId: {
+            "1": { status: "disconnected", reconnectDeadlineAtMs: 2900 },
+            "2": { status: "disconnected", reconnectDeadlineAtMs: 2600 },
+          } },
+          idlePresence: { activeIdlePlayerId: "0", remainingMs: 2400 },
+        });
+        await clock.advance(750);
+        expect(view.result.disconnectStateByPlayerId["1"].remainingMs).toBe(1150);
+        expect(view.result.disconnectStateByPlayerId["2"].remainingMs).toBe(850);
+        await clock.advance(250);
+        expect(view.result.disconnectStateByPlayerId["1"].remainingMs).toBe(900);
+        await clock.advance(500);
+        expect(view.result.idleStateByPlayerId["0"].remainingMs).toBe(900);
+        await clock.advance(250);
+        expect(view.result.disconnectStateByPlayerId["2"]).toBeUndefined();
+        expect(view.result.disconnectStateByPlayerId["1"].remainingMs).toBe(150);
+        await clock.advance(250);
+        expect(view.result.disconnectStateByPlayerId).toEqual({});
+        expect(view.result.idleStateByPlayerId["0"].remainingMs).toBe(400);
+        await clock.advance(500);
+        expect(view.result.idleStateByPlayerId).toEqual({});
+        expect(clock.intervals.size).toBe(0);
+      });
     })
   )),
 };

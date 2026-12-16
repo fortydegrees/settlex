@@ -1,5 +1,21 @@
 # Current integration progress
 
+## 2026-12-16 Feed rendering and placement previews
+
+Checked `/dev/sandbox?preset=post-roll` and `?preset=robber-move` at
+1440×900 in Chrome and WebKit. Sampled pickup, movement, lock, release,
+placement and the victim choice with normal and reduced motion. Also
+checked zoom before and during pickup in Chrome. A stationary road or
+robber stopped scheduling spring frames and still completed placement.
+
+The Feed Availability story Mobile Feed History checks lazy opening,
+draft retention, scroll position and drawer cleanup at 390×844 and 375×667.
+Compared the desktop log and wrapped chat fades at seven scroll positions
+in both engines. Rechecked the recorded duel in Chrome with both hands
+settings and both player perspectives, including a seek after switching.
+Offscreen arrivals kept the reader's position or followed the tail as
+appropriate. The existing drawer slide still runs under reduced motion.
+
 ## 2026-12-15 sound, placement and desktop feed regression checks
 
 On the live build's source, WebKit showed a blank frame between the moving

@@ -1,10 +1,19 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { normalizeLocalTimerSnapshot, normalizeServerTimerSnapshot } from "./timerSnapshot";
 import { useServerMatchClock } from "./useServerMatchClock";
 import { getActiveDisconnectStateByPlayerId, readPresenceSnapshot } from "./disconnectPresence";
 import { getActiveIdleStateByPlayerId, readIdlePresenceSnapshot } from "./idlePresence";
+
+// A warning still appears for the last fraction of a second at 0:00.
+// Removing it at the deadline is a separate change from showing zero.
+function countdownsChanged(previous, next) {
+  const players = Object.keys(previous);
+  return players.length !== Object.keys(next).length || players.some(id =>
+    !next[id] || Math.floor(previous[id].remainingMs / 1000) !== Math.floor(next[id].remainingMs / 1000)
+  );
+}
 
 // Pushed snapshots are authoritative. Only a missing timer prop permits the
 // HTTP seed; an explicit null intentionally clears the timer.
@@ -33,7 +42,7 @@ export function useMatchClockAndPresence({
   }, [isReplay, synchronizeTimer, timer, serverTimeMs, clockOffsetMs]);
   const [disconnectPresence, setDisconnectPresence] = useState(null);
   const [idlePresence, setIdlePresence] = useState(null);
-  const [nowMs, setNowMs] = useState(Date.now());
+  const [nowMs, setNowMs] = useState(Date.now);
 
   useEffect(() => {
     setDisconnectPresence(null);
@@ -79,15 +88,29 @@ export function useMatchClockAndPresence({
   const idleStateByPlayerId = useMemo(() => {
     return getActiveIdleStateByPlayerId(idlePresence, nowMs);
   }, [idlePresence, nowMs]);
-  const hasDisconnectCountdown =
-    Object.keys(disconnectStateByPlayerId).length > 0;
-  const hasIdleCountdown = Boolean(activeIdlePlayerId);
+  const hasCountdown = Object.keys(disconnectStateByPlayerId).length > 0 ||
+    Object.keys(idleStateByPlayerId).length > 0;
+
+  // New presence pushes must not restart the 250 ms interval and postpone
+  // a different player's countdown. Read the latest committed state each tick.
+  const checkCountdowns = useRef(null);
+  useEffect(() => {
+    checkCountdowns.current = () => {
+      const now = Date.now();
+      if (
+        countdownsChanged(disconnectStateByPlayerId, getActiveDisconnectStateByPlayerId(disconnectPresence, now)) ||
+        countdownsChanged(idleStateByPlayerId, getActiveIdleStateByPlayerId(idlePresence, now))
+      ) {
+        setNowMs(now);
+      }
+    };
+  }, [disconnectPresence, idlePresence, disconnectStateByPlayerId, idleStateByPlayerId]);
 
   useEffect(() => {
-    if (!hasDisconnectCountdown && !hasIdleCountdown) return;
-    const interval = setInterval(() => setNowMs(Date.now()), 250);
+    if (!hasCountdown) return;
+    const interval = setInterval(() => checkCountdowns.current(), 250);
     return () => clearInterval(interval);
-  }, [hasDisconnectCountdown, hasIdleCountdown]);
+  }, [hasCountdown]);
 
   return {
     timerSnapshot,

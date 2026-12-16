@@ -59,18 +59,25 @@ export const startLiveTurnTimerTicker = ({
 }) => {
   if (!enabled) return () => {};
 
-  onTick(nowFn());
-  const intervalId = setIntervalFn(
-    () => onTick(nowFn()),
-    LIVE_TURN_TIMER_INTERVAL_MS
-  );
-  return () => clearIntervalFn(intervalId);
+  const tick = () => onTick(nowFn());
+  tick();
+  const intervalId = setIntervalFn(tick, LIVE_TURN_TIMER_INTERVAL_MS);
+  // A background timer may have been throttled or paused for several seconds.
+  const page = globalThis.document;
+  const onVisibilityChange = () => {
+    if (!page.hidden) tick();
+  };
+  page?.addEventListener("visibilitychange", onVisibilityChange);
+  return () => {
+    clearIntervalFn(intervalId);
+    page?.removeEventListener("visibilitychange", onVisibilityChange);
+  };
 };
 
 // The portrait, action box and low-time cue receive the same immutable
 // snapshot. Sample it once per tick, even when a reader mounts mid-second.
 const turnClocks = new WeakMap();
-const stoppedClock = { subscribe: () => () => {}, getSnapshot: () => null };
+const stoppedClock = { subscribe: () => () => {}, getSnapshot: () => null, getSeconds: () => null };
 
 export function getTurnClock(timerSnapshot) {
   if (!timerSnapshot) return stoppedClock;
@@ -83,14 +90,21 @@ export function getTurnClock(timerSnapshot) {
   let stop;
   const clock = {
     getSnapshot: () => (nowMs ??= nowFn()),
+    getSeconds: () => getTimerSeconds(getTimerRemainingMs(timerSnapshot, clock.getSnapshot())),
     subscribe(listener) {
       listeners.add(listener);
       if (listeners.size === 1) {
+        let lastSecond;
         stop = startLiveTurnTimerTicker({
           enabled: true,
           nowFn,
           onTick(time) {
+            // Keep the exact sample for readers, but only wake the HUD and
+            // sound cue when the displayed second changes.
             nowMs = time;
+            const second = clock.getSeconds();
+            if (second === lastSecond) return;
+            lastSecond = second;
             for (const notify of listeners) notify();
           },
         });
@@ -115,12 +129,12 @@ export function useLiveTurnTimer({
   statusKind,
 }) {
   const clock = getTurnClock(enabled ? timerSnapshot : null);
-  const nowMs = useSyncExternalStore(clock.subscribe, clock.getSnapshot, clock.getSnapshot);
+  const seconds = useSyncExternalStore(clock.subscribe, clock.getSeconds, clock.getSeconds);
 
   return getLiveTurnTimerPresentation({
     timerSnapshot,
-    nowMs,
-    enabled: nowMs != null,
+    nowMs: clock.getSnapshot(),
+    enabled: seconds != null,
     statusType,
     statusKind,
   });

@@ -106,7 +106,6 @@ export function CatanBoard({
   setBuildPickup,
   robberPlacementMotionMode,
   onRobberLanded,
-  boardViewportScale = 1,
   boardLayoutLeftInset = 0,
   boardLayoutReservedHeight,
   themeId,
@@ -1132,7 +1131,6 @@ export function CatanBoard({
                 magneticTargets={magneticRobberTargets}
                 landTileCenters={landRobberPreviewTiles}
                 boardTileSize={size}
-                boardViewportScale={boardViewportScale}
                 committedTargetTileId={pendingRobberPlacement?.tileId ?? null}
                 onCommittedTargetSettled={handleRobberPreviewSettled}
                 themeId={themeId}
@@ -1150,7 +1148,6 @@ export function CatanBoard({
                 magneticTargets={magneticBuildTargets}
                 landTileCenters={landRobberPreviewTiles}
                 boardTileSize={size}
-                boardViewportScale={boardViewportScale}
                 themeId={themeId}
                 size={size}
                 prefersReducedMotion={prefersReducedMotion}
