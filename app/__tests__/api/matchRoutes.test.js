@@ -74,7 +74,7 @@ describe("match API routes", () => {
       expect(service).toHaveBeenCalledWith(expect.objectContaining({ modeId: "duel" }));
       if (method === "POST") {
         expect(service.mock.lastCall[0].setupData).toEqual({
-          modeId: "duel", rulesetId: "duel", boardSourceId: "duel-fair-freeform-v1",
+          modeId: "duel", rulesetId: "duel", boardSourceId: "duel-fair-freeform-v2",
         });
       }
     });
