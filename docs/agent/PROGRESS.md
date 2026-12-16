@@ -1,5 +1,22 @@
 # Current integration progress
 
+## 2026-12-16 Avatar reaction design study
+
+The development-only `/dev/reactions` defaults to Above with two rows of
+five. The picker and your reaction appear above your portrait. Opponent
+shows a temporary example centred below their portrait, even over a port.
+Side and Hybrid remain available for comparison. All three sets keep
+thumbs up and down together on the bottom row. Choosing 12 adds thinking
+and melting faces and arranges the emojis in three rows of four.
+Neither seat sends messages.
+
+Checked the duel at 1440×900, 1280×720 and 1024×768 and the four-player
+table at 1440×900 in the in-app browser. Sampled both drawers opening
+and closing, hover, selection, bubble arrival and expiry. Checked Escape,
+profile click, local port clearance and instant reduced-motion feedback. Above
+can temporarily cover the corner of chat. Checked 375×667 and 390×844
+with pointer input. Physical touch remains untested.
+
 ## 2026-12-16 Feed rendering and placement previews
 
 Checked `/dev/sandbox?preset=post-roll` and `?preset=robber-move` at
