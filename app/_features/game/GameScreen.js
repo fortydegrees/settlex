@@ -22,7 +22,6 @@ import {
 import { shouldCancelBuildAction } from "./hud/cancelBuildAction";
 import {
   getGameStatus,
-  getReplayStatusTitle,
   shouldShowGameStatusTimer,
   STATUS_TYPES
 } from "./model/gameStatus";
@@ -594,10 +593,8 @@ export function GameScreen(bgioProps) {
     viewerPlayerId: turnViewerId,
     playerMap: nameMap
   });
-  // The replay strip repeats what the live strip said at this frame.
-  const replayStatusText = isReplay
-    ? getReplayStatusTitle(core, bgioProps.ctx, nameMap)
-    : null;
+  // Use the frame's narration before the end-of-game title override.
+  const replayStatusText = isReplay ? rawGameStatus.title : null;
   const localMatchSeat = mergedMatchData.find(
     (seat) => String(seat?.id) === String(playerID)
   );
@@ -926,12 +923,12 @@ export function GameScreen(bgioProps) {
     if (!isGameOver || !matchID || typeof window === "undefined") return;
     if (playerID == null || playerID === "") return;
 
-    const activeMatch = readLastActiveMatch(window.localStorage);
+    const activeMatch = readLastActiveMatch();
     if (!activeMatch) return;
     if (activeMatch.matchID !== matchID) return;
     if (String(activeMatch.playerID) !== String(playerID)) return;
 
-    clearLastActiveMatch(window.localStorage);
+    clearLastActiveMatch();
   }, [isGameOver, matchID, playerID]);
 
   useEffect(() => {

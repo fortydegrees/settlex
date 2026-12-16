@@ -10,9 +10,7 @@ import { useMatchAlerts } from "../matches/alerts/useMatchAlerts.js";
 import { clearLastActiveMatch } from "../matches/session/activeMatchStorage";
 import { normalizePlayerColorId } from "../theme/playerColors";
 import { notifyAccountChanged, notifyLoginComplete, onLoginInAnotherTab, subscribeAccountChanged } from "./accountEvents";
-import {
-  writeStoredPlayerIdentity
-} from "./playerIdentityStorage";
+import { clearStoredPlayerIdentity } from "./playerIdentityStorage";
 
 // The account behind the site header and the homepage: who you are (guest,
 // claimed account or nobody yet), restoring it on load, and the sign-in,
@@ -97,7 +95,7 @@ export function useSiteAccount({
     completeMatchAlertSignOut,
     refresh: refreshMatchAlerts,
   } = useMatchAlerts();
-  const [currentAccount, setCurrentAccount] = useState(initialAccount);
+  const [currentAccount, applyAccountIdentity] = useState(initialAccount);
   const [error, setError] = useState("");
   const [identityModal, setIdentityModal] = useState({ open: false });
   const [confirmAccountSwitch, setConfirmAccountSwitch] = useState(false);
@@ -123,34 +121,13 @@ export function useSiteAccount({
     if (refreshOnChange) router.refresh();
   }, [refreshOnChange, router]);
 
-  const applyAccountIdentity = useCallback((account) => {
-    if (!account) {
-      setCurrentAccount(null);
-      return;
-    }
-
-    const {
-      name: nextName,
-      emoji: nextEmoji,
-      color: nextColor
-    } = getAccountIdentity(account);
-
-    setCurrentAccount(account);
-
-    writeStoredPlayerIdentity(window.localStorage, {
-      name: nextName,
-      emoji: nextEmoji,
-      color: nextColor
-    });
-  }, []);
-
   const clearLocalAccount = useCallback(() => {
     pendingProfile.current = null;
     pendingLink.current = null;
     loginAttempt.current++;
-    writeStoredPlayerIdentity(window.localStorage, {});
-    clearLastActiveMatch(window.localStorage);
-    setCurrentAccount(null);
+    clearStoredPlayerIdentity();
+    clearLastActiveMatch();
+    applyAccountIdentity(null);
     setIdentityModal({ open: false });
     setEntryModal(CLOSED_ENTRY_MODAL);
   }, []);
@@ -389,7 +366,7 @@ export function useSiteAccount({
         body: JSON.stringify({ username: name, avatarEmoji: emoji, avatarColor: normalizePlayerColorId(color) }),
       },
     });
-    applyAccountIdentity(result.account);
+    applyAccountIdentity(result.account ?? null);
     announceChange();
     if (identityModal.setup) notifyLoginComplete();
     setError("");

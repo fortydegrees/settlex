@@ -270,7 +270,6 @@ const DieView = ({
 };
 
 export const Die = memo(DieView);
-export const StaticDie = Die;
 
 /**
  * Returns [dieProps, rollTo]. Render dieProps with the stable Die component.

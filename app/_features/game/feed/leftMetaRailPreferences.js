@@ -1,4 +1,4 @@
-import { readBrowserStorage, writeBrowserStorage } from "../../../../lib/client/browserStorage.js";
+import { getLocalStorage, readBrowserStorage, writeBrowserStorage } from "../../../../lib/client/browserStorage.js";
 export const LEFT_META_RAIL_DESKTOP_STORAGE_KEY =
   "settlehex:left-meta-rail:desktop";
 export const LEFT_META_RAIL_DESKTOP_MIN_WIDTH = 300;
@@ -6,9 +6,6 @@ export const LEFT_META_RAIL_DESKTOP_DEFAULT_WIDTH = 350;
 export const LEFT_META_RAIL_DESKTOP_MAX_WIDTH = 448;
 
 const desktopPanelIds = new Set(["log", "chat"]);
-
-const getDefaultStorage = () =>
-  typeof window === "undefined" ? null : window.localStorage;
 
 const normalizeOpenPanels = (nextPanels) => {
   if (!Array.isArray(nextPanels)) return ["log", "chat"];
@@ -68,7 +65,7 @@ export const normalizeLeftMetaRailDesktopPrefs = (
 };
 
 export function readLeftMetaRailDesktopPrefs(
-  storage = getDefaultStorage(),
+  storage = getLocalStorage(),
   options
 ) {
   try {
@@ -88,7 +85,7 @@ export function readLeftMetaRailDesktopPrefs(
 }
 
 export function writeLeftMetaRailDesktopPrefs(
-  storage = getDefaultStorage(),
+  storage = getLocalStorage(),
   prefs,
   options
 ) {

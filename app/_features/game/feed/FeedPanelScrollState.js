@@ -18,12 +18,6 @@ const clearFeedPanelIdleTimeout = (state, clearTimeoutFn = clearTimeout) => {
   state.idleTimeoutRef.current = null;
 };
 
-export const markFeedPanelManualScroll = (state, clearTimeoutFn = clearTimeout) => {
-  if (state.isAutoScrollingRef.current) return;
-  state.shouldAutoScrollRef.current = false;
-  clearFeedPanelIdleTimeout(state, clearTimeoutFn);
-};
-
 // Wheel/touch/key/scrollbar intent interrupts an animation; only the resulting
 // scroll position decides whether to follow. Overscrolling at the bottom stays on.
 export const interruptFeedPanelAutoScroll = (state, clearTimeoutFn = clearTimeout) => {

@@ -7,7 +7,6 @@ import { PlayerAvatarStats } from "./PlayerAvatarStats";
 import { PlayerAvatarMenu } from "../feed/PlayerChatMenu";
 import { TurnControlCluster } from "./TurnControlCluster";
 import { CardIcon } from "../cards/CardIcon";
-import { getBadgeClasses } from "../cards/CardStackStyles";
 import React, { useCallback, useEffect } from "react";
 import { RollReadyPair } from "./RollReadyPair";
 import { Die, useDie } from "./Die";
@@ -66,7 +65,6 @@ export const PlayerActionContainer = ({
   pendingPayout,
 }) => {
   const { G, ctx, moves } = bgioProps;
-  const SHOW_PLAYER_HAND_BADGES = false;
 
   const { startBuildPickup, startDevCardPurchaseReveal } = useLocalPlayerCommands({
     G,
@@ -96,7 +94,6 @@ export const PlayerActionContainer = ({
     resourceCounts,
     rollEnabled,
     showDevCardBay,
-    totalResources,
     turnControlMode,
     visibleDevCards,
   } = useLocalPlayerDockModel({
@@ -338,15 +335,6 @@ export const PlayerActionContainer = ({
                       );
                     })}
                   </div>
-                  {SHOW_PLAYER_HAND_BADGES && (
-                    <div
-                      className={getBadgeClasses(
-                        isOverLimit ? "danger" : "default"
-                      )}
-                    >
-                      {totalResources}
-                    </div>
-                  )}
                 </div>
                 <ResizeRegion axis="width" className="player-action-dev-bay" inert={Boolean(liveResourceAction)}>
                   {showDevCardBay && (
@@ -366,7 +354,6 @@ export const PlayerActionContainer = ({
                             : (card) => moves.playDevCardStart(card)
                         }
                         activeCardType={activeDevCardType}
-                        showCountBadge={SHOW_PLAYER_HAND_BADGES}
                         containerRef={devCardDisplayRef}
                         forceMount={Boolean(keepDevCardShellMounted)}
                         embedded={true}

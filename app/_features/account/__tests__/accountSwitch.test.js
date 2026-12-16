@@ -2,7 +2,6 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, expect, it, vi } from "vitest";
 import { readLastActiveMatch, writeLastActiveMatch } from "../../matches/session/activeMatchStorage";
-import { readStoredPlayerIdentity, writeStoredPlayerIdentity } from "../playerIdentityStorage";
 import { finishReturningLogin, useSiteAccount } from "../useSiteAccount";
 import { authClient } from "../../../../lib/client/authClient";
 
@@ -11,7 +10,7 @@ vi.mock("../../../../lib/client/authClient", () => ({
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({}) }));
 vi.mock("../../matches/alerts/useMatchAlerts.js", () => ({
-  useMatchAlerts: () => ({ detachCurrentBrowser: async () => ({ safeToSignOut: true }) }),
+  useMatchAlerts: () => ({ refresh: vi.fn(), detachCurrentBrowser: async () => ({ safeToSignOut: true }) }),
 }));
 
 afterEach(() => vi.unstubAllGlobals());
@@ -47,6 +46,46 @@ it.each(["google", "discord"])("returns %s players to the same page and reserves
   expect(location.assign).toHaveBeenCalledWith("https://provider.test/");
 });
 
+function bindAccount(options) {
+  let account;
+  function Menu() {
+    account = useSiteAccount(options);
+    return null;
+  }
+  renderToStaticMarkup(createElement(Menu));
+  return account;
+}
+
+it("uses the restored account without saving a second lobby profile", async () => {
+  const account = { id: "guest", status: "guest", currentUsername: "Ada", avatarEmoji: "😀", avatarColor: "blue" };
+  const storage = { getItem: () => null, setItem: vi.fn(), removeItem: vi.fn() };
+  vi.stubGlobal("window", { localStorage: storage });
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ account })));
+
+  const menu = bindAccount({ initialAccount: account });
+  await expect(menu.ensureGeneratedGuestAccount()).resolves.toEqual(account);
+  expect(menu.identity).toMatchObject({ name: "Ada", emoji: "😀", color: "royal" });
+  expect(storage.setItem).not.toHaveBeenCalled();
+});
+
+it("restores an account and completes sign-out even when the storage getter throws", async () => {
+  const account = { id: "guest", status: "guest", currentUsername: "Ada" };
+  const onSignedOut = vi.fn();
+  vi.stubGlobal("window", {
+    get localStorage() { throw new DOMException("Blocked", "SecurityError"); },
+    dispatchEvent: vi.fn(),
+  });
+  vi.stubGlobal("fetch", vi.fn()
+    .mockResolvedValueOnce(Response.json({ account }))
+    .mockResolvedValueOnce(Response.json({ ok: true })));
+
+  const menu = bindAccount({ onSignedOut });
+  await expect(menu.ensureGeneratedGuestAccount()).resolves.toEqual(account);
+  await menu.actions.signOut();
+  expect(onSignedOut).toHaveBeenCalledOnce();
+  expect(window.dispatchEvent).toHaveBeenCalledOnce();
+});
+
 it("keeps a guest’s identity and match until switching accounts confirms logout", async () => {
   const data = new Map();
   const storage = {
@@ -56,16 +95,12 @@ it("keeps a guest’s identity and match until switching accounts confirms logou
   };
   vi.stubGlobal("window", { localStorage: storage, dispatchEvent: vi.fn() });
   const account = { id: "guest", status: "guest", currentUsername: "Guest123" };
-  writeStoredPlayerIdentity(storage, { name: account.currentUsername });
+  const oldName = "settlehex:lobby:playerName";
+  storage.setItem(oldName, account.currentUsername);
   writeLastActiveMatch(storage, { matchID: "table", playerID: "0" });
 
   // Bind the actual confirmation action without starting page effects.
-  let switchAccounts;
-  function Menu() {
-    switchAccounts = useSiteAccount({ initialAccount: account }).overlays.handleAccountSwitch;
-    return null;
-  }
-  renderToStaticMarkup(createElement(Menu));
+  const switchAccounts = bindAccount({ initialAccount: account }).overlays.handleAccountSwitch;
   const fetch = vi.fn()
     .mockRejectedValueOnce(new TypeError("Lost reply"))
     .mockResolvedValueOnce(Response.json({ account }))
@@ -74,10 +109,10 @@ it("keeps a guest’s identity and match until switching accounts confirms logou
 
   await switchAccounts();
   expect(fetch).toHaveBeenNthCalledWith(1, "/api/account/logout", expect.objectContaining({ method: "POST" }));
-  expect(readStoredPlayerIdentity(storage).name).toBe(account.currentUsername);
+  expect(storage.getItem(oldName)).toBe(account.currentUsername);
   expect(readLastActiveMatch(storage)?.matchID).toBe("table");
 
   await switchAccounts();
-  expect(readStoredPlayerIdentity(storage).name).toBe("");
+  expect(storage.getItem(oldName)).toBeNull();
   expect(readLastActiveMatch(storage)).toBeNull();
 });

@@ -5,9 +5,9 @@ import {
   getCurrentPushSubscription,
   getMatchAlertCapability,
   getMatchAlertRegistration,
-  removeCurrentPushSubscription,
   urlBase64ToUint8Array,
 } from "../matchAlertBrowser.js";
+import { detachMatchAlertBrowser } from "../matchAlertProviderActions.js";
 
 const supportedBrowser = (permission) => ({
   windowLike: {
@@ -177,11 +177,11 @@ describe("service-worker subscription helpers", () => {
     });
   });
 
-  it("unsubscribes the current browser without changing server state", async () => {
+  it("detaches the current browser subscription by its registered endpoint", async () => {
     const unsubscribe = vi.fn().mockResolvedValue(true);
     const registration = {
       pushManager: {
-        getSubscription: vi.fn().mockResolvedValue({ unsubscribe }),
+        getSubscription: vi.fn().mockResolvedValue({ endpoint: "https://push.example/current", unsubscribe }),
       },
     };
     const navigatorLike = {
@@ -190,9 +190,15 @@ describe("service-worker subscription helpers", () => {
       },
     };
 
-    await expect(
-      removeCurrentPushSubscription({ navigatorLike })
-    ).resolves.toBe(true);
+    const fetchImpl = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+    await expect(detachMatchAlertBrowser({
+      getSubscription: () => getCurrentPushSubscription({ navigatorLike }),
+      fetchImpl,
+    })).resolves.toMatchObject({ detached: true, safeToSignOut: true });
+    expect(fetchImpl).toHaveBeenCalledWith("/api/match-alerts/subscriptions", expect.objectContaining({
+      method: "DELETE",
+      body: JSON.stringify({ endpoint: "https://push.example/current" }),
+    }));
     expect(unsubscribe).toHaveBeenCalledOnce();
   });
 });

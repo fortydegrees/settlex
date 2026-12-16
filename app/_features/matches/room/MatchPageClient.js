@@ -1,5 +1,5 @@
 "use client";
-import { readBrowserStorage, writeBrowserStorage } from "../../../../lib/client/browserStorage.js";
+import { getLocalStorage, readBrowserStorage, writeBrowserStorage } from "../../../../lib/client/browserStorage.js";
 
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useMatchOpening } from "./MatchOpeningProvider";
@@ -17,7 +17,7 @@ import { Button } from "../../../ui/Button";
 import { PageFrame } from "../../../ui/PageFrame";
 import { SiteAccountControl } from "../../account/SiteAccountMenu";
 import { PageState } from "../../../ui/PageState";
-import { ensurePlayAccount, loadCurrentAccount } from "../../account/accountSession";
+import { appRequest, ensurePlayAccount, loadCurrentAccount } from "../../account/accountSession";
 import { subscribeAccountChanged } from "../../account/accountEvents";
 import {
   getCredentialsStorageKey,
@@ -33,31 +33,6 @@ import {
   resolveLiveMatchClientMode,
   resolveOpenSeatSelection,
 } from "./matchRoomState";
-
-const PLAYER_NAME_STORAGE_KEY = "settlehex:lobby:playerName";
-
-const safeJson = async (res) => {
-  try {
-    return await res.json();
-  } catch (err) {
-    return null;
-  }
-};
-
-const apiRequest = async ({ baseUrl, route, init }) => {
-  const res = await fetch(`${baseUrl}${route}`, init);
-  if (res.ok) return safeJson(res);
-
-  const details = await safeJson(res);
-  const message =
-    details?.error || details?.message || `HTTP ${res.status} ${res.statusText}`;
-  throw Object.assign(new Error(message), {
-    status: res.status,
-    code: details?.code,
-  });
-};
-
-const appRequest = ({ route, init }) => apiRequest({ baseUrl: "", route, init });
 
 function normalizeMatch(raw) {
   if (!raw) return null;
@@ -137,7 +112,7 @@ export function MatchPageClient({
     if (!playerID) return;
     if (credentials) return;
     try {
-      const storedCreds = readBrowserStorage(window.localStorage,
+      const storedCreds = readBrowserStorage(getLocalStorage(),
         getCredentialsStorageKey({ matchID, playerID })
       );
       if (storedCreds) setCredentials(storedCreds);
@@ -158,7 +133,7 @@ export function MatchPageClient({
       sanitizeDisplayName(playerName) ||
       undefined;
 
-    writeLastActiveMatch(window.localStorage, {
+    writeLastActiveMatch(getLocalStorage(), {
       matchID,
       playerID: String(playerID),
       playerName: persistedName
@@ -242,8 +217,7 @@ export function MatchPageClient({
       if (!nextCreds) throw new Error("Join succeeded but returned no credentials.");
 
       try {
-        writeBrowserStorage(window.localStorage, PLAYER_NAME_STORAGE_KEY, account.currentUsername);
-        writeBrowserStorage(window.localStorage,
+        writeBrowserStorage(getLocalStorage(),
           getCredentialsStorageKey({ matchID, playerID }),
           nextCreds
         );
@@ -321,7 +295,7 @@ export function MatchPageClient({
       if (status !== "released") throw new Error("seat retained");
       operation.released = true;
       try {
-        clearReleasedDuel(window.localStorage, { matchID, playerID, credentials });
+        clearReleasedDuel(getLocalStorage(), { matchID, playerID, credentials });
       } catch {
         /* Local cleanup is best-effort after the server releases the seat. */
       }

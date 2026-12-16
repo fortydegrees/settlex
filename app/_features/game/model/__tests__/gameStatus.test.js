@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   getGameStatus,
-  getReplayStatusTitle,
   shouldShowGameStatusTimer,
   STATUS_TYPES
 } from "../gameStatus";
@@ -313,7 +312,7 @@ describe("getGameStatus", () => {
   });
 });
 
-describe("getReplayStatusTitle", () => {
+describe("spectator narration for replay frames", () => {
   const core = {
     phase: "normal",
     turn: { phase: "preRoll", currentPlayerId: "0", pendingDiscards: [] },
@@ -322,14 +321,17 @@ describe("getReplayStatusTitle", () => {
   const ctx = { phase: "main", currentPlayer: "0", activePlayers: { "0": "preRoll" } };
   const playerMap = { "0": { name: "Ada" }, "1": { name: "Bren" } };
 
-  it("narrates the frame as a spectator, even when watching from the acting seat", () => {
-    expect(getReplayStatusTitle(core, ctx, playerMap)).toBe("Waiting for Ada to roll");
+  const spectator = { viewerPlayerId: null, playerMap };
+
+  it("narrates a roll when the viewer is neutral and prompts the live acting seat", () => {
+    expect(getGameStatus(core, ctx, spectator).title).toBe("Waiting for Ada to roll");
+    expect(getGameStatus(core, ctx, { viewerPlayerId: "0", playerMap }).title).toBe("Roll dice");
   });
 
   it("follows the remaining discarders without giving a replay viewer an instruction", () => {
-    const titleFor = (pendingDiscards) => getReplayStatusTitle({
+    const titleFor = (pendingDiscards) => getGameStatus({
       ...core, turn: { ...core.turn, phase: "robberDiscard", pendingDiscards },
-    }, ctx, playerMap);
+    }, ctx, spectator).title;
     expect(titleFor(["0", "1"])).toBe("Players discarding");
     expect(titleFor(["0"])).toBe("Ada discarding");
   });

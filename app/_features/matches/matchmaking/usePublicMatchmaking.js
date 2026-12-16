@@ -372,12 +372,12 @@ export function usePublicMatchmaking({
       }
 
       activeSearchMutationRef.current = null;
-      const activeMatch = readLastActiveMatch(window.localStorage);
+      const activeMatch = readLastActiveMatch();
       if (
         activeMatch?.matchID === mutation.matchID &&
         activeMatch?.playerID === String(mutation.playerID)
       ) {
-        clearLastActiveMatch(window.localStorage);
+        clearLastActiveMatch();
       }
 
       setSearchState(null);

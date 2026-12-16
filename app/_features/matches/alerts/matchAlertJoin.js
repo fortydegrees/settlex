@@ -1,4 +1,4 @@
-import { readBrowserStorage, writeBrowserStorage, removeBrowserStorage } from "../../../../lib/client/browserStorage.js";
+import { getLocalStorage, readBrowserStorage, writeBrowserStorage, removeBrowserStorage } from "../../../../lib/client/browserStorage.js";
 import { isLiveSeatOccupied } from "../../../../lib/shared/playerIdentity.js";
 import {
   clearLastActiveMatch,
@@ -164,7 +164,7 @@ const leaveActiveBotMatch = async ({ currentGame, storage, fetchImpl }) => {
 export async function joinAlertMatch({
   matchID,
   currentGame = null,
-  storage = globalThis.window?.localStorage ?? null,
+  storage = getLocalStorage(),
   fetchImpl = globalThis.fetch,
 } = {}) {
   try {

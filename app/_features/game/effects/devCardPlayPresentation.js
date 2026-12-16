@@ -33,15 +33,6 @@ export const createKnightDisplayOverride = (payload) => {
   };
 };
 
-export const releaseKnightDisplayOverride = (payload) => {
-  if (!payload || payload.cardType !== "knight") return null;
-  return {
-    playerId: payload.playerId,
-    knightsPlayed: payload.nextKnightsPlayed,
-    largestArmyOwnerId: payload.nextLargestArmyOwnerId ?? null
-  };
-};
-
 export const upsertKnightDisplayOverride = (current, override) => {
   if (!override?.playerId) return current ?? {};
   return {

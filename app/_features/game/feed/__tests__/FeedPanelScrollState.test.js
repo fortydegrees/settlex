@@ -7,7 +7,6 @@ import {
   handleFeedPanelFocus,
   handleFeedPanelMouseEnter,
   handleFeedPanelMouseLeave,
-  markFeedPanelManualScroll,
   handleFeedPanelResize,
   handleFeedPanelScroll,
   interruptFeedPanelAutoScroll,
@@ -43,7 +42,8 @@ describe("FeedPanelScrollState", () => {
     const state = createFeedPanelScrollState();
     const onIdleResume = vi.fn();
 
-    markFeedPanelManualScroll(state);
+    interruptFeedPanelAutoScroll(state);
+    handleFeedPanelScroll(state, { scrollHeight: 1000, clientHeight: 200, scrollTop: 400 });
     handleFeedPanelMouseEnter(state);
     handleFeedPanelMouseLeave(state, {
       idleMs: AUTO_SCROLL_IDLE_MS,
@@ -140,7 +140,8 @@ describe("FeedPanelScrollState", () => {
     const state = createFeedPanelScrollState();
     const onIdleResume = vi.fn();
 
-    markFeedPanelManualScroll(state);
+    interruptFeedPanelAutoScroll(state);
+    handleFeedPanelScroll(state, { scrollHeight: 1000, clientHeight: 200, scrollTop: 400 });
     handleFeedPanelFocus(state);
     handleFeedPanelBlur(state, {
       setTimeoutFn: setTimeout,
@@ -203,7 +204,8 @@ describe("return to the latest game event", () => {
       scrollTo({ top }) { this.scrollTop = top; handleFeedPanelScroll(state, this); } };
     const frames = [];
     vi.spyOn(performance, "now").mockReturnValue(100);
-    markFeedPanelManualScroll(state);
+    interruptFeedPanelAutoScroll(state);
+    handleFeedPanelScroll(state, el);
     forceFeedPanelAutoScroll(state, el, {
       behavior: "quick", requestAnimationFrameFn: (frame) => frames.push(frame),
     });

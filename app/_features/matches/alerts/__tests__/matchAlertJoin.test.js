@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   joinAlertMatch,
@@ -151,6 +151,34 @@ describe("resolveAlertMatch", () => {
 });
 
 describe("joinAlertMatch", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("can join using the route's cookie when local storage access is denied", async () => {
+    vi.stubGlobal("window", {
+      get localStorage() { throw new DOMException("Blocked", "SecurityError"); },
+    });
+    const fetchImpl = vi.fn()
+      .mockResolvedValueOnce(jsonResponse(validWaitingMatch))
+      .mockResolvedValueOnce(jsonResponse({ playerCredentials: "secret" }));
+
+    await expect(joinAlertMatch({ matchID: "match_1", fetchImpl })).resolves.toEqual({
+      status: "joined", matchID: "match_1", playerID: "1",
+    });
+  });
+
+  it("does not leave or join when storage prevents verifying the current bot seat", async () => {
+    vi.stubGlobal("window", {
+      get localStorage() { throw new DOMException("Blocked", "SecurityError"); },
+    });
+    const fetchImpl = vi.fn().mockResolvedValueOnce(jsonResponse(validWaitingMatch));
+
+    await expect(joinAlertMatch({
+      matchID: "match_1", fetchImpl, currentGame: { matchID: "bot_1", opponentType: "bot" },
+    })).resolves.toMatchObject({ status: "error" });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(fetchImpl).toHaveBeenCalledWith("/api/matches/match_1", { cache: "no-store" });
+  });
+
   it("keeps a guest in their bot game when a ranked notification is opened", async () => {
     const fetchImpl = vi.fn()
       .mockResolvedValueOnce(jsonResponse({ ...validWaitingMatch, metadata: { setupData: { modeId: "duel", matchKind: "public" } } }))

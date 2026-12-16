@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   LEFT_META_RAIL_DESKTOP_DEFAULT_WIDTH,
   LEFT_META_RAIL_DESKTOP_MAX_WIDTH,
@@ -25,7 +25,22 @@ const createMemoryStorage = (initialState = {}) => {
   };
 };
 
+afterEach(() => vi.unstubAllGlobals());
+
 describe("leftMetaRailPreferences", () => {
+  it("uses defaults and keeps local resize choices when storage access is denied", () => {
+    vi.stubGlobal("window", {
+      get localStorage() { throw new DOMException("Blocked", "SecurityError"); },
+    });
+    expect(readLeftMetaRailDesktopPrefs()).toMatchObject({
+      openPanels: ["log", "chat"],
+      panelWidth: LEFT_META_RAIL_DESKTOP_DEFAULT_WIDTH,
+    });
+    expect(writeLeftMetaRailDesktopPrefs(undefined, {
+      openPanels: ["chat"], panelWidth: 400, customWidth: true,
+    })).toMatchObject({ openPanels: ["chat"], panelWidth: 400, customWidth: true });
+  });
+
   it("clamps panel width to sane desktop bounds", () => {
     expect(clampLeftMetaRailDesktopPanelWidth(10)).toBe(
       LEFT_META_RAIL_DESKTOP_MIN_WIDTH

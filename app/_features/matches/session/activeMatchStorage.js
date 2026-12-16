@@ -1,11 +1,8 @@
-import { readBrowserStorage, writeBrowserStorage, removeBrowserStorage } from "../../../../lib/client/browserStorage.js";
+import { getLocalStorage, readBrowserStorage, writeBrowserStorage, removeBrowserStorage } from "../../../../lib/client/browserStorage.js";
 export const ACTIVE_MATCH_STORAGE_KEY = "settlehex:last-active-match";
 
 export const getCredentialsStorageKey = ({ matchID, playerID }) =>
   `settlehex:lobby:credentials:${matchID}:${playerID}`;
-
-const getDefaultStorage = () =>
-  typeof window === "undefined" ? null : window.localStorage;
 
 const normalizeRecord = (value) => {
   if (!value || typeof value !== "object") return null;
@@ -24,7 +21,7 @@ const normalizeRecord = (value) => {
   };
 };
 
-export function readLastActiveMatch(storage = getDefaultStorage()) {
+export function readLastActiveMatch(storage = getLocalStorage()) {
   try {
     const raw = readBrowserStorage(storage, ACTIVE_MATCH_STORAGE_KEY);
     if (!raw) return null;
@@ -34,7 +31,7 @@ export function readLastActiveMatch(storage = getDefaultStorage()) {
   }
 }
 
-export function writeLastActiveMatch(storage = getDefaultStorage(), record) {
+export function writeLastActiveMatch(storage = getLocalStorage(), record) {
   const normalized = normalizeRecord(record);
   if (!normalized) return;
 
@@ -45,7 +42,7 @@ export function writeLastActiveMatch(storage = getDefaultStorage(), record) {
   }
 }
 
-export function clearLastActiveMatch(storage = getDefaultStorage()) {
+export function clearLastActiveMatch(storage = getLocalStorage()) {
   try {
     removeBrowserStorage(storage, ACTIVE_MATCH_STORAGE_KEY);
   } catch (err) {

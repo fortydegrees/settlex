@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   createKnightDisplayOverride,
-  releaseKnightDisplayOverride,
   removeKnightDisplayOverride,
   upsertKnightDisplayOverride
 } from "../devCardPlayPresentation";
@@ -24,12 +23,11 @@ describe("dev card play presentation helpers", () => {
     });
   });
 
-  it("can describe the canonical post-play values", () => {
-    expect(releaseKnightDisplayOverride(payload)).toEqual({
-      playerId: "0",
-      knightsPlayed: 3,
-      largestArmyOwnerId: "0"
-    });
+  it("releases only the resolving knight so the live totals can show through", () => {
+    const other = createKnightDisplayOverride({ ...payload, playerId: "1" });
+    const frozen = upsertKnightDisplayOverride({ "1": other }, createKnightDisplayOverride(payload));
+    expect(removeKnightDisplayOverride(frozen, "0")).toEqual({ "1": other });
+    expect(frozen["0"].knightsPlayed).toBe(2);
   });
 
   it("upserts and removes overrides by player id", () => {

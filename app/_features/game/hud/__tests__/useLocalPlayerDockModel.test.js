@@ -25,6 +25,19 @@ function renderTradeModel(overrides = {}) {
 }
 
 describe("useLocalPlayerDockModel helpers", () => {
+  it("warns above the discard limit only once incoming resources reach the hand", () => {
+    const core = createEmptyState(["0", "1"]);
+    core.phase = "normal";
+    core.ruleset = { ...core.ruleset, discardLimit: 7 };
+    core.playerStateById["0"].resources = Array(8).fill(ResourceType.WOOD);
+    const hand = {
+      G: { core, coreTopology: buildTopology([]) },
+      player: { ...core.playerStateById["0"], id: "0" },
+    };
+    expect(renderTradeModel({ ...hand, pendingPayout: { total: 1, resources: { Wood: 1 } } }).isOverLimit).toBe(false);
+    expect(renderTradeModel(hand).isOverLimit).toBe(true);
+  });
+
   it("disables Road Building when the player has no legal edge", () => {
     const core = createEmptyState(["0", "1"]);
     core.phase = "normal";

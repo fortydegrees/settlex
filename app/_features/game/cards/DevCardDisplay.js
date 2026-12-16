@@ -8,7 +8,6 @@ import React, {
 import Image from "../../../ui/NextImage";
 import "../../theme/hudGlass.css";
 import "./DevCardDisplay.css";
-import { getBadgeClasses } from "./CardStackStyles";
 import {
   DEV_CARD_SVGS,
   DEV_CARD_TEXT,
@@ -185,7 +184,6 @@ export const DevCardDisplay = ({
   playableCountsByType = {},
   onPlayCard,
   activeCardType,
-  showCountBadge = false,
   badgeMinCount = 3,
   containerRef = null,
   forceMount = false,
@@ -346,9 +344,6 @@ export const DevCardDisplay = ({
             />
           ))}
         </div>
-        {showCountBadge && cards.length > 0 && (
-          <div className={getBadgeClasses("default")}><AnimatedCount value={cards.length} /></div>
-        )}
       </div>
     </TooltipProvider>
   );

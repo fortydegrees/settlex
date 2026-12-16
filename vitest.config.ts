@@ -15,6 +15,8 @@ export default defineConfig({
       "**/.git/**",
       "**/.next/**",
       "**/.worktrees/**",
+      "**/.claude/worktrees/**",
+      "**/.superpowers/asset-spikes/**",
       "**/game-core/dist/**",
       "**/coverage/**"
     ]

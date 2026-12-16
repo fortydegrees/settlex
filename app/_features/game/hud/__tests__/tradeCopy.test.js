@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { tradeGiveCaption, tradeHint } from "../tradeCopy";
+import { tradeHint } from "../tradeCopy";
 
-const rates = { Wood: 4, Brick: 3, Sheep: 2, Wheat: 4, Ore: 4 };
-const view = (give, receive, capacity) => ({ trade: { give, receive }, rates, capacity });
+const view = (give, receive, capacity) => ({ trade: { give, receive }, capacity });
 
 describe("trade drawer copy", () => {
   it("asks for a give card first, then the picks, then summarises the trade", () => {
@@ -18,11 +17,8 @@ describe("trade drawer copy", () => {
     expect(tradeHint(view(giving, ["Sheep"], 2))).toBe("1 of 2 selected. Choose 1 more.");
   });
 
-  it("names the source of each given kind's rate", () => {
-    expect(tradeGiveCaption(view([], [], 0))).toBe("You give");
-    const caption = tradeGiveCaption(view(["Wood", "Brick", "Sheep"], [], 0));
-    expect(caption).toContain("bank 4:1");
-    expect(caption).toContain("port 3:1");
-    expect(caption).toContain("sheep port 2:1");
+  it("summarises mixed trades and groups repeated picks", () => {
+    const giving = ["Brick", "Brick", "Brick", "Sheep", "Sheep"];
+    expect(tradeHint(view(giving, ["Ore", "Ore"], 2))).toBe("3 brick and 2 sheep for 2 ore");
   });
 });

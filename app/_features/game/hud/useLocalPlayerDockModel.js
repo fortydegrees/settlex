@@ -313,7 +313,6 @@ export function useLocalPlayerDockModel({
     resourceCounts,
     rollEnabled,
     showDevCardBay,
-    totalResources,
     turnControlMode,
     visibleDevCards,
   };

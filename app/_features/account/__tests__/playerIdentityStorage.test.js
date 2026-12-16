@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildSuggestedPlayerIdentity,
-  readStoredPlayerIdentity,
-  writeStoredPlayerIdentity,
+  clearStoredPlayerIdentity,
 } from "../playerIdentityStorage";
 
 const createStorage = () => {
@@ -35,19 +34,34 @@ describe("playerIdentityStorage", () => {
     });
   });
 
-  it("reads and writes stored identity values with normalized colors", () => {
+  it("clears old and migrated lobby profiles without removing seat credentials", () => {
     const storage = createStorage();
+    storage.setItem("settlehex:lobby:playerName", "Ada");
+    storage.setItem("catana:lobby:playerEmoji", "🤠");
+    storage.setItem("settlehex:storage-imported:lobby:playerColor", "blue");
+    storage.setItem("settlehex:lobby:credentials:match:1", "seat");
 
-    writeStoredPlayerIdentity(storage, {
-      name: "Ada",
-      emoji: "🤠",
-      color: "blue",
-    });
+    clearStoredPlayerIdentity(storage);
 
-    expect(readStoredPlayerIdentity(storage)).toEqual({
-      name: "Ada",
-      emoji: "🤠",
-      color: "royal",
-    });
+    for (const field of ["playerName", "playerEmoji", "playerColor"]) {
+      expect(storage.getItem(`settlehex:lobby:${field}`)).toBeNull();
+      expect(storage.getItem(`catana:lobby:${field}`)).toBeNull();
+      expect(storage.getItem(`settlehex:storage-imported:lobby:${field}`)).toBeNull();
+    }
+    expect(storage.getItem("settlehex:lobby:credentials:match:1")).toBe("seat");
+  });
+
+  it("still clears every field if the browser refuses to save deletion markers", () => {
+    const storage = createStorage();
+    storage.setItem("settlehex:lobby:playerName", "Ada");
+    storage.setItem("settlehex:lobby:playerEmoji", "🤠");
+    storage.setItem("settlehex:lobby:playerColor", "blue");
+    storage.setItem = () => { throw new Error("quota"); };
+
+    clearStoredPlayerIdentity(storage);
+
+    expect(storage.getItem("settlehex:lobby:playerName")).toBeNull();
+    expect(storage.getItem("settlehex:lobby:playerEmoji")).toBeNull();
+    expect(storage.getItem("settlehex:lobby:playerColor")).toBeNull();
   });
 });

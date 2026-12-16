@@ -103,11 +103,3 @@ export async function createPushSubscription({
     applicationServerKey: urlBase64ToUint8Array(publicKey),
   });
 }
-
-export async function removeCurrentPushSubscription({
-  navigatorLike = globalThis.navigator,
-} = {}) {
-  const subscription = await getCurrentPushSubscription({ navigatorLike });
-  if (!subscription) return false;
-  return subscription.unsubscribe();
-}

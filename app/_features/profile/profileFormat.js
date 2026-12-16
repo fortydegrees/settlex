@@ -43,11 +43,6 @@ export const formatDuration = (ms) => {
 export const formatScore = ({ player, opponent } = {}) =>
   player == null || opponent == null ? "—" : `${player}–${opponent}`;
 
-export const scoreLabel = ({ player, opponent } = {}, result) =>
-  player == null || opponent == null
-    ? "Score unavailable"
-    : `${resultLabel(result)} ${player} to ${opponent}`;
-
 export const formatWinRate = (winRate) => (winRate == null ? "—" : `${winRate}%`);
 
 export const formatGameCount = (count) => `${count} game${count === 1 ? "" : "s"}`;

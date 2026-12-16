@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   ACTIVE_MATCH_STORAGE_KEY,
   clearLastActiveMatch,
@@ -23,7 +23,18 @@ function createMemoryStorage(initialEntries = {}) {
   };
 }
 
+afterEach(() => vi.unstubAllGlobals());
+
 describe("activeMatchStorage", () => {
+  it("skips recovery storage when the browser denies access to localStorage", () => {
+    vi.stubGlobal("window", {
+      get localStorage() { throw new DOMException("Blocked", "SecurityError"); },
+    });
+    expect(readLastActiveMatch()).toBeNull();
+    expect(() => writeLastActiveMatch(undefined, { matchID: "abc", playerID: "1" })).not.toThrow();
+    expect(() => clearLastActiveMatch()).not.toThrow();
+  });
+
   it("builds the seat credential key", () => {
     expect(
       getCredentialsStorageKey({ matchID: "abc", playerID: "1" })

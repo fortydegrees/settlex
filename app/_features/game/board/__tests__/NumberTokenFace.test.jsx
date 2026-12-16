@@ -10,6 +10,8 @@ describe("board number artwork", () => {
       const face = renderToStaticMarkup(<NumberTokenFace number={number} />);
       expect(face).toContain('role="img"');
       expect(face).toContain(`aria-label="${number}, ${count} ${count === 1 ? "pip" : "pips"}"`);
+      expect(face).toContain(`fill="${count === 5 ? "#dc2626" : "#000"}"`);
+      expect(face).toContain("<path");
       expect(face).not.toContain("<text");
     }
   );

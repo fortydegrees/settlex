@@ -42,7 +42,15 @@ describe("turn controls while an earlier frame is animating", () => {
     expect(getBoardPlayerAction(frame("main", "postRoll"), "0", null)).toBeNull();
   });
 
-  it("retains the presented frame for replay and unrelated moves within post-roll", () => {
+  it("keeps the replay frame and ignores the selected action even from the acting seat", () => {
+    const replay = { ...frame("main", "preRoll"), isReplay: true };
+    const live = frame("main", "roadBuilding");
+    const turn = getTurnInteractionFrame(replay, live);
+    expect(turn).toBe(replay);
+    expect(getBoardPlayerAction(turn, "0", "road")).toBeNull();
+  });
+
+  it("retains the presented frame for unrelated moves within post-roll", () => {
     const presented = frame("main", "postRoll");
     expect(getTurnInteractionFrame(presented, frame("main", "postRoll"))).toBe(presented);
     expect(getTurnInteractionFrame(presented, null)).toBe(presented);

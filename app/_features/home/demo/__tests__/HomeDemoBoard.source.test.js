@@ -70,11 +70,7 @@ describe("Home demo board source", () => {
     expect(posterCssSource).toContain("margin-top: calc(var(--home-poster-size) / 1.66)");
     expect(posterCssSource).toContain("border-radius: 0.125rem");
     expect(posterCssSource).toContain("border-radius: 0.375rem");
-    expect(posterCssSource).toContain("margin-top: calc(var(--home-poster-size) * 0.25)");
-    expect(posterCssSource).toContain("font-size: calc(var(--home-poster-size) * 0.4)");
-    expect(posterCssSource).toContain("font-size: calc(var(--home-poster-size) * 0.18)");
-    expect(posterCssSource).toContain("drop-shadow(0 4px 3px");
-    expect(posterCssSource).toContain("font-weight: 700");
+    // Number and pip appearance is covered by the shared NumberTokenFace render tests.
     expect(posterCssSource).toContain("transform: translate(-110%, -50%)");
     expect(posterSource).toContain("robberShadow");
     expect(posterCssSource).toContain(".robberShadow");
