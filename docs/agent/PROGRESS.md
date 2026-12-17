@@ -1,5 +1,17 @@
 # Current integration progress
 
+## 2026-12-17 Development card sharpness
+
+Reproduced the blurred Year of Plenty artwork in macOS WebKit at 2× on
+`/dev/sandbox?viewportWall=1&preset=dev-card-ready&resources=cards&viewerSeat=0`
+at 1440×900. Compared the corrected card at the same magnification and
+reviewed all 134 tracked SVGs, including the 12 card faces and backs.
+Compared the three affected symbols in `public/svgs/plus/` before and
+after clipping their shading to vector outlines.
+In Chrome and Playwright WebKit, sampled hover in, out and reversal,
+checked the stationary reduced-motion state and opened and closed the tray
+at 320×640, 390×844 and 430×932.
+
 ## 2026-12-16 Live avatar reactions
 
 Hover your avatar or focus it and press ArrowUp. Click for your profile.

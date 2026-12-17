@@ -32,10 +32,15 @@ checked on 10 November 2026. Upstream paths are relative to `assets/`.
 | `public/svgs/palette-themes/emoji/icon_sheep.svg` | `Ewe/Flat/ewe_flat.svg` |
 | `public/svgs/palette-themes/emoji/icon_wheat.svg` | `Sheaf of rice/Flat/sheaf_of_rice_flat.svg` |
 | `public/svgs/palette-themes/emoji/icon_wood.svg` | `Wood/Flat/wood_flat.svg` |
-| `public/svgs/plus/check_mark_button.svg` | `Check mark button/Color/check_mark_button_color.svg` |
-| `public/svgs/plus/circled_m.svg` | `Circled m/Color/circled_m_color.svg` |
 | `public/svgs/plus/plus.svg` | `Plus/Color/plus_color.svg` |
 
+These symbols use the same revision with local changes to keep their
+edges sharp around filtered shading in WebKit.
+
+| Adapted file | Upstream file |
+| --- | --- |
+| `public/svgs/plus/check_mark_button.svg` | `Check mark button/Color/check_mark_button_color.svg` |
+| `public/svgs/plus/circled_m.svg` | `Circled m/Color/circled_m_color.svg` |
 
 The player avatar SVGs below use the same upstream revision. The MIT notice
 is also served with the [avatar artwork](../public/svgs/avatars/LICENSE.txt).
@@ -78,8 +83,8 @@ WebP at quality 90, alpha quality 100 and effort 4, and name each file for
 the first 12 hex digits of the encoded file’s SHA-256.
 
 `public/svgs/plus/circled_plus_green copy.svg` also retains path geometry from
-Fluent Emoji's Plus and Circled m artwork, with local composition and colour
-changes. The upstream notice applies to the retained Microsoft artwork.
+Fluent Emoji's Plus and Circled m artwork, with local composition, colour
+and shading changes. The upstream notice applies to the retained Microsoft artwork.
 This mapping records verified sources; it is not a complete provenance inventory
 for every SVG in the repository.
 

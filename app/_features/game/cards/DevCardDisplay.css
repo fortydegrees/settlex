@@ -89,7 +89,6 @@
     box-shadow var(--settlehex-ui-motion-fade),
     translate var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle);
   width: 52px;
-  will-change: transform;
 }
 
 /* Keyboard-only ring (the input attribute turns the style off for pointers). */

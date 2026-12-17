@@ -52,16 +52,6 @@
        gradientUnits="userSpaceOnUse" />
     <radialGradient
        xlink:href="#b"
-       id="C"
-       cx="277.68"
-       cy="224.67"
-       r="143.21"
-       fx="277.68"
-       fy="224.67"
-       gradientTransform="matrix(1.3888,0.9218,-0.8162,1.2297,62.75,-312)"
-       gradientUnits="userSpaceOnUse" />
-    <radialGradient
-       xlink:href="#b"
        id="D"
        cx="277.68"
        cy="224.67"
@@ -92,16 +82,6 @@
        r="143.21" />
     <radialGradient
        xlink:href="#b"
-       id="q"
-       gradientUnits="userSpaceOnUse"
-       gradientTransform="matrix(1.3888,0.9218,-0.8162,1.2297,62.75,-312)"
-       cx="277.68"
-       cy="224.67"
-       fx="277.68"
-       fy="224.67"
-       r="143.21" />
-    <radialGradient
-       xlink:href="#b"
        id="s"
        gradientUnits="userSpaceOnUse"
        gradientTransform="matrix(1.3888,0.9218,-0.8162,1.2297,62.75,-312)"
@@ -129,16 +109,6 @@
        cy="326.48"
        fx="343.3"
        fy="326.48"
-       r="143.21" />
-    <radialGradient
-       xlink:href="#b"
-       id="x"
-       gradientUnits="userSpaceOnUse"
-       gradientTransform="matrix(1.3888,0.9218,-0.8162,1.2297,62.75,-312)"
-       cx="277.68"
-       cy="224.67"
-       fx="277.68"
-       fy="224.67"
        r="143.21" />
     <radialGradient
        xlink:href="#b"
@@ -247,210 +217,12 @@
        y1="707.85"
        x2="522.43"
        y2="707.85" />
-    <filter
-       id="o"
-       width="1.6656777"
-       height="1.4525319"
-       x="-0.40097255"
-       y="-0.23640924"
-       style="color-interpolation-filters:sRGB">
-      <feFlood
-         flood-color="#676767"
-         flood-opacity=".5"
-         result="flood"
-         id="feFlood10" />
-      <feGaussianBlur
-         in="SourceGraphic"
-         result="blur"
-         stdDeviation="17.96"
-         id="feGaussianBlur10" />
-      <feOffset
-         dx="-24.46"
-         dy="-4.46"
-         in="blur"
-         result="offset"
-         id="feOffset10" />
-      <feComposite
-         in="flood"
-         in2="offset"
-         operator="out"
-         result="comp1"
-         id="feComposite10" />
-      <feComposite
-         in="comp1"
-         in2="SourceGraphic"
-         operator="atop"
-         result="fbSourceGraphic"
-         id="feComposite11" />
-      <feColorMatrix
-         in="fbSourceGraphic"
-         result="fbSourceGraphicAlpha"
-         values="0 0 0 -1 0 0 0 0 -1 0 0 0 0 -1 0 0 0 0 1 0"
-         id="feColorMatrix11" />
-      <feFlood
-         flood-color="#9c9c9c"
-         flood-opacity=".5"
-         result="flood"
-         id="feFlood11" />
-      <feGaussianBlur
-         in="fbSourceGraphic"
-         result="blur"
-         stdDeviation="17.96"
-         id="feGaussianBlur11" />
-      <feOffset
-         dx="-24.46"
-         dy="-4.46"
-         in="blur"
-         result="offset"
-         id="feOffset11" />
-      <feComposite
-         in="flood"
-         in2="offset"
-         operator="out"
-         result="comp1"
-         id="feComposite12" />
-      <feComposite
-         in="comp1"
-         in2="fbSourceGraphic"
-         operator="atop"
-         result="comp2"
-         id="feComposite13" />
-    </filter>
-    <filter
-       id="d"
-       width="1.8008969"
-       height="1.6084193"
-       x="-0.45508634"
-       y="-0.2805913"
-       style="color-interpolation-filters:sRGB">
-      <feFlood
-         flood-color="#676767"
-         flood-opacity=".5"
-         result="flood"
-         id="feFlood13" />
-      <feGaussianBlur
-         in="SourceGraphic"
-         result="blur"
-         stdDeviation="17.96"
-         id="feGaussianBlur13" />
-      <feOffset
-         dx="-24.46"
-         dy="-4.46"
-         in="blur"
-         result="offset"
-         id="feOffset13" />
-      <feComposite
-         in="flood"
-         in2="offset"
-         operator="out"
-         result="comp1"
-         id="feComposite14" />
-      <feComposite
-         in="comp1"
-         in2="SourceGraphic"
-         operator="atop"
-         result="fbSourceGraphic"
-         id="feComposite15" />
-      <feColorMatrix
-         in="fbSourceGraphic"
-         result="fbSourceGraphicAlpha"
-         values="0 0 0 -1 0 0 0 0 -1 0 0 0 0 -1 0 0 0 0 1 0"
-         id="feColorMatrix15" />
-      <feFlood
-         flood-color="#9c9c9c"
-         flood-opacity=".5"
-         result="flood"
-         id="feFlood15" />
-      <feGaussianBlur
-         in="fbSourceGraphic"
-         result="blur"
-         stdDeviation="17.96"
-         id="feGaussianBlur15" />
-      <feOffset
-         dx="-24.46"
-         dy="-4.46"
-         in="blur"
-         result="offset"
-         id="feOffset15" />
-      <feComposite
-         in="flood"
-         in2="offset"
-         operator="out"
-         result="comp1"
-         id="feComposite16" />
-      <feComposite
-         in="comp1"
-         in2="fbSourceGraphic"
-         operator="atop"
-         result="fbSourceGraphic"
-         id="feComposite17" />
-      <feColorMatrix
-         in="fbSourceGraphic"
-         result="fbSourceGraphicAlpha"
-         values="0 0 0 -1 0 0 0 0 -1 0 0 0 0 -1 0 0 0 0 1 0"
-         id="feColorMatrix17" />
-      <feFlood
-         flood-color="#616161"
-         flood-opacity=".5"
-         result="flood"
-         id="feFlood17" />
-      <feGaussianBlur
-         in="fbSourceGraphic"
-         result="blur"
-         stdDeviation="11.77"
-         id="feGaussianBlur17" />
-      <feOffset
-         dx="9.69"
-         dy="29.69"
-         in="blur"
-         result="offset"
-         id="feOffset17" />
-      <feComposite
-         in="flood"
-         in2="offset"
-         operator="in"
-         result="comp1"
-         id="feComposite18" />
-      <feComposite
-         in="fbSourceGraphic"
-         in2="comp1"
-         result="comp2"
-         id="feComposite19" />
-    </filter>
-    <filter
-       id="r"
-       width="1.3455344"
-       height="1.4289783"
-       x="-0.15556795"
-       y="-0.15917755"
-       style="color-interpolation-filters:sRGB">
-      <feFlood
-         flood-color="#626262"
-         flood-opacity=".51"
-         result="flood"
-         id="feFlood19" />
-      <feGaussianBlur
-         in="SourceGraphic"
-         result="blur"
-         stdDeviation="18.58"
-         id="feGaussianBlur19" />
-      <feOffset
-         dx="9.86"
-         dy="30.99"
-         in="blur"
-         result="offset"
-         id="feOffset19" />
-      <feComposite
-         in="flood"
-         in2="offset"
-         operator="in"
-         result="comp1"
-         id="feComposite20" />
-      <feComposite
-         in="SourceGraphic"
-         in2="comp1"
-         result="comp2"
-         id="feComposite21" />
+    <radialGradient id="rim" cx=".43" cy=".49" r=".57">
+      <stop offset=".7" stop-color="#828282" stop-opacity="0"/>
+      <stop offset="1" stop-color="#828282" stop-opacity=".72"/>
+    </radialGradient>
+    <filter id="headShadow" x="-25%" y="-25%" width="150%" height="150%" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="18.58"/>
     </filter>
     <clipPath
        id="i"
@@ -468,7 +240,6 @@
          cy="464.23"
          rx="179.5"
          ry="219.85"
-         style="display:inline;fill:url(#d);stroke-width:3.32043;stroke-linecap:round;stroke-linejoin:bevel;paint-order:stroke markers fill;filter:url(#d)"
          id="ellipse21" />
     </clipPath>
   </defs>
@@ -502,23 +273,17 @@
          clip-path="url(#i)"
          rx="179.5"
          ry="219.85001"
-         style="display:inline;fill:url(#j);stroke-width:7.05692;stroke-linecap:round;stroke-linejoin:bevel;stroke-dasharray:none;paint-order:stroke markers fill;filter:url(#k)"
+         style="display:inline;fill:url(#j);stroke-width:7.05692;stroke-linecap:round;stroke-linejoin:bevel;stroke-dasharray:none;paint-order:stroke markers fill"
          id="ellipse25" />
       <ellipse
          cx="324.95999"
          cy="464.29001"
          rx="179.5"
          ry="219.85001"
-         style="display:inline;opacity:1;fill:url(#n);stroke:#808080;stroke-width:17.6423;stroke-linecap:round;stroke-linejoin:bevel;stroke-dasharray:none;stroke-opacity:1;paint-order:stroke markers fill;filter:url(#o)"
+         style="display:inline;opacity:1;fill:url(#n);stroke:#808080;stroke-width:17.6423;stroke-linecap:round;stroke-linejoin:bevel;stroke-dasharray:none;stroke-opacity:1;paint-order:stroke markers fill"
          id="ellipse26" />
-      <ellipse
-         cx="325.54999"
-         cy="263.85999"
-         clip-path="url(#p)"
-         rx="143.32001"
-         ry="140.07001"
-         style="display:inline;fill:url(#q);stroke-width:7.05692;stroke-linecap:round;stroke-linejoin:bevel;stroke-dasharray:none;paint-order:stroke markers fill;filter:url(#r)"
-         id="ellipse27" />
+      <ellipse cx="324.96" cy="464.29" rx="179.5" ry="219.85" fill="url(#rim)"/>
+      <ellipse cx="335.41" cy="294.85" rx="143.32" ry="140.07" clip-path="url(#p)" fill="#626262" opacity=".51" filter="url(#headShadow)"/>
       <ellipse
          cx="325.54999"
          cy="263.85999"
@@ -553,23 +318,17 @@
          clip-path="url(#i)"
          rx="179.5"
          ry="219.85001"
-         style="display:inline;fill:url(#v);stroke-width:7.05692;stroke-linecap:round;stroke-linejoin:bevel;stroke-dasharray:none;paint-order:stroke markers fill;filter:url(#k)"
+         style="display:inline;fill:url(#v);stroke-width:7.05692;stroke-linecap:round;stroke-linejoin:bevel;stroke-dasharray:none;paint-order:stroke markers fill"
          id="ellipse31" />
       <ellipse
          cx="324.95999"
          cy="464.29001"
          rx="179.5"
          ry="219.85001"
-         style="display:inline;opacity:1;fill:url(#w);stroke:#808080;stroke-width:17.6423;stroke-linecap:round;stroke-linejoin:bevel;stroke-dasharray:none;stroke-opacity:1;paint-order:stroke markers fill;filter:url(#o)"
+         style="display:inline;opacity:1;fill:url(#w);stroke:#808080;stroke-width:17.6423;stroke-linecap:round;stroke-linejoin:bevel;stroke-dasharray:none;stroke-opacity:1;paint-order:stroke markers fill"
          id="ellipse32" />
-      <ellipse
-         cx="325.54999"
-         cy="263.85999"
-         clip-path="url(#p)"
-         rx="143.32001"
-         ry="140.07001"
-         style="display:inline;fill:url(#x);stroke-width:7.05692;stroke-linecap:round;stroke-linejoin:bevel;stroke-dasharray:none;paint-order:stroke markers fill;filter:url(#r)"
-         id="ellipse33" />
+      <ellipse cx="324.96" cy="464.29" rx="179.5" ry="219.85" fill="url(#rim)"/>
+      <ellipse cx="335.41" cy="294.85" rx="143.32" ry="140.07" clip-path="url(#p)" fill="#626262" opacity=".51" filter="url(#headShadow)"/>
       <ellipse
          cx="325.54999"
          cy="263.85999"
@@ -604,23 +363,17 @@
          clip-path="url(#i)"
          rx="179.5"
          ry="219.85001"
-         style="display:inline;fill:url(#k);stroke-width:7.05692;stroke-linecap:round;stroke-linejoin:bevel;stroke-dasharray:none;paint-order:stroke markers fill;filter:url(#k)"
+         style="display:inline;fill:url(#k);stroke-width:7.05692;stroke-linecap:round;stroke-linejoin:bevel;stroke-dasharray:none;paint-order:stroke markers fill"
          id="ellipse37" />
       <ellipse
          cx="324.95999"
          cy="464.29001"
          rx="179.5"
          ry="219.85001"
-         style="display:inline;opacity:1;fill:url(#B);stroke:#808080;stroke-width:17.6423;stroke-linecap:round;stroke-linejoin:bevel;stroke-dasharray:none;stroke-opacity:1;paint-order:stroke markers fill;filter:url(#o)"
+         style="display:inline;opacity:1;fill:url(#B);stroke:#808080;stroke-width:17.6423;stroke-linecap:round;stroke-linejoin:bevel;stroke-dasharray:none;stroke-opacity:1;paint-order:stroke markers fill"
          id="ellipse38" />
-      <ellipse
-         cx="325.54999"
-         cy="263.85999"
-         clip-path="url(#p)"
-         rx="143.32001"
-         ry="140.07001"
-         style="display:inline;fill:url(#C);stroke-width:7.05692;stroke-linecap:round;stroke-linejoin:bevel;stroke-dasharray:none;paint-order:stroke markers fill;filter:url(#r)"
-         id="ellipse39" />
+      <ellipse cx="324.96" cy="464.29" rx="179.5" ry="219.85" fill="url(#rim)"/>
+      <ellipse cx="335.41" cy="294.85" rx="143.32" ry="140.07" clip-path="url(#p)" fill="#626262" opacity=".51" filter="url(#headShadow)"/>
       <ellipse
          cx="325.54999"
          cy="263.85999"

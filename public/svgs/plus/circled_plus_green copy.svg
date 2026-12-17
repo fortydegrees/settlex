@@ -10,7 +10,7 @@
    inkscape:version="1.4.3 (0d15f75, 2025-12-25)"
    xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
    xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
-   xmlns="http://www.w3.org/2000/svg"
+   xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
    xmlns:svg="http://www.w3.org/2000/svg">
   <sodipodi:namedview
      id="namedview16"
@@ -30,13 +30,16 @@
      inkscape:window-y="25"
      inkscape:window-maximized="0"
      inkscape:current-layer="svg16" />
+  <!-- Keep a solid vector edge around the inner shading in WebKit. -->
+  <clipPath id="faceEdge"><use xlink:href="#path1"/></clipPath>
   <g
-     filter="url(#filter0_iii_circled_plus_green)"
+     clip-path="url(#faceEdge)"
      id="g1">
     <path
        d="M15.6023 30.1939C23.3343 30.1939 29.6023 23.9259 29.6023 16.1939C29.6023 8.46189 23.3343 2.19388 15.6023 2.19388C7.87031 2.19388 1.60229 8.46189 1.60229 16.1939C1.60229 23.9259 7.87031 30.1939 15.6023 30.1939Z"
        fill="url(#paint0_linear_circled_plus_green)"
        id="path1" />
+    <use xlink:href="#path1" filter="url(#filter0_iii_circled_plus_green)"/>
   </g>
   <g
      filter="url(#filter1_f_circled_plus_green)"
@@ -50,8 +53,9 @@
          id="path2" />
     </g>
   </g>
+  <clipPath id="markEdge"><use xlink:href="#path3" transform="translate(8 8) scale(.5)"/></clipPath>
   <g
-     filter="url(#filter2_ii_circled_plus_green)"
+     clip-path="url(#markEdge)"
      id="g5"
      transform="matrix(1.1608392,0,0,1.1608392,-2.5734272,-2.5734272)">
     <g
@@ -62,6 +66,7 @@
          fill="#fcf2ff"
          id="path3" />
     </g>
+    <use xlink:href="#g4" filter="url(#filter2_ii_circled_plus_green)"/>
   </g>
   <defs
      id="defs16">

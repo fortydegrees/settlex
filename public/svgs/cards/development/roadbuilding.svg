@@ -153,123 +153,6 @@
        y1="431"
        x2="982"
        y2="1169" />
-    <filter
-       style="color-interpolation-filters:sRGB"
-       id="filter104"
-       x="-0.10428728"
-       y="-0.059260383"
-       width="1.1842496"
-       height="1.1185208">
-      <feFlood
-         result="flood"
-         in="SourceGraphic"
-         flood-opacity="0.639216"
-         flood-color="rgb(0,0,0)"
-         id="feFlood103" />
-      <feGaussianBlur
-         result="blur"
-         in="SourceGraphic"
-         stdDeviation="40.247677"
-         id="feGaussianBlur103" />
-      <feOffset
-         result="offset"
-         in="blur"
-         dx="-29.384615"
-         dy="-0.000000"
-         id="feOffset103" />
-      <feComposite
-         result="comp1"
-         operator="in"
-         in="flood"
-         in2="offset"
-         id="feComposite103" />
-      <feComposite
-         result="comp2"
-         operator="atop"
-         in="comp1"
-         in2="comp1"
-         id="feComposite104" />
-    </filter>
-    <filter
-       id="cardShadow"
-       x="-120"
-       y="-80"
-       width="1500"
-       height="1950"
-       filterUnits="userSpaceOnUse"
-       color-interpolation-filters="sRGB">
-      <feFlood
-         flood-opacity="0.28"
-         flood-color="#8b541c"
-         result="flood"
-         id="feFlood104" />
-      <feComposite
-         in="flood"
-         in2="SourceAlpha"
-         operator="in"
-         result="shadowColor"
-         id="feComposite105" />
-      <feGaussianBlur
-         in="shadowColor"
-         stdDeviation="42"
-         result="shadowBlur"
-         id="feGaussianBlur104" />
-      <feOffset
-         in="shadowBlur"
-         dx="0"
-         dy="36"
-         result="shadowOffset"
-         id="feOffset104" />
-      <feMerge
-         id="feMerge104">
-        <feMergeNode
-           in="shadowOffset"
-           id="feMergeNode104" />
-        <feMergeNode
-           in="SourceGraphic"
-           id="feMergeNode105" />
-      </feMerge>
-    </filter>
-    <filter
-       id="textShadow"
-       x="200"
-       y="220"
-       width="760"
-       height="520"
-       filterUnits="userSpaceOnUse"
-       color-interpolation-filters="sRGB">
-      <feFlood
-         flood-opacity="0.16"
-         flood-color="#8b541c"
-         result="flood"
-         id="feFlood105" />
-      <feComposite
-         in="flood"
-         in2="SourceAlpha"
-         operator="in"
-         result="shadowColor"
-         id="feComposite106" />
-      <feGaussianBlur
-         in="shadowColor"
-         stdDeviation="18"
-         result="shadowBlur"
-         id="feGaussianBlur105" />
-      <feOffset
-         in="shadowBlur"
-         dx="0"
-         dy="16"
-         result="shadowOffset"
-         id="feOffset105" />
-      <feMerge
-         id="feMerge105">
-        <feMergeNode
-           in="shadowOffset"
-           id="feMergeNode106" />
-        <feMergeNode
-           in="SourceGraphic"
-           id="feMergeNode107" />
-      </feMerge>
-    </filter>
     <clipPath
        clipPathUnits="userSpaceOnUse"
        id="clipPath183">
@@ -324,6 +207,14 @@
          stop-color="#eadcb2"
          id="stop3" />
     </linearGradient>
+    <!-- Outfit Medium outlines. Keep the foreground outside the shadow filter for WebKit. -->
+    <g id="label">
+      <path transform="translate(370.97305 612.05713) scale(.494003 -.494003)" d="M365 0 227 203 207 221 21 480H154L277 302L296 285L497 0ZM12 0 206 269 270 190 140 0ZM306 223 241 301 361 480H488Z"/>
+      <path transform="translate(646.91052 649.9903) scale(.494003 -.494003)" d="M28 68 286 342Q318 376 338 403T367 454 376 503Q376 550 345.5 576.5T268 603Q218 603 180 578T112 500L32 566Q73 637 133 673.5T272 710Q337 710 386 684T462 611.5 489 504Q489 460 478.5 425.5T443 356.5 374 276L176 71ZM28 0V68L127 103H503V0Z"/>
+    </g>
+    <filter id="labelShadow" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="18"/>
+    </filter>
   </defs>
   <g
      id="g28">
@@ -357,16 +248,8 @@
        stroke-linejoin="bevel"
        id="rect26" />
   </g>
-  <text
-     style="font-weight:500;font-size:494.003px;font-family:Outfit;-inkscape-font-specification:'Outfit Medium';text-align:center;fill:#ecdfb9;stroke:#f2d676;stroke-width:0.993933;stroke-linecap:round;stroke-linejoin:round;paint-order:stroke markers fill;filter:url(#textShadow)"
-     x="646.91052"
-     y="649.9903"
-     id="text2">2</text>
-  <text
-     style="font-weight:500;font-size:494.003px;font-family:Outfit;-inkscape-font-specification:'Outfit Medium';text-align:center;fill:#ecdfb9;stroke:#f2d676;stroke-width:0.993933;stroke-linecap:round;stroke-linejoin:round;paint-order:stroke markers fill;filter:url(#textShadow)"
-     x="370.97305"
-     y="612.05713"
-     id="text3">x</text>
+  <use xlink:href="#label" y="16" fill="#8b541c" opacity=".16" filter="url(#labelShadow)"/>
+  <use xlink:href="#label" fill="#ecdfb9" stroke="#f2d676" stroke-width="2" stroke-linejoin="round" paint-order="stroke fill"/>
   <path
      d="M 395.62057,1390.6988 740.65758,793.07718 q 9.01915,-15.62163 28.68092,-18.31333 l 30.29911,-3.82315 q 17.41941,-2.05617 30.53379,5.51542 13.1144,7.5716 20.03971,23.68321 l 11.84075,28.14762 q 7.02753,18.10576 -1.98947,33.72366 L 515.02108,1459.6397 q -8.81021,15.2597 -28.00186,18.2228 l -30.50804,4.1851 q -17.41728,2.0524 -30.52795,-5.5171 -13.11066,-7.5694 -20.04555,-23.6815 l -11.62966,-28.5133 q -7.49765,-18.3772 1.3104,-33.6332 z"
      fill="url(#a)"

@@ -22,6 +22,15 @@ Board drawing, geometry and placement previews live in [the board feature](board
 - `DevCardDisplay`: local dev-card shell, purchase reveal destination, first-card shell entrance.
 - `AnimatedCount`: shared count animation. Use local overrides for resource-dock-specific timing.
 
+### Card SVGs in Safari
+
+Draw the foreground as unfiltered paths. macOS WebKit can rasterise an entire
+filtered group at low resolution, even when the filter only adds a shadow.
+Put the shadow on a separate shape behind the artwork. For lettering, use
+outlines from `public/fonts/Outfit-Medium.ttf` as in `year_of_plenty.svg`.
+Check the small and magnified faces in Safari or system WebKit. Playwright's
+WebKit can render the same file differently.
+
 ## Verification Defaults
 
 - If a component is only restyled, verify in the surface that owns it, usually `/dev/sandbox`.
