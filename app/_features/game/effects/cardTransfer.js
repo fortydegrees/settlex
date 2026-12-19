@@ -1,21 +1,8 @@
 import { gsap } from "gsap";
 import { isDocumentHidden } from "../../../../lib/client/visibility";
-import {
-  getClassicSvgPath,
-  getThemedSvgPath,
-  handleThemeImageError
-} from "../../theme/themes";
+import { createArrivalCounter, createResourceFlight, followResourceTarget, resourceAnchor } from "./resourceFlight";
 
-const RESOURCE_CARD_BACK_FILE = "cards/resource/card_rescardback.svg";
 const DEV_CARD_BACK_SRC = "/svgs/cards/development/card_devcardback.svg";
-const RESOURCE_CARD_FILES_BY_RESOURCE = Object.freeze({
-  Wood: "cards/resource/card_wood.svg",
-  Brick: "cards/resource/card_brick.svg",
-  Sheep: "cards/resource/card_sheep.svg",
-  Wheat: "cards/resource/card_wheat.svg",
-  Ore: "cards/resource/card_ore.svg"
-});
-
 const RESOURCE_CARD_WIDTH = 44;
 const RESOURCE_CARD_HEIGHT = 62;
 const DEV_CARD_WIDTH = 52;
@@ -27,7 +14,6 @@ const POP_IN_DURATION = 0.12;
 // Gap between one wave of cards landing and the next setting off (a port
 // trade's given cards, then its received cards).
 export const TRANSFER_WAVE_PAUSE = 0.04;
-const HIDDEN_CARD = "hidden";
 
 const getCardSize = (kind) =>
   kind === "dev"
@@ -51,15 +37,7 @@ const getBankPoint = (size) => {
   };
 };
 
-const getResourceAnchorId = ({ playerId, resource, hidden }) => {
-  if (playerId == null) return null;
-  if (!hidden && resource && resource !== HIDDEN_CARD) {
-    return `p${playerId}-${resource}`;
-  }
-  return `p${playerId}-resources`;
-};
-
-const getPlayerAnchorEl = ({ transfer, endpoint, getEndpointEl }) => {
+const getPlayerAnchorEl = ({ transfer, endpoint, getEndpointEl, arrival }) => {
   const playerId = endpoint === "from" ? transfer.fromPlayerId : transfer.toPlayerId;
   if (playerId == null) return null;
 
@@ -76,33 +54,27 @@ const getPlayerAnchorEl = ({ transfer, endpoint, getEndpointEl }) => {
     return getEndpointEl?.(transfer, id) ?? document.getElementById(id);
   }
 
-  const specificId = getResourceAnchorId({
-    playerId,
-    resource: transfer.resource,
-    hidden: transfer.hidden
-  });
-  const fallbackId = `p${playerId}-resources`;
-  return (
-    getEndpointEl?.(transfer, specificId) ??
-    document.getElementById(specificId) ??
-    getEndpointEl?.(transfer, fallbackId) ??
-    document.getElementById(fallbackId)
-  );
+  return resourceAnchor(playerId, transfer.hidden ? null : transfer.resource,
+    id => getEndpointEl?.(transfer, id), arrival);
 };
 
-const getEndpointPoint = ({ transfer, endpoint, size, getEndpointEl }) => {
+const getEndpointPoint = ({ transfer, endpoint, size, getEndpointEl, arrival }) => {
   const kind = endpoint === "from" ? transfer.fromKind : transfer.toKind;
   if (kind === "bank" || kind === "discard") return getBankPoint(size);
-  const el = getPlayerAnchorEl({ transfer, endpoint, getEndpointEl });
+  const el = getPlayerAnchorEl({ transfer, endpoint, getEndpointEl, arrival });
   return getElementCenter(el, size);
 };
 
-const createCardElement = ({ transfer, size, themeId }) => {
+const createCardElement = ({ layer, transfer, size, themeId, resourceDisplay }) => {
+  if (transfer.kind !== "dev") {
+    return createResourceFlight({
+      resource: transfer.hidden ? null : transfer.resource,
+      layer, size, themeId, resourceDisplay,
+    });
+  }
+
   const el = document.createElement("div");
-  el.className =
-    transfer.kind === "dev"
-      ? "pointer-events-none drop-shadow-xl"
-      : "pointer-events-none drop-shadow-lg";
+  el.className = "pointer-events-none drop-shadow-xl";
   el.style.position = "absolute";
   el.style.pointerEvents = "none";
   el.style.width = `${size.width}px`;
@@ -116,82 +88,9 @@ const createCardElement = ({ transfer, size, themeId }) => {
   img.style.height = "100%";
   img.style.objectFit = "contain";
 
-  if (transfer.kind === "dev") {
-    img.src = DEV_CARD_BACK_SRC;
-  } else if (RESOURCE_CARD_FILES_BY_RESOURCE[transfer.resource] && !transfer.hidden && transfer.discardSlot?.src) {
-    // Continue the visible face from the local drawer through its flight.
-    img.src = transfer.discardSlot.src;
-  } else {
-    const fileName =
-      transfer.hidden || !transfer.resource || transfer.resource === HIDDEN_CARD
-        ? RESOURCE_CARD_BACK_FILE
-        : RESOURCE_CARD_FILES_BY_RESOURCE[transfer.resource] ?? RESOURCE_CARD_BACK_FILE;
-    img.src = getThemedSvgPath(themeId, fileName);
-    img.onerror = (event) =>
-      handleThemeImageError(event, getClassicSvgPath(RESOURCE_CARD_BACK_FILE));
-  }
-
+  img.src = DEV_CARD_BACK_SRC;
   el.appendChild(img);
   return el;
-};
-
-const countResources = (resources = []) =>
-  resources.reduce((acc, resource) => {
-    acc[resource] = (acc[resource] ?? 0) + 1;
-    return acc;
-  }, {});
-
-const findCountDeltaResource = ({ before = [], after = [], direction }) => {
-  const beforeCounts = countResources(before.filter((entry) => entry !== HIDDEN_CARD));
-  const afterCounts = countResources(after.filter((entry) => entry !== HIDDEN_CARD));
-  const resources = new Set([
-    ...Object.keys(beforeCounts),
-    ...Object.keys(afterCounts)
-  ]);
-  for (const resource of resources) {
-    const delta = (afterCounts[resource] ?? 0) - (beforeCounts[resource] ?? 0);
-    if (direction === "added" && delta > 0) return resource;
-    if (direction === "removed" && delta < 0) return resource;
-  }
-  return null;
-};
-
-const snapshotPlayerResources = (playerViewMap = {}) => {
-  const snapshot = new Map();
-  Object.values(playerViewMap).forEach((view) => {
-    if (view?.id == null) return;
-    snapshot.set(String(view.id), [...(view.resources ?? [])]);
-  });
-  return snapshot;
-};
-
-export const advancePlayerResourceSnapshots = ({
-  currentResourcesByPlayerId = new Map(),
-  playerViewMap = {}
-} = {}) => ({
-  previousResourcesByPlayerId: currentResourcesByPlayerId,
-  currentResourcesByPlayerId: snapshotPlayerResources(playerViewMap)
-});
-
-export const getRobberStealVisibleResource = ({
-  payload,
-  viewerPlayerId,
-  previousResourcesByPlayerId,
-  currentPlayerViewMap
-} = {}) => {
-  if (viewerPlayerId == null || !payload) return null;
-  const viewerId = String(viewerPlayerId);
-  const thiefId = String(payload.thiefId ?? "");
-  const victimId = String(payload.victimId ?? "");
-  if (viewerId !== thiefId && viewerId !== victimId) return null;
-
-  const before = previousResourcesByPlayerId?.get?.(viewerId) ?? [];
-  const after = currentPlayerViewMap?.[viewerId]?.resources ?? [];
-  return findCountDeltaResource({
-    before,
-    after,
-    direction: viewerId === thiefId ? "added" : "removed"
-  });
 };
 
 const landingTime = (transfer, start) =>
@@ -225,6 +124,7 @@ export function createCardTransferRunner({
   resolveTransfers,
   playWhileHidden = false,
   emitCue,
+  resourceDisplay,
   themeId
 } = {}) {
   return function run(eventOrPayload, onAllLanded) {
@@ -237,13 +137,15 @@ export function createCardTransferRunner({
     const transfers = resolveTransfers?.(payload) ?? payload.transfers ?? [];
     if (!Array.isArray(transfers) || transfers.length === 0) return onAllLanded?.();
     const starts = scheduleTransferStarts(transfers);
+    const reducedMotion = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
     let remaining = transfers.length;
     const settleCard = () => { if (--remaining === 0) onAllLanded?.(); };
 
+    const nextArrival = createArrivalCounter();
     transfers.forEach((transfer, index) => {
       const slot = transfer.discardSlot;
       const cue = transfer.cueName ?? "resource:travel:start";
-      if (slot && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      if (transfer.kind === "resource" && reducedMotion) {
         if (index === 0) emitCue?.(cue);
         return settleCard();
       }
@@ -254,14 +156,17 @@ export function createCardTransferRunner({
         size,
         getEndpointEl
       });
-      const to = getEndpointPoint({
+      const arrival = nextArrival(transfer.toPlayerId, transfer.resource);
+      const destination = () => getEndpointPoint({
         transfer,
+        arrival,
         endpoint: "to",
         size,
         getEndpointEl
       });
+      const to = destination();
       if (!from || !to) return settleCard();
-      const el = createCardElement({ transfer, size, themeId });
+      const el = createCardElement({ layer, transfer, size, themeId, resourceDisplay });
       layer.appendChild(el);
       // The bank keeps its displayed resource. Its flying copy appears when
       // the receive wave starts, after the offered resources have landed.
@@ -309,8 +214,9 @@ export function createCardTransferRunner({
         else emitCue?.(cue);
       })
         .to(el, {
-          x: to.x,
-          y: to.y,
+          ...(transfer.kind === "resource" && transfer.toKind === "player"
+            ? { onUpdate: followResourceTarget(el, from, destination, to) }
+            : to),
           scale: transfer.endScale ?? 0.88,
           rotation: 0,
           duration: transfer.duration ?? TRANSFER_DURATION,

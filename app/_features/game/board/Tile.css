@@ -35,6 +35,10 @@
   }
 }
 
+/* The flying resources temporarily take the place of the printed symbol. */
+[data-tile-face] > img { transition: opacity var(--settlehex-ui-motion-fade); }
+[data-tile-payout] [data-tile-face] > img { opacity: 0; }
+
 [data-production-glow] {
   position: absolute;
   inset: 0;

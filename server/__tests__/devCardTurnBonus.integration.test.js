@@ -122,6 +122,18 @@ describe("development-card turn bonus through the server", () => {
     expect(server.timer.getTurnRemaining(MATCH_ID)).toBe(45000);
   });
 
+  it("counts confirmed purchases towards the shared turn bonus cap", async () => {
+    const server = seedServer(null, (_, player) => {
+      player.resources = Array.from({ length: 4 }, () => ["Sheep", "Wheat", "Ore"]).flat();
+    });
+    for (const time of [55000, 65000, 75000, 75000]) {
+      await server.move("buyDevCard", []);
+      expect(server.timer.getTurnRemaining(MATCH_ID)).toBe(time);
+    }
+    expect(server.state().G.core.playerStateById["0"].devCards).toHaveLength(4);
+    expect(server.state().G.core.playerStateById["0"].resources).toEqual([]);
+  });
+
   it("awards time for a valid knight play", async () => {
     const server = seedServer("knight");
 

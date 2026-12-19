@@ -41,8 +41,8 @@ export function GameSettingsDialog({
           </Switch>
         </div>
         <div className="settlehex-ui-inset grid gap-ui-2 px-ui-4 py-ui-3" data-allow-interaction="true">
-          <span className="type-action-small text-ink-primary">Trade and discard</span>
-          <SegmentedControl label="Trade and discard" options={RESOURCE_DISPLAY_OPTIONS}
+          <span className="type-action-small text-ink-primary">Resource display</span>
+          <SegmentedControl label="Resource display" options={RESOURCE_DISPLAY_OPTIONS}
             value={resourceDisplay} onValueChange={onResourceDisplayChange} />
         </div>
         <div className="settlehex-ui-inset flex items-center justify-between gap-ui-4 px-ui-4 py-ui-3">

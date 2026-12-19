@@ -3,52 +3,45 @@
 // face comes into view.
 export const DEV_CARD_REVEAL_CHIME_LEAD = 0.22;
 
-// GSAP's back.out(overshoot), so the face time can be found without a DOM.
-const backOut = (t, overshoot) => {
-  const u = t - 1;
-  return 1 + (overshoot + 1) * u ** 3 + overshoot * u ** 2;
-};
-export const DEV_CARD_3D_FLIP_OVERSHOOT = 1.15;
+// The dock started its press when the move was sent. If the result arrived
+// after the handoff, launch straight away without skipping any of the reveal.
+const ACTOR_HANDOFF_LEAD_MS = 128;
+export function getDevCardRevealDelayMs({ startedAtMs, launchDelayMs, confirmedAtMs }, nowMs) {
+  const elapsedMs = startedAtMs == null ? 0 : Math.max(0, nowMs - startedAtMs);
+  const paymentRemaining = confirmedAtMs == null ? 0 : 260 - Math.max(0, nowMs - confirmedAtMs);
+  return Math.max(0, paymentRemaining, (launchDelayMs ?? 0) - ACTOR_HANDOFF_LEAD_MS - elapsedMs);
+}
 
-// Seconds after the flip starts at which the face first shows. The midpoint
-// flip swaps the face in at its halfway point; the 3D flip shows the face once
-// the card passes edge-on (90 of its 180 degrees), which the overshooting ease
-// reaches early.
-export function getDevCardFaceShowsAfter({ durations, flipVariant = "3d" }) {
-  if (flipVariant === "midpoint") return durations.flip / 2;
-  let lo = 0;
-  let hi = 1;
-  for (let i = 0; i < 30; i += 1) {
-    const mid = (lo + hi) / 2;
-    if (backOut(mid, DEV_CARD_3D_FLIP_OVERSHOOT) < 0.5) lo = mid;
-    else hi = mid;
-  }
-  return durations.flip * hi;
+// The turn is symmetric. Both variants first show the face after 90 degrees.
+export const DEV_CARD_FLIP_EASE = "sine.inOut";
+export function getDevCardFaceShowsAfter({ durations }) {
+  return durations.flip / 2;
 }
 
 export function getDevCardRevealDurations(reducedMotion = false) {
   if (reducedMotion) {
+    // Hold the back still for the lead-in, then show the face on the chord.
     return {
-      releasePop: 0.1,
-      travelToCenter: 0.28,
-      holdAfterTravel: 0.14,
-      backReveal: 0.16,
-      holdAfterBackReveal: 0.08,
-      flip: 0.24,
-      holdOnFace: 0.2,
-      travelToHand: 0.34,
+      releasePop: 0,
+      travelToCenter: 0,
+      holdAfterTravel: 0,
+      backReveal: 0,
+      holdAfterBackReveal: DEV_CARD_REVEAL_CHIME_LEAD,
+      flip: 0,
+      holdOnFace: 0.75,
+      travelToHand: 0,
     };
   }
 
   return {
     releasePop: 0.16,
-    travelToCenter: 0.58,
-    holdAfterTravel: 0.08,
-    backReveal: 0.28,
-    holdAfterBackReveal: 0.1,
-    flip: 0.42,
-    holdOnFace: 0.5,
-    travelToHand: 0.6,
+    travelToCenter: 0.42,
+    holdAfterTravel: 0.15,
+    backReveal: 0.22,
+    holdAfterBackReveal: 0.34,
+    flip: 0.40,
+    holdOnFace: 0.68,
+    travelToHand: 0.46,
   };
 }
 

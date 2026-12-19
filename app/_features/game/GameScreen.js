@@ -92,19 +92,17 @@ import { GameEffects } from "./effects/GameEffects";
 import { LowTimerCue } from "./hud/LowTimerCue";
 import { createEffectBus } from "./effects/EffectBus";
 import { createResourceDistributionRunner } from "./effects/resourceDistribution";
+import { syncResourceFlightDisplay } from "./effects/resourceFlight";
 import { createPieceHandoff, createPiecePlacementRunner } from "./effects/placePiece";
 import { createDevCardPlayRunner } from "./effects/devCardPlay";
 import { getChatMessageCueDecision } from "./effects/chatMessageCue";
-import {
-  advancePlayerResourceSnapshots,
-  createCardTransferRunner,
-  getRobberStealVisibleResource
-} from "./effects/cardTransfer";
+import { createCardTransferRunner } from "./effects/cardTransfer";
 import { createRobberMoveRunner } from "./effects/robberMove";
 import { resolveRobberLandingCue } from "./effects/robberLandingCue";
 import { createRobberStealGate } from "./effects/robberStealGate";
 import { resolveAwardCue } from "./effects/awardCue";
 import { createAwardClaimRunner } from "./effects/awardClaim";
+import { playBuildPayment } from "./effects/buildPayment";
 import {
   getDevCardPlayMotionPolicy,
   getDevCardPlayPerspective
@@ -118,6 +116,7 @@ import {
   removeDevCardPlayActor,
   removeKnightDisplayOverride,
   removeStaleKnightActors,
+  syncParkedDevCards,
   upsertKnightDisplayOverride
 } from "./effects/devCardPlayPresentation";
 import { getPendingProduction, getVisibleGameLog } from "./feed/animatedGameLog";
@@ -205,7 +204,7 @@ function capturePlentyOrigins(effectId) {
   const picker = document.querySelector("[data-plenty-effect]");
   if (!picker || picker.dataset.plentyEffect !== effectId || getComputedStyle(picker).visibility === "hidden") return origins;
   for (const button of picker.querySelectorAll("[data-plenty-resource]")) {
-    const rect = button.getBoundingClientRect();
+    const rect = (button.querySelector("img") ?? button).getBoundingClientRect();
     if (rect.width && rect.height) origins.set(button.dataset.plentyResource, rect);
   }
   return origins;
@@ -235,8 +234,10 @@ export function GameScreen(bgioProps) {
     //e.g. if disconnect after placing one road of RB, reconnect will want to prompt to place second road
   const [playerAction, setPlayerAction] = useState(null);
   const [buildPickup, setBuildPickup] = useState(null);
-  const [pendingDevCardReveal, setPendingDevCardReveal] = useState(null);
-  const [activeDevCardReveal, setActiveDevCardReveal] = useState(null);
+  const [devCardPurchase, renderDevCardPurchase] = useState(null);
+  const activeDevCardReveal = devCardPurchase?.cardType ? devCardPurchase : null;
+  const pendingDevCardReveal = activeDevCardReveal ? null : devCardPurchase;
+  const [landingReveal, setLandingReveal] = useState(null);
   const [tradeDrawer, setTradeDrawer] = useState(null); // { key, preset, openedAfterLogId }
   const tradeOpenCount = useRef(0);
   const closeTradeDrawer = useCallback(() => setTradeDrawer(null), []);
@@ -299,15 +300,19 @@ export function GameScreen(bgioProps) {
   const placementRoadLayerRef = useRef(null);
   const devCardDisplayRef = useRef(null);
   const devCardDisplayRectRef = useRef(null);
+  const devCardPlayOriginRef = useRef(null);
   const devCardPlayActorStoreRef = useRef(new Map());
-  const pendingDevCardRevealRef = useRef(null);
-  const latestPlayerViewMapRef = useRef({});
+  // Two clicks can reach the command before the disabled dock is painted.
+  // Keep ownership through confirmation, lazy loading and the entire flight.
+  const purchaseRef = useRef(null);
+  const setDevCardPurchase = useCallback((purchase) => {
+    purchaseRef.current = purchase;
+    renderDevCardPurchase(purchase);
+  }, []);
   const latestGRef = useRef(bgioProps.G);
   latestGRef.current = bgioProps.G;
-  const previousResourcesByPlayerIdRef = useRef(new Map());
   const robberStealGateRef = useRef(null);
   if (!robberStealGateRef.current) robberStealGateRef.current = createRobberStealGate();
-  const currentResourcesByPlayerIdRef = useRef(new Map());
   const effectsBus = useMemo(() => createEffectBus(), []);
   const { width, height, isMeasured } = useWindowSize();
   // Replay's side panel only has a reserved HUD lane from lg upwards.
@@ -648,18 +653,6 @@ export function GameScreen(bgioProps) {
       tabAttention.release("your-move");
     };
   }, [shouldRequestYourMoveAttention]);
-  latestPlayerViewMapRef.current = playerViewMap;
-
-  useEffect(() => {
-    const snapshots = advancePlayerResourceSnapshots({
-      currentResourcesByPlayerId: currentResourcesByPlayerIdRef.current,
-      playerViewMap
-    });
-    previousResourcesByPlayerIdRef.current =
-      snapshots.previousResourcesByPlayerId;
-    currentResourcesByPlayerIdRef.current =
-      snapshots.currentResourcesByPlayerId;
-  }, [playerViewMap]);
 
   // Pair the server clock with the stage the controls currently offer.
   const synchronizeTimer = bgioProps.isMultiplayer === true && !isReplay;
@@ -722,9 +715,9 @@ export function GameScreen(bgioProps) {
   const canonicalGameLogEntries = useMemo(
     () => {
       if (!Array.isArray(gameLog)) return [];
-      return isReplay ? gameLog : getVisibleGameLog(gameLog, pendingLogRows);
+      return isReplay ? gameLog : getVisibleGameLog(gameLog, pendingLogRows, devCardPurchase);
     },
-    [gameLog, isReplay, pendingLogRows]
+    [gameLog, isReplay, pendingLogRows, devCardPurchase]
   );
   const replayLogEntries = Array.isArray(bgioProps.replayLogEntries)
     ? bgioProps.replayLogEntries
@@ -785,46 +778,53 @@ export function GameScreen(bgioProps) {
   const clearBuildPickup = useCallback(() => {
     setBuildPickup(null);
   }, []);
-  const handleDevCardPurchaseStart = useCallback((snapshot) => {
-    pendingDevCardRevealRef.current = snapshot;
-    setPendingDevCardReveal(snapshot);
+  const handleDevCardPlayStart = useCallback((origin) => {
+    if (purchaseRef.current) return false;
+    devCardPlayOriginRef.current = origin;
+    return true;
   }, []);
-  const getDevCardRevealDestination = useCallback(() =>
-    copyRect(devCardDisplayRef.current?.getBoundingClientRect?.()), []);
-  const startDevCardRevealFromEffect = useCallback((payload) => {
-    if (!payload?.cardType) {
-      pendingDevCardRevealRef.current = null;
-      setPendingDevCardReveal(null);
-      return;
+  const handleDevCardPurchaseStart = useCallback((snapshot) => {
+    if (purchaseRef.current) return false;
+    setDevCardPurchase({
+      ...snapshot,
+      afterLogId: latestGRef.current?.gameLog?.at(-1)?.id ?? 0,
+    });
+    return true;
+  }, [setDevCardPurchase]);
+  const getDevCardRevealDestination = useCallback(({ scroll = true } = {}) => {
+    const dock = devCardDisplayRef.current;
+    const slot = dock?.querySelector("[data-devcard-arrival]");
+    if (slot) {
+      // A crowded, scrollable bay can have the incoming group out of view.
+      if (scroll) slot.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
+      return { ...copyRect(slot.getBoundingClientRect()), isCard: true };
     }
-
-    const pendingReveal = pendingDevCardRevealRef.current;
-    if (!pendingReveal) return;
+    return copyRect(dock?.getBoundingClientRect());
+  }, []);
+  const startDevCardRevealFromEffect = useCallback((payload) => {
+    const pendingReveal = purchaseRef.current;
+    if (!pendingReveal || pendingReveal.cardType) return;
     if (String(pendingReveal.playerId) !== String(payload.playerId)) return;
 
-    const destinationRect = copyRect(
-      devCardDisplayRef.current?.getBoundingClientRect?.()
-    );
-    if (!destinationRect) {
-      pendingDevCardRevealRef.current = null;
-      setPendingDevCardReveal(null);
+    // On the first buy the bay stays closed through the reveal. The real
+    // destination is measured after the hand has made room for the return.
+    const destinationRect = copyRect(devCardDisplayRef.current?.getBoundingClientRect?.())
+      ?? pendingReveal.triggerRect;
+    if (!payload.cardType || !destinationRect) {
+      setDevCardPurchase(null);
       return;
     }
 
-    pendingDevCardRevealRef.current = null;
-    setActiveDevCardReveal({
-      playerId: payload.playerId,
+    setDevCardPurchase({
+      ...pendingReveal,
       cardType: payload.cardType,
-      beforeCards: pendingReveal.beforeCards,
-      vpSnapshot: pendingReveal.vpSnapshot ?? null,
-      triggerRect: pendingReveal.triggerRect,
+      confirmedAtMs: Date.now(),
       destinationRect,
       launchDelayMs: pendingReveal.preLaunchDelayMs ?? 0,
-      startedAtMs: pendingReveal.startedAtMs ?? Date.now(),
     });
-    setPendingDevCardReveal(null);
-  }, []);
+  }, [setDevCardPurchase]);
   const clearDevCardPlayActors = useCallback(() => {
+    devCardPlayOriginRef.current = null;
     const actors = devCardPlayActorStoreRef.current;
     for (const key of actors.keys()) removeDevCardPlayActor(actors, key);
     setKnightDisplayOverrideByPlayerId({});
@@ -877,6 +877,7 @@ export function GameScreen(bgioProps) {
     if (isReplay) return;
     // Settled props can advance without a resolve effect on reconnect or
     // tab resume. Normal exits already in flight still own their actors.
+    syncParkedDevCards(devCardPlayActorStoreRef.current, bgioProps.G.devCardPlay);
     for (const playerId of removeStaleKnightActors(
       devCardPlayActorStoreRef.current, bgioProps.G.pendingDevCardPlayAnimation
     )) {
@@ -902,9 +903,7 @@ export function GameScreen(bgioProps) {
       setShowPostgame(false);
       setPlayerAction(null);
       clearBuildPickup();
-      pendingDevCardRevealRef.current = null;
-      setPendingDevCardReveal(null);
-      setActiveDevCardReveal(null);
+      setDevCardPurchase(null);
       clearDevCardPlayActors();
       closeTradeDrawer();
       const reveal = () => {
@@ -917,7 +916,7 @@ export function GameScreen(bgioProps) {
       }
       reveal();
     }
-  }, [clearBuildPickup, clearDevCardPlayActors, closeTradeDrawer, isGameOver, isMeasured, isReplay]);
+  }, [clearBuildPickup, clearDevCardPlayActors, closeTradeDrawer, isGameOver, isMeasured, isReplay, setDevCardPurchase]);
 
   useEffect(() => {
     if (!isGameOver || !matchID || typeof window === "undefined") return;
@@ -934,19 +933,14 @@ export function GameScreen(bgioProps) {
   useEffect(() => {
     setReadySent(false);
     setShowConnectionBanner(false);
-    pendingDevCardRevealRef.current = null;
-    setPendingDevCardReveal(null);
-    setActiveDevCardReveal(null);
+    setDevCardPurchase(null);
     releaseLogRows(null);
     clearDevCardPlayActors();
     hasSeenTransportConnectionRef.current = false;
-  }, [clearDevCardPlayActors, releaseLogRows, matchID]);
+  }, [clearDevCardPlayActors, releaseLogRows, matchID, setDevCardPurchase]);
 
   useEffect(() => {
-    pendingDevCardRevealRef.current = pendingDevCardReveal;
-  }, [pendingDevCardReveal]);
-
-  useEffect(() => {
+    devCardPlayOriginRef.current = null;
     const rect = copyRect(devCardDisplayRef.current?.getBoundingClientRect?.());
     if (rect) {
       devCardDisplayRectRef.current = rect;
@@ -1089,15 +1083,11 @@ export function GameScreen(bgioProps) {
     if (!pendingDevCardReveal) return undefined;
 
     const timeoutId = window.setTimeout(() => {
-      setPendingDevCardReveal((current) => {
-        if (current !== pendingDevCardReveal) return current;
-        pendingDevCardRevealRef.current = null;
-        return null;
-      });
+      if (purchaseRef.current === pendingDevCardReveal) setDevCardPurchase(null);
     }, 2000);
 
     return () => window.clearTimeout(timeoutId);
-  }, [pendingDevCardReveal]);
+  }, [pendingDevCardReveal, setDevCardPurchase]);
 
   const playerDevCards = player?.devCards ?? null;
   const playerRevealId = player?.id ?? null;
@@ -1118,11 +1108,9 @@ export function GameScreen(bgioProps) {
   );
   const frozenVpSnapshot =
     activeDevCardReveal?.vpSnapshot ?? pendingDevCardReveal?.vpSnapshot ?? null;
-  const revealInFlight =
-    (pendingDevCardReveal &&
-      String(pendingDevCardReveal.playerId) === String(playerRevealId)) ||
-    (activeDevCardReveal &&
-      String(activeDevCardReveal.playerId) === String(playerRevealId));
+  const revealInFlight = devCardPurchase && String(devCardPurchase.playerId) === String(playerRevealId);
+  const incomingDevCard = revealInFlight && landingReveal === activeDevCardReveal
+    ? landingReveal?.cardType : null;
   const localKnightPlayInFlight =
     playerRevealId != null &&
     Boolean(knightDisplayOverrideByPlayerId[String(playerRevealId)]);
@@ -1219,8 +1207,8 @@ export function GameScreen(bgioProps) {
   };
 
   const handleDevCardRevealComplete = useCallback(() => {
-    setActiveDevCardReveal(null);
-  }, []);
+    setDevCardPurchase(null);
+  }, [setDevCardPurchase]);
 
   const handleResign = () => {
     if (isGameOver) return;
@@ -1469,11 +1457,16 @@ export function GameScreen(bgioProps) {
     playerAction
   ]);
 
+  React.useLayoutEffect(() => {
+    if (!isReplay) syncResourceFlightDisplay(effectLayerRef.current, resourceDisplay, themeId);
+  }, [isReplay, resourceDisplay, themeId]);
+
   const effects = useMemo(() => {
     return {
       resourceDistribution: ({ layerRef, boardRef, emitCue }) => {
         const runner = createResourceDistributionRunner({
           getLayerEl: () => layerRef.current,
+          getTileEl: id => boardRef.current?.querySelector(`[data-board-tile="${id}"]`),
           getLayout: () => {
             if (!width || !height) return null;
             return getBoardLayout({
@@ -1492,6 +1485,7 @@ export function GameScreen(bgioProps) {
 
         return (event) => runner(event?.payload, event?.onComplete);
       },
+      buildPayment: ({ layerRef }) => event => playBuildPayment(layerRef.current, event.payload, themeId),
       piecePlacement: ({ layerRef, boardRef, emitCue }) => {
         const runner = createPiecePlacementRunner({
           onPieceLanding,
@@ -1589,17 +1583,10 @@ export function GameScreen(bgioProps) {
           }
 
           if (event.type === "resource:robber-steal") {
+            const transfers = buildRobberStealTransfers({ payload, visibleResource: event.visibleResource });
             afterPaint(() => {
-              const visibleResource = getRobberStealVisibleResource({
-                payload,
-                viewerPlayerId: playerID,
-                previousResourcesByPlayerId: previousResourcesByPlayerIdRef.current,
-                currentPlayerViewMap: latestPlayerViewMapRef.current
-              });
-              // Read the hands now; the card itself waits for the robber.
-              const transfers = buildRobberStealTransfers({ payload, visibleResource });
               robberStealGateRef.current.afterLanding(() =>
-                runner({ ...payload, transfers })
+                runner({ ...payload, transfers }, event.onComplete)
               );
             });
           }
@@ -1694,6 +1681,13 @@ export function GameScreen(bgioProps) {
 
         return (event) => {
           const payload = event.payload;
+          if (payload?.phase === "start" && String(payload.playerId) === String(playerID)) {
+            const origin = devCardPlayOriginRef.current;
+            devCardPlayOriginRef.current = null;
+            if (origin && origin.cardType === payload.cardType && String(origin.playerId) === String(playerID)) {
+              return runner({ ...event, localCardRect: origin.rect });
+            }
+          }
           if (payload?.phase === "resolve" && payload.cardType === "yearOfPlenty" && String(payload.playerId) === String(playerID)) {
             const selection = submittedPlenty.current;
             submittedPlenty.current = null;
@@ -1834,6 +1828,7 @@ export function GameScreen(bgioProps) {
   ];
   return <ChatMuteContext.Provider value={chatMutes}>
     <AvatarReactionProvider match={liveMatch ?? bgioProps} blocked={isReplay || isGameOver || resourceActionBlocked}>
+    <ResourceDisplayContext.Provider value={resourceDisplay}>
     <div
       className="settlehex-game-screen select-none"
       style={{
@@ -1895,6 +1890,7 @@ export function GameScreen(bgioProps) {
         <React.Suspense fallback={null}>
           <LazyDevCardPurchaseReveal
             reveal={activeDevCardReveal}
+            onReserveChange={setLandingReveal}
             getDestinationRect={getDevCardRevealDestination}
             effectsBus={effectsBus}
             onComplete={handleDevCardRevealComplete}
@@ -2090,7 +2086,6 @@ export function GameScreen(bgioProps) {
 TODO: accurately colour it
 */}
       <div>
-      <ResourceDisplayContext.Provider value={resourceDisplay}>
       {!!player &&
         (isPhoneLayout ? (
           <MobilePlayerCockpit
@@ -2102,10 +2097,13 @@ TODO: accurately colour it
             player={displayPlayer}
             pendingPayout={pendingProduction[player.id]}
             presence={disconnectStateByPlayerId[player.id] ?? idleStateByPlayerId[player.id] ?? null}
+            onDevCardPlayStart={handleDevCardPlayStart}
             onDevCardPurchaseStart={handleDevCardPurchaseStart}
             devCardDisplayRef={devCardDisplayRef}
             displayDevCards={displayPlayer?.devCards ?? null}
-            keepDevCardShellMounted={Boolean(revealInFlight || localDevCardPlayInFlight)}
+            purchaseBusy={Boolean(revealInFlight)}
+            incomingDevCard={incomingDevCard}
+            keepDevCardShellMounted={Boolean(incomingDevCard || localDevCardPlayInFlight)}
             vpDisplayOverride={frozenVpSnapshot}
             knightDisplayOverride={
               player?.id != null
@@ -2145,12 +2143,15 @@ TODO: accurately colour it
             bgioProps={bgioProps}
             //playerID={bgioProps.playerID} //for multiplayer
             player={displayPlayer} //for testing/dev
+            purchaseBusy={Boolean(revealInFlight)}
+            incomingDevCard={incomingDevCard}
             pendingPayout={pendingProduction[player.id]}
             presence={disconnectStateByPlayerId[player.id] ?? idleStateByPlayerId[player.id] ?? null}
+            onDevCardPlayStart={handleDevCardPlayStart}
             onDevCardPurchaseStart={handleDevCardPurchaseStart}
             devCardDisplayRef={devCardDisplayRef}
             displayDevCards={displayPlayer?.devCards ?? null}
-            keepDevCardShellMounted={Boolean(revealInFlight || localDevCardPlayInFlight)}
+            keepDevCardShellMounted={Boolean(incomingDevCard || localDevCardPlayInFlight)}
             vpDisplayOverride={frozenVpSnapshot}
             knightDisplayOverride={
               player?.id != null
@@ -2179,7 +2180,6 @@ TODO: accurately colour it
             replayStatusText={replayStatusText}
           />
         ))}
-      </ResourceDisplayContext.Provider>
 
       {bottomOpponent ? (
         <div
@@ -2352,6 +2352,7 @@ TODO: accurately colour it
         }}
       />
     </div>
+    </ResourceDisplayContext.Provider>
     </AvatarReactionProvider>
   </ChatMuteContext.Provider>;
 }

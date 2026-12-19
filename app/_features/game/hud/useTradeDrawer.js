@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { getTradeShortcut } from "./resourceActionSelection";
 import {
   EMPTY_TRADE,
@@ -39,21 +39,13 @@ export function useTradeDrawerDraft() {
   return { draft, setDraft, submission, setSubmission };
 }
 
-export function useTradeDrawer({ action, core, coreTopology, log, hand, playerId, playFlight, captureTradeSlots }) {
+export function useTradeDrawer({ action, core, coreTopology, log, hand, playerId, queueGiveFlights, captureTradeSlots }) {
   const { key, preset, openedAfterLogId, revision, blocked, onConfirm, onClose } = action ?? {};
   const { draft, setDraft, submission, setSubmission } = action?.draftState ?? {};
   const rates = useMemo(() => getTradeRates({ core, coreTopology, playerId }), [core, coreTopology, playerId]);
   const bank = useMemo(() => getBankStock(core), [core]);
   const lastAction = useRef(null);
   const renderedAction = useRef(null);
-  const queuedFlights = useRef([]);
-
-  // New give cards only exist after the render, so fly them in afterwards.
-  useLayoutEffect(() => {
-    const queued = queuedFlights.current;
-    queuedFlights.current = [];
-    queued.forEach(([resource, index]) => playFlight?.(resource, index));
-  });
 
   // A new key (opening the drawer) starts from the preset hand card, if any.
   const base = draft && draft.key === key ? draft.trade
@@ -83,8 +75,7 @@ export function useTradeDrawer({ action, core, coreTopology, log, hand, playerId
       const next = giveResource({ trade, hand, rates, resource });
       if (next === trade) return;
       const already = trade.give.filter((card) => card === resource).length;
-      getGiveSlotIndexes(next.give, resource, already)
-        .forEach((index) => queuedFlights.current.push([resource, index]));
+      queueGiveFlights?.(resource, getGiveSlotIndexes(next.give, resource, already));
       update(next);
     },
     takeBack: (resource) => editable && update(takeBackResource({ trade, rates, resource })),

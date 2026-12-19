@@ -32,6 +32,7 @@ export function buildSandboxDevCardPlayPayload({
     playerId: actorId,
     cardType: resolvedCardType,
     phase: resolvedPhase,
+    debugReplay: true,
     startedFromStage: "postRoll"
   };
 

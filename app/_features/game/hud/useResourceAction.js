@@ -104,17 +104,17 @@ export function useResourceAction({ action, core, hand, playFlight, captureDisca
     return () => clearTimeout(id);
   }, [submission]);
 
-  const pick = (resource) => {
+  const pick = (resource, face) => {
     if (!editable) return;
     const next = selectResource({ kind, chosen, capacity, count, resource });
     if (next === chosen) return;
-    if (kind === "discard") playFlight(resource, chosen.length);
+    if (kind === "discard") playFlight(resource, chosen.length, { face });
     update(next);
   };
   const putBack = (index) => {
     const resource = chosen[index];
     if (!editable || !resource) return;
-    if (kind === "discard") playFlight(resource, index, true);
+    if (kind === "discard") playFlight(resource, index, { reverse: true });
     update(chosen.filter((_, position) => position !== index));
   };
   const confirm = () => {

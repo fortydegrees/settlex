@@ -1,4 +1,4 @@
-import { canPlaceRobber, getRobberVictims, TileTypes } from "@settlehex/game-core";
+import { buildableNodes, canAfford, canPlaceRobber, getPlayableDevCardCounts, getRobberVictims, TileTypes } from "@settlehex/game-core";
 import { describe, expect, it } from "vitest";
 import { buildSandboxActivePlayers } from "../activePlayers";
 import {
@@ -18,16 +18,29 @@ describe("Dev sandbox presets", () => {
       "production-eight",
       "production-eight-current",
       "post-roll",
+      "paid-builds",
       "settlement-placement",
       "road-placement",
       "discard",
       "robber-move",
       "trade-ready",
+      "sparse-hand",
       "dev-card-ready",
+      "play-dev-cards",
       "monopoly",
       "year-of-plenty",
       "game-over"
     ]);
+  });
+
+  it("offers each development card with both a multi-player and an empty Monopoly", () => {
+    const { devScenarioState: { core, coreTopology } } = getSandboxPreset("play-dev-cards");
+    expect(getPlayableDevCardCounts(core, "0", coreTopology)).toMatchObject({
+      knight: 1, roadBuilding: 1, yearOfPlenty: 1, monopoly: 1,
+    });
+    const hands = core.players.slice(1).map(id => core.playerStateById[id].resources);
+    expect(hands.every(hand => hand.includes("Wood"))).toBe(true);
+    expect(hands.flat()).not.toContain("Ore");
   });
 
   it.each([["monopoly", "monopoly"], ["year-of-plenty", "yearOfPlenty"]])(
@@ -39,6 +52,14 @@ describe("Dev sandbox presets", () => {
       expect(buildSandboxActivePlayers(G)[playerId]).toBe("devCardChoice");
     }
   );
+  it("offers a paid settlement and enough resources for every build button", () => {
+    const { devScenarioState: { core, coreTopology } } = getSandboxPreset("paid-builds");
+    expect(buildableNodes(core, coreTopology, "0", { initialPlacement: false }).length).toBeGreaterThan(0);
+    for (const cost of Object.values(core.ruleset.buildCosts)) {
+      expect(canAfford(cost, core.playerStateById["0"].resources)).toBe(true);
+    }
+  });
+
   it("starts with a port for each player and unoccupied ports for comparison", () => {
     const { devScenarioState: G, playerIds } = getSandboxPreset("port-ownership");
     const owners = G.tiles.filter(({ type }) => type === TileTypes.PORT).map(({ tile }) =>

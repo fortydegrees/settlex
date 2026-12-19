@@ -8,10 +8,7 @@ vi.mock("gsap", () => {
   const makeTimeline = () => {
     const timeline = {
       addLabel: vi.fn(() => timeline),
-      call: vi.fn((fn) => {
-        fn?.();
-        return timeline;
-      }),
+      call: vi.fn(() => timeline),
       to: vi.fn(() => timeline)
     };
     return timeline;
@@ -19,6 +16,7 @@ vi.mock("gsap", () => {
 
   return {
     gsap: {
+      quickSetter: (el, prop) => value => { el.style[prop] = value; },
       set: vi.fn(),
       timeline: vi.fn(makeTimeline)
     }
@@ -40,6 +38,14 @@ import {
 const resourceCardAssetDir = fileURLToPath(
   new URL("../../../../../public/svgs/cards/resource/", import.meta.url)
 );
+
+function popLastPair() {
+  for (const { value: timeline } of gsap.timeline.mock.results.slice(-2)) {
+    for (const [callback, , at] of timeline.call.mock.calls) {
+      if (at === "pop") callback();
+    }
+  }
+}
 
 describe("resourceDistribution cues", () => {
   it("registers pop-start cue", () => {
@@ -101,7 +107,7 @@ describe("resourceDistribution cues", () => {
     const cards = [{ tileId: 0 }, { tileId: 1 }, { tileId: 0 }];
     const [left, single, right] = getPayoutOffsets(cards, 30, () => 0.5);
     expect(single.jitterX).toBe(0);
-    expect(right.jitterX - left.jitterX).toBeGreaterThan(20);
+    expect(right.jitterX - left.jitterX).toBeGreaterThanOrEqual(30);
     expect(left.jitterX).toBe(-right.jitterX);
     expect(left.rotate).toBeLessThan(0);
     expect(right.rotate).toBe(-left.rotate);
@@ -207,11 +213,15 @@ describe("resourceDistribution cues", () => {
     });
   });
 
-  it("sends the matching resource card to the icon inside the hand control", () => {
+  it.each([
+    ["cards", "/svgs/cards/resource/card_wood.svg"],
+    ["icons", "/svgs/palette-themes/emoji/icon_wood.svg"],
+  ])("sends matching %s to the face inside the hand control", (resourceDisplay, src) => {
     const makeElement = (tagName) => ({
       tagName: tagName.toUpperCase(),
       className: "",
       style: {},
+      dataset: {},
       children: [],
       appendChild(child) {
         this.children.push(child);
@@ -254,7 +264,8 @@ describe("resourceDistribution cues", () => {
           width: 1000
         }),
         random: () => 0.5,
-        themeId: "classic"
+        themeId: "emoji",
+        resourceDisplay,
       });
 
       run([
@@ -271,7 +282,7 @@ describe("resourceDistribution cues", () => {
       expect(layerEl.children[0].style.height).toBe("63px");
       expect(layerEl.children[0].children).toHaveLength(1);
       expect(layerEl.children[0].children[0].tagName).toBe("IMG");
-      expect(layerEl.children[0].children[0].src).toBe("/svgs/cards/resource/card_wood.svg");
+      expect(layerEl.children[0].children[0].src).toBe(src);
       expect(layerEl.children[0].children[0].draggable).toBe(false);
       expect(layerEl.children[0].children[0].style.objectFit).toBe("contain");
       const timeline = gsap.timeline.mock.results.at(-1).value;
@@ -286,6 +297,54 @@ describe("resourceDistribution cues", () => {
       } else {
         global.document = previousDocument;
       }
+    }
+  });
+
+  it("retargets an icon payout to two card slots after a mode change and releases an interrupted payout", () => {
+    let left = 200;
+    const targets = [0, 40].map(offset => ({
+      getBoundingClientRect: () => ({ left: left + offset, top: 300, width: 30, height: 42 }),
+    }));
+    let slot = targets[0];
+    const cards = {
+      querySelector: selector => targets.find((_, i) => selector === `[data-resource-arrival="${i}"]`),
+    };
+    const layerEl = { appendChild: vi.fn() };
+    const tile = { setAttribute: vi.fn(), removeAttribute: vi.fn() };
+    const complete = vi.fn();
+    vi.stubGlobal("document", {
+      hidden: false,
+      createElement: () => ({ style: {}, dataset: {}, appendChild() {}, remove() {} }),
+      getElementById: id => id === "p0-Wheat" ? slot : null,
+    });
+    try {
+      const run = createResourceDistributionRunner({
+        layerEl,
+        getTileEl: () => tile,
+        getLayout: () => ({ size: 100, center: [0, 0], containerWidth: 1000 }),
+        getBoardRect: () => ({ left: 0, top: 0, width: 1000 }),
+      });
+      const wheat = { tileId: 0, coordinate: [0, 0, 0], playerID: 0, resource: "Wheat" };
+      run([wheat, wheat], complete);
+      expect(tile.setAttribute).not.toHaveBeenCalled();
+      popLastPair();
+      expect(tile.setAttribute).toHaveBeenCalledOnce();
+      slot = cards;
+      left += 75;
+      const positions = gsap.timeline.mock.results.slice(-2).map(({ value: timeline }) => {
+        const [card, travel] = timeline.to.mock.calls.find(([, , label]) => label === "travel");
+        travel.onUpdate.call({ ratio: 1 });
+        return [card.style.x, card.style.y];
+      });
+      expect(positions).toEqual([[267.5, 289.5], [307.5, 289.5]]);
+      gsap.timeline.mock.calls.at(-1)[0].onComplete();
+      expect(complete).not.toHaveBeenCalled();
+      expect(tile.removeAttribute).not.toHaveBeenCalled();
+      gsap.timeline.mock.calls.at(-2)[0].onInterrupt();
+      expect(tile.removeAttribute).toHaveBeenCalledWith("data-tile-payout");
+      expect(complete).toHaveBeenCalledOnce();
+    } finally {
+      vi.unstubAllGlobals();
     }
   });
 
@@ -317,6 +376,7 @@ describe("resourceDistribution cues", () => {
       tagName: tagName.toUpperCase(),
       className: "",
       style: {},
+      dataset: {},
       children: [],
       appendChild(child) {
         this.children.push(child);
@@ -365,6 +425,7 @@ describe("resourceDistribution cues", () => {
       const card = { tileId: 0, coordinate: [0, 0, 0], playerID: 0, resource: "Wood" };
       const onThisRollComplete = vi.fn();
       run([card, card], onThisRollComplete);
+      popLastPair();
       const pops = emitCue.mock.calls.filter(([name]) => name === "resource:pop:start");
       expect(pops.map(([, detail]) => detail?.producingTileIds)).toEqual([[0], undefined]);
 

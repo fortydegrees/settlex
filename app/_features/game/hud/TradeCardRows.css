@@ -62,7 +62,8 @@
 .offer-pick-wrap { position: relative; display: flex; justify-content: center; }
 .offer-pick, .offer-stack { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; border-radius: var(--settlehex-ui-radius-small); }
 .offer-pick { min-width: 2.75rem; transition: transform var(--settlehex-ui-motion-selection) var(--settlehex-ui-motion-settle), opacity var(--settlehex-ui-motion-selection); }
-.offer-pick img { width: var(--bank-card); height: auto; max-width: none; box-shadow: 0 1px 2px rgb(36 62 84 / .24); }
+.offer-pick img { width: var(--bank-card); height: auto; max-width: none; }
+.offer-pick:enabled, .offer-stack:enabled { cursor: pointer; }
 .offer-pick[data-spare] { opacity: .72; }
 .offer-pick:disabled:not([data-picked]) { opacity: .36; }
 @media (prefers-reduced-motion: no-preference) {
@@ -74,12 +75,11 @@
     translate: 0 var(--settlehex-ui-space-1);
   }
 }
-.offer-panel[data-layout="rows"] .offer-pick[data-picked] img { box-shadow: 0 4px 7px rgb(36 62 84 / .32); }
 .offer-empty { position: absolute; bottom: .1rem; background: var(--settlehex-ui-surface-pane); padding-inline: var(--settlehex-ui-space-0-5); }
 .offer-stacks { min-width: 0; display: flex; align-items: center; flex-wrap: wrap; gap: var(--settlehex-ui-space-1) var(--settlehex-ui-space-2-5); min-height: calc(var(--stack-card) * 1.37); }
 .offer-stack { gap: var(--settlehex-ui-space-1-5); transition: transform var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle); }
 .offer-fan { display: inline-flex; align-items: center; }
-.offer-fan img { flex: none; width: var(--stack-card); height: auto; max-width: none; box-shadow: 0 1px 2px rgb(36 62 84 / .22); }
+.offer-fan img { flex: none; width: var(--stack-card); height: auto; max-width: none; }
 .offer-fan img + img { margin-left: var(--settlehex-trade-fan-overlap); }
 .offer-panel img:is([data-card-in-flight], [data-discard-departing]) { visibility: hidden; }
 .offer-panel[data-discarded] img[data-trade-side="give"] { visibility: hidden; }

@@ -1,17 +1,12 @@
-/* eslint-disable @next/next/no-img-element */
 import React, { useState, useMemo } from "react";
 import { Dialog } from "../../../ui/Dialog";
 import { Button } from "../../../ui/Button";
 import { ToggleButton } from "../../../ui/ToggleButton";
 import { AnimatedCount } from "../cards/AnimatedCount";
+import { ResourceFace } from "../cards/ResourceFace";
 import { STANDARD_RESOURCES } from "../../theme/gameAssets";
 import { countActionResources } from "../hud/resourceActionSelection";
 import { getYearOfPlentyResourceCount } from "@settlehex/game-core";
-import {
-  getClassicResourceIconPath,
-  getResourceIconPath,
-  handleThemeImageError,
-} from "../../theme/themes";
 
 const TradeDiscardForm = ({
   mode, // 'discard' | 'dev-yop' | 'dev-monopoly'
@@ -134,18 +129,8 @@ const TradeDiscardForm = ({
                       className="flex flex-col items-center"
                     >
                       <div className="relative mb-ui-1">
-                        <img
-                          src={getResourceIconPath(themeId, res)}
-                          alt={res}
-                          className="h-10 w-10 drop-shadow-md"
-                          draggable={false}
-                          onError={(event) =>
-                            handleThemeImageError(
-                              event,
-                              getClassicResourceIconPath(res)
-                            )
-                          }
-                        />
+                        <ResourceFace resource={res} themeId={themeId} alt={res}
+                          className="h-10 w-10 object-contain drop-shadow-md" />
                         <span className="absolute -top-ui-2 -right-ui-2 bg-surface-selected text-ink-primary type-caption rounded-pill h-5 min-w-5 px-ui-0.5 flex items-center justify-center">
                           {available}
                         </span>
@@ -211,18 +196,8 @@ const TradeDiscardForm = ({
                       }`}
                     >
                       <div className="relative mb-ui-1">
-                        <img
-                          src={getResourceIconPath(themeId, res)}
-                          alt={res}
-                          className="h-10 w-10 drop-shadow-md"
-                          draggable={false}
-                          onError={(event) =>
-                            handleThemeImageError(
-                              event,
-                              getClassicResourceIconPath(res)
-                            )
-                          }
-                        />
+                        <ResourceFace resource={res} themeId={themeId} alt={res}
+                          className="h-10 w-10 object-contain drop-shadow-md" />
                         {isDevYop && bankFinite && showYearOfPlentyBankCounts && (
                           <span className="absolute -top-ui-2 -right-ui-2 bg-surface-selected text-ink-primary type-caption rounded-pill h-5 min-w-5 px-ui-0.5 flex items-center justify-center">
                             {available}
@@ -276,18 +251,8 @@ const TradeDiscardForm = ({
                       aria-label={`Claim ${res}`}
                       className="flex flex-col items-center p-ui-2 rounded-small"
                     >
-                      <img
-                        src={getResourceIconPath(themeId, res)}
-                        alt={res}
-                        className="h-8 w-8 drop-shadow-md"
-                        draggable={false}
-                        onError={(event) =>
-                          handleThemeImageError(
-                            event,
-                            getClassicResourceIconPath(res)
-                          )
-                        }
-                      />
+                      <ResourceFace resource={res} themeId={themeId} alt={res}
+                        className="h-8 w-8 object-contain drop-shadow-md" />
                     </ToggleButton>
                   );
                 })}

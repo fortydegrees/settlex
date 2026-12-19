@@ -13,6 +13,19 @@ export function removeDevCardPlayActor(actors, key) {
   actors.delete(key);
 }
 
+// Confirmed game state also covers the one-road case, ending a turn early,
+// and reconnecting after the final action skipped the regular exit effect.
+export function syncParkedDevCards(actors, play) {
+  for (const [key, actor] of actors) {
+    if (actor.resolving || actor.payload.debugReplay || actor.payload.cardType === "knight") continue;
+    if (key !== play?.effectId) {
+      removeDevCardPlayActor(actors, key);
+    } else if (play.type === "roadBuilding") {
+      actor.showRoadsLeft?.(play.pendingRoads);
+    }
+  }
+}
+
 export function removeStaleKnightActors(actors, pendingKnight) {
   const releasedPlayers = [];
   for (const [key, actor] of actors) {

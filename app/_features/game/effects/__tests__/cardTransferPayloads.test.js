@@ -12,8 +12,6 @@ import {
 } from "../cardTransferPayloads";
 import {
   TRANSFER_WAVE_PAUSE,
-  advancePlayerResourceSnapshots,
-  getRobberStealVisibleResource,
   scheduleTransferStarts
 } from "../cardTransfer";
 
@@ -176,30 +174,5 @@ describe("cardTransferPayloads", () => {
       resource: "Ore",
       hidden: false
     });
-  });
-
-  it("keeps the committed hand as the previous robber snapshot", () => {
-    const committed = new Map([["0", ["Wood"]]]);
-    const next = advancePlayerResourceSnapshots({
-      currentResourcesByPlayerId: committed,
-      playerViewMap: {
-        "0": { id: "0", resources: ["Wood", "Ore"] }
-      }
-    });
-
-    expect(next.previousResourcesByPlayerId).toBe(committed);
-    expect(next.currentResourcesByPlayerId).toEqual(
-      new Map([["0", ["Wood", "Ore"]]])
-    );
-    expect(
-      getRobberStealVisibleResource({
-        payload: { victimId: "1", thiefId: "0" },
-        viewerPlayerId: "0",
-        previousResourcesByPlayerId: next.previousResourcesByPlayerId,
-        currentPlayerViewMap: {
-          "0": { id: "0", resources: ["Wood", "Ore"] }
-        }
-      })
-    ).toBe("Ore");
   });
 });

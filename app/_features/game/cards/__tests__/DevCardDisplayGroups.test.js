@@ -79,6 +79,26 @@ describe("getPlayableDevCardGroups", () => {
 });
 
 describe("getDevCardHandGroups", () => {
+  it.each([
+    [[], "knight"],
+    [["knight", "monopoly"], "yearOfPlenty"],
+    [["yearOfPlenty", "knight"], "victoryPoint"],
+    [["knight", "monopoly"], "knight"],
+    [["knight", "knight", "monopoly"], "knight"],
+  ])("reserves the final position in %j for an arriving %s without counting it", (cards, incomingCard) => {
+    const options = { cardWidth: 46, stackOffset: 16, maxStackWidth: 62 };
+    const pending = getDevCardHandGroups({ ...options, cards, incomingCard });
+    const landed = getDevCardHandGroups({ ...options, cards: [...cards, incomingCard] });
+    const positions = groups => groups.map(group => [group.type, group.layout.width]);
+    expect(positions(pending)).toEqual(positions(landed));
+    expect(pending.filter(group => group.arriving).map(group => group.type)).toEqual([incomingCard]);
+    const target = pending.find(group => group.arriving);
+    expect(target.count).toBe(cards.filter(card => card === incomingCard).length);
+    expect(target.layout.showBadge).toBe(false);
+    expect(target.isPlayable).toBe(false);
+    expect(landed.some(group => group.arriving)).toBe(false);
+  });
+
   it("includes victory points before playable development cards", () => {
     const groups = getDevCardHandGroups({
       cards: ["monopoly", "victoryPoint", "knight", "victoryPoint"],

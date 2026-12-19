@@ -61,13 +61,20 @@
 
 .devcard-dock-track {
   position: relative;
-  display: flex;
-  align-items: flex-end;
-  gap: var(--settlehex-ui-space-2-5);
-  height: 72px;
   width: 100%;
   z-index: 1;
 }
+
+.devcard-dock-track [data-devcard-arrival] {
+  position: absolute;
+  top: 0;
+  width: var(--dev-card-width);
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Duplicate purchases land on the front of the existing stack. */
+.devcard-card > [data-devcard-arrival] { right: 0; }
 
 .devcard-card {
   background: transparent;
@@ -75,107 +82,87 @@
   border-radius: 10px;
   box-shadow: none;
   display: block;
-  flex: 0 0 auto;
-  height: 72px;
+  height: 100%;
   overflow: visible;
   padding: 0;
-  position: relative;
-  transform-origin: 50% 100%;
-  /* Transform follows the pointer magnify (set inline), so it keeps its quick
-     120ms; feedback and the press dip use the shared timing. */
-  transition: transform 120ms ease,
-    opacity var(--settlehex-ui-motion-fade),
-    filter var(--settlehex-ui-motion-fade),
-    box-shadow var(--settlehex-ui-motion-fade),
-    translate var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle);
-  width: 52px;
+  position: absolute;
+  top: 0;
 }
 
-/* Keyboard-only ring (the input attribute turns the style off for pointers). */
+@media (prefers-reduced-motion: no-preference) {
+  .devcard-card {
+    transition: left var(--settlehex-ui-motion-resize) var(--settlehex-ui-motion-settle),
+      width var(--settlehex-ui-motion-resize) var(--settlehex-ui-motion-settle);
+  }
+}
+
 .devcard-card:focus { outline: none; }
-.devcard-card:focus-visible {
+.devcard-card:focus-visible [data-devcard-front] {
   outline: 2px var(--settlehex-ui-focus-style, solid) var(--settlehex-ui-focus);
   outline-offset: 2px;
 }
 
-.devcard-card::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity var(--settlehex-ui-motion-fade), background var(--settlehex-ui-motion-fade);
-}
-
+/* Keep the button and tooltip anchor still. Only the face that will leave
+   the stack lifts, including when navigating with the keyboard. */
 .devcard-playable {
   cursor: pointer;
+  --devcard-lift: translateY(-8px) scale(1.17);
 }
+.devcard-disabled { cursor: default; }
 
-.devcard-playable:hover {
-  filter: saturate(1.06) brightness(1.04);
-  box-shadow: none;
+.devcard-playable:focus-visible { --devcard-raised: var(--devcard-lift); }
+@media (hover: hover) {
+  .devcard-playable:hover {
+    --devcard-raised: var(--devcard-lift);
+    --devcard-highlight: brightness(1.07);
+  }
 }
+.devcard-playable:active { --devcard-highlight: brightness(.97); }
 
-/* Press dips 1px; `translate` composes with the inline magnify transform. */
-.devcard-playable:active {
-  filter: saturate(1.08) brightness(1);
-  translate: 0 1px;
-  transition-duration: 120ms, var(--settlehex-ui-motion-press), var(--settlehex-ui-motion-press), var(--settlehex-ui-motion-press), var(--settlehex-ui-motion-press);
-  transition-timing-function: ease, var(--settlehex-ui-motion-press-ease), var(--settlehex-ui-motion-press-ease), var(--settlehex-ui-motion-press-ease), var(--settlehex-ui-motion-press-ease);
+.devcard-card [data-devcard-front] {
+  filter: var(--devcard-highlight, none);
 }
-
-.devcard-disabled {
-  filter: none;
-}
-
-.devcard-disabled::after {
-  opacity: 0;
-  background: none;
-}
-
-.devcard-active {
-  box-shadow: none;
+@media (prefers-reduced-motion: no-preference) {
+  .devcard-card [data-devcard-front] {
+    transform: var(--devcard-raised, none);
+    transition: transform var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle),
+      filter var(--settlehex-ui-motion-fade);
+  }
+  .devcard-playable:active [data-devcard-front] {
+    transform: translateY(-6px) scale(1.13);
+    transition: transform var(--settlehex-ui-motion-press) var(--settlehex-ui-motion-press-ease),
+      filter var(--settlehex-ui-motion-fade);
+  }
 }
 
 .devcard-image {
   display: block;
-  height: 72px;
+  height: 100%;
   object-fit: contain;
   pointer-events: none;
+  transition: filter var(--settlehex-ui-motion-fade);
   user-select: none;
-  width: 52px;
+  width: 100%;
 }
 
 .devcard-stack-card {
   border-radius: 10px;
-  height: 72px;
+  height: 100%;
   overflow: hidden;
   position: absolute;
   top: 0;
   transform-origin: 50% 100%;
-  transition: transform 120ms ease;
-  width: 52px;
+  width: var(--dev-card-width);
 }
 
 .devcard-stack-card::after {
   content: "";
   position: absolute;
-  inset: 0;
-  border-radius: inherit;
+  inset: 2px;
+  border-radius: 8px;
   opacity: 0;
   pointer-events: none;
-  transition: opacity var(--settlehex-ui-motion-fade), background var(--settlehex-ui-motion-fade);
-}
-
-.devcard-disabled .devcard-image {
-  filter: saturate(0.94) brightness(0.96);
-}
-
-.devcard-disabled .devcard-stack-card::after {
-  inset: 2px;
-  opacity: 1;
-  border-radius: 8px;
+  transition: opacity var(--settlehex-ui-motion-fade);
   background:
     linear-gradient(
       180deg,
@@ -183,6 +170,18 @@
       rgba(255, 255, 255, 0.04)
     ),
     rgba(165, 210, 255, 0.24);
+}
+
+.devcard-disabled .devcard-image {
+  filter: saturate(0.94) brightness(0.96);
+}
+
+.devcard-disabled .devcard-stack-card::after { opacity: 1; }
+
+/* A newly drawn card lands in full colour before it settles into the
+   same unavailable state as the other cards bought this turn. */
+@starting-style {
+  .devcard-disabled .devcard-stack-card::after { opacity: 0; }
 }
 
 .devcard-copy-badge {
@@ -232,9 +231,5 @@
     transform: none;
   }
 
-  .devcard-card {
-    translate: none !important;
-    transform: none !important;
-    transition: none;
-  }
+  .devcard-card { transition: none; }
 }

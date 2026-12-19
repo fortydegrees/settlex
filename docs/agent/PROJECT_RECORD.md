@@ -22,6 +22,88 @@ Reactions have no game state, text entry, unread indicator, sound or archive
 row. A muted or absent portrait discards events, with no catch-up on return.
 Spectators can watch. Bots do not send reactions.
 
+## 16 December 2026 — Resource display
+
+Game settings keeps the existing browser preference and defaults to Icons at
+every width. `ResourceHand` shares the same trade and discard decisions on
+desktop and phone. Cards mode centres the held cards in a straight row in
+`STANDARD_RESOURCES` order. The measured width determines how many copies
+can sit side by side. When space runs short, only matching cards overlap.
+Counts appear for hidden copies, mostly obscured faces and overlapping
+groups larger than five. Revealed replay hands use the same layout.
+
+The desktop hand uses 46px-wide development cards in both modes.
+In Cards mode, resource cards share that width and baseline. Dock buttons
+overlap the top 8px of the 80px bar. The live layout reserves room for
+the dice before centring the hand.
+
+Trade, Discard, Year of Plenty and Monopoly share the hand as their
+containing block. Each drawer centres on the resources as far as the
+avatar and rounded ends allow, then narrows to fit. In a narrow picker,
+Confirm moves beside the heading so the five choices keep a full row.
+Only Icons mode adds glass tiles behind resource choices.
+
+For a playable development card, the front face lifts while the button
+and its neighbours stay put. The local play animation takes its starting
+position from that face before the hand changes or the phone tray closes.
+The game move still receives only the card type.
+
+Your own play stays face up above the dock or picker. Other players see
+the back turn over and get a short look at the face even if the result
+has already arrived. This timing only affects the presentation. The Knight
+lands on the army icon. Road Building shows the remaining free roads from
+the current move. Year of Plenty separates identical picks on the way to
+the hand. Monopoly shows the total on the played card, including zero.
+Reduced motion shows a stationary face and applies the result immediately.
+
+For paid roads, settlements, cities and development cards, the buyer sees
+the cost travel from their hand to the corresponding dock button. Use the
+confirmed move and current ruleset. Picking up a piece, initial placement
+and free roads have no payment. For a build, release the resources as the
+piece settles and the hand updates. For a draw, pay before the emblem rises.
+
+The development card forms around the emblem, pauses face down and turns
+on the chime. The hand opens the landing space as the card name fades.
+The return follows that space to the exact face size on desktop and phone.
+Hold the buyer's log entry, development card count and points until landing.
+During the purchase, suspend development card buys and plays. Leave End Turn
+and other actions available. The server's normal capped turn bonus applies.
+Reduced motion skips payment flights and shows the back and face in place.
+
+Each actionable resource has one keyboard stop and one phone target.
+In the resting hand, an individual card brightens under the pointer.
+When a quick trade is available, the whole group brightens and lifts
+together, and the cursor changes to a hand. Clicking any copy opens
+the drawer with the best rate already selected.
+During discard, pointing at a specific card lifts that copy and picking it
+leaves its neighbours in place to slide together. The choice of copy
+belongs to the animation. Only the resource type goes into the draft.
+
+Every type keeps an invisible landing point even while absent. Committed
+payouts reserve the final positions of the incoming copies before the hand
+reveals their counts. Trade offers capture each departing face before the
+hand closes the gap. The presentation uses the existing log holds and trade
+callbacks, leaving move eligibility and server state alone.
+
+An empty Cards hand shows a centred dashed rectangle with a hexagon.
+On the first payout, the flying cards stay visible in their reserved
+positions until the hand takes over. The outline fades in place and the
+cards skip a second entrance. When the last cards are spent, they keep
+their positions until the fade finishes.
+
+`resourceArtwork` supplies the same faces to the HUD, rules, game log and
+effects. The effects layer keeps the current preference for queued and
+moving resources. Switching modes updates the artwork and landing targets
+without replaying the effect. Drawer submissions capture the position of
+each resource but leave the artwork to the renderer. A steal uses the
+matching player-visible log entry for both the flight and the hand update.
+Missing or private results stay face down.
+
+Tiles, ports and chart keys keep the theme's symbols. During a payout the
+first resource from each hex briefly replaces its printed symbol so a city
+producing two resources only shows two. The symbol returns as the resources
+leave, fade in place with reduced motion or are interrupted.
+
 ## 15 December 2026 — visible hover feedback and recovery
 
 On build 21, a 140ms underline using the movement curve completed roughly

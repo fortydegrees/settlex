@@ -36,7 +36,7 @@ function MobileDevCardGroupButton({ group, activeCardType, onPlayCard, onClose }
           event.preventDefault();
           return;
         }
-        onPlayCard?.(group.type);
+        onPlayCard?.(group.type, event.currentTarget);
         onClose?.();
       }}
       onContextMenu={(event) => event.preventDefault()}
@@ -53,6 +53,7 @@ function MobileDevCardGroupButton({ group, activeCardType, onPlayCard, onClose }
         {Array.from({ length: group.layout.visibleCount }).map((_, cardIndex) => (
           <span
             key={`mobile-devcard-${group.type}-${cardIndex}`}
+            data-devcard-front={cardIndex === group.layout.visibleCount - 1 || undefined}
             className="absolute top-0 overflow-hidden rounded-[0.38rem]"
             style={{
               left: `${cardIndex * group.layout.offset}px`,

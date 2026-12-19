@@ -2,7 +2,7 @@ import React from "react";
 import { BuildingLibraryIcon } from "@heroicons/react/20/solid";
 import { STANDARD_RESOURCES } from "../../theme/gameAssets";
 import { countActionResources } from "./resourceActionSelection";
-import { DrawerResourceFace } from "./DrawerResourceFace";
+import { ResourceFace } from "../cards/ResourceFace";
 import { ResourcePickCount } from "./ResourcePickCount";
 import { TradeFlowDivider } from "./TradeFlowDivider";
 import "./TradeCardRows.css";
@@ -29,7 +29,7 @@ function BankCards({ action, themeId, received, remaining, icons }) {
           aria-pressed={selected}
           data-bank-pick={kind} data-picked={selected || undefined} data-spare={action.capacity > 0 && !remaining && !selected || undefined}
           onClick={() => action.receive(kind)}>
-          <DrawerResourceFace resource={kind} themeId={themeId} icons={icons} data-trade-resource={selected ? kind : undefined} data-trade-side={selected ? "receive" : undefined} />
+          <ResourceFace resource={kind} themeId={themeId} data-trade-resource={selected ? kind : undefined} data-trade-side={selected ? "receive" : undefined} />
           {empty && <span className="offer-empty type-caption">Empty</span>}
         </button>
         <ResourcePickCount count={n} resource={kind} onRemove={action.editable ? () => action.unreceive(kind) : undefined} />
@@ -53,7 +53,7 @@ function OfferStacks({ counts, action, themeId, icons }) {
         onClick={() => action.takeBack(kind)}>
         <span className="offer-fan" style={{ "--settlehex-trade-fan-overlap": `calc(${step} - var(--stack-card))` }}>
           {Array.from({ length: quantity }, (_, i) =>
-            <DrawerResourceFace key={i} resource={kind} themeId={themeId} icons={icons} data-trade-side="give" data-trade-resource={kind}
+            <ResourceFace key={i} resource={kind} themeId={themeId} data-trade-side="give" data-trade-resource={kind}
               data-resource-action-slot={slot++} />)}
         </span>
         <ResourcePickCount count={quantity} showCount={quantity > 1} showRemove={action.editable} />

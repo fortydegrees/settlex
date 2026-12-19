@@ -66,6 +66,7 @@ export const getPlayableDevCardGroups = ({
 
 export const getDevCardHandGroups = ({
   cards = [],
+  incomingCard = null,
   playableCountsByType = {},
   cardWidth = 52,
   stackOffset = 16,
@@ -112,6 +113,21 @@ export const getDevCardHandGroups = ({
       isPlayable: group.playableCount > 0
     });
   });
+
+  // Once the purchase is face up, reserve its final position. The held
+  // faces, badge and playable count stay on the pre-purchase snapshot.
+  if (incomingCard) {
+    const held = itemsByType.get(incomingCard) ?? {
+      type: incomingCard, count: 0, playableCount: 0, isPlayable: false, cards: [],
+    };
+    const { width } = getCardStackLayout({
+      count: held.count + 1, cardWidth, stackOffset, maxStackWidth,
+    });
+    itemsByType.set(incomingCard, {
+      ...held, arriving: true,
+      layout: { visibleCount: 0, showBadge: false, ...held.layout, width },
+    });
+  }
 
   return ["victoryPoint", ...order]
     .map((type) => itemsByType.get(type))

@@ -2,27 +2,10 @@ import { gsap } from "gsap";
 import { isDocumentHidden } from "../../../../lib/client/visibility";
 import { isChoiceDevCardType } from "../../../../lib/game-runtime/moves/devCardFlow";
 import { removeDevCardPlayActor } from "./devCardPlayPresentation";
-import {
-  getClassicSvgPath,
-  getThemedSvgPath,
-  handleThemeImageError
-} from "../../theme/themes";
+import { createArrivalCounter, createResourceFlight, createResourceImage, resourceAnchor } from "./resourceFlight";
+import { DEV_CARD_SVGS } from "../cards/devCardDisplayUtils";
 
-const DEV_CARD_FACE_SVGS = Object.freeze({
-  knight: "/svgs/cards/development/knight.svg",
-  roadBuilding: "/svgs/cards/development/roadbuilding.svg",
-  yearOfPlenty: "/svgs/cards/development/year_of_plenty.svg",
-  monopoly: "/svgs/cards/development/monopoly.svg"
-});
 const DEV_CARD_BACK_SRC = "/svgs/cards/development/card_devcardback.svg";
-const RESOURCE_CARD_BACK_FILE = "cards/resource/card_rescardback.svg";
-const RESOURCE_CARD_FILES_BY_RESOURCE = Object.freeze({
-  Wood: "cards/resource/card_wood.svg",
-  Brick: "cards/resource/card_brick.svg",
-  Sheep: "cards/resource/card_sheep.svg",
-  Wheat: "cards/resource/card_wheat.svg",
-  Ore: "cards/resource/card_ore.svg"
-});
 const CARD_WIDTH = 52;
 const CARD_HEIGHT = 72;
 // Render the temporary actor at its settled size. Safari/WebKit can otherwise
@@ -30,35 +13,21 @@ const CARD_HEIGHT = 72;
 const PLAYED_CARD_RENDER_MULTIPLIER = 2;
 const PLAYED_CARD_WIDTH = CARD_WIDTH * PLAYED_CARD_RENDER_MULTIPLIER;
 const PLAYED_CARD_HEIGHT = CARD_HEIGHT * PLAYED_CARD_RENDER_MULTIPLIER;
-const PLAYED_CARD_ORIGIN_OFFSET = Object.freeze({
-  x: (PLAYED_CARD_WIDTH - CARD_WIDTH) / 2,
-  y: (PLAYED_CARD_HEIGHT - CARD_HEIGHT) / 2
-});
 const RESOURCE_CARD_WIDTH = 44;
 const RESOURCE_CARD_HEIGHT = 62;
 const CARD_CLASS = "pointer-events-none drop-shadow-xl";
-const RESOURCE_CARD_CLASS = "pointer-events-none drop-shadow-lg";
-const PLAYED_SCALE_BY_PERSPECTIVE = Object.freeze({
-  local: 1,
-  opponent: 1,
-  spectator: 1
-});
-// These values are doubled because the actor scale is halved, preserving the
-// existing visible shadow throughout the animation.
 const FLOAT_SHADOW =
-  "drop-shadow(0 44px 56px rgba(15, 23, 42, 0.42)) drop-shadow(0 16px 20px rgba(15, 23, 42, 0.32))";
-const LOCAL_PLAYED_OFFSET = Object.freeze({ x: 0, y: -28 });
-const CHOICE_DRAWER_GAP = 8;
+  "drop-shadow(0 12px 18px rgba(15, 23, 42, .28)) drop-shadow(0 3px 5px rgba(15, 23, 42, .22))";
+const PLAYED_CARD_GAP = 12;
 const OPPONENT_REVEAL_PAUSE = 0.3;
 const OPPONENT_FLIP_DURATION = 0.42;
-const START_POP_DURATION = 0.32;
+const START_POP_DURATION = 0.36;
 const START_SETTLE_DURATION = 0.18;
 // Your own card is face up from the start; its sound lands once the card has
 // mostly popped out of your hand. An opponent's sounds when its face turns up.
 export const LOCAL_FACE_CUE_AT = 0.2;
-const RESOURCE_FLOW_DELAY = 0.18;
+const RESOURCE_FLOW_DELAY = 0.12;
 const RESOURCE_FLOW_FADE_DURATION = 0.08;
-const YOP_RESOURCE_HOLD_DURATION = 0.62;
 const RESOURCE_FLOW_DEFAULT_CONFIG = Object.freeze({
   stagger: 0.06,
   popFromScale: 0.72,
@@ -75,12 +44,12 @@ const RESOURCE_FLOW_CONFIG_BY_CARD = Object.freeze({
   // Cards leaving a hand share one spacing (see DISCARD_STAGGER).
   monopoly: { ...RESOURCE_FLOW_DEFAULT_CONFIG, stagger: 0.08 },
   yearOfPlenty: {
-    stagger: 0.4,
+    stagger: 0.14,
     popFromScale: 0.2,
     popScale: 1.16,
     travelScale: 0.9,
     popDuration: 0.18,
-    holdDuration: YOP_RESOURCE_HOLD_DURATION,
+    holdDuration: 0.32,
     travelDuration: 0.5,
     hoverSpreadX: 52,
     hoverOffsetY: -8,
@@ -89,42 +58,28 @@ const RESOURCE_FLOW_CONFIG_BY_CARD = Object.freeze({
 });
 // A local pick travels only from the open drawer to the hand just below it.
 const PICKER_PAYOUT = {
-  ...RESOURCE_FLOW_DEFAULT_CONFIG, stagger: 0.1, popFromScale: 0.3,
-  popScale: 0.88, popDuration: 0.14, holdDuration: 0.06,
-  hoverOffsetY: -8, travelDuration: 0.32,
+  ...RESOURCE_FLOW_DEFAULT_CONFIG, stagger: 0.085, popFromScale: 0.82,
+  popScale: 1.04, popDuration: 0.14, holdDuration: 0.07,
+  hoverOffsetY: -10, travelDuration: 0.38, simultaneousTravel: true,
 };
-const MONOPOLY_SELECTION_PREVIEW_CONFIG = Object.freeze({
-  popFromScale: 0.2,
-  popScale: 1.16,
-  popDuration: 0.18,
-  holdDuration: YOP_RESOURCE_HOLD_DURATION,
-  lingerDuration: 1,
-  hoverOffsetY: -8
-});
 
 const getCenterPosition = (rect, width = CARD_WIDTH, height = CARD_HEIGHT) => ({
   x: rect.left + rect.width / 2 - width / 2,
   y: rect.top + rect.height / 2 - height / 2
 });
 
-const getPlayedActorPosition = (
-  rect,
-  visualWidth = CARD_WIDTH,
-  visualHeight = CARD_HEIGHT
-) => {
-  const position = getCenterPosition(rect, visualWidth, visualHeight);
-  return {
-    x: position.x - PLAYED_CARD_ORIGIN_OFFSET.x,
-    y: position.y - PLAYED_CARD_ORIGIN_OFFSET.y
-  };
-};
+// GSAP scales around the centre. Position the full element even when the
+// visible face has shrunk to the size of the army icon.
+const getPlayedActorPosition = rect => getCenterPosition(rect, PLAYED_CARD_WIDTH, PLAYED_CARD_HEIGHT);
 
 const getDevCardFaceSrc = (cardType) =>
-  DEV_CARD_FACE_SVGS[cardType] ?? DEV_CARD_BACK_SRC;
+  DEV_CARD_SVGS[cardType] ?? DEV_CARD_BACK_SRC;
 
 const createDevCardElement = (cardType) => {
   const el = document.createElement("div");
   el.className = CARD_CLASS;
+  el.dataset.playedCard = cardType;
+  el.ariaHidden = "true";
   el.style.position = "absolute";
   el.style.pointerEvents = "none";
   el.style.width = `${PLAYED_CARD_WIDTH}px`;
@@ -144,39 +99,14 @@ const createDevCardElement = (cardType) => {
   return el;
 };
 
-const createResourceCardElement = (resource, themeId) => {
-  const el = document.createElement("div");
-  el.className = RESOURCE_CARD_CLASS;
-  el.style.position = "absolute";
-  el.style.pointerEvents = "none";
-  el.style.width = `${RESOURCE_CARD_WIDTH}px`;
-  el.style.height = `${RESOURCE_CARD_HEIGHT}px`;
+const createResourceCardElement = (layer, resource, themeId, resourceDisplay) =>
+  createResourceFlight({
+    layer, resource, themeId, resourceDisplay,
+    size: { width: RESOURCE_CARD_WIDTH, height: RESOURCE_CARD_HEIGHT },
+  });
 
-  const img = document.createElement("img");
-  const fileName = RESOURCE_CARD_FILES_BY_RESOURCE[resource] ?? RESOURCE_CARD_BACK_FILE;
-  img.src = getThemedSvgPath(themeId, fileName);
-  img.alt = "";
-  img.draggable = false;
-  img.style.display = "block";
-  img.style.width = "100%";
-  img.style.height = "100%";
-  img.style.objectFit = "contain";
-  img.onerror = (event) =>
-    handleThemeImageError(event, getClassicSvgPath(RESOURCE_CARD_BACK_FILE));
-  el.appendChild(img);
-  return el;
-};
-
-const getResourceEndpointEl = ({ playerId, resource, getSourceEl, payload }) => {
-  const specificId = `p${playerId}-${resource}`;
-  const genericId = `p${playerId}-resources`;
-  return (
-    getSourceEl?.(payload, specificId) ??
-    document.getElementById(specificId) ??
-    getSourceEl?.(payload, genericId) ??
-    document.getElementById(genericId)
-  );
-};
+const getResourceEndpointEl = ({ playerId, resource, getSourceEl, payload, arrival }) =>
+  resourceAnchor(playerId, resource, id => getSourceEl?.(payload, id), arrival);
 
 const getActorCenter = (el) => {
   const rect = el?.getBoundingClientRect?.();
@@ -203,120 +133,73 @@ const getResourceFlowCards = (payload) => {
   return [];
 };
 
-const getHoverPosition = ({ start, index, count, config }) => ({
-  x: start.x + (index - (count - 1) / 2) * config.hoverSpreadX,
+const getHoverPosition = ({ start, index, count, config, spread = config.hoverSpreadX }) => ({
+  x: start.x + (index - (count - 1) / 2) * spread,
   y: start.y + config.hoverOffsetY
 });
 
-// Closing the picker can reflow the hand during the flight. Follow the live
-// tile all the way to landing, including when both picks share a destination.
-function followHandTile(el, from, destination, fallback) {
-  const setX = gsap.quickSetter(el, "x", "px");
-  const setY = gsap.quickSetter(el, "y", "px");
-  return function updateFlight() {
-    const to = destination() ?? fallback;
-    setX(from.x + (to.x - from.x) * this.ratio);
-    setY(from.y + (to.y - from.y) * this.ratio);
-  };
+const runSpentCardExit = ({ el, delay, emitCue, onComplete }) => {
+  gsap.timeline({ delay, onComplete })
+    .call(() => emitCue?.())
+    .to(el, { y: "-=12", scale: "*=0.82", opacity: 0, duration: 0.24, ease: "power1.in" });
+};
+
+// Keep the result attached to its card. A zero-card Monopoly must never
+// look like a resource was dealt, or leave a stray face on the board.
+function addPlayBadge(el) {
+  const badge = document.createElement("span");
+  badge.className = "settlehex-ui-pane type-action absolute bottom-0 left-1/2 flex w-max -translate-x-1/2 translate-y-1/3 items-center gap-ui-1.5 whitespace-nowrap rounded-pill px-ui-3 py-ui-1";
+  el.appendChild(badge);
+  return badge;
 }
 
-const runSpentCardExit = ({ el, delay = 0, onComplete }) => {
-  gsap
-    .timeline({
-      delay,
-      onComplete
-    })
-    .to(el, {
-      y: "-=26",
-      scale: 0.32 / PLAYED_CARD_RENDER_MULTIPLIER,
-      opacity: 0,
-      duration: 0.38,
-      ease: "power2.inOut"
-    });
-};
-
-const runMonopolySelectionPreview = ({
-  payload,
-  actorEl,
-  layer,
-  themeId,
-  emitCue
-}) => {
+function showMonopolyResult({ payload, actorEl, layer, themeId, resourceDisplay, emitCue, delay }) {
   if (payload.cardType !== "monopoly" || !payload.resource) return 0;
-  const start = getActorCenter(actorEl);
-  if (!start) return 0;
-  const hover = {
-    x: start.x,
-    y: start.y + MONOPOLY_SELECTION_PREVIEW_CONFIG.hoverOffsetY
-  };
-
-  const el = createResourceCardElement(payload.resource, themeId);
-  layer.appendChild(el);
-  gsap.set(el, {
-    x: start.x,
-    y: start.y,
-    opacity: 0,
-    scale: MONOPOLY_SELECTION_PREVIEW_CONFIG.popFromScale,
-    rotation: -2
+  const count = payload.totalTransferred ?? payload.transfers?.reduce((n, t) => n + t.count, 0);
+  if (count == null) return 0;
+  const badge = addPlayBadge(actorEl);
+  const img = createResourceImage({
+    resource: payload.resource, themeId, resourceDisplay: layer.dataset?.resourceDisplay ?? resourceDisplay,
   });
-  gsap
-    .timeline({
-      delay: RESOURCE_FLOW_DELAY,
-      onComplete: () => el.remove()
-    })
+  img.className = "h-8 w-6 object-contain";
+  img.dataset.resourceFlight = payload.resource;
+  const amount = document.createElement("span");
+  amount.textContent = `×${count}`;
+  badge.appendChild(img);
+  badge.appendChild(amount);
+  gsap.set(badge, { opacity: 0, scale: 0.82 });
+  gsap.timeline({ delay })
     .call(() => emitCue?.("resource:pop:start"))
-    .to(el, {
-      x: hover.x,
-      y: hover.y,
-      opacity: 1,
-      scale: MONOPOLY_SELECTION_PREVIEW_CONFIG.popScale,
-      duration: MONOPOLY_SELECTION_PREVIEW_CONFIG.popDuration,
-      ease: "back.out(2)"
-    })
-    .to(el, {
-      scale: 1,
-      duration:
-        MONOPOLY_SELECTION_PREVIEW_CONFIG.holdDuration +
-        MONOPOLY_SELECTION_PREVIEW_CONFIG.lingerDuration,
-      ease: "power2.out"
-    })
-    .to(el, {
-      opacity: 0,
-      duration: RESOURCE_FLOW_FADE_DURATION,
-      ease: "power1.out"
-    });
-
-  return (
-    RESOURCE_FLOW_DELAY +
-    MONOPOLY_SELECTION_PREVIEW_CONFIG.popDuration +
-    MONOPOLY_SELECTION_PREVIEW_CONFIG.holdDuration +
-    RESOURCE_FLOW_FADE_DURATION
-  );
-};
+    .to(badge, { opacity: 1, scale: 1, duration: 0.22, ease: "back.out(1.5)" });
+  return count ? 0.24 : 0.92;
+}
 
 const runDevCardResourceFlow = ({
   payload,
   actorEl,
+  settledCard,
   layer,
   getSourceEl,
   plentyOrigins,
   themeId,
+  resourceDisplay,
   emitCue,
   delayOffset = 0,
   onResourcesComplete
 }) => {
   const flowCards = getResourceFlowCards(payload);
   if (flowCards.length === 0) return 0;
-  const neutralStart = getActorCenter(actorEl);
+  const neutralStart = settledCard ?? getActorCenter(actorEl);
   const config = plentyOrigins?.size ? PICKER_PAYOUT
     : RESOURCE_FLOW_CONFIG_BY_CARD[payload.cardType] ?? RESOURCE_FLOW_DEFAULT_CONFIG;
   const delay = delayOffset + (plentyOrigins?.size ? 0 : RESOURCE_FLOW_DELAY);
   const finalPopStart = config.stagger * Math.max(0, flowCards.length - 1);
-  let animatedCount = 0;
+  const flights = [];
   let activeAnimations = 0;
 
+  const nextArrival = createArrivalCounter();
   flowCards.forEach((card, index) => {
-    const sourceEl = card.fromPlayerId
+    const sourceEl = card.fromPlayerId != null
       ? getResourceEndpointEl({
           playerId: card.fromPlayerId,
           resource: card.resource,
@@ -324,30 +207,35 @@ const runDevCardResourceFlow = ({
           payload
         })
       : null;
-    const destination = () => getActorCenter(getResourceEndpointEl({
+    const arrival = nextArrival(card.toPlayerId, card.resource);
+    const endpoint = () => getResourceEndpointEl({
       playerId: card.toPlayerId,
       resource: card.resource,
+      arrival,
       getSourceEl,
       payload
-    }));
+    });
     const pickerRect = plentyOrigins?.get(card.resource);
     const start = pickerRect ? getCenterPosition(pickerRect, RESOURCE_CARD_WIDTH, RESOURCE_CARD_HEIGHT)
       : getActorCenter(sourceEl) ?? neutralStart;
-    const end = destination();
+    const end = endpoint()?.getBoundingClientRect?.();
     if (!start || !end) return;
     const hover = getHoverPosition({
       start,
       index,
       count: flowCards.length,
-      config
+      config,
+      // Two identical picks leave the same spot. Separate them while they
+      // rise so both are readable before taking their own places in hand.
+      spread: pickerRect && flowCards[0].resource === flowCards[1]?.resource ? 24 : undefined
     });
     const holdDuration = config.simultaneousTravel
       ? config.holdDuration + Math.max(0, finalPopStart - index * config.stagger)
       : config.holdDuration;
 
-    const el = createResourceCardElement(card.resource, themeId);
+    const el = createResourceCardElement(layer, card.resource, themeId, resourceDisplay);
     layer.appendChild(el);
-    animatedCount += 1;
+    flights.push(el);
     activeAnimations += 1;
     gsap.set(el, {
       x: start.x,
@@ -356,15 +244,18 @@ const runDevCardResourceFlow = ({
       scale: config.popFromScale,
       rotation: index % 2 === 0 ? -2 : 2
     });
+    const move = gsap.quickSetter(el, "css");
+    const finish = () => {
+      activeAnimations -= 1;
+      // The hand receives the whole payout together. Keep earlier arrivals
+      // visible in their reserved spaces until the last one has landed.
+      if (activeAnimations === 0) {
+        flights.forEach(flight => flight.remove());
+        onResourcesComplete?.();
+      }
+    };
     gsap
-      .timeline({
-        delay: delay + index * config.stagger,
-        onComplete: () => {
-          el.remove();
-          activeAnimations -= 1;
-          if (activeAnimations === 0) onResourcesComplete?.();
-        }
-      })
+      .timeline({ delay: delay + index * config.stagger, onComplete: finish, onInterrupt: finish })
       // Monopoly cards leave someone's hand, so they take the leaving woosh;
       // Year of Plenty cards pop out of the bank.
       .call(() =>
@@ -393,23 +284,33 @@ const runDevCardResourceFlow = ({
         }
       })
       .to(el, {
-        ...(pickerRect ? { onUpdate: followHandTile(el, hover, destination, end) } : end),
-        scale: config.travelScale,
+        onUpdate() {
+          const target = endpoint();
+          const rect = target?.getBoundingClientRect?.() ?? end;
+          const to = getCenterPosition(rect, RESOURCE_CARD_WIDTH, RESOURCE_CARD_HEIGHT);
+          const scale = target?.dataset?.resourceArrival != null
+            ? rect.width / RESOURCE_CARD_WIDTH : config.travelScale;
+          move({
+            x: hover.x + (to.x - hover.x) * this.ratio,
+            y: hover.y + (to.y - hover.y) * this.ratio,
+            scale: 1 + (scale - 1) * this.ratio,
+          });
+        },
         rotation: 0,
         duration: config.travelDuration,
         ease: "power2.inOut"
       })
       .to(el, {
-        opacity: 0,
+        opacity: () => endpoint()?.dataset?.resourceArrival != null ? 1 : 0,
         duration: RESOURCE_FLOW_FADE_DURATION,
         ease: "power1.out"
       });
   });
 
-  if (animatedCount === 0) return 0;
+  if (flights.length === 0) return 0;
   return (
     delay +
-    config.stagger * Math.max(0, animatedCount - 1) +
+    finalPopStart +
     config.popDuration +
     config.holdDuration +
     config.travelDuration +
@@ -422,36 +323,25 @@ export const getDevCardPlayActorKey = (payload = {}) =>
 
 export const getDevCardPlaySourceId = ({ playerId }) => `p${playerId}-devcards`;
 
-export const getDevCardPlayedScale = (perspective) =>
-  PLAYED_SCALE_BY_PERSPECTIVE[perspective] ?? PLAYED_SCALE_BY_PERSPECTIVE.opponent;
+export const getDevCardPlayedScale = (perspective, viewportWidth) => {
+  if (!viewportWidth || viewportWidth >= 1024) return 1;
+  const width = viewportWidth < 640 ? Math.max(64, Math.min(76, viewportWidth * .185)) : 88;
+  return width / PLAYED_CARD_WIDTH;
+};
 
 export const getDevCardPlayParkPosition = ({
-  sourceRect,
-  perspective,
-  parkRect = null,
-  choiceDrawerTop,
-  choiceViewportWidth,
+  sourceRect, perspective, parkRect = null, choiceDrawerTop, dockTop, viewportWidth,
 }) => {
-  const playedScale = getDevCardPlayedScale(perspective);
-  const visualHeight = PLAYED_CARD_HEIGHT * playedScale;
-  const horizontalRect = parkRect ?? sourceRect;
-  const x =
-    horizontalRect.left +
-    horizontalRect.width / 2 -
-    CARD_WIDTH / 2 +
-    (perspective === "local" ? LOCAL_PLAYED_OFFSET.x : 0) -
-    PLAYED_CARD_ORIGIN_OFFSET.x;
-  const viewportEdgeX = choiceViewportWidth > 0
-    ? choiceViewportWidth - PLAYED_CARD_WIDTH * playedScale - CHOICE_DRAWER_GAP
-    : x;
-  const localY = sourceRect.top - visualHeight * 0.78 + LOCAL_PLAYED_OFFSET.y - PLAYED_CARD_ORIGIN_OFFSET.y;
-  const drawerClearanceY = choiceDrawerTop == null ? localY : choiceDrawerTop - visualHeight - CHOICE_DRAWER_GAP;
-  return {
-    x: Math.min(x, viewportEdgeX),
-    y: perspective === "local"
-      ? Math.min(localY, drawerClearanceY)
-      : sourceRect.bottom + visualHeight * 0.36 - PLAYED_CARD_ORIGIN_OFFSET.y,
-  };
+  const scale = getDevCardPlayedScale(perspective, viewportWidth);
+  const visualHeight = PLAYED_CARD_HEIGHT * scale;
+  const inset = PLAYED_CARD_WIDTH * scale / 2 + PLAYED_CARD_GAP;
+  const anchor = parkRect ?? sourceRect;
+  const center = anchor.left + anchor.width / 2;
+  const centerX = viewportWidth ? Math.max(inset, Math.min(center, viewportWidth - inset)) : center;
+  const bottom = (choiceDrawerTop ?? dockTop ?? sourceRect.top) - 24;
+  const centerY = perspective === "local" ? bottom - visualHeight / 2
+    : (sourceRect.bottom ?? sourceRect.top + sourceRect.height) + visualHeight / 2 + 16;
+  return { x: centerX - PLAYED_CARD_WIDTH / 2, y: centerY - PLAYED_CARD_HEIGHT / 2 };
 };
 
 export function createDevCardPlayRunner({
@@ -467,6 +357,7 @@ export function createDevCardPlayRunner({
   emitCue,
   onStart,
   onResolveComplete,
+  resourceDisplay,
   themeId
 } = {}) {
   const getLayer = () => (getLayerEl ? getLayerEl() : layerEl);
@@ -481,7 +372,7 @@ export function createDevCardPlayRunner({
 
   return function run(eventOrPayload) {
     const payload = eventOrPayload?.payload ?? eventOrPayload;
-    if (!payload || !DEV_CARD_FACE_SVGS[payload.cardType]) return;
+    if (!payload || payload.cardType === "victoryPoint" || !Object.hasOwn(DEV_CARD_SVGS, payload.cardType)) return;
 
     let onPayoutComplete = eventOrPayload?.onComplete;
     const completePayout = () => {
@@ -506,26 +397,31 @@ export function createDevCardPlayRunner({
       return;
     }
 
+    const perspective = getPerspective?.(payload) ?? "opponent";
+    const viewportWidth = document.documentElement?.clientWidth;
+    const playedScale = getDevCardPlayedScale(perspective, viewportWidth);
+    const localChoice = perspective === "local" && isChoiceDevCardType(payload.cardType);
+    const getChoiceDrawerTop = () =>
+      getTargetEl?.(payload, "local-resource-choice-drawer")?.getBoundingClientRect?.().top;
+    const getPark = sourceRect => getDevCardPlayParkPosition({
+      sourceRect, perspective, viewportWidth,
+      parkRect: perspective !== "local"
+        ? document.getElementById(`p${payload.playerId}-opponent-box`)?.getBoundingClientRect?.() : null,
+      choiceDrawerTop: localChoice ? getChoiceDrawerTop() : undefined,
+      dockTop: perspective === "local"
+        ? document.querySelector?.('[data-dock-action="devCard"]')?.getBoundingClientRect().top : undefined,
+    });
+
     if (payload.phase === "start") {
       cleanupActor(key);
-      const perspective = getPerspective?.(payload) ?? "opponent";
-      const sourceId = getDevCardPlaySourceId({
-        playerId: payload.playerId,
-        cardType: payload.cardType,
-        perspective
-      });
+      const sourceId = getDevCardPlaySourceId(payload);
       const sourceEl = getSourceEl?.(payload, sourceId) ?? document.getElementById(sourceId);
-      const sourceRect = sourceEl?.getBoundingClientRect?.();
+      // Launch from the chosen face. The hand still anchors the parked card,
+      // even when a phone tray closes or the last copy leaves a stack.
+      const face = perspective === "local" && eventOrPayload.localCardRect?.width > 0
+        ? eventOrPayload.localCardRect : null;
+      const sourceRect = sourceEl?.getBoundingClientRect?.() ?? face;
       if (!sourceRect) return;
-      const parkEl =
-        perspective === "local"
-          ? null
-          : document.getElementById(`p${payload.playerId}-opponent-box`);
-      const parkRect = parkEl?.getBoundingClientRect?.() ?? null;
-      const localChoice = perspective === "local" && isChoiceDevCardType(payload.cardType);
-      const getChoiceDrawerTop = () =>
-        getTargetEl?.(payload, "local-resource-choice-drawer")?.getBoundingClientRect?.().top;
-
       const el = createDevCardElement(payload.cardType);
       const img = el.querySelector("img");
       if (perspective !== "local" && motionPolicy !== "reduced" && img) {
@@ -533,50 +429,69 @@ export function createDevCardPlayRunner({
       }
       layer.appendChild(el);
       const actor = { el, payload };
+      if (perspective === "local" && payload.cardType === "roadBuilding" && payload.pendingRoads > 0) {
+        const badge = addPlayBadge(el);
+        badge.style.opacity = "0";
+        if (motionPolicy === "full") badge.style.transition = "opacity var(--settlehex-ui-motion-fade)";
+        actor.badge = badge;
+        actor.showRoadsLeft = count => {
+          const text = `${count} left`;
+          if (badge.textContent === text) return;
+          const label = document.createElement("span");
+          label.className = "settlehex-ui-motion-arrive";
+          label.textContent = text;
+          badge.replaceChildren(label);
+        };
+        actor.showRoadsLeft(payload.pendingRoads);
+      }
       store.current.set(key, actor);
       onStart?.(payload);
 
-      const from = getPlayedActorPosition(sourceRect);
-      const playedScale = getDevCardPlayedScale(perspective);
+      const from = getPlayedActorPosition(face ?? sourceRect);
 
       gsap.set(el, {
         x: from.x,
         y: from.y,
-        opacity: 0,
-        scale:
-          (perspective === "local" ? 0.92 : 0.78) /
-          PLAYED_CARD_RENDER_MULTIPLIER,
+        opacity: face ? 1 : 0,
+        scale: face ? face.width / PLAYED_CARD_WIDTH
+          : (perspective === "local" ? 0.92 : 0.78) / PLAYED_CARD_RENDER_MULTIPLIER,
         rotationY: 0
       });
 
       const playCue = `devcard:${payload.cardType}:play`;
       const flipCue = `devcard:${payload.cardType}:flip`;
       emitCue?.(perspective === "local" ? playCue : flipCue);
-      const emitFaceCue = () => emitCue?.(`devcard:${payload.cardType}:face`);
+      const emitFaceCue = () => {
+        if (actor.badge) actor.badge.style.opacity = "1";
+        emitCue?.(`devcard:${payload.cardType}:face`);
+      };
       const startIntro = () => {
-        if (actor.resolving || store.current.get(key) !== actor) return;
-        const park = getDevCardPlayParkPosition({
-          sourceRect,
-          perspective,
-          parkRect,
-          choiceDrawerTop: localChoice ? getChoiceDrawerTop() : undefined,
-          choiceViewportWidth: localChoice ? document.documentElement?.clientWidth : undefined,
-        });
+        if (actor.intro || actor.resolving || store.current.get(key) !== actor) return;
+        const park = getPark(sourceRect);
+        actor.park = park;
         if (motionPolicy === "reduced") {
           gsap.set(el, { x: park.x, y: park.y, opacity: 1, scale: playedScale });
           emitFaceCue();
           return;
         }
 
+        // The phone tray collapses as the choice drawer opens. Track that
+        // movement during the lift so the card settles next to the picker.
+        const followY = localChoice || (perspective === "local" && viewportWidth < 640)
+          ? gsap.quickSetter(el, "y", "px") : null;
         actor.intro = gsap
           .timeline()
           .to(el, {
             opacity: 1,
-            scale: playedScale * 1.08,
+            scale: playedScale * 1.035,
             x: park.x,
             y: park.y,
             duration: START_POP_DURATION,
-            ease: "back.out(1.8)"
+            ease: "power2.out",
+            onUpdate: followY ? function () {
+              actor.park = getPark(sourceRect);
+              followY(from.y + (actor.park.y - from.y) * this.ratio);
+            } : undefined,
           })
           .to(el, {
             scale: playedScale,
@@ -588,7 +503,7 @@ export function createDevCardPlayRunner({
             .to(el, {
               rotationY: 90,
               duration: OPPONENT_FLIP_DURATION / 2,
-              ease: "power2.in"
+              ease: "sine.in"
             }, `+=${OPPONENT_REVEAL_PAUSE}`)
             .call(() => {
               if (img) img.src = getDevCardFaceSrc(payload.cardType);
@@ -598,13 +513,17 @@ export function createDevCardPlayRunner({
             .to(el, {
               rotationY: 0,
               duration: OPPONENT_FLIP_DURATION / 2,
-              ease: "back.out(1.4)"
-            });
+              ease: "sine.out"
+            })
+            // A fast bot can finish its move before the back turns over.
+            // Include a readable beat on the face in the minimum intro.
+            .to({}, { duration: 0.3 });
         } else {
           actor.intro.call(emitFaceCue, null, LOCAL_FACE_CUE_AT);
         }
       };
 
+      actor.startIntro = startIntro;
       if (localChoice && getChoiceDrawerTop() == null && afterPaint) {
         // The play cue can arrive before React mounts the choice drawer.
         afterPaint(() => {
@@ -620,26 +539,36 @@ export function createDevCardPlayRunner({
     if (payload.phase !== "resolve") return;
     const actor = store.current?.get?.(key);
     if (actor?.resolving) return;
+    if (actor && !actor.intro && motionPolicy === "full") actor.startIntro?.();
     if (actor) actor.resolving = true;
     const el = actor?.el ?? createDevCardElement(payload.cardType);
+    // Only wait out an unfinished entrance. A player who has taken time to
+    // choose should see the result immediately on confirmation.
+    const wait = actor?.intro ? Math.max(0, actor.intro.duration() - actor.intro.time()) : 0;
 
     if (payload.cardType !== "knight") {
-      const plentyOrigins = payload.cardType === "yearOfPlenty" && getPerspective?.(payload) === "local"
+      const roadCue = payload.cardType === "roadBuilding" ? () => emitCue?.("devcard:roadBuilding:resolve") : null;
+      if (motionPolicy === "reduced" || (roadCue && !actor)) {
+        roadCue?.();
+        finishResolve();
+        return;
+      }
+
+      const plentyOrigins = payload.cardType === "yearOfPlenty" && perspective === "local"
         ? eventOrPayload.plentyOrigins : null;
       let showSpentCard = Boolean(actor?.el);
+      let settled = wait > 0 ? actor?.park : null;
       if (!actor?.el) {
-        const fallbackSource = getSourceEl?.(payload, `p${payload.playerId}-devcards`);
+        // A reconnect may start with a choice already open. Restore the
+        // played face above the hand without replaying the original lift.
+        const fallbackSource = getSourceEl?.(payload, getDevCardPlaySourceId(payload));
         const fallbackRect = fallbackSource?.getBoundingClientRect?.();
         if (fallbackRect) {
-          const from = getPlayedActorPosition(fallbackRect);
-          gsap.set(el, {
-            x: from.x,
-            y: from.y,
-            opacity: 1,
-            scale: 1 / PLAYED_CARD_RENDER_MULTIPLIER
-          });
+          settled = getPark(fallbackRect);
+          gsap.set(el, { ...settled, opacity: 0, scale: playedScale });
           layer.appendChild(el);
-          store.current?.set?.(key, { el, payload, resolving: true });
+          gsap.to(el, { opacity: 1, duration: 0.16, ease: "power1.out" });
+          store.current.set(key, { el, payload, resolving: true });
           showSpentCard = true;
         } else if (!plentyOrigins?.size) {
           finishResolve();
@@ -647,30 +576,28 @@ export function createDevCardPlayRunner({
         }
       }
 
-      if (payload.cardType === "roadBuilding") {
-        emitCue?.(`devcard:${payload.cardType}:resolve`);
-      }
-      if (motionPolicy === "reduced") {
-        finishResolve();
-        return;
-      }
-
-      const previewDuration = runMonopolySelectionPreview({
+      const previewDuration = showMonopolyResult({
         payload,
         actorEl: el,
         layer,
         themeId,
-        emitCue
+        resourceDisplay,
+        emitCue,
+        delay: wait,
       });
       const flowDuration = runDevCardResourceFlow({
         payload,
         actorEl: el,
+        settledCard: settled ? getCenterPosition({
+          left: settled.x, top: settled.y, width: PLAYED_CARD_WIDTH, height: PLAYED_CARD_HEIGHT,
+        }, RESOURCE_CARD_WIDTH, RESOURCE_CARD_HEIGHT) : null,
         layer,
         getSourceEl,
         plentyOrigins,
         themeId,
+        resourceDisplay,
         emitCue,
-        delayOffset: previewDuration,
+        delayOffset: wait + previewDuration,
         onResourcesComplete: showSpentCard ? completePayout : finishResolve
       });
       if (!showSpentCard) {
@@ -679,7 +606,8 @@ export function createDevCardPlayRunner({
       }
       runSpentCardExit({
         el,
-        delay: Math.max(previewDuration, flowDuration),
+        emitCue: roadCue,
+        delay: Math.max(wait + previewDuration, flowDuration),
         onComplete: flowDuration ? () => completeResolve(payload) : finishResolve
       });
       return;
@@ -688,7 +616,8 @@ export function createDevCardPlayRunner({
     const targetEl =
       getTargetEl?.(payload, `p${payload.playerId}-largest-army`) ??
       document.getElementById(`p${payload.playerId}-largest-army`);
-    const targetRect = targetEl?.getBoundingClientRect?.();
+    const target = targetEl?.querySelector?.("img") ?? targetEl;
+    const targetRect = target?.getBoundingClientRect?.();
     if (!targetRect) {
       finishResolve();
       return;
@@ -708,37 +637,36 @@ export function createDevCardPlayRunner({
       store.current.set(key, { el, payload, resolving: true });
     }
 
-    const end = getPlayedActorPosition(
-      targetRect,
-      CARD_WIDTH * 0.52,
-      CARD_HEIGHT * 0.52
-    );
-    emitCue?.(`devcard:${payload.cardType}:resolve`);
-
+    const soundReturn = () => emitCue?.("devcard:knight:resolve");
     if (motionPolicy === "reduced") {
+      soundReturn();
       finishResolve();
       return;
     }
 
+    // Take a shallow arc over the dock and meet the live army icon. A steal
+    // or the last played card can still be changing the width of the hand.
+    const move = gsap.quickSetter(el, "css");
+    let origin;
     gsap
-      .timeline({
-        // The bot may move the robber before the entrance finishes revealing
-        // the Knight. Let that timeline finish before moving the same actor.
-        delay: actor?.intro ? Math.max(0, actor.intro.duration() - actor.intro.time()) : 0,
-        onComplete: finishResolve
+      .timeline({ delay: wait, onComplete: finishResolve })
+      .call(() => {
+        soundReturn();
+        origin = getPlayedActorPosition(el.getBoundingClientRect());
       })
       .to(el, {
-        x: end.x,
-        y: end.y,
-        scale: 0.52 / PLAYED_CARD_RENDER_MULTIPLIER,
-        opacity: 0.95,
-        duration: 0.58,
-        ease: "power2.inOut"
+        onUpdate() {
+          const end = getPlayedActorPosition(target.getBoundingClientRect());
+          const t = this.ratio;
+          move({
+            x: origin.x + (end.x - origin.x) * t,
+            y: origin.y + (end.y - origin.y) * t - 42 * Math.sin(Math.PI * t),
+          });
+        },
+        scale: targetRect.width / PLAYED_CARD_WIDTH,
+        duration: 0.54,
+        ease: "power2.inOut",
       })
-      .to(el, {
-        opacity: 0,
-        duration: 0.12,
-        ease: "power1.out"
-      });
+      .to(el, { opacity: 0, duration: 0.12, ease: "power1.in" }, "-=0.08");
   };
 }

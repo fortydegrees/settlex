@@ -8,6 +8,8 @@ import {
 import { PlayerAvatarEmoji } from "../../account/PlayerAvatarEmoji";
 import { getPlayerNameHex } from "../../theme/playerColors";
 import { DEV_CARD_SVGS, DEV_CARD_TEXT } from "../cards/devCardDisplayUtils";
+import { ResourceFace } from "../cards/ResourceFace";
+import { isKnownResource } from "../cards/resourceArtwork";
 import { MiniDiceFace } from "../hud/MiniDiceFace";
 
 export const FeedTokenRow = ({ token, themeId }) => {
@@ -50,18 +52,15 @@ export const FeedTokenRow = ({ token, themeId }) => {
   }
 
   if (token.kind === "resource") {
-    const icon = getResourceIconPath(themeId, token.resource);
-    const iconFallback = getClassicResourceIconPath(token.resource);
-    // Log rows cluster one resource's cards and space the next kind apart.
-    return icon ? (
-      <img
-        src={icon}
-        alt=""
+    // Keep the original token text for unknown entries in an old recording.
+    return isKnownResource(token.resource) ? (
+      <ResourceFace
+        themeId={themeId}
+        resource={token.resource}
+        alt={token.resource}
         title={token.resource}
-        className={token.cluster ? "settlehex-ui-log-resource" : "mx-ui-0.5 inline-block h-4 w-4 align-[-0.125em]"}
+        className="settlehex-ui-log-resource object-contain"
         data-cluster={token.cluster}
-        draggable={false}
-        onError={(event) => handleThemeImageError(event, iconFallback)}
       />
     ) : (
       <span className="mx-ui-0.5 inline-block">{token.resource}</span>

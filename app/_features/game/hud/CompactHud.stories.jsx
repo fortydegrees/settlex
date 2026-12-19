@@ -9,7 +9,9 @@ import { ChatPanel } from "../feed/ChatPanel";
 import { MobilePlayerCockpit } from "./MobilePlayerCockpit";
 import { OpponentPlayerBox } from "./OpponentPlayerBox";
 import { DockCard } from "./ActionsDock/DockCard";
-import { CardIcon } from "../cards/CardIcon";
+import { DevCardDisplay } from "../cards/DevCardDisplay";
+import { ResourceHand } from "../cards/ResourceHand";
+import { ResourceDisplayContext } from "./resourceDisplay";
 import useWindowSize from "../../../../lib/client/useWindowSize";
 
 const R = ResourceType;
@@ -81,6 +83,16 @@ export const DenseResources = {
   },
 };
 
+const cards = Story => <ResourceDisplayContext.Provider value="cards"><Story /></ResourceDisplayContext.Provider>;
+
+export const DenseResourceCards = { ...DenseResources, decorators: [cards] };
+
+export const SparseResourceCards = {
+  args: { ...gameFixture({ resources: [R.WHEAT, R.SHEEP, R.SHEEP, R.SHEEP, R.SHEEP] }), canEnd: true, canRoll: false },
+  decorators: [cards],
+  render: (args) => <MobileFixture {...args} />,
+};
+
 export const ReplayTurn = {
   args: {
     ...gameFixture({ stage: "preRoll" }),
@@ -136,6 +148,7 @@ export const UntimedTurn = {
 export const PlayableAndSleepingCards = {
   args: {
     ...gameFixture({ devCards: ["knight", "knight", "victoryPoint", "yearOfPlenty"], boughtCards: ["knight"] }),
+    onDevCardPlayStart: fn(),
     canEnd: true,
   },
   render: (args) => <MobileFixture {...args} />,
@@ -146,11 +159,54 @@ export const PlayableAndSleepingCards = {
     expect(screen.getByRole("button", { name: "Knight x2" })).toHaveAttribute("aria-disabled", "false");
     expect(screen.getByRole("button", { name: "Victory Point" })).toHaveAttribute("aria-disabled", "true");
     args.bgioProps.moves.playDevCardStart.mockClear();
-    await userEvent.click(screen.getByRole("button", { name: "Knight x2" }));
+    args.onDevCardPlayStart.mockClear();
+    await userEvent.click(screen.getByRole("button", { name: "Victory Point" }));
+    expect(args.bgioProps.moves.playDevCardStart).not.toHaveBeenCalled();
+    expect(args.onDevCardPlayStart).not.toHaveBeenCalled();
+    const knight = screen.getByRole("button", { name: "Knight x2" });
+    const menu = new MouseEvent("contextmenu", { bubbles: true, cancelable: true });
+    knight.dispatchEvent(menu);
+    expect(menu.defaultPrevented).toBe(true);
+    await userEvent.click(knight);
+    expect(args.onDevCardPlayStart).toHaveBeenCalledWith(expect.objectContaining({
+      cardType: "knight", rect: expect.objectContaining({ width: expect.any(Number) }),
+    }));
     expect(args.bgioProps.moves.playDevCardStart).toHaveBeenCalledOnce();
+    expect(args.bgioProps.moves.playDevCardStart).toHaveBeenCalledWith("knight");
     expect(screen.queryByRole("dialog", { name: "Development cards" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Development cards: 4" })).toHaveFocus();
     canvasElement.dataset.motionContract = 'passed';
+  },
+};
+
+export const DesktopDevelopmentCards = {
+  parameters: { viewport: { defaultViewport: "settlehexDesktop" } },
+  render: () => (
+    <div className="grid min-h-screen place-items-center" style={{ background: SETTLEHEX_TABLE_BACKGROUND }}>
+      <DevCardDisplay embedded cards={["knight", "knight", "yearOfPlenty", "monopoly"]}
+        playableCountsByType={{ knight: 1, yearOfPlenty: 1 }} cardWidth={46} onPlayCard={() => {}} />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement);
+    const card = screen.getByRole("button", { name: /^Knight/ });
+    const other = screen.getByRole("button", { name: /^Year of Plenty/ });
+    const before = card.getBoundingClientRect();
+    const neighbour = other.getBoundingClientRect();
+    const face = card.querySelectorAll("img")[1];
+    const restingTop = face.getBoundingClientRect().top;
+    await userEvent.tab();
+    expect(card).toHaveFocus();
+    if (window.matchMedia("(prefers-reduced-motion: no-preference)").matches) {
+      await waitFor(() => expect(face.getBoundingClientRect().top).toBeLessThan(restingTop - 4));
+    }
+    const bottom = canvasElement.ownerDocument.elementFromPoint(before.right - 8, before.bottom - 2);
+    expect(card.contains(bottom)).toBe(true);
+    expect(other.getBoundingClientRect().top).toBe(neighbour.top);
+    await userEvent.tab();
+    await waitFor(() => expect(face.getBoundingClientRect().top).toBeCloseTo(restingTop, 0));
+    expect(other).toHaveFocus();
+    canvasElement.dataset.motionContract = "passed";
   },
 };
 
@@ -227,8 +283,10 @@ export const DesktopQuickTradeKeyboard = {
   args: { onTrade: fn() },
   render: (args) => (
     <div className="min-h-screen p-ui-12" style={{ background: SETTLEHEX_TABLE_BACKGROUND }}>
-      <CardIcon resourceCount={4} resource="Wood" player="0" onResourceClick={args.onTrade} themeId="classic" />
-      <CardIcon resourceCount={1} resource="Ore" player="0" themeId="classic" />
+      <div className="flex">
+        <ResourceHand playerId="0" counts={{ Wood: 4, Ore: 1 }} themeId="classic"
+          onResourceClick={args.onTrade} canQuickTrade={kind => kind === "Wood"} />
+      </div>
     </div>
   ),
   play: async ({ canvasElement, args }) => {

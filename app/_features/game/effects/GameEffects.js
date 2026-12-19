@@ -13,8 +13,9 @@ import { createRollDistribution } from "./rollDistribution";
 import { playGameStartTransition } from "./gameStartTransition.js";
 import { useMatchOpening } from "../../matches/room/MatchOpeningProvider";
 import { revealBoard } from "./revealBoard";
-import { getActionLogRows } from "../feed/animatedGameLog.js";
+import { getActionLogRows, getStealResult } from "../feed/animatedGameLog.js";
 import { resolveAwardCue } from "./awardCue";
+import { getBuildPayment } from "./buildPayment";
 
 const hasCardDistribution = (props) =>
   props?.plugins?.effects?.data?.queue?.some(({ type, payload }) =>
@@ -209,6 +210,11 @@ export function GameEffects({
     [animateDiceResult, audio, bus, distribution, onHoldLogRows, onReleaseLogRows]
   );
 
+  const payForBuild = useCallback((payload, props) => {
+    const payment = getBuildPayment(props?.G, playerID, payload);
+    if (payment) bus.emit({ type: "build:payment", payload: payment, effectId: payment.id });
+  }, [bus, playerID]);
+
   useEffectListener(
     "placePiece",
     (payload, props) => {
@@ -224,29 +230,39 @@ export function GameEffects({
         effectId: `build:${payload.pieceType}:${payload.id}`
       });
     },
-    [bus, onHoldLogRows]
+    [bus, onHoldLogRows],
+    // Piece placement holds the previous hand until the piece settles.
+    // Spend at that handoff so the paid cards leave their original slots.
+    payForBuild,
+    [payForBuild]
   );
 
   useEffectListener(
     "buyDevCardReveal",
-    (payload) => {
+    (payload, props) => {
       if (!payload) return;
+      payForBuild(payload, props);
       bus.emit({ type: "devcard:reveal", payload });
     },
-    [bus]
+    [bus, payForBuild]
   );
 
   useEffectListener(
     "robberSteal",
-    (payload) => {
+    (payload, props) => {
       if (!payload) return;
+      const result = getStealResult(props?.G?.gameLog, payload, playerID);
+      const ids = result && !isDocumentHidden() ? [result.actionId] : [];
+      if (ids.length) onHoldLogRows?.(ids);
       bus.emit({
         type: "resource:robber-steal",
         payload,
+        visibleResource: result?.visibleResource,
+        onComplete: ids.length ? () => onReleaseLogRows?.(ids) : undefined,
         effectId: payload.effectId
       });
     },
-    [bus]
+    [bus, onHoldLogRows, onReleaseLogRows, playerID]
   );
 
   useEffectListener(

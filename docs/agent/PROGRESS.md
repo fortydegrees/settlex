@@ -1,5 +1,41 @@
 # Current integration progress
 
+## 2026-12-17 Playing development cards
+
+Played Knight, Road Building, Year of Plenty and Monopoly in the Chrome
+sandbox on desktop and at phone sizes. Checked fast opponent reveals with
+simulated effects, a choice already open on load, two identical picks,
+four Wood from three players, an empty Monopoly and reduced motion.
+Rechecked the first and duplicate development card purchase destinations
+after changing how the neighbouring cards move.
+
+## 2026-12-17 Development card purchases and build costs
+
+Played through the Build and draw sandbox preset in Chrome. Checked paid
+placements, cancellation, free starting placement and the last three cards
+leaving an empty hand. Checked Cards and Icons, the first and duplicate
+development card landings, reduced motion, and the phone layout at 390×844.
+An immediate double-click with the reveal module delayed spent one cost.
+The next purchase worked after landing. Ending the turn mid-reveal let
+the card finish its flight and the log show the result.
+
+The server integration test checked four consecutive purchases in one
+turn. The first three added ten seconds each and the fourth added none.
+
+## 2026-12-17 Hand drawers and development card motion
+
+In the game sandbox, checked Trade, Discard, Year of Plenty and Monopoly
+in both resource modes at ten viewport sizes from 320×640 to 1440×900.
+All 80 combinations stayed on the hand with clear controls. At 320px the
+two pickers kept five 44px targets. Completed a four-Sheep trade in Chrome
+and Playwright WebKit and selected and returned a discard in Chrome.
+
+Checked hover, return and clicking the bottom of the original button.
+Compared the first play frame with the pressed face on desktop and in
+the phone tray. Checked keyboard play in Icons mode, the Knight purchase
+landing and a stationary reduced-motion reveal. The desktop and phone
+development card stories now exercise the interactions in Storybook.
+
 ## 2026-12-17 Development card sharpness
 
 Reproduced the blurred Year of Plenty artwork in macOS WebKit at 2× on
@@ -11,6 +47,39 @@ after clipping their shading to vector outlines.
 In Chrome and Playwright WebKit, sampled hover in, out and reversal,
 checked the stationary reduced-motion state and opened and closed the tray
 at 320×640, 390×844 and 430×932.
+
+## 2026-12-17 Desktop hand and dock
+
+Checked seat 0 in Chrome on `/dev/sandbox?viewportWall=1&resources=cards`.
+At 1440×900, 1366×768, 1280×800 and 1024×768 the `dev-card-ready` hand
+cleared the dice. The buttons overlapped the bar by 8px with 4px clear
+above the cards. Sampled the purchase flight into an empty bay and a
+Knight stack. The final face matched its reserved slot and the third
+Knight's count appeared on landing. Checked hover in both directions,
+quick trade, discard and return, Year of Plenty, reduced motion and
+switching to Icons and back. At 320×640, 390×844 and 430×932 the
+`sparse-hand` phone preset kept four readable Sheep and one Wheat.
+
+With Icons selected, checked the same 46px development cards at widths
+from 1000px to 1440px, including all three groups at 1024px. A purchased
+Knight landed in its reserved slot. In `sparse-hand`, checked the 3px
+group lift and return, rapid pointer reversal and a stationary highlight
+with reduced motion. Click, Enter and emulated touch opened a four-Sheep
+trade in both modes. Hovering the single Wheat brightened it in place
+and kept the arrow cursor. In `dev-card-ready` the highlight followed
+one copy at a time. In `year-of-plenty` the hand stayed still. Discard
+still lifted only the chosen copy.
+
+## 2026-12-17 Empty resource hand
+
+Checked seat 0 on `/dev/sandbox?viewportWall=1&resources=cards` in Chrome
+at 1440×900, 390×844 and 320×640. In `production-eight-current`, both
+Sheep stayed visible through landing as the dashed outline faded away.
+In `dev-card-ready`, buying the second card spent the last resources.
+The three faces faded in place and the hex stayed centred beside the
+development cards. Sampled both directions across frames and checked the
+instant change with reduced motion. Switched between Cards and Icons
+both ways during a roll and checked that the flights cleared.
 
 ## 2026-12-16 Live avatar reactions
 
@@ -34,6 +103,44 @@ Physical phone testing remains open.
 
 Real socket tests cover two seats and a spectator, sender credentials,
 payload validation, separate burst limits and ordinary typed emoji.
+
+## 2026-12-16 Resource display
+
+In Chrome, checked seat 0 on `/dev/sandbox?viewportWall=1&preset=sparse-hand&resources=cards`.
+Four Sheep and one Wheat fit separately in a centred row at 1440×900
+and 390×844. At 320×640 all four Sheep were countable without a badge.
+Measured the same top edge and height for every card at all three sizes.
+In `discard`, hovering the middle Wood lifted only that copy. Picking it
+sent it into the drawer while the two neighbouring cards slid together.
+Checked the straight row again after putting the card back, including
+number-key picks, Backspace and instant reduced motion in the sandbox.
+Checked `post-roll` at 1440×900, 1024×768, 768×1024, 430×932, 390×844,
+375×667 and 320×640. The cards cleared the dock buttons at every width.
+All five discard controls were at least 44px wide on the 320px phone.
+Cards and Icons remain separate user choices at every width.
+
+Checked the `trade-ready`, `production-eight-current`, `year-of-plenty`,
+`monopoly` and `robber-move` effects. At 390×844, sampled the `discard`
+flight and return, used the number keys and Backspace, confirmed with
+reduced motion and switched modes from the match menu. The drawer owns
+the departing face immediately. Reduced motion skips the slide and flight.
+Two Sheep from a roll and two from Year of Plenty each landed at the
+positions reserved for their individual copies.
+
+Rechecked both display modes in the sandbox at 1440×900 and 390×844.
+Observed the artwork during production, trade, discard and undo, Year of
+Plenty, Monopoly and steals, then checked the hand and desktop and phone
+logs. Switching either way during a roll changed the moving resources and
+updated existing log rows without duplicating the payout. The tile's own
+symbol faded out during production and returned afterwards. With reduced
+motion, production faded in place and drawer selections settled immediately.
+The thief saw the same resource in flight and in the log. Seat 3 saw a
+back on a simulated steal between two other seats in both modes.
+
+In a saved duel on `/dev/replay-import`, stepped to an earlier turn, toggled
+Show hands and checked the read-only resources at 1440×900, 1152×768 and
+390×844. The opponent returned to card backs when hidden. No live game
+or physical phone was involved.
 
 ## 2026-12-16 Avatar reaction design study
 

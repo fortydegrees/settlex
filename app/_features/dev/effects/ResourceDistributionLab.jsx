@@ -2,6 +2,7 @@
 
 import React, { useMemo, useRef, useState } from "react";
 import { createResourceDistributionRunner } from "../../game/effects/resourceDistribution";
+import { readResourceDisplay } from "../../game/hud/resourceDisplay";
 import { buildResourceDistributionDemo } from "./resourceDistributionLabUtils";
 import { createSeededRandom } from "./seededRandom";
 import useWindowSize from "../../../../lib/client/useWindowSize";
@@ -29,6 +30,7 @@ export function ResourceDistributionLab({ layerRef, emitCue }) {
       random
     });
     const runner = createResourceDistributionRunner({
+      resourceDisplay: readResourceDisplay(),
       getLayerEl: () => layerRef.current,
       getLayout: () => layout,
       getBoardRect: () => boardRef.current.getBoundingClientRect(),

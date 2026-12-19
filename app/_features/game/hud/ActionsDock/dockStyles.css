@@ -44,6 +44,20 @@
   @media (min-width: 1280px) and (min-height: 800px) {
     .player-action-hand .resource-action-dock { --dock-action-size: 3.5rem; }
   }
+
+  /* Tuck the buttons into the glass without a transparent hit area over the cards. */
+  [data-resource-display="cards"] .resource-action-build .dock {
+    --dock-action-size: 3rem;
+    bottom: calc(100% - var(--settlehex-ui-space-2));
+    padding-bottom: 0;
+  }
+
+  @media (height < 820px) {
+    [data-resource-display="cards"] .resource-action-build .dock { --dock-action-size: 2.75rem; }
+    [data-resource-display="cards"] .resource-action-build .settlehex-hud-piece-count-badge {
+      top: var(--settlehex-ui-space-1);
+    }
+  }
   
   .dock-card-container {
     display: flex;

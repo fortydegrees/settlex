@@ -251,7 +251,7 @@
 }
 
 @media (hover: hover) {
-  .resource-action-selected:enabled:hover { background-color: var(--settlehex-ui-decoration-ring); }
+  .resource-action-selected.settlehex-hud-dock-card:enabled:hover { background-color: var(--settlehex-ui-decoration-ring); }
 }
 @media (prefers-reduced-motion: no-preference) {
   .resource-action-strip .resource-action-selected {
@@ -448,10 +448,26 @@
   inset: 0 auto auto 0;
   width: 2.75rem;
   height: 3.875rem;
+  object-fit: contain;
+}
+
+/* All drawers sit on the flat top of the hand. Leave the rounded corners
+   free and, on desktop, clear the avatar and its points badge as well. */
+.mobile-player-inventory > .resource-action-strip-position,
+.player-action-hand > .resource-action-strip-position {
+  --drawer-edge: var(--settlehex-ui-radius-panel);
+  --drawer-start: calc(var(--hand-avatar-size, 0px) + var(--drawer-edge));
+  --drawer-size: min(var(--resource-drawer-width), 100% - var(--drawer-start) - var(--drawer-edge));
+  width: var(--drawer-size);
+  left: clamp(
+    var(--drawer-start),
+    var(--resource-rail-center, 50%) - var(--drawer-size) / 2,
+    100% - var(--drawer-edge) - var(--drawer-size)
+  );
+  transform: none;
 }
 
 .mobile-player-inventory > .resource-action-strip-position {
-  width: min(var(--resource-drawer-width), calc(100% - var(--settlehex-ui-space-3)));
   bottom: calc(100% + 1px);
 }
 
@@ -484,23 +500,36 @@
 
 /* Reserve the turn column at rest, so opening a drawer only replaces the
    build buttons above the resource rail. The hand stays centered when it fits. */
-@media (640px <= width < 1280px) {
+@media (width >= 640px) {
   [data-player-action-hud="live"] .player-action-layout {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);
     column-gap: var(--settlehex-ui-space-2);
   }
   [data-player-action-hud="live"] .player-action-hand {
+    --hand-avatar-size: 5rem;
     grid-area: 1 / 2;
     position: relative;
     left: auto;
     transform: none;
     width: max-content;
   }
+  [data-player-action-hud="live"] .player-avatar-stats__avatar,
+  [data-player-action-hud="live"] .player-avatar-stats__avatar .settlehex-hud-avatar {
+    width: var(--hand-avatar-size);
+    height: var(--hand-avatar-size);
+  }
   [data-player-action-hud="live"] .player-action-turn-controls { grid-area: 1 / 3; justify-self: end; }
+}
+
+@media (640px <= width < 1280px) {
   [data-player-action-hud="live"] .turn-control-strip { max-width: 16.5rem; }
+  [data-player-action-hud="live"] .player-resource-rail {
+    padding-inline: var(--settlehex-ui-space-1);
+  }
   [data-player-action-hud="live"] .player-action-dev-bay {
-    max-width: clamp(4.5rem, calc(100vw - 54rem), 20rem);
+    /* Leave space for three development cards at 1024px in either mode. */
+    max-width: min(20rem, calc(100vw - 51rem));
     overflow-x: auto;
     scrollbar-width: thin;
   }
@@ -509,13 +538,6 @@
     @apply -mt-ui-10 pt-ui-10;
   }
   [data-player-action-hud="live"][data-hand-drawer] { z-index: 40; }
-  [data-player-action-hud="live"] .player-action-hand .resource-action-strip-position[data-kind] {
-    left: auto;
-    right: 0;
-    transform: none;
-    /* The rail shares this breakpoint with the avatar and turn controls. */
-    max-width: 54vw;
-  }
 }
 
 /* Give every resource the same footprint in both its resting and button states. */
@@ -533,7 +555,6 @@
 @media (640px <= width < 1024px) {
   [data-player-action-hud="live"] .player-action-hand .player-avatar-stats__panel { min-width: 0; padding-inline: var(--settlehex-ui-space-6) var(--settlehex-ui-space-2); }
   [data-player-action-hud="live"] .player-action-hand .settlehex-hud-divider { margin-inline: var(--settlehex-ui-space-2); }
-  [data-player-action-hud="live"] .player-action-hand .player-resource-rail { padding-inline: var(--settlehex-ui-space-1); }
   [data-player-action-hud="live"] .player-action-hand [data-resource-action-hand] {
     --resource-action-hand-edge: var(--settlehex-ui-space-1);
     flex-direction: column-reverse;
@@ -562,8 +583,7 @@
 @media (640px <= width < 720px) {
   [data-player-action-hud="live"] { padding-inline: var(--settlehex-ui-space-2); }
   [data-player-action-hud="live"] .turn-control-strip { max-width: 9.75rem; }
-  [data-player-action-hud="live"] .player-avatar-stats__avatar,
-  [data-player-action-hud="live"] .player-avatar-stats__avatar .settlehex-hud-avatar { width: 3.5rem; height: 3.5rem; }
+  [data-player-action-hud="live"] .player-action-hand { --hand-avatar-size: 3.5rem; }
   [data-player-action-hud="live"] .player-avatar-stats__awards > div > div,
   [data-player-action-hud="live"] .player-avatar-stats__awards img { width: 1.25rem; height: 1.25rem; }
   [data-player-action-hud="live"] .player-avatar-stats__awards > div > span { @apply type-hud-award; width: 1.25rem; }
@@ -646,7 +666,7 @@
 }
 
 @media (min-width: 1280px) {
-  .player-action-hand .resource-action-strip-position[data-kind="trade"] { width: max(28rem, 100%); }
+  .player-action-hand .resource-action-strip-position[data-kind="trade"] { --resource-drawer-width: 28rem; }
 }
 /* Give the instruction its own line above the five choices and Confirm. */
 .resource-action-strip:is([data-kind="picker"], [data-kind="discard"]) {
@@ -656,6 +676,18 @@
 }
 .resource-action-heading {
   grid-column: 1 / -1;
+}
+/* Keep five usable choices across a narrow drawer by moving Confirm
+   alongside the instruction. Discard keeps its count on that line. */
+@container discard-drawer (max-width: 19.5rem) {
+  .resource-action-strip .resource-action-heading {
+    display: flex;
+    justify-content: space-between;
+    text-align: start;
+  }
+  .resource-action-strip[data-kind="picker"] .resource-action-heading { grid-column: 1; }
+  .resource-action-strip[data-kind="picker"] .resource-action-confirm { grid-area: 1 / 2; }
+  .resource-action-bank { grid-column: 1 / -1; gap: var(--settlehex-ui-space-0-5); }
 }
 .resource-action-slots {
   display: grid;
@@ -679,10 +711,48 @@
     --resource-drawer-icon-size: 2.5rem;
   }
   .player-action-hand .resource-action-strip-position[data-kind] {
-    width: 30.25rem;
+    --resource-drawer-width: 30.25rem;
   }
   .resource-action-strip:is([data-kind="picker"], [data-kind="discard"]) {
     padding-inline: var(--settlehex-ui-space-5);
     column-gap: var(--settlehex-ui-space-8);
   }
+}
+
+/* Follow the painted face, not the rectangular transparent margin in the SVG. */
+.resource-action-strip img[data-resource-face="cards"] {
+  filter: drop-shadow(0 1px 2px rgb(36 62 84 / .24)) brightness(var(--face-brightness, 1));
+}
+.resource-action-strip [aria-pressed="true"] img[data-resource-face="cards"] {
+  filter: drop-shadow(0 3px 4px rgb(36 62 84 / .38)) brightness(var(--face-brightness, 1.06));
+}
+@media (hover: hover) {
+  .resource-action-strip button:enabled:hover { --face-brightness: 1.1; }
+}
+.resource-action-strip button:enabled:active { --face-brightness: .94; }
+@media (prefers-reduced-motion: no-preference) {
+  .resource-action-strip img[data-resource-face="cards"] {
+    transition: filter var(--settlehex-ui-motion-fade),
+      translate var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle);
+  }
+  [data-resource-display="cards"] .resource-action-bank-pick.selected img { translate: 0 -3px; }
+  [data-resource-display="cards"] .resource-action-bank-pick { transition: opacity var(--settlehex-ui-motion-fade); }
+}
+/* Monopoly has no count badge, so the choice must also read at rest. */
+[data-resource-display="cards"] [data-single-pick]:has(.selected) .resource-action-bank-pick:not(.selected) {
+  opacity: .56;
+}
+[data-resource-display="cards"] .resource-action-bank-pick {
+  padding: var(--settlehex-ui-space-0-5);
+  height: calc(var(--resource-drawer-tile-size, 2.75rem) * 1.25);
+}
+[data-resource-display="cards"] .resource-action-bank-pick img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+[data-resource-display="cards"] .resource-action-bank-stock {
+  padding-inline: var(--settlehex-ui-space-0-5);
+  border-radius: var(--settlehex-ui-radius-small);
+  background: var(--settlehex-ui-surface-pane);
 }

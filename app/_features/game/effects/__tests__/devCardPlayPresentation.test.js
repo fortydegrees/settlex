@@ -1,7 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   createKnightDisplayOverride,
   removeKnightDisplayOverride,
+  syncParkedDevCards,
   upsertKnightDisplayOverride
 } from "../devCardPlayPresentation";
 
@@ -15,6 +16,33 @@ const payload = {
 };
 
 describe("dev card play presentation helpers", () => {
+  it("tracks remaining roads and releases the card when the turn ends early", () => {
+    const card = {
+      payload: { cardType: "roadBuilding" },
+      el: { remove: vi.fn() }, intro: { kill: vi.fn() }, showRoadsLeft: vi.fn(),
+    };
+    const actors = new Map([["build", card]]);
+    syncParkedDevCards(actors, { effectId: "build", type: "roadBuilding", pendingRoads: 1 });
+    expect(card.showRoadsLeft).toHaveBeenCalledWith(1);
+    expect(card.el.remove).not.toHaveBeenCalled();
+    syncParkedDevCards(actors, null);
+    expect(actors.size).toBe(0);
+    expect(card.intro.kill).toHaveBeenCalledOnce();
+    expect(card.el.remove).toHaveBeenCalledOnce();
+  });
+
+  it("clears abandoned choices without interrupting an active payout or sandbox replay", () => {
+    const choice = { payload: { cardType: "monopoly" }, el: { remove: vi.fn() } };
+    const actors = new Map([
+      ["choice", choice],
+      ["payout", { ...choice, resolving: true }],
+      ["sandbox", { ...choice, payload: { ...choice.payload, debugReplay: true } }],
+    ]);
+    syncParkedDevCards(actors, null);
+    expect([...actors.keys()]).toEqual(["payout", "sandbox"]);
+    expect(choice.el.remove).toHaveBeenCalledOnce();
+  });
+
   it("freezes Knight display at the pre-play values", () => {
     expect(createKnightDisplayOverride(payload)).toEqual({
       playerId: "0",

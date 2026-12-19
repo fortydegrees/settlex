@@ -25,6 +25,18 @@ function renderTradeModel(overrides = {}) {
 }
 
 describe("useLocalPlayerDockModel helpers", () => {
+  it("prevents a second purchase through landing without taking away End Turn or Trade", () => {
+    const player = { id: "0", resources: ["Sheep", "Wheat", "Ore", ...Array(4).fill("Wood")] };
+    const options = { player, canEnd: true };
+    const enabled = model => model.dynamicActions.filter(action => action?.enabled).map(action => action.name);
+    const normal = renderTradeModel(options);
+    expect(enabled(normal)).toContain("devCard");
+    const busy = renderTradeModel({ ...options, purchaseBusy: true });
+    expect(enabled(busy)).not.toContain("devCard");
+    expect(enabled(busy)).toContain("trade");
+    expect(busy.endTurnEnabled).toBe(true);
+  });
+
   it("warns above the discard limit only once incoming resources reach the hand", () => {
     const core = createEmptyState(["0", "1"]);
     core.phase = "normal";

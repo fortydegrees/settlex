@@ -5,6 +5,7 @@ import { Client } from "boardgame.io/react";
 import { createSandboxGame } from "./createSandboxGame";
 import { SandboxBoardShell } from "./SandboxBoardShell";
 import { DEFAULT_DICE_PROMPT, DicePromptContext } from "../../game/hud/RollReadyPair";
+import { RESOURCE_DISPLAY_OPTIONS, ResourceDrawerPreview } from "../../game/hud/resourceDisplay";
 import { SegmentedControl } from "../../../ui/SegmentedControl";
 import { Button } from "../../../ui/Button";
 import {
@@ -22,6 +23,7 @@ const DICE_PROMPT_OPTIONS = [
 
 export function SandboxClient() {
   const [diceCue, setDiceCue] = useState(null);
+  const [resourceDisplay, setResourceDisplay] = useState(null);
   const [firstSeatName, setFirstSeatName] = useState(null);
   const [isMounted, setIsMounted] = useState(false);
   const [selectedPresetId, setSelectedPresetId] = useState(SANDBOX_PRESETS[0].id);
@@ -44,6 +46,8 @@ export function SandboxClient() {
       setBoardMomentumEnabled(searchParams.get("momentum") !== "0");
       const cue = searchParams.get("diceCue");
       if (DICE_PROMPT_OPTIONS.some(option => option.value === cue)) setDiceCue(cue);
+      const display = searchParams.get("resources");
+      if (RESOURCE_DISPLAY_OPTIONS.some(option => option.value === display)) setResourceDisplay(display);
       const linkedPreset = searchParams.get("preset");
       if (SANDBOX_PRESETS.some(({ id }) => id === linkedPreset)) setSelectedPresetId(linkedPreset);
       const linkedSeat = searchParams.get("viewerSeat");
@@ -97,23 +101,25 @@ export function SandboxClient() {
           </Button>
         </div>
       )}
-      <SandboxMatch
-        key={`${preset.id}:${resetVersion}`}
-        playerID={resolvedViewerSeat}
-        preset={preset}
-        presets={SANDBOX_PRESETS}
-        viewerSeat={resolvedViewerSeat}
-        firstSeatName={firstSeatName}
-        isViewportWall={isViewportWall}
-        boardMomentumEnabled={boardMomentumEnabled}
-        isPanelCollapsed={isPanelCollapsed}
-        onPresetChange={setSelectedPresetId}
-        onViewerSeatChange={setViewerSeat}
-        onReset={() => setResetVersion((currentVersion) => currentVersion + 1)}
-        onTogglePanelCollapsed={() =>
-          setIsPanelCollapsed((currentCollapsed) => !currentCollapsed)
-        }
-      />
+      <ResourceDrawerPreview.Provider value={resourceDisplay && { resourceDisplay, onResourceDisplayChange: setResourceDisplay }}>
+        <SandboxMatch
+          key={`${preset.id}:${resetVersion}`}
+          playerID={resolvedViewerSeat}
+          preset={preset}
+          presets={SANDBOX_PRESETS}
+          viewerSeat={resolvedViewerSeat}
+          firstSeatName={firstSeatName}
+          isViewportWall={isViewportWall}
+          boardMomentumEnabled={boardMomentumEnabled}
+          isPanelCollapsed={isPanelCollapsed}
+          onPresetChange={setSelectedPresetId}
+          onViewerSeatChange={setViewerSeat}
+          onReset={() => setResetVersion((currentVersion) => currentVersion + 1)}
+          onTogglePanelCollapsed={() =>
+            setIsPanelCollapsed((currentCollapsed) => !currentCollapsed)
+          }
+        />
+      </ResourceDrawerPreview.Provider>
     </DicePromptContext.Provider>
   );
 }

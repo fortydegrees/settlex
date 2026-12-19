@@ -2,8 +2,26 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { FeedTokenRow } from "../FeedTokenRow";
+import { ResourceDisplayContext } from "../../hud/resourceDisplay";
 
 describe("FeedTokenRow", () => {
+  it.each([
+    ["cards", "/svgs/cards/resource/card_wood.svg"],
+    ["icons", "/svgs/palette-themes/emoji/icon_wood.svg"],
+  ])("shows single and grouped resources as %s while keeping tile destinations recognisable", (display, src) => {
+    const render = token => renderToStaticMarkup(
+      React.createElement(ResourceDisplayContext.Provider, { value: display },
+        React.createElement(FeedTokenRow, { token, themeId: "emoji" }))
+    );
+    for (const cluster of [undefined, "first", "next"]) {
+      const wood = render({ kind: "resource", resource: "Wood", cluster });
+      expect(wood).toContain(src);
+      expect(wood).toContain('alt="Wood"');
+    }
+    expect(render({ kind: "tileDestination", resource: "Wood", number: 11 }))
+      .toContain("/svgs/palette-themes/emoji/icon_wood.svg");
+  });
+
   it("renders a dev-card token with the shipped card art and readable label", () => {
     const markup = renderToStaticMarkup(
       React.createElement(FeedTokenRow, {

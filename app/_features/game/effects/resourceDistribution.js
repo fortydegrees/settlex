@@ -1,22 +1,10 @@
 import { gsap } from "gsap";
 import { tilePixelVector } from "../board/coordinates";
 import { isDocumentHidden } from "../../../../lib/client/visibility";
-import {
-  getClassicSvgPath,
-  getThemedSvgPath,
-  handleThemeImageError,
-} from "../../theme/themes";
+import { createArrivalCounter, createResourceFlight, followResourceTarget, resourceAnchor } from "./resourceFlight";
 
 const TOKEN_CLASS = "pointer-events-none drop-shadow-[0_2px_2px_rgba(15,23,42,0.42)]";
-const RESOURCE_CARD_BACK_FILE = "cards/resource/card_rescardback.svg";
 const RESOURCE_CARD_SIZE_MULTIPLIER = 0.9;
-const RESOURCE_CARD_FILES_BY_RESOURCE = Object.freeze({
-  Wood: "cards/resource/card_wood.svg",
-  Brick: "cards/resource/card_brick.svg",
-  Sheep: "cards/resource/card_sheep.svg",
-  Wheat: "cards/resource/card_wheat.svg",
-  Ore: "cards/resource/card_ore.svg",
-});
 
 const POP_SCALES = {
   from: 0.2,
@@ -36,28 +24,7 @@ const TRAVEL_CUE_LEAD = 0.15;
 
 const TRAVEL_DURATION = 0.6;
 const ROTATE_DEG = 3;
-const LANDING_FADE = 0.12;
-
-function createCardElement(resource, themeId) {
-  const el = document.createElement("div");
-  el.className = TOKEN_CLASS;
-  el.style.position = "absolute";
-  el.style.pointerEvents = "none";
-
-  const img = document.createElement("img");
-  const fileName = RESOURCE_CARD_FILES_BY_RESOURCE[resource] ?? RESOURCE_CARD_BACK_FILE;
-  img.src = getThemedSvgPath(themeId, fileName);
-  img.alt = "";
-  img.draggable = false;
-  img.style.display = "block";
-  img.style.width = "100%";
-  img.style.height = "100%";
-  img.style.objectFit = "contain";
-  img.onerror = (event) =>
-    handleThemeImageError(event, getClassicSvgPath(RESOURCE_CARD_BACK_FILE));
-  el.appendChild(img);
-  return el;
-}
+const LANDING_FADE = { duration: 0.12, ease: "power1.in" };
 
 export function scheduleResourceCues(timeline, emitCue, producingTileIds) {
   if (!timeline || !emitCue) return;
@@ -157,7 +124,7 @@ export function getPayoutOffsets(cards, cardWidth, random) {
       continue;
     }
     // Keep even a full hex of cities within the width of the producing tile.
-    const span = cardWidth * Math.min(2.1, 0.8 * (indices.length - 1));
+    const span = cardWidth * Math.min(2.1, 1.05 * (indices.length - 1));
     indices.forEach((index, slot) => {
       const position = slot / (indices.length - 1) - 0.5;
       offsets[index] = { jitterX: position * span, jitterY: 0, rotate: position * 12 };
@@ -214,12 +181,14 @@ export function getCardTravelTargetPosition({
 export function createResourceDistributionRunner({
   layerEl,
   getLayerEl,
+  getTileEl,
   getLayout,
   getBoardRect,
   emitCue,
   onComplete,
   playWhileHidden = false,
   random = Math.random,
+  resourceDisplay,
   themeId
 } = {}) {
   return function run(payload, onRunComplete = onComplete) {
@@ -272,10 +241,13 @@ export function createResourceDistributionRunner({
     const cardHeight = size * 0.7 * RESOURCE_CARD_SIZE_MULTIPLIER;
     const offsets = getPayoutOffsets(cards, cardWidth * scale, random);
     const producingTileIds = [...new Set(cards.map(card => card.tileId).filter(id => id != null))];
+    const waitingTiles = new Set(producingTileIds);
     const reducedMotion = typeof window !== "undefined" &&
       window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
     let activeAnimations = 0;
+    const firstCards = [];
 
+    const nextArrival = createArrivalCounter();
     cards.forEach((card, index) => {
       const [centerX, centerY] = center;
       const [tileX, tileY] = tilePixelVector(card.coordinate, size, centerX, centerY);
@@ -290,36 +262,46 @@ export function createResourceDistributionRunner({
         scale
       });
 
-      const specificId = `p${card.playerID}-${card.resource}`;
-      const genericId = `p${card.playerID}-resources`;
-      const specificTargetEl = document.getElementById(specificId);
-      const targetEl = specificTargetEl?.querySelector("img") ??
-        specificTargetEl ?? document.getElementById(genericId);
-      if (!targetEl) return;
-
-      const targetRect = targetEl.getBoundingClientRect();
-      const { endX, endY } = getCardTravelTargetPosition({
-        targetRect,
-        cardWidth,
-        cardHeight
+      const arrival = nextArrival(card.playerID, card.resource);
+      const anchor = () => resourceAnchor(card.playerID, card.resource, undefined, arrival);
+      const firstCardSlot = () => {
+        const target = anchor();
+        return target?.dataset?.firstArrival ? target : null;
+      };
+      const destination = () => {
+        const targetRect = anchor()?.getBoundingClientRect();
+        if (!targetRect) return null;
+        const { endX, endY } = getCardTravelTargetPosition({ targetRect, cardWidth, cardHeight });
+        return { x: endX, y: endY };
+      };
+      const end = destination();
+      if (!end) return;
+      const specificTargetEl = document.getElementById(`p${card.playerID}-${card.resource}`);
+      const el = createResourceFlight({
+        layer: resolvedLayer, resource: card.resource, themeId, resourceDisplay, className: TOKEN_CLASS,
+        size: { width: cardWidth, height: cardHeight },
       });
-
-      const el = createCardElement(card.resource, themeId);
-      el.style.width = `${cardWidth}px`;
-      el.style.height = `${cardHeight}px`;
       resolvedLayer.appendChild(el);
       activeAnimations += 1;
 
       const anim = getCardAnimationConfig({
         startX,
         startY,
-        endX,
-        endY,
+        endX: end.x,
+        endY: end.y,
         ...offsets[index],
         reducedMotion,
         scaleMultiplier: scale,
         endScale: specificTargetEl ? 0.72 : 0.9
       });
+      if (!reducedMotion && specificTargetEl) {
+        const endScale = anim.travel.scale;
+        anim.travel.scale = () => {
+          const width = firstCardSlot()?.getBoundingClientRect().width;
+          return width ? width / cardWidth : endScale;
+        };
+        anim.travel.onUpdate = followResourceTarget(el, anim.from, destination, end);
+      }
       const timings = getDistributionTimings({
         index,
         count: cards.length,
@@ -332,14 +314,28 @@ export function createResourceDistributionRunner({
 
       gsap.set(el, anim.from);
 
-      const tl = gsap.timeline({
-        onInterrupt: () => el.remove(),
-        onComplete: () => {
-          el.remove();
-          activeAnimations -= 1;
-          if (activeAnimations === 0) notifyComplete();
-        }
-      });
+      // One handoff per hex, even when a city or several players collect.
+      // Do not hide the printed symbol until this tile's first pop.
+      let tile = waitingTiles.delete(card.tileId) ? getTileEl?.(card.tileId) : null;
+      const restoreTile = () => {
+        tile?.removeAttribute("data-tile-payout");
+        tile = null;
+      };
+      const finish = (interrupted = false) => {
+        restoreTile();
+        if (!interrupted && !reducedMotion && firstCardSlot()) firstCards.push(el);
+        else el.remove();
+        activeAnimations -= 1;
+        if (activeAnimations) return;
+        // The hand cannot reveal its first cards until the entire payout
+        // lands. Keep them over their slots while the outline fades away.
+        notifyComplete();
+        if (!firstCards.length) return;
+        const clear = () => firstCards.forEach(face => face.remove());
+        if (interrupted || isDocumentHidden()) clear();
+        else gsap.to(firstCards, { ...LANDING_FADE, opacity: 0, onComplete: clear, onInterrupt: clear });
+      };
+      const tl = gsap.timeline({ onInterrupt: () => finish(true), onComplete: finish });
 
       tl.addLabel("pop", timings.popStart)
         .to(el, anim.pop, "pop")
@@ -348,7 +344,12 @@ export function createResourceDistributionRunner({
         .to(el, anim.travel, "travel");
 
       if (!reducedMotion) {
-        tl.to(el, { opacity: 0, duration: LANDING_FADE, ease: "power1.in" }, `>-${LANDING_FADE}`);
+        tl.to(el, { ...LANDING_FADE, opacity: () => firstCardSlot() ? 1 : 0 }, `>-${LANDING_FADE.duration}`);
+      }
+
+      if (tile) {
+        tl.call(() => tile?.setAttribute("data-tile-payout", ""), null, "pop");
+        tl.call(restoreTile, null, reducedMotion ? "travel+=0.4" : "travel+=0.1");
       }
 
       const firstCard = activeAnimations === 1;

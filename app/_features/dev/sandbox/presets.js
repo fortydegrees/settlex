@@ -1,4 +1,4 @@
-import { TileTypes } from "@settlehex/game-core";
+import { buildableEdges, buildableNodes, TileTypes } from "@settlehex/game-core";
 import { createCatanGame } from "../../../../lib/game-runtime/Game";
 import { placeRoad, placeSettlement, playDevCardStart, updateValids } from "../../../../lib/game-runtime/Moves";
 
@@ -169,6 +169,26 @@ const createPostRollScenario = () => {
   return G;
 };
 
+const createPaidBuildScenario = () => {
+  const G = createStartedGame(2);
+  setNormalTurnState(G, { turnPhase: "postRoll" });
+  // Extend a starting road to a vacant settlement site. Each purchase can
+  // then be exercised without rolling or changing the other presets.
+  const { core, coreTopology } = G;
+  const normal = { initialPlacement: false };
+  const edge = buildableEdges(core, coreTopology, "0", normal).find(id =>
+    buildableNodes({ ...core, roadsByEdgeId: { ...core.roadsByEdgeId, [id]: "0" } }, coreTopology, "0", normal).length
+  );
+  if (edge != null) {
+    core.roadsByEdgeId[edge] = "0";
+    core.playerStateById["0"].roadsRemaining--;
+  }
+  addResources(G, "0", Object.values(core.ruleset.buildCosts).flatMap(cost =>
+    Object.entries(cost).flatMap(([resource, count]) => Array(count).fill(resource))
+  ));
+  return G;
+};
+
 const createSettlementPlacementScenario = () => createPlacementGame(4).G;
 
 const createRoadPlacementScenario = () => {
@@ -207,10 +227,10 @@ const createDiscardScenario = () => {
   return G;
 };
 
-const createTradeReadyScenario = () => {
+const createTradeReadyScenario = (hand = ["Wood", "Wood", "Wood", "Wood", "Brick", "Brick"]) => {
   const G = createStartedGame(4);
   setNormalTurnState(G, { playerId: "0", turnPhase: "postRoll" });
-  addResources(G, "0", ["Wood", "Wood", "Wood", "Wood", "Brick", "Brick"]);
+  addResources(G, "0", hand);
   return G;
 };
 
@@ -219,6 +239,18 @@ const createDevCardReadyScenario = () => {
   setNormalTurnState(G, { playerId: "0", turnPhase: "postRoll" });
   addResources(G, "0", ["Sheep", "Wheat", "Ore", "Sheep", "Wheat", "Ore"]);
   addDevCards(G, "0", ["knight", "monopoly", "yearOfPlenty"]);
+  return G;
+};
+
+const createDevCardPlayScenario = () => {
+  const G = createDevCardReadyScenario();
+  addDevCards(G, "0", ["knight", "yearOfPlenty", "roadBuilding", "monopoly"]);
+  // Allow a Knight steal at 2 VP. Monopoly has three contributors for
+  // Wood, one for Brick and none for Ore.
+  G.core.ruleset.friendlyRobber.enabled = false;
+  addResources(G, "1", ["Wood", "Wood", "Sheep"]);
+  addResources(G, "2", ["Wood", "Brick", "Wheat"]);
+  addResources(G, "3", ["Wood", "Sheep"]);
   return G;
 };
 
@@ -277,6 +309,12 @@ const PRESET_DEFINITIONS = [
     createScenarioState: createPostRollScenario
   },
   {
+    id: "paid-builds",
+    label: "Build and draw",
+    numPlayers: 2,
+    createScenarioState: createPaidBuildScenario
+  },
+  {
     id: "settlement-placement",
     label: "Settlement placement",
     numPlayers: 4,
@@ -309,10 +347,22 @@ const PRESET_DEFINITIONS = [
     createScenarioState: createTradeReadyScenario
   },
   {
+    id: "sparse-hand",
+    label: "Sheep and Wheat",
+    numPlayers: 4,
+    createScenarioState: () => createTradeReadyScenario(["Wheat", "Sheep", "Sheep", "Sheep", "Sheep"])
+  },
+  {
     id: "dev-card-ready",
     label: "Dev-card ready",
     numPlayers: 4,
     createScenarioState: createDevCardReadyScenario
+  },
+  {
+    id: "play-dev-cards",
+    label: "Play development cards",
+    numPlayers: 4,
+    createScenarioState: createDevCardPlayScenario
   },
   {
     id: "monopoly",

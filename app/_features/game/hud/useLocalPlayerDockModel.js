@@ -44,6 +44,7 @@ export function useLocalPlayerDockModel({
   buildPickup,
   displayDevCards,
   keepDevCardShellMounted,
+  purchaseBusy = false,
   onTradeClick,
   onBuildAction,
   onDevCardPurchase,
@@ -57,6 +58,7 @@ export function useLocalPlayerDockModel({
   const devPlayActive = G.devCardPlay && G.devCardPlay.playerId === player.id;
   const canStartDev =
     !readOnly &&
+    !purchaseBusy &&
     clientPlayerID === player.id &&
     ctx.currentPlayer === player.id &&
     isDevStage &&
@@ -113,6 +115,7 @@ export function useLocalPlayerDockModel({
           building.ownerId === player.id && building.type === "settlement"
       );
     const canBuyDevCardNow =
+      !purchaseBusy &&
       G.core.devDeck.length > 0 &&
       canAfford(G.core.ruleset.buildCosts.devCard, player.resources);
 
@@ -130,6 +133,7 @@ export function useLocalPlayerDockModel({
     ctx.currentPlayer,
     player.id,
     player.resources,
+    purchaseBusy,
   ]);
 
   const actions = useMemo(

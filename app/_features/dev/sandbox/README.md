@@ -13,6 +13,18 @@ Use it when the change needs the real board screen, player perspective, HUD anch
 
 The sandbox uses the shared game camera. Open `?preset=production-eight-current` to test a payout during a glide. Add `&momentum=0` to compare the original pan on the same board.
 
+Add `&resources=cards` or `&resources=icons` to compare hands without modifying the saved preference. Start with `/dev/sandbox?preset=sparse-hand&resources=cards&viewportWall=1` to see four Sheep followed by one Wheat. Narrow the viewport to 320px to stack the Sheep, then widen it to spread them out again. Use `year-of-plenty` and pick Wood and Brick to insert two new groups before Sheep, Wheat and Ore. The `discard` and `trade-ready` presets exercise removing and restoring the last card of a type.
+
+For purchases, open [Build and draw](/dev/sandbox?viewportWall=1&preset=paid-builds&resources=cards&viewerSeat=0).
+The player can place a settlement, upgrade a city, build a road and draw a development card
+in that order. The last purchase empties the hand. Cancel a placement first to check that
+the resources stay put. Use `dev-card-ready` to try buying twice or landing on an existing stack.
+
+For plays, open [Play development cards](/dev/sandbox?viewportWall=1&preset=play-dev-cards&resources=cards&viewerSeat=0).
+Reload between cards. Move the robber to Sheep 6 to choose a victim, place both free
+roads or take the same resource twice with Year of Plenty. For Monopoly, Wood collects
+four cards from three players and Ore collects none. Use `&resources=icons` to compare.
+
 ## Before Editing
 
 - Read `docs/agent/UI_CONTEXT.md`.

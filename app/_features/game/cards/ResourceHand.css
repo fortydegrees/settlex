@@ -1,0 +1,185 @@
+/* Measure the rail independently of its contents. Empty landing positions
+   occupy no space and never intercept clicks. */
+.resource-card-hand {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+  height: 3.5rem;
+}
+.resource-hand-empty {
+  width: 100%;
+  min-width: 0;
+  pointer-events: none;
+}
+.resource-hand-outline {
+  display: block;
+  max-width: calc(100% - var(--settlehex-ui-space-2));
+  margin-inline: auto;
+  fill: var(--settlehex-ui-text-brand);
+  stroke: var(--settlehex-ui-text-hud-on-glass-muted);
+  pointer-events: none;
+}
+.player-resource-rail:has(.resource-card-hand) > div:first-child {
+  width: 23.5rem;
+  margin-bottom: 0;
+  align-self: center;
+}
+.player-resource-rail .resource-card-hand {
+  /* Centre the faces in the 72px below the overlapping buttons. */
+  height: 4rem;
+  top: var(--settlehex-ui-space-1);
+}
+@media (width < 1280px) {
+  .player-resource-rail:has(.resource-card-hand) > div:first-child { width: 17.5rem; }
+}
+@media (width < 1024px) {
+  .player-resource-rail:has(.resource-card-hand) > div:first-child { width: 14.75rem; }
+}
+.replay-hand .replay-hand__resources:has(.resource-card-hand) {
+  display: flex;
+  align-items: center;
+}
+.replay-hand .replay-hand__resources > div.resource-card-hand {
+  grid-column: 1 / -1;
+  margin: 0;
+  align-self: center;
+}
+.replay-hand:not(.replay-hand--compact) .resource-card-hand { width: 23.5rem; }
+.resource-card-slot {
+  position: absolute;
+  left: 0;
+  height: 100%;
+  min-width: 0;
+  display: grid;
+  place-items: center;
+  grid-template-columns: minmax(0, 1fr);
+}
+.resource-card-slot[aria-hidden] { pointer-events: none; }
+.resource-card-slot > * { grid-area: 1 / 1; }
+.resource-stack-presence {
+  width: 100%;
+  height: 100%;
+}
+.resource-card-hand .resource-card-slot .resource-stack {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+}
+.resource-card-slot:not([aria-hidden]) button.resource-stack { pointer-events: auto; }
+.resource-stack-faces {
+  position: relative;
+  display: block;
+  pointer-events: none;
+}
+.resource-stack-faces :is([data-resource-copy], [data-resource-arrival]) {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100%;
+}
+.resource-stack-faces img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 1px rgb(15 23 42 / .35)) drop-shadow(0 2px 2px rgb(15 23 42 / .16));
+}
+.resource-stack-faces img[data-card-in-flight] { visibility: hidden; }
+.resource-stack-count, .resource-stack-badge {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 4;
+}
+.resource-stack-badge.settlehex-hud-piece-count-badge {
+  right: -.35rem;
+  bottom: -.2rem;
+  top: auto;
+  transform: none;
+  min-width: 1.25rem;
+  width: auto;
+  padding-inline: var(--settlehex-ui-space-1);
+  height: 1.25rem;
+}
+/* A corner badge can cover the whole picture on a narrow rail. */
+.resource-card-hand[data-compact][data-stacked] .resource-stack-faces {
+  transform: translateY(calc(-1 * var(--settlehex-ui-space-1-5)));
+}
+.resource-card-hand[data-compact] .resource-stack-badge {
+  right: 50%;
+  bottom: -.875rem;
+  transform: translateX(50%);
+  height: 1rem;
+  min-width: 1rem;
+  padding-inline: var(--settlehex-ui-space-0-5);
+}
+.resource-card-hand[data-compact] .resource-stack-count { left: 0; }
+@media (width <= 380px) {
+  /* Leave room for five 44px controls on the 320px drawer. */
+  [data-hand-drawer] .mobile-player-inventory:has(.resource-card-hand) {
+    padding-inline: var(--settlehex-ui-space-2);
+  }
+}
+/* Cards supply their own edges. Only counted icons need a glass tile. */
+.resource-stack.resource-action-hand::before { content: none; }
+/* The card itself lifts on discard. Keep one generous hit area and keyboard
+   stop per resource, including for stacks with just a sliver showing. */
+.resource-stack[data-discard-cards]:enabled [data-resource-copy] { pointer-events: auto; }
+.resource-card-slot .trade-rate-marker { inset-inline: 0; top: 0; z-index: 5; }
+.resource-stack:disabled .resource-stack-faces { opacity: .55; }
+@media (hover: hover) {
+  /* Only a live hand at rest lights up individual, non-tradable cards.
+     Inherit hit testing so hidden and departing slots stay inert. */
+  .resource-card-hand:not([data-read-only], [data-hand-drawer] *) .resource-stack[role="img"] .resource-stack-faces {
+    pointer-events: inherit;
+  }
+  .resource-stack[role="img"] [data-resource-copy]:hover { filter: brightness(1.07); }
+  .resource-stack:enabled:not([data-discard-cards]):hover .resource-stack-faces { filter: brightness(1.09); }
+  .resource-stack[data-discard-cards]:enabled [data-resource-copy]:hover img {
+    filter: drop-shadow(0 1px 1px rgb(15 23 42 / .35)) drop-shadow(0 4px 3px rgb(15 23 42 / .32)) brightness(1.1);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .resource-card-hand:not([data-read-only]) :is(.resource-card-slot, [data-resource-copy]) {
+    transition: transform var(--settlehex-ui-motion-resize) var(--settlehex-ui-motion-settle),
+      width var(--settlehex-ui-motion-resize) var(--settlehex-ui-motion-settle),
+      filter var(--settlehex-ui-motion-fade);
+  }
+  /* Crossfade at the landing position, without the usual Presence lift. */
+  .resource-card-hand > .resource-hand-empty[data-open],
+  .resource-hand-empty ~ .resource-card-slot > .resource-stack-presence {
+    transform: none;
+    transition: opacity var(--settlehex-ui-motion-fade);
+  }
+  .resource-hand-empty[data-open="false"] ~ .resource-card-slot { transition: none; }
+  /* Hold the last cards in their own slots until invisible. Empty slots
+     would otherwise slide on top of one another during the fade. */
+  .resource-hand-empty[data-open="true"] ~ .resource-card-slot:has(> .resource-stack-presence[data-open="false"]) {
+    transition-duration: var(--settlehex-ui-motion-fade-duration);
+    transition-timing-function: step-end;
+  }
+  .resource-stack[data-discard-cards] img {
+    transition: filter var(--settlehex-ui-motion-fade),
+      translate var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle);
+  }
+  .resource-card-hand:not([data-read-only]) .resource-stack-faces {
+    transition: opacity var(--settlehex-ui-motion-fade), filter var(--settlehex-ui-motion-fade),
+      transform var(--settlehex-ui-motion-resize) var(--settlehex-ui-motion-settle),
+      width var(--settlehex-ui-motion-resize) var(--settlehex-ui-motion-settle),
+      translate var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle);
+  }
+  @media (hover: hover) {
+    .resource-stack:enabled:not([data-discard-cards]):hover .resource-stack-faces { translate: 0 -1px; }
+    /* Quick trade acts on the group. Lift the faces together over a fixed hit area. */
+    .resource-stack:enabled:not(.resource-action-hand):hover .resource-stack-faces { translate: 0 -3px; }
+    .resource-stack[data-discard-cards]:enabled [data-resource-copy]:hover img { translate: 0 -5px; }
+  }
+  .resource-stack:enabled:not([data-discard-cards]):active .resource-stack-faces { translate: 0 2px; }
+  .resource-stack[data-discard-cards]:enabled [data-resource-copy]:active img { translate: 0 2px; }
+}

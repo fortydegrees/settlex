@@ -1,26 +1,19 @@
 /* eslint-disable @next/next/no-img-element */
 import React, { useEffect, useRef, useState } from "react";
 import { gsap } from "gsap";
+import { DEV_CARD_SVGS, DEV_CARD_TEXT } from "../../cards/devCardDisplayUtils";
 import {
-  DEV_CARD_3D_FLIP_OVERSHOOT,
+  DEV_CARD_FLIP_EASE,
   DEV_CARD_REVEAL_CHIME_LEAD,
   getDevCardFaceShowsAfter,
+  getDevCardRevealDelayMs,
   getDevCardRevealDurations
 } from "./devCardPurchaseRevealModel";
-
-const DEV_CARD_FACE_SVGS = Object.freeze({
-  knight: "/svgs/cards/development/knight.svg",
-  victoryPoint: "/svgs/cards/development/victory_point.svg",
-  roadBuilding: "/svgs/cards/development/roadbuilding.svg",
-  yearOfPlenty: "/svgs/cards/development/year_of_plenty.svg",
-  monopoly: "/svgs/cards/development/monopoly.svg",
-});
 
 const DEV_CARD_BACK_SVG = "/svgs/cards/development/card_devcardback.svg";
 const DEV_CARD_EMBLEM_SVG = "/svgs/icon_devcard_emblem.svg";
 const CARD_ASPECT_RATIO = 72 / 52;
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
-const ACTOR_HANDOFF_LEAD_MS = 128;
 
 const getCenterCardWidth = () => {
   if (typeof window === "undefined") return 140;
@@ -30,11 +23,14 @@ const getCenterCardWidth = () => {
 export function DevCardPurchaseReveal({
   reveal,
   getDestinationRect,
+  onReserveChange,
   onComplete,
   effectsBus,
   flipVariant = "3d",
 }) {
   const actorRef = useRef(null);
+  const shadowRef = useRef(null);
+  const nameRef = useRef(null);
   const emblemRef = useRef(null);
   const flipRef = useRef(null);
   const midpointCardRef = useRef(null);
@@ -44,7 +40,7 @@ export function DevCardPurchaseReveal({
   const onCompleteRef = useRef(onComplete);
   const [midpointCardSrc, setMidpointCardSrc] = useState(DEV_CARD_BACK_SVG);
   const isMidpointFlip = flipVariant === "midpoint";
-  const revealCardSrc = DEV_CARD_FACE_SVGS[reveal?.cardType] ?? DEV_CARD_BACK_SVG;
+  const revealCardSrc = DEV_CARD_SVGS[reveal?.cardType] ?? DEV_CARD_BACK_SVG;
 
   useEffect(() => {
     onCompleteRef.current = onComplete;
@@ -56,6 +52,8 @@ export function DevCardPurchaseReveal({
 
   useEffect(() => {
     const actorNode = actorRef.current;
+    const nameNode = nameRef.current;
+    const shadow = shadowRef.current;
     const emblemNode = emblemRef.current;
     const flipNode = flipRef.current;
     const midpointCardNode = midpointCardRef.current;
@@ -93,20 +91,23 @@ export function DevCardPurchaseReveal({
       typeof window !== "undefined" &&
       window.matchMedia?.(REDUCED_MOTION_QUERY)?.matches;
     const durations = getDevCardRevealDurations(prefersReducedMotion);
-    const timelineDelayMs = Math.max(
-      0,
-      (reveal.launchDelayMs ?? 0) - ACTOR_HANDOFF_LEAD_MS
-    );
-    const travelHandoffOffset = "<+0.02";
 
+    gsap.set(shadow, {
+      autoAlpha: 0,
+      background: `radial-gradient(ellipse ${centerCardWidth * 1.8}px ${centerCardHeight * 1.4}px at ${centerX}px ${centerY}px, rgba(16,35,73,.44), transparent)`
+    });
+    gsap.set(nameNode, {
+      autoAlpha: 0, xPercent: -50, x: centerX,
+      y: centerY + centerCardHeight / 2 + 6,
+    });
     gsap.set(actorNode, {
-      x: startX,
-      y: startY,
+      x: prefersReducedMotion ? centerX : startX,
+      y: prefersReducedMotion ? centerY : startY,
       xPercent: -50,
       yPercent: -50,
       width: centerCardWidth,
       height: centerCardHeight,
-      scale: 0.46,
+      scale: prefersReducedMotion ? 1 : reveal.triggerRect.width / centerCardWidth,
       autoAlpha: 0,
     });
     gsap.set(emblemNode, {
@@ -148,7 +149,7 @@ export function DevCardPurchaseReveal({
     }
 
     const timeline = gsap.timeline({
-      delay: timelineDelayMs / 1000,
+      delay: prefersReducedMotion ? 0 : getDevCardRevealDelayMs(reveal, Date.now()) / 1000,
       onComplete: () => onCompleteRef.current?.(),
     });
 
@@ -159,26 +160,31 @@ export function DevCardPurchaseReveal({
         payload: { name: "devcard:reveal:pop" },
       });
     });
-    timeline.to(actorNode, {
-      y: startY - centerCardHeight * 0.12,
-      scale: 0.92,
+    // Pop the emblem inside the travelling card, so only the flight moves
+    // and scales the actor.
+    timeline.to(emblemNode, {
+      scale: 1,
       duration: durations.releasePop,
       ease: "back.out(1.9)",
     });
+    timeline.to(shadow, { autoAlpha: 1, duration: durations.travelToCenter }, 0);
     timeline.to(actorNode, {
       x: centerX,
-      y: centerY,
+      y: centerY + (prefersReducedMotion ? 0 : 5),
       scale: 1,
       duration: durations.travelToCenter,
-      ease: "power3.out",
-    }, travelHandoffOffset);
-    timeline.to({}, { duration: durations.holdAfterTravel });
+      ease: "power2.out",
+    }, 0);
+    // A small upward drift keeps the hammer alive while the card forms.
+    timeline.to(actorNode, {
+      y: centerY, duration: durations.holdAfterTravel + durations.backReveal, ease: "sine.out",
+    });
     timeline.to(flipNode, {
       autoAlpha: 1,
       scale: 1,
       duration: durations.backReveal,
       ease: "power2.out",
-    });
+    }, `<+${durations.holdAfterTravel}`);
     timeline.to(
       emblemNode,
       {
@@ -194,7 +200,7 @@ export function DevCardPurchaseReveal({
     // chord lands as the face comes into view, so it starts a little before
     // the flip. Only the buyer sees the face, and only they hear it.
     const faceShowsAt =
-      timeline.duration() + getDevCardFaceShowsAfter({ durations, flipVariant });
+      timeline.duration() + getDevCardFaceShowsAfter({ durations });
     timeline.call(
       () => {
         effectsBus?.emit({
@@ -224,26 +230,44 @@ export function DevCardPurchaseReveal({
       timeline.to(card3dNode, {
         rotationY: 180,
         duration: durations.flip,
-        ease: `back.out(${DEV_CARD_3D_FLIP_OVERSHOOT})`,
+        ease: DEV_CARD_FLIP_EASE,
       });
     }
+    const faceSettledAt = timeline.duration();
     timeline.to({}, { duration: durations.holdOnFace });
-    timeline.call(() => {
-      // A first purchase expands the centered dock. Measure after the dock
-      // has opened, just before the card heads into it.
-      destination = getDestinationRect?.() ?? reveal.destinationRect;
-      effectsBus?.emit({
-        type: "cue",
-        payload: { name: "devcard:reveal:travel" },
-      });
-    });
-    timeline.to(actorNode, {
-      x: () => destination.left + destination.width / 2,
-      y: () => destination.top + destination.height / 2,
-      scale: () => Math.max(0.42, Math.min(1, destination.height / centerCardHeight)),
-      duration: durations.travelToHand,
-      ease: "power2.out",
-    });
+    const departure = faceSettledAt + durations.holdOnFace;
+    timeline.to(nameNode, { autoAlpha: 1, duration: prefersReducedMotion ? 0 : .14 }, faceShowsAt + (prefersReducedMotion ? 0 : .06));
+    // The name fading and the hand opening are one handoff. The 240ms
+    // resize finishes during the slow start of the return flight.
+    const handoff = departure - .12;
+    timeline.call(() => onReserveChange?.(reveal), null, handoff);
+    if (!prefersReducedMotion) {
+      timeline.to(nameNode, { autoAlpha: 0, duration: .12 }, handoff);
+      timeline.to(shadow, { autoAlpha: 0, duration: .24 }, handoff);
+      timeline.call(() => {
+        // Scroll a crowded hand once, then follow its live position.
+        destination = getDestinationRect?.() ?? reveal.destinationRect;
+        effectsBus?.emit({
+          type: "cue",
+          payload: { name: "devcard:reveal:travel" },
+        });
+      }, null, departure);
+      const moveCard = gsap.quickSetter(actorNode, "css");
+      timeline.to(actorNode, {
+        onUpdate() {
+          const rect = getDestinationRect?.({ scroll: false }) ?? destination;
+          const scale = rect.isCard ? rect.width / centerCardWidth
+            : Math.max(0.42, Math.min(1, rect.height / centerCardHeight));
+          moveCard({
+            x: centerX + (rect.left + rect.width / 2 - centerX) * this.ratio,
+            y: centerY + (rect.top + rect.height / 2 - centerY) * this.ratio,
+            scale: 1 + (scale - 1) * this.ratio,
+          });
+        },
+        duration: durations.travelToHand,
+        ease: "power2.inOut",
+      }, departure);
+    }
 
     const settle = () => {
       if (document.hidden) timeline.totalProgress(1);
@@ -253,13 +277,18 @@ export function DevCardPurchaseReveal({
     return () => {
       document.removeEventListener("visibilitychange", settle);
       timeline.kill();
+      onReserveChange?.(null);
     };
-  }, [effectsBus, flipVariant, getDestinationRect, isMidpointFlip, reveal, revealCardSrc]);
+  }, [effectsBus, getDestinationRect, isMidpointFlip, onReserveChange, reveal, revealCardSrc]);
 
   if (!reveal) return null;
 
   return (
-    <div className="pointer-events-none fixed inset-0 z-[70]">
+    <div className="pointer-events-none fixed inset-0 z-[70]" aria-hidden="true">
+      <div ref={shadowRef} className="absolute inset-0 opacity-0" />
+      <span ref={nameRef} className="settlehex-ui-pane absolute left-0 top-0 whitespace-nowrap rounded-control px-ui-4 py-ui-1 type-action opacity-0">
+        {DEV_CARD_TEXT[reveal.cardType]?.name}
+      </span>
       <div
         ref={actorRef}
         className="pointer-events-none fixed left-0 top-0"

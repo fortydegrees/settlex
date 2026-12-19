@@ -1,20 +1,14 @@
-/* eslint-disable @next/next/no-img-element */
 import { CheckIcon } from "@heroicons/react/20/solid";
 import React, { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { HeavyButton } from "../../../ui/HeavyButton";
 import { STANDARD_RESOURCES } from "../../theme/gameAssets";
-import {
-  getClassicSvgPath,
-  getThemedSvgPath,
-  handleThemeImageError,
-} from "../../theme/themes";
 import { tradeHint } from "./tradeCopy";
 import "./ResourceActionStrip.css";
 import { TradeCardRows } from "./TradeCardRows";
 import { useTradeBoardDismiss } from "./useTradeBoardDismiss";
-import { DrawerResourceFace, drawerResourceFile } from "./DrawerResourceFace";
+import { ResourceFace } from "../cards/ResourceFace";
+import { createResourceImage, resourceFaceAnchor } from "../effects/resourceFlight";
 import { ResourcePickCount } from "./ResourcePickCount";
-
 import { ResourceDisplayContext } from "./resourceDisplay";
 
 function settleDiscardEntrance(hud) {
@@ -34,10 +28,11 @@ function isTradeDrawerRising(hud) {
 }
 
 export function useResourceActionFlight(themeId) {
-  const icons = React.useContext(ResourceDisplayContext) === "icons";
+  const resourceDisplay = React.useContext(ResourceDisplayContext);
   const flightLayer = useRef(null);
   const flights = useRef(new Map());
   const pendingShift = useRef(null);
+  const queuedGives = useRef([]);
 
   useEffect(() => {
     const activeFlights = flights.current;
@@ -49,12 +44,13 @@ export function useResourceActionFlight(themeId) {
       }
       activeFlights.clear();
     };
-  }, [themeId, icons]);
+  }, [themeId, resourceDisplay]);
 
   useLayoutEffect(() => {
     if (!pendingShift.current) return;
-    const { hud, from, firstSlot, timing } = pendingShift.current;
+    const { hud, from, firstSlot, timing, retarget } = pendingShift.current;
     pendingShift.current = null;
+    retarget?.();
     from.forEach((before, offset) => {
       const card = hud.querySelector(`[data-resource-action-slot="${firstSlot + offset}"] img`);
       if (!card?.animate) return;
@@ -63,11 +59,14 @@ export function useResourceActionFlight(themeId) {
     });
   });
 
-  const playFlight = useCallback((resource, index, reverse = false) => {
+  const playFlight = useCallback((resource, index, { reverse = false, face, origin } = {}) => {
     const layer = flightLayer.current;
     if (!layer) return;
     const hud = layer.parentElement;
-    const hand = hud.querySelector(`[data-resource-action-hand="${resource}"] img`);
+    const handSlot = hud.querySelector(
+      `[data-resource-slot="${resource}"], [data-resource-action-hand="${resource}"]`
+    );
+    const hand = resourceFaceAnchor(handSlot);
     const slot = hud.querySelector(`[data-resource-action-slot="${index}"]`);
     if (!hand || !slot) return;
 
@@ -87,19 +86,15 @@ export function useResourceActionFlight(themeId) {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const prior = flights.current.get(index);
     const departingCard = slot.querySelector("img") ?? slot;
-    const start = prior?.ghost.getBoundingClientRect() ?? (reverse ? departingCard : hand).getBoundingClientRect();
+    const start = prior?.ghost.getBoundingClientRect() ?? origin ?? (reverse ? departingCard : face ?? hand).getBoundingClientRect();
     const end = (reverse ? hand : slot).getBoundingClientRect();
     const layerRect = layer.getBoundingClientRect();
     if (!start.width || !end.width) return;
     prior?.animation.cancel();
 
-    const ghost = document.createElement("img");
-    const path = drawerResourceFile(resource, icons);
-    ghost.src = getThemedSvgPath(themeId, path);
-    ghost.onerror = (event) => handleThemeImageError(event, getClassicSvgPath(path));
-    const discardIcon = icons && !slot.matches("img");
+    const ghost = createResourceImage({ resource, themeId, resourceDisplay });
+    const discardIcon = resourceDisplay === "icons" && !slot.matches("img");
     ghost.className = discardIcon ? "resource-action-flight-card discard-icon-flight" : "resource-action-flight-card";
-    ghost.alt = "";
     layer.append(ghost);
     if (typeof ghost.animate !== "function") {
       ghost.remove();
@@ -126,23 +121,38 @@ export function useResourceActionFlight(themeId) {
     const { width, height } = (discardIcon ? ghost : slot).getBoundingClientRect();
     ghost.style.width = `${width}px`;
     ghost.style.height = `${height}px`;
-    const startScale = prior ? start.width / width : reverse ? 1 : 0.65;
+    const startScale = prior || (!reverse && resourceDisplay === "cards") ? start.width / width : reverse ? 1 : 0.65;
     const at = (rect, scale) => (
       `translate(${rect.left + (rect.width - width) / 2 - layerRect.left}px, ${rect.top + (rect.height - height) / 2 - layerRect.top}px) scale(${scale})`
     );
     if (!reverse) slot.dataset.cardInFlight = "true";
-    const animation = ghost.animate(
-      [
-        { transform: at(start, startScale), opacity: 0.85 },
-        { transform: at(end, reverse ? 0.54 : 1), opacity: reverse ? 0.45 : 1 },
-      ],
-      {
-        duration: Number.parseFloat(sheetStyle.getPropertyValue("--settlehex-ui-motion-update")),
-        easing,
-      },
-    );
+    const keyframes = (target, landingOnCard = false) => [
+      { transform: at(start, startScale), opacity: 0.85 },
+      { transform: at(target, landingOnCard ? target.width / width : reverse ? 0.54 : 1),
+        opacity: reverse && !landingOnCard ? 0.45 : 1 },
+    ];
+    const animation = ghost.animate(keyframes(end), {
+      duration: Number.parseFloat(sheetStyle.getPropertyValue("--settlehex-ui-motion-update")),
+      easing,
+    });
+    let returning;
+    if (reverse && resourceDisplay === "cards") {
+      // Aim once at the final centre of the new card, even while its group
+      // slides into place. Rewriting keyframes every frame can stall playback.
+      pendingShift.current.retarget = () => {
+        const face = resourceFaceAnchor(handSlot);
+        if (face === hand || !face?.matches("img") || !handSlot.dataset.returnX) return;
+        returning = face;
+        face.dataset.cardInFlight = "true";
+        const { top, width, height } = face.getBoundingClientRect();
+        const rail = handSlot.parentElement.getBoundingClientRect();
+        const left = rail.left + Number(handSlot.dataset.returnX) - width / 2;
+        animation.effect.setKeyframes(keyframes({ left, top, width, height }, true));
+      };
+    }
     flights.current.set(index, { animation, ghost, slot });
     const finish = () => {
+      if (returning) delete returning.dataset.cardInFlight;
       ghost.remove();
       if (flights.current.get(index)?.animation !== animation) return;
       delete slot.dataset.cardInFlight;
@@ -151,7 +161,23 @@ export function useResourceActionFlight(themeId) {
     animation.onfinish = finish;
     animation.oncancel = finish;
     if (reverse) delete slot.dataset.cardInFlight;
-  }, [themeId, icons]);
+  }, [themeId, resourceDisplay]);
+
+  // Measure the outgoing copies now, while they're still in the hand. Their
+  // matching slots in the offer will be mounted in the next layout pass.
+  const queueGiveFlights = (resource, indexes) => {
+    const hud = flightLayer.current?.parentElement;
+    const faces = hud?.querySelectorAll(`[data-resource-slot="${resource}"] img`);
+    const origins = Array.from(faces ?? []).slice(-indexes.length).map(face => face.getBoundingClientRect());
+    indexes.forEach((index, i) => {
+      queuedGives.current.push({ resource, index, origin: origins[i] ?? origins.at(-1) });
+    });
+  };
+  useLayoutEffect(() => {
+    const queued = queuedGives.current;
+    queuedGives.current = [];
+    queued.forEach(({ resource, index, origin }) => playFlight(resource, index, { origin }));
+  });
 
   const captureDiscardSlots = () => {
     // Enter can confirm while the last pick is still travelling into the tray.
@@ -167,7 +193,7 @@ export function useResourceActionFlight(themeId) {
       const rect = face.getBoundingClientRect();
       // Cards in scrolled-away rows leave from the closest edge of the drawer.
       const top = visible ? Math.max(visible.top, Math.min(rect.top, visible.bottom - rect.height)) : rect.top;
-      return { resource: face.dataset.discardResource, face, src: icons ? face.src : undefined, rect: { left: rect.left, top, width: rect.width, height: rect.height } };
+      return { resource: face.dataset.discardResource, face, rect: { left: rect.left, top, width: rect.width, height: rect.height } };
     });
   };
 
@@ -180,12 +206,11 @@ export function useResourceActionFlight(themeId) {
       resource: face.dataset.tradeResource,
       side: face.dataset.tradeSide,
       face,
-      src: icons ? face.src : undefined,
       rect: (({ left, top, width, height }) => ({ left, top, width, height }))(face.getBoundingClientRect()),
     }));
   };
 
-  return { flightLayer, playFlight, captureDiscardSlots, captureTradeSlots };
+  return { flightLayer, playFlight, queueGiveFlights, captureDiscardSlots, captureTradeSlots };
 }
 
 function DiscardSlots({ action, active, themeId, icons }) {
@@ -204,7 +229,7 @@ function DiscardSlots({ action, active, themeId, icons }) {
                   disabled={!active || !action.editable}
                   onClick={() => action.putBack(index)}
                 >
-                  <DrawerResourceFace resource={resource} themeId={themeId} icons={icons} data-discard-resource={resource} />
+                  <ResourceFace resource={resource} themeId={themeId} data-discard-resource={resource} />
                   {action.editable && <ResourcePickCount count={1} showCount={false} showRemove />}
                 </button>
               )}
@@ -233,7 +258,7 @@ function ResourceActionHeading({ action }) {
   );
 }
 
-function PickerResources({ action, active, themeId }) {
+function PickerResources({ action, active, themeId, icons }) {
   const monopoly = action.kind === "dev-monopoly";
   return (
     <div className="resource-action-bank" data-single-pick={monopoly || undefined}>
@@ -249,11 +274,11 @@ function PickerResources({ action, active, themeId }) {
               aria-label={`Pick ${resource.toLowerCase()}${bankCount == null ? "" : `, ${bankCount} in the bank`}`}
               aria-pressed={Boolean(selected)}
               data-plenty-resource={!monopoly ? resource : undefined}
-              className={`resource-action-bank-pick resource-drawer-tile settlehex-hud-dock-card settlehex-ui-focus ${selected ? "selected" : ""}`}
+              className={`resource-action-bank-pick settlehex-ui-focus ${icons ? "resource-drawer-tile settlehex-hud-dock-card" : "rounded-small"} ${selected ? "selected" : ""}`}
               disabled={!canPick}
               onClick={() => action.pick(resource)}
             >
-              <DrawerResourceFace resource={resource} themeId={themeId} icons />
+              <ResourceFace resource={resource} themeId={themeId} />
               {bankCount != null && <span aria-hidden="true" className="resource-action-bank-stock type-hud-card-copy">{bankCount}</span>}
             </button>
             {!monopoly && <ResourcePickCount count={selected} resource={resource}
@@ -363,7 +388,7 @@ export function ResourceActionStrip({ current, lastAction, themeId, playFlight, 
         >
           {trade ? <TradeCardRows action={action} themeId={themeId} confirm={confirm} icons={icons} /> : <>
             <ResourceActionHeading action={action} />
-            {discard ? <DiscardSlots action={action} active={active} themeId={themeId} icons={icons} /> : <PickerResources action={action} active={active} themeId={themeId} />}
+            {discard ? <DiscardSlots action={action} active={active} themeId={themeId} icons={icons} /> : <PickerResources action={action} active={active} themeId={themeId} icons={icons} />}
             {confirm}
           </>}
         </div>

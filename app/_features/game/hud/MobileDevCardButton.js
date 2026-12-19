@@ -16,6 +16,7 @@ export function MobileDevCardButton({
   onToggle,
   containerRef = null,
   forceMount = false,
+  reserving = false,
 }) {
   const { totalCount, previewType } = useMemo(
     () => getMobileDevCardButtonState({ cards, playableCountsByType }),
@@ -38,6 +39,14 @@ export function MobileDevCardButton({
   }
 
   if (totalCount === 0) {
+    if (reserving) {
+      return (
+        <span ref={setContainerNode} id={anchorId} aria-hidden="true"
+          className="pointer-events-none flex h-[3.6rem] w-[2.85rem] shrink-0 items-center justify-center">
+          <span data-devcard-arrival="" className="h-[2.98rem] w-[2.16rem]" />
+        </span>
+      );
+    }
     return (
       <span
         ref={setContainerNode}
@@ -102,6 +111,7 @@ export function MobileDevCardButton({
       {!isOpen ? (
         <Image
           src={previewSrc}
+          data-devcard-arrival={reserving ? "" : undefined}
           alt=""
           width={52}
           height={72}

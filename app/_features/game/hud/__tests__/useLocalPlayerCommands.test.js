@@ -27,15 +27,33 @@ function renderCommands(overrides = {}) {
 afterEach(() => vi.restoreAllMocks());
 
 describe("useLocalPlayerCommands", () => {
-  it("ignores read-only build and purchase commands before reading game state", () => {
+  it("ignores read-only build and development card commands before reading game state", () => {
     const G = {};
     const { commands, events } = renderCommands({ readOnly: true, G });
     Object.defineProperty(G, "core", {
       get() { throw new Error("read-only command read state"); },
     });
     commands.startBuildPickup("placeRoad", { left: 1 });
+    commands.startDevCardPlay("knight");
     commands.startDevCardPurchaseReveal();
     expect(events).toEqual([]);
+  });
+
+  it("records the front face before playing and only sends the card type to the game", () => {
+    const rect = { left: 150, top: 200, width: 50, height: 69, right: 200, bottom: 269 };
+    const face = { getBoundingClientRect: () => rect };
+    const { commands, events } = renderCommands({
+      onDevCardPlayStart: (origin) => events.push(["origin", origin]),
+      moves: { playDevCardStart: (...args) => {
+        events.push(["play", ...args]);
+        rect.left = 0;
+      } },
+    });
+    commands.startDevCardPlay("monopoly", { querySelector: () => face });
+    expect(events).toEqual([
+      ["origin", { playerId: "0", cardType: "monopoly", rect: { ...rect, left: 150 } }],
+      ["play", "monopoly"],
+    ]);
   });
 
   it.each([null, "trade", "rollDice", "invalid"])("ignores invalid build action %s", (action) => {
@@ -130,6 +148,22 @@ describe("useLocalPlayerCommands", () => {
   it("still buys once when the reveal callback is absent", () => {
     const { commands, events } = renderCommands({ onDevCardPurchaseStart: undefined });
     commands.startDevCardPurchaseReveal({ triggerRect: null });
+    expect(events).toEqual([["buy"]]);
+  });
+
+  it("respects an in-flight purchase before the disabled dock has rendered", () => {
+    const start = vi.fn().mockReturnValueOnce(true).mockReturnValueOnce(false);
+    const { commands, events } = renderCommands({
+      onDevCardPurchaseStart: start,
+      onDevCardPlayStart: () => false,
+      moves: {
+        buyDevCard: () => events.push(["buy"]),
+        playDevCardStart: () => events.push(["play"]),
+      },
+    });
+    commands.startDevCardPurchaseReveal();
+    commands.startDevCardPurchaseReveal();
+    commands.startDevCardPlay("knight");
     expect(events).toEqual([["buy"]]);
   });
 

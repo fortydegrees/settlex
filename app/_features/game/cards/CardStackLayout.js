@@ -1,5 +1,7 @@
 export const DEFAULT_STACK_MAX_WIDTH = 90;
 
+export const cardHeightForWidth = width => width * 72 / 52;
+
 export const getCardStackLayout = ({
   count,
   cardWidth,

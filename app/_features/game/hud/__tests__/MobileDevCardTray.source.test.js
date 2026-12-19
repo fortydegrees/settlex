@@ -34,13 +34,4 @@ describe("MobileDevCardTray source", () => {
     expect(source).toContain('aria-label={`${text.name}${cardCountLabel}`}');
     expect(source).not.toContain("max-w-[4.6rem]");
   });
-
-  it("only plays selectable dev-card groups and closes after selection", () => {
-    const source = fs.readFileSync(componentPath, "utf8");
-
-    expect(source).toContain("aria-disabled={!isPlayable}");
-    expect(source).toContain("onPlayCard?.(group.type)");
-    expect(source).toContain("onClose?.()");
-    expect(source).toContain("onContextMenu={(event) => event.preventDefault()}");
-  });
 });

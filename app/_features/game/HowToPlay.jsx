@@ -1,6 +1,5 @@
 import React from "react";
-import Image from "next/image";
-import { getResourceIconPath } from "../theme/themes";
+import { ResourceFace } from "./cards/ResourceFace";
 
 const builds = [
   ["road", "Road"],
@@ -46,7 +45,7 @@ export function HowToPlay({ ruleset, themeId }) {
                 <dd className="flex flex-wrap gap-x-ui-3 gap-y-ui-1">
                   {Object.entries(ruleset.buildCosts[key]).map(([resource, count]) => (
                     <span key={resource} className="inline-flex items-center gap-ui-1 type-caption">
-                      <Image src={getResourceIconPath(themeId, resource)} width={20} height={20} alt="" draggable={false} />
+                      <ResourceFace resource={resource} themeId={themeId} className="h-5 w-5 object-contain" />
                       {count > 1 ? `${count} ` : ""}{resource}
                     </span>
                   ))}
