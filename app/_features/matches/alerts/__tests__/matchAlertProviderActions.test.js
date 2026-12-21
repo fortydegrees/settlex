@@ -303,6 +303,19 @@ describe("getSignedOutMatchAlertState", () => {
 });
 
 describe("runEnableTransaction", () => {
+  it("reports a browser subscription failure without exposing technical details or saving a preference", async () => {
+    const fetchImpl = vi.fn();
+    const error = new DOMException("applicationServerKey must contain a valid P-256 public key", "InvalidAccessError");
+    await expect(runEnableTransaction({
+      configured: true,
+      publicKey: "vapid-public-key",
+      getCapability: () => ({ supported: true, permission: "granted" }),
+      createSubscription: vi.fn().mockRejectedValue(error),
+      fetchImpl,
+    })).rejects.toMatchObject({ cause: error, message: expect.not.stringContaining("applicationServerKey") });
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
   it("requests permission, subscribes, saves the endpoint, enables, then refreshes", async () => {
     const order = [];
     const subscription = {

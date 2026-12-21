@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import webPush from "web-push";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -62,7 +63,7 @@ describe("match alert preference routes", () => {
     expect(getMatchAlertPreference).toHaveBeenCalledWith({ accountId: "acct_1" });
   });
 
-  it("reports unconfigured VAPID settings without reading them at module import", async () => {
+  it("uses the signing key's matching public key even if the configured copy is malformed", async () => {
     const { getWebPushConfig } = await loadModule(
       "lib",
       "server",
@@ -70,26 +71,38 @@ describe("match alert preference routes", () => {
       "webPushConfig.js"
     );
 
-    expect(getWebPushConfig({ env: {} })).toEqual({
-      configured: false,
-      publicKey: "",
-      privateKey: "",
-      subject: "",
+    const { createMatchAlertsGetRoute } = await loadModule("app", "api", "match-alerts", "handler.js");
+    const keys = webPush.generateVAPIDKeys();
+    const subject = "mailto:alerts@example.com";
+    const config = getWebPushConfig({ env: {
+      VAPID_PUBLIC_KEY: Buffer.alloc(66).toString("base64url"),
+      VAPID_PRIVATE_KEY: ` ${keys.privateKey} `,
+      VAPID_SUBJECT: ` ${subject} `,
+    } });
+    expect(config).toEqual({ ...keys, configured: true, subject });
+    const GET = createMatchAlertsGetRoute({
+      getSessionAccount: async () => ({ account: { id: "acct_1" } }),
+      getMatchAlertPreference: async () => preference(),
+      getWebPushConfig: () => config,
     });
-    expect(
-      getWebPushConfig({
-        env: {
-          VAPID_PUBLIC_KEY: " public ",
-          VAPID_PRIVATE_KEY: " private ",
-          VAPID_SUBJECT: " mailto:alerts@example.com ",
-        },
-      })
-    ).toEqual({
-      configured: true,
-      publicKey: "public",
-      privateKey: "private",
-      subject: "mailto:alerts@example.com",
+    const response = await GET(new Request("http://localhost/api/match-alerts"));
+    expect(await response.json()).toEqual({
+      configured: true, vapidPublicKey: keys.publicKey, preference: preference(),
     });
+  });
+
+  it("keeps alerts unavailable when the signing key is missing or unusable", async () => {
+    const { getWebPushConfig } = await loadModule("lib", "server", "matchAlerts", "webPushConfig.js");
+    const keys = webPush.generateVAPIDKeys();
+    for (const privateKey of ["", "invalid", Buffer.alloc(32).toString("base64url"), keys.privateKey + "!"]) {
+      const env = {
+        VAPID_PUBLIC_KEY: keys.publicKey,
+        VAPID_PRIVATE_KEY: privateKey,
+        VAPID_SUBJECT: "mailto:alerts@example.com",
+      };
+      expect(getWebPushConfig({ env })).toMatchObject({ configured: false, publicKey: "" });
+    }
+    expect(getWebPushConfig({ env: {} }).configured).toBe(false);
   });
 
   it.each(["resume", "enable"])(

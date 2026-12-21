@@ -27,7 +27,7 @@ export function GameHistoryView({ history, isOwnProfile = false, accountControl 
       <PageHeader
         back={{ href: profileHref(username), label: isOwnProfile ? "Your profile" : username }}
         title={isOwnProfile ? "Your games" : `${username}’s games`}
-        description={`${formatGameCount(summary.totalGames)} · ${summary.wins} win${summary.wins === 1 ? "" : "s"}. Newest first; open one to watch its replay.`}
+        description={`${formatGameCount(summary.totalGames)} · ${summary.wins} win${summary.wins === 1 ? "" : "s"}.`}
       />
 
       <RouteFilterSection

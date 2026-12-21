@@ -269,7 +269,12 @@ export async function runEnableTransaction({
     };
   }
 
-  const subscription = await createSubscription({ publicKey });
+  let subscription;
+  try {
+    subscription = await createSubscription({ publicKey });
+  } catch (cause) {
+    throw new Error("Couldn’t turn on alerts in this browser. Try again.", { cause });
+  }
   const subscriptionResponse = await fetchImpl(
     "/api/match-alerts/subscriptions",
     {

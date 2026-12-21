@@ -2,7 +2,7 @@
 
 import { BellAlertIcon } from "@heroicons/react/24/outline";
 import { Button } from "../../../ui/Button";
-import { Presence } from "../../../ui/Presence";
+import { InlineNotice } from "../../../ui/InlineNotice";
 import { getMatchAlertStatusLabel } from "../../../../lib/shared/matchAlertState";
 
 export function MatchAlertControl({
@@ -51,14 +51,9 @@ export function MatchAlertControl({
           {display?.detail}
         </p>
       ) : null}
-      <Presence show={Boolean(error)} collapse>
-        <p
-          role="alert"
-          className="mt-ui-2 break-words type-caption text-ink-danger"
-        >
-          {error}
-        </p>
-      </Presence>
+      <InlineNotice className="pt-ui-2 [overflow-wrap:anywhere] type-caption text-ink-danger">
+        {error}
+      </InlineNotice>
     </div>
   );
 }

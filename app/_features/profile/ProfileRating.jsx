@@ -43,10 +43,9 @@ export function ProfileRating({ rating }) {
               {delta > 0 ? "+" : delta < 0 ? "−" : ""}{Math.abs(delta)} in 30 days
             </span>}
           </div>
-          {rating.provisional && <p className="mt-ui-2 type-body-small text-ink-secondary">
-            {rating.ratedGames === 0 ? "No rated duels yet. Public matchmaking games count."
-              : rating.ratedGames < 9 ? `Provisional · ${rating.ratedGames} of about 9 rated games played.`
-                : "Provisional · play more rated duels to settle this rating."}
+          {rating.provisional && rating.ratedGames > 0 && <p className="mt-ui-2 type-body-small text-ink-secondary">
+            {rating.ratedGames < 9 ? `Provisional · ${rating.ratedGames} of about 9 rated games played.`
+              : "Provisional · play more rated duels to settle this rating."}
           </p>}
           <dl className="mt-ui-4 grid grid-cols-3 gap-ui-2">
             {[

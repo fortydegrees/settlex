@@ -15,10 +15,12 @@ const topology = HOME_DEMO_BOARD_PRESET.coreTopology;
 const players = Object.keys(HOME_DEMO_PLAYER_COLORS);
 
 describe("home demo sequence", () => {
-  it("opens each duel on a different board position and uses just two colours", () => {
+  it("builds a different starting position in each duel using just two colours", () => {
     expect(players).toHaveLength(2);
     expect(HOME_DEMO_SCENES.length).toBeGreaterThanOrEqual(3);
-    const starts = HOME_DEMO_SCENES.map(scene => Object.keys(scene.initialPieces.roadsByEdgeId).sort().join(" "));
+    const starts = HOME_DEMO_SCENES.map(scene => scene.events
+      .filter(e => e.setupPhase && e.type === "place-road")
+      .map(e => e.target.edgeId).sort().join(" "));
     expect(new Set(starts).size).toBe(starts.length);
   });
 
@@ -38,12 +40,7 @@ describe("home demo sequence", () => {
       expect(buildableEdges(core, topology, playerId, { initialPlacement, fromNodeId })).toContain(edgeId);
       core.roadsByEdgeId[edgeId] = playerId;
     };
-    for (const piece of Object.values(scene.initialPieces.buildingsByNodeId)) {
-      checkBuilding(piece.playerId, piece.nodeId, true);
-    }
-    for (const road of Object.values(scene.initialPieces.roadsByEdgeId)) {
-      checkRoad(road.playerId, road.edgeId, true);
-    }
+    expect(scene.initialPieces).toEqual(createHomeDemoPieceState());
     let previousAtMs = 0;
     for (const { type, target, playerId, atMs, setupPhase = false } of scene.events) {
       expect(atMs).toBeGreaterThan(previousAtMs);
@@ -59,7 +56,7 @@ describe("home demo sequence", () => {
     }
     for (const player of players) {
       const setup = scene.events.filter(e => e.setupPhase && e.playerId === player);
-      expect(setup.map(e => e.type)).toEqual(["place-settlement", "place-road"]);
+      expect(setup.map(e => e.type)).toEqual(["place-settlement", "place-road", "place-settlement", "place-road"]);
     }
     expect(scene.durationMs - previousAtMs).toBeGreaterThan(2000);
   });
@@ -159,12 +156,6 @@ describe("home demo sequence", () => {
     const renderMaps = buildRenderMaps(HOME_DEMO_BOARD_PRESET.tiles);
 
     HOME_DEMO_SCENES.forEach((scene) => {
-      Object.values(scene.initialPieces.roadsByEdgeId).forEach((road) => {
-        expect(renderMaps.edgeRenderById[road.edgeId]).toBeTruthy();
-      });
-      Object.values(scene.initialPieces.buildingsByNodeId).forEach((building) => {
-        expect(renderMaps.nodeRenderById[String(building.nodeId)]).toBeTruthy();
-      });
       scene.events.forEach((event) => {
         if ("edgeId" in event.target) {
           expect(renderMaps.edgeRenderById[event.target.edgeId]).toBeTruthy();

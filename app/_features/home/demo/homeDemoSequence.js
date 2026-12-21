@@ -29,23 +29,24 @@ export function createHomeDemoPieceState(initialPieces) {
   };
 }
 
-// A pair is [settlement, road endpoint]. Join the duel halfway through
-// setup, then show the return picks in reverse order. Only visible builds
-// are replayed. The time between them is editorial, not simulated turns.
+// Drop each settlement just ahead of its road, in setup turn order.
+const setupPair = (atMs, playerId, [node, endpoint]) => [
+  settlement(atMs, playerId, node),
+  road(atMs + 200, playerId, node, endpoint),
+];
+
 function duel(id, { red, blue }, moves) {
-  const startingMoves = [
-    settlement(0, RED, red[0][0]), road(0, RED, ...red[0]),
-    settlement(0, BLUE, blue[0][0]), road(0, BLUE, ...blue[0]),
-  ];
   const setup = [
-    settlement(140, BLUE, blue[1][0]), road(400, BLUE, ...blue[1]),
-    settlement(740, RED, red[1][0]), road(1000, RED, ...red[1]),
+    ...setupPair(100, RED, red[0]),
+    ...setupPair(500, BLUE, blue[0]),
+    ...setupPair(900, BLUE, blue[1]),
+    ...setupPair(1300, RED, red[1]),
   ];
   const events = [...setup.map(event => ({ ...event, setupPhase: true })), ...moves]
     .map(event => ({ ...event, id: `${id}-${event.atMs}` }));
   return {
     id,
-    initialPieces: startingMoves.reduce(applyHomeDemoEvent, createHomeDemoPieceState()),
+    initialPieces: createHomeDemoPieceState(),
     events,
     durationMs: events.at(-1).atMs + HOME_DEMO_CONFIG.resetHoldMs,
   };

@@ -115,7 +115,7 @@ export function SystemAccountMenu({
             triggerAriaLabel="Match alerts"
             triggerClassName={`${styles.guestAlerts} settlehex-ui-button settlehex-ui-button-utility settlehex-ui-button-secondary grid h-11 w-11 shrink-0 place-items-center`}
             triggerContent={<BellIcon aria-hidden="true" className="h-5 w-5" />}
-            className="w-64 p-ui-2">
+            className="!w-64 p-ui-2">
             {alerts}
           </Popover>
         )}
@@ -171,7 +171,7 @@ export function SystemAccountMenu({
           />
         </>
       }
-      className="w-64 p-ui-3"
+      className="!w-64 p-ui-3"
     >
       <div className="mb-ui-2 border-b border-edge-subtle pb-ui-2">
         <Link

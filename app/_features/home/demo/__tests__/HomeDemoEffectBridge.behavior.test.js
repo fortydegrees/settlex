@@ -61,12 +61,16 @@ it("commits setup and curated pieces through two complete scene rotations", () =
   });
 });
 
-it("starts with two pairs, drops the return picks locally and then uses regular game motion", () => {
+it("drops all four starting pairs onto an empty board before regular game motion", () => {
   let current;
   mountBridge(update => { current = typeof update === "function" ? update(current) : update; });
-  expect(Object.keys(current.buildingsByNodeId)).toHaveLength(2);
-  expect(Object.keys(current.roadsByEdgeId)).toHaveLength(2);
-  vi.advanceTimersByTime(2000);
+  expect(current).toEqual({ buildingsByNodeId: {}, roadsByEdgeId: {} });
+  vi.advanceTimersToNextTimer();
+  expect(harness.placement.mock.calls[0][0].pieceType).toBe("settlement");
+  expect(current.buildingsByNodeId).toEqual({});
+  const firstMove = HOME_DEMO_SCENES[0].events.find(event => !event.setupPhase);
+  vi.advanceTimersByTime(firstMove.atMs - performance.now() - 1);
+  expect(harness.placement).toHaveBeenCalledTimes(8);
   expect(Object.keys(current.buildingsByNodeId)).toHaveLength(4);
   expect(Object.keys(current.roadsByEdgeId)).toHaveLength(4);
   for (const [payload] of harness.placement.mock.calls) {
@@ -97,7 +101,7 @@ it("commits an interrupted placement only once and stops late updates after clea
   document.hidden = true;
   document.dispatchEvent(new Event("visibilitychange"));
   const firstNode = String(harness.placement.mock.calls[0][0].id);
-  expect(Object.keys(current.buildingsByNodeId)).toHaveLength(3);
+  expect(Object.keys(current.buildingsByNodeId)).toEqual([firstNode]);
   document.hidden = false;
   document.dispatchEvent(new Event("visibilitychange"));
   // The pending commit timer for the placement already completed on hide.

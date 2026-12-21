@@ -1,5 +1,17 @@
 # Current integration progress
 
+## 2026-12-21 Homepage opening and match alerts
+
+Checked `/` in Chrome at 1440 × 900 and 390 × 844. All four settlements
+and their roads dropped onto an empty board. At 320 × 568 with reduced
+motion, the board opened in its settled position. The account menu stayed
+256 px wide on all three screens while alert errors appeared and cleared.
+Tested delayed responses, rejection and retry after a lost reply with
+simulated subscriptions. Live push delivery remains unverified.
+
+Checked new-player profiles and game history in Storybook, and both
+`new` and `populated` on `/dev/leaderboard`.
+
 ## 2026-12-21 Opponent purchases
 
 Confirmed builds and development card purchases briefly lift the spent

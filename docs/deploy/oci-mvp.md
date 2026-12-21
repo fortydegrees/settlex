@@ -23,6 +23,10 @@ Create `.env.prod` in the application directory. Set the following values for th
 | Internal game API | `GAME_SERVER_INTERNAL_URL` (normally `http://game:8080`) |
 | Match alerts | `VAPID_SUBJECT`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` |
 
+Keep the original VAPID signing key stable. The app derives the public key for
+browser subscriptions and delivery from `VAPID_PRIVATE_KEY` (unpadded base64url).
+The deployment scripts still require the `VAPID_PUBLIC_KEY` entry.
+
 Keep optional OAuth credentials in an owner-only `.env.auth` beside
 `.env.prod`. Only the web service reads this file. Leave it absent to run
 without provider sign-in. A provider appears in `/api/auth/options` when both

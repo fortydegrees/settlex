@@ -258,15 +258,10 @@ export function LeaderboardView({ leaderboard, links, account }) {
           <p className="type-body-small text-ink-secondary">
             Everyone starts at 1500. Ratings move most in your first games and settle after about nine. The “?”
             marks a provisional rating. Players who have signed up, have a settled rating and have played a rated game in the last 30
-            days appear on the leaderboard. Public matchmaking duels count once someone places a settlement.
-            Custom games, Play a Friend and bot games are unrated.
+            days appear on the leaderboard.
           </p>
         </PageSection>
-      ) : (
-        <p className="settlehex-ui-sky-ink-muted px-ui-1 type-caption">
-          Public matchmaking duels count once someone places a settlement. Custom games, Play a Friend and bot games are unrated.
-        </p>
-      )}
+      ) : null}
     </PageFrame>
   );
 }

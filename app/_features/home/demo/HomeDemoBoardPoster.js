@@ -1,6 +1,8 @@
 /* eslint-disable @next/next/no-img-element */
 import React from "react";
+import { preload } from "react-dom";
 import { TileTypes } from "../../theme/gameAssets";
+import { getPieceSvgFile } from "../../theme/pieceAssets";
 import {
   DEFAULT_THEME_ID,
   getPortIconPath,
@@ -11,6 +13,7 @@ import {
 import { SQRT3, cubeToAxial, getNodeDelta } from "../../game/board/coordinates";
 import { NumberTokenFace } from "../../game/board/NumberTokenFace";
 import { HOME_DEMO_BOARD_PRESET } from "./homeDemoPreset";
+import { HOME_DEMO_PLAYER_COLORS } from "./homeDemoSequence";
 import styles from "./HomeDemoBoardPoster.module.css";
 
 const BOARD_UNDERLAY_FILE = "board_underlay_standard.svg";
@@ -293,6 +296,13 @@ export function HomeDemoBoardPoster({
   hidden = false,
   themeId = DEFAULT_THEME_ID
 }) {
+  // Fetch the artwork with the island so the first drop is visible on a cold load.
+  for (const color of Object.values(HOME_DEMO_PLAYER_COLORS)) {
+    for (const piece of ["settlement", "road"]) {
+      preload(getThemedSvgPath(themeId, getPieceSvgFile(piece, color)), { as: "image" });
+    }
+  }
+
   return (
     <div
       aria-hidden="true"
