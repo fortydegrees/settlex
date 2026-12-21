@@ -236,7 +236,15 @@ function FeedMotionFixture() {
   const [log, setLog] = useState(logEntries);
   const [replay, setReplay] = useState(false);
   const [active, setActive] = useState('roll');
-  return <div className="mx-auto max-w-5xl p-ui-4">
+  // Reproduce the last scroll event from the previous message arriving
+  // after the next row has changed the layout, before the browser paints.
+  const fixture = React.useRef(null);
+  React.useLayoutEffect(() => {
+    if (chat.at(-1).id.startsWith('live-')) {
+      fixture.current.querySelector('.chat-panel-scroll').dispatchEvent(new Event('scroll'));
+    }
+  }, [chat]);
+  return <div ref={fixture} className="mx-auto max-w-5xl p-ui-4">
     <div className="mb-ui-4 flex flex-wrap gap-ui-2">
       <Button onClick={() => setChat((rows) => [...rows, { id: `live-${rows.length}`, sender: '1', payload: 'New live message' }])}>Receive message</Button>
       <Button onClick={() => setChat((rows) => [...rows, ...[1, 2].map((n) => ({ id: `batch-${rows.length}-${n}`, sender: '0', payload: `Loaded history ${n}` }))])}>Load history batch</Button>
@@ -263,10 +271,21 @@ export const SharedMotionUpdates = {
     const arrivals = () => canvasElement.querySelectorAll('[data-feed-arrival="true"]');
     expect(arrivals()).toHaveLength(0);
     const viewport = canvasElement.querySelector('.chat-panel-scroll');
+    const receive = screen.getByRole('button', { name: 'Receive message' });
+    // Let the last animation frame finish before simulating the wheel.
+    const atBottom = () => viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop < 1;
+    await waitFor(() => expect(atBottom()).toBe(true));
+    const height = viewport.scrollHeight;
+    await userEvent.click(receive);
+    await userEvent.click(receive);
+    expect(viewport.scrollHeight).toBeGreaterThan(height);
+    await waitFor(() => expect(atBottom()).toBe(true));
+
     // Simulate reading earlier messages, including the existing manual-scroll signal.
     viewport.dispatchEvent(new WheelEvent('wheel', { bubbles: true, deltaY: -400 }));
     viewport.scrollTo({ top: 0, behavior: 'instant' });
-    await userEvent.click(screen.getByRole('button', { name: 'Receive message' }));
+    fireEvent.scroll(viewport);
+    await userEvent.click(receive);
     expect(arrivals()).toHaveLength(1);
     expect(viewport.scrollTop).toBe(0);
     await userEvent.click(screen.getByRole('button', { name: 'Load history batch' }));

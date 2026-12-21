@@ -93,7 +93,9 @@ const FeedPanelComponent = ({
     });
   };
 
-  useEffect(() => {
+  // Retarget before paint so a pending scroll from the previous arrival
+  // can't mistake the newly extended transcript for a manual scroll up.
+  useLayoutEffect(() => {
     if (!scrollRef.current) return;
     runFeedPanelAutoScrollIfNeeded(stateRef.current, scrollRef.current, {
       behavior: hasMountedAutoScrollRef.current ? "smooth" : "auto",
