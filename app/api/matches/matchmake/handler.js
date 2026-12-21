@@ -39,7 +39,7 @@ const resolvePublicMatchmakingMode = (modeId = "duel") => {
   return resolveMatchCreationMode({
     modeId,
     numPlayers: 2,
-    setupData: { boardSourceId: BOARD_SOURCE_IDS.DUEL_FAIR_FREEFORM_V1 },
+    setupData: { boardSourceId: BOARD_SOURCE_IDS.DUEL_FAIR_FREEFORM_V2 },
   });
 };
 
