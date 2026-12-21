@@ -48,16 +48,21 @@ export const ResourceBar = {
 };
 
 function OpponentInventoryFixture() {
-  const [cards, setCards] = useState([]);
+  const [stage, setStage] = useState('empty');
   const [reveal, setReveal] = useState(true);
-  const player = {id:'1',name:'Opponent',emoji:'🦊',color:'blue',resources:['Wood'],devCards:cards};
+  const core = createEmptyState(['0', '1']);
+  const resources = stage === 'empty' ? ['Sheep','Wheat','Ore'] : [];
+  const cards = stage === 'empty' ? [] : ['knight','yearOfPlenty','monopoly','roadBuilding'];
+  const draws = stage === 'approach' ? [{ id: 1, playerId: '1', approaching: true }] : [];
+  const player = {id:'1',name:'Opponent',emoji:'🦊',color:'blue',resources,devCards:cards};
   return <main className="p-ui-6">
     <div className="mb-ui-6 flex flex-wrap gap-ui-2">
-      <Button onClick={() => setCards([])}>No opponent cards</Button>
-      <Button onClick={() => setCards(['knight','yearOfPlenty','monopoly','roadBuilding'])}>Four opponent cards</Button>
+      <Button onClick={() => setStage('empty')}>No opponent cards</Button>
+      <Button onClick={() => setStage('approach')} disabled={reveal}>Fourth card approaching</Button>
+      <Button onClick={() => setStage('landed')}>Four opponent cards</Button>
       <Switch checked={reveal} onCheckedChange={setReveal}>Reveal opponent hand</Switch>
     </div>
-    <OpponentPlayerBox player={player} revealHand={reveal} themeId="classic" />
+    <OpponentPlayerBox player={player} core={core} draws={draws} gameLogSeq={1} revealHand={reveal} themeId="classic" />
   </main>;
 }
 export const OpponentInventory = {
@@ -66,25 +71,59 @@ export const OpponentInventory = {
     delete canvasElement.dataset.motionContract;
     const c = within(canvasElement);
     const box = canvasElement.querySelector('#p1-opponent-box');
-    const region = () => box.querySelector('[data-axis="width"]');
+    const region = () => box.querySelector('#p1-devcards');
     const width = () => region().getBoundingClientRect().width;
     const contentWidth = () => region().firstElementChild.getBoundingClientRect().width;
+    const frame = () => {
+      const { left, right } = box.querySelector('.player-avatar-stats').getBoundingClientRect();
+      const centre = el => {
+        const rect = el.getBoundingClientRect();
+        return (rect.left + rect.right) / 2;
+      };
+      return { left, right, resources: centre(box.querySelector('#p1-resources')), devs: centre(region()) };
+    };
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const expectSettledWidth = () => waitFor(() => expect(Math.abs(width() - contentWidth())).toBeLessThan(1));
 
-    // Hidden stacks resize intrinsically. Revealed resources stay visible while
-    // additional cards occupy a separate, keyboard-scrollable bay.
+    // In a duel, only the cards move. Both stacks stay centred in their slots.
     await userEvent.click(c.getByRole('switch',{name:'Reveal opponent hand'}));
     await expectSettledWidth();
+    const initialFrame = frame();
+    const expectSteadyFrame = () => {
+      const current = frame();
+      expect(current.left).toBe(initialFrame.left);
+      expect(current.right).toBe(initialFrame.right);
+      // Interpolating an odd width can round a centred edge by a subpixel.
+      expect(current.resources).toBeCloseTo(initialFrame.resources, 1);
+      expect(current.devs).toBeCloseTo(initialFrame.devs, 1);
+    };
     const before = contentWidth();
-    await userEvent.click(c.getByRole('button',{name:'Four opponent cards'}));
+    expect(box.querySelectorAll('[data-resource-back]')).toHaveLength(3);
+    expect(region().querySelector('[data-stack-front]')).toHaveAttribute('aria-hidden', 'true');
+    await userEvent.click(c.getByRole('button',{name:'Fourth card approaching'}));
     expect(contentWidth()).toBeGreaterThan(before);
     if (!reducedMotion) expect(width()).toBeLessThan(contentWidth());
+    expectSteadyFrame();
     await expectSettledWidth();
+    expectSteadyFrame();
+    expect(within(box).getByRole('img',{name:'No resource cards'})).toBeInTheDocument();
+    expect(box.querySelectorAll('[data-resource-back]')).toHaveLength(0);
+    expect(region().querySelectorAll('img')).toHaveLength(3);
+    expect(within(region()).getByLabelText('3')).toBeInTheDocument();
+    const slot = region().querySelector('[data-draw-slot]');
+    expect(slot.querySelector('img')).toBeNull();
+    await userEvent.click(c.getByRole('button',{name:'Four opponent cards'}));
+    expect(region().querySelectorAll('img')).toHaveLength(4);
+    expect(region().querySelector('[data-stack-front]')).toBe(slot);
+    expect(slot).not.toHaveAttribute('aria-hidden');
+    expect(await within(region()).findByLabelText('4')).toBeInTheDocument();
+    expectSteadyFrame();
     await userEvent.click(c.getByRole('button',{name:'No opponent cards'}));
     expect(contentWidth()).toBe(before);
     if (!reducedMotion) expect(width()).toBeGreaterThan(contentWidth());
     await expectSettledWidth();
+    expectSteadyFrame();
+    expect(within(region()).getByRole('img',{name:'No development cards'})).toBeInTheDocument();
 
     await userEvent.click(c.getByRole('switch',{name:'Reveal opponent hand'}));
     const hand = c.getByLabelText('Opponent hand');
@@ -96,8 +135,14 @@ export const OpponentInventory = {
       expect(counter.getBoundingClientRect().right).toBeLessThanOrEqual(hand.getBoundingClientRect().right);
     }
     await userEvent.click(c.getByRole('button',{name:'Four opponent cards'}));
-    expect(c.getByLabelText('Development cards')).toBeInTheDocument();
-    expect(hand.getBoundingClientRect().width).toBe(replayWidth);
+    // The revealed desktop panel grows to its cap. All five counters
+    // must still fit before the extra cards, even at that limit.
+    const extra = c.getByLabelText('Development cards').getBoundingClientRect();
+    expect(box.getBoundingClientRect().width).toBeLessThanOrEqual(parseFloat(getComputedStyle(box).maxWidth));
+    expect(extra.right).toBeLessThanOrEqual(hand.getBoundingClientRect().right);
+    for (const counter of resourceCounters) {
+      expect(counter.getBoundingClientRect().right).toBeLessThanOrEqual(extra.left);
+    }
     await userEvent.click(c.getByRole('button',{name:'No opponent cards'}));
     expect(c.queryByLabelText('Development cards')).not.toBeInTheDocument();
     expect(hand.getBoundingClientRect().width).toBe(replayWidth);

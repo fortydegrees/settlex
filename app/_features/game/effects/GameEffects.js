@@ -247,7 +247,8 @@ export function GameEffects({
       if (!payload) return;
       payForBuild(payload, props);
       bus.emit({
-        type: "devcard:reveal", payload,
+        type: "devcard:reveal", payload, effectId: props?.G?.gameLogSeq,
+        isDuel: props?.G?.core?.players?.length === 2,
         onComplete: isWinningAction(payload, props) ? onWinningCard?.(payload) : undefined,
       });
     },

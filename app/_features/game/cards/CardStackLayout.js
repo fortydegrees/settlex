@@ -4,6 +4,7 @@ export const cardHeightForWidth = width => width * 72 / 52;
 
 export const getCardStackLayout = ({
   count,
+  incoming = 0,
   cardWidth,
   stackOffset,
   maxVisible,
@@ -12,9 +13,9 @@ export const getCardStackLayout = ({
 }) => {
   const safeCount = Math.max(0, count ?? 0);
   const isEmpty = safeCount === 0;
-  const visibleCount = isEmpty
-    ? 1
-    : Math.min(safeCount, maxVisible ?? safeCount);
+  // Make space on approach. Only landed cards count towards the badge.
+  const slots = safeCount + incoming;
+  const visibleCount = Math.max(1, Math.min(slots, maxVisible ?? slots));
   const idealWidth = cardWidth + (visibleCount - 1) * stackOffset;
   const cappedWidth =
     maxStackWidth && idealWidth > maxStackWidth

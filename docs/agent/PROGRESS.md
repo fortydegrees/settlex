@@ -1,5 +1,32 @@
 # Current integration progress
 
+## 2026-12-21 Opponent purchases
+
+Confirmed builds and development card purchases briefly lift the spent
+backs beside the opponent’s hand. The incoming development card stays
+face down and takes its place in the stack on landing. The count changes
+then. Reduced motion shows the result immediately.
+
+In live 1v1, the back rises over the centre of the board, hovers for
+0.3 seconds and flies to the opponent. A second draw waits until the
+first has cleared the centre. Larger tables keep the direct flight.
+Each 1v1 stack has a fixed column so spending and drawing cannot resize
+the panel. A dashed outline and faint emblem mark an empty stack.
+
+In `paid-builds` with viewer seat 1, checked the panel and avatar
+bounds through a fourth draw and a first draw using the last three
+resources. They stayed fixed at 1440 × 900, 390 × 844 and 320 × 568.
+With normal browser caching and 1.05 s simulated latency, the effects
+reused both loaded card backs without an extra image request.
+
+Checked `/dev/sandbox?viewportWall=1&preset=dev-card-ready&viewerSeat=1`
+at 1440 × 900, 1024 × 768 and phone widths from 320 to 500. Covered two
+quick draws, a winning draw, hiding the tab, the first draw in `post-roll`,
+all three builds in `paid-builds` and the buyer’s Cards and Icons settings.
+Storybook `motion-review-production-pilot--opponent-inventory` checks the
+panel, landing slot, empty hand and replay counters in both motion settings.
+These were local browser checks with simulated players.
+
 ## 2026-12-20 First replay reveal
 
 Checked winning knight plays and victory point purchases from both seats

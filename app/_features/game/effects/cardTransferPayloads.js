@@ -5,17 +5,16 @@ export const buildDevCardBuyTransfer = (payload) => [
     toKind: "player",
     toPlayerId: payload.playerId,
     cueName: "devcard:buy:public",
-    startScale: 0.72,
-    endScale: 0.86
+    startScale: 0.72
   }
 ];
 
-export function presentDevCardPurchase({ payload, onComplete }, playerId, reveal, transfer) {
+export function presentDevCardPurchase({ payload, effectId, isDuel, onComplete }, playerId, reveal, transfer) {
   if (playerId != null && String(payload.playerId) === String(playerId)) {
     return reveal(payload, onComplete);
   }
   // The bank sends a back to everyone else's view, even on the last draw.
-  return transfer({ transfers: buildDevCardBuyTransfer(payload) }, onComplete);
+  return transfer({ transfers: buildDevCardBuyTransfer(payload), effectId, isDuel }, onComplete);
 }
 
 // Seconds between cards leaving a hand (decided by ear, 2026-12-03): a trade's

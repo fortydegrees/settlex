@@ -2,6 +2,21 @@ import { describe, it, expect } from "vitest";
 import { getCardStackLayout } from "../CardStackLayout";
 
 describe("getCardStackLayout", () => {
+  it("leaves the empty outline in place until the first card lands", () => {
+    const first = getCardStackLayout({ count: 0, incoming: 1, cardWidth: 52, stackOffset: 16 });
+    expect(first).toMatchObject({ isEmpty: true, visibleCount: 1, width: 52, showBadge: false });
+  });
+
+  it("makes room for each arrival without counting it towards the badge", () => {
+    const view = (count, incoming) => getCardStackLayout({
+      count, incoming, cardWidth: 52, stackOffset: 16, maxStackWidth: 90,
+    });
+    const before = view(2, 2);
+    expect(before).toMatchObject({ visibleCount: 4, width: 90, showBadge: false });
+    expect(view(3, 1)).toEqual({ ...before, showBadge: true });
+    expect(view(4, 0)).toEqual(view(3, 1));
+  });
+
   it("uses a placeholder card when count is 0", () => {
     const layout = getCardStackLayout({
       count: 0,

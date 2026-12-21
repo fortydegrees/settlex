@@ -20,14 +20,26 @@ describe("payment on a committed purchase", () => {
     expect(getBuildPayment(G, 0, event)).toEqual({
       kind, playerId: 0, id: 7, cost: STANDARD_RULESET.buildCosts[kind],
     });
-    expect(getBuildPayment(G, "1", event)).toBeNull();
-    expect(getBuildPayment(G, null, event)).toBeNull();
+    for (const viewer of ["1", null]) {
+      expect(getBuildPayment(G, viewer, event)).toEqual({
+        id: 7, playerId: "0", backCount: Object.values(STANDARD_RULESET.buildCosts[kind]).reduce((a, b) => a + b),
+      });
+    }
+  });
+
+  it("needs no card face to show the public cost of a masked purchase", () => {
+    const G = state({ id: 9, type: "dev:buy", actorId: "1", data: {} });
+    G.core.ruleset = { buildCosts: { devCard: { Ore: 2, Wood: 2 } } };
+    expect(getBuildPayment(G, "0", { playerId: "1" })).toEqual({ id: 9, playerId: "1", backCount: 4 });
+    expect(getBuildPayment(G, "0", { playerId: "2" })).toBeNull();
   });
 
   it("skips both setup and Road Building, even with an award after the free road", () => {
     expect(getBuildPayment(state(receipt), "0", { ...road, initialPlacement: true })).toBeNull();
     const free = { ...receipt, data: { edgeId: 11, free: true, via: "devCard" } };
     expect(getBuildPayment(state(free, { type: "award:longestRoad", id: 8 }), "0", road)).toBeNull();
+    expect(getBuildPayment(state(free), "1", road)).toBeNull();
+    expect(getBuildPayment(state(receipt), null, { ...road, initialPlacement: true })).toBeNull();
   });
 
   it("never pays against a stale or unrelated receipt", () => {

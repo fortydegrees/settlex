@@ -217,6 +217,7 @@ export function GameScreen(bgioProps) {
   const activeDevCardReveal = devCardPurchase?.cardType ? devCardPurchase : null;
   const pendingDevCardReveal = activeDevCardReveal ? null : devCardPurchase;
   const [landingReveal, setLandingReveal] = useState(null);
+  const [opponentDraws, setOpponentDraws] = useState([]);
   const [winningCard, setWinningCard] = useState(null);
   const holdWinningCard = useCallback((payload) => {
     const card = { payload, settled: false };
@@ -883,6 +884,7 @@ export function GameScreen(bgioProps) {
     setReadySent(false);
     setShowConnectionBanner(false);
     setWinningCard(null);
+    setOpponentDraws(current => current.length ? [] : current);
     setDevCardPurchase(null);
     releaseLogRows(null);
     clearDevCardPlayActors();
@@ -1484,6 +1486,7 @@ export function GameScreen(bgioProps) {
       devCardReveal: ({ layerRef, emitCue }) => {
         const transferRunner = createCardTransferRunner({
           getLayerEl: () => layerRef.current,
+          setOpponentDraws,
           resolveTransfers: (payload) => payload.transfers ?? [],
           emitCue,
           playWhileHidden: true,
@@ -2156,6 +2159,8 @@ TODO: accurately colour it
               player={bottomOpponent}
               chatPlayer={!isReplay && !botOpponents.has(String(bottomOpponent.id)) ? logPlayerMap[bottomOpponent.id] : null}
               pendingPayout={pendingProduction[bottomOpponent.id]}
+              draws={isReplay ? undefined : opponentDraws}
+              gameLogSeq={bgioProps.G.gameLogSeq}
               compact={isPhoneLayout}
               revealHand={revealHands}
               themeId={themeId}
@@ -2213,6 +2218,7 @@ TODO: accurately colour it
           {displayedOpponents.length > 0 && (
             <div
               data-opponent-count={displayedOpponents.length}
+              data-live-phone={isPhoneLayout && !isReplay && !bgioProps.mobileStudy || undefined}
               data-live-desktop={!isPhoneLayout && !isReplay && !desktopFinish || undefined}
               aria-label={handStrip ? "Replay players" : undefined}
               onKeyDown={handStrip ? (event) => event.stopPropagation() : undefined}
@@ -2228,6 +2234,8 @@ TODO: accurately colour it
                   player={opponent}
                   chatPlayer={!isReplay && !botOpponents.has(String(opponent.id)) ? logPlayerMap[opponent.id] : null}
                   pendingPayout={pendingProduction[opponent.id]}
+                  draws={isReplay ? undefined : opponentDraws}
+                  gameLogSeq={bgioProps.G.gameLogSeq}
                   presence={disconnectStateByPlayerId[opponent.id] ?? idleStateByPlayerId[opponent.id] ?? null}
                   core={hudProps.G.core}
                   coreTopology={bgioProps.G.coreTopology}

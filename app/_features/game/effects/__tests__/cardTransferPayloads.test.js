@@ -24,8 +24,7 @@ describe("cardTransferPayloads", () => {
         toKind: "player",
         toPlayerId: "1",
         cueName: "devcard:buy:public",
-        startScale: 0.72,
-        endScale: 0.86
+        startScale: 0.72
       }
     ]);
   });

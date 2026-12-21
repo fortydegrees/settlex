@@ -70,12 +70,20 @@ export function resourceAnchor(playerId, resource, lookup, arrival) {
 
 // A newly occupied slot, a closing drawer or a viewport change can move
 // the destination between launch and landing. Keep the original easing.
-export function followResourceTarget(el, from, destination, fallback) {
+export function followResourceTarget(el, from, destination, fallback, startScale) {
   const setX = gsap.quickSetter(el, "x", "px");
   const setY = gsap.quickSetter(el, "y", "px");
+  // CSSPlugin maps "scale" to two properties. quickSetter needs each axis.
+  const scaleX = startScale != null && gsap.quickSetter(el, "scaleX");
+  const scaleY = startScale != null && gsap.quickSetter(el, "scaleY");
   return function updateFlight() {
     const to = destination() ?? fallback;
     setX(from.x + (to.x - from.x) * this.ratio);
     setY(from.y + (to.y - from.y) * this.ratio);
+    if (scaleX) {
+      const scale = startScale + (to.scale - startScale) * this.ratio;
+      scaleX(scale);
+      scaleY(scale);
+    }
   };
 }

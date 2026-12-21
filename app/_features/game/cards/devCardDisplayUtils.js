@@ -2,6 +2,8 @@ import { DEV_CARD_TEXT } from "../../../../lib/shared/devCardText.js";
 export { DEV_CARD_TEXT };
 import { DEFAULT_STACK_MAX_WIDTH, getCardStackLayout } from "./CardStackLayout";
 
+export const DEV_CARD_BACK_SRC = "/svgs/cards/development/card_devcardback.svg";
+
 export const DEV_CARD_SVGS = {
   knight: "/svgs/cards/development/knight.svg",
   victoryPoint: "/svgs/cards/development/victory_point.svg",
