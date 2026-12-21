@@ -5,6 +5,7 @@ import { presentLobby } from "../../../../lib/shared/lobbyState.js";
 import { Button } from "../../../ui/Button";
 import { LobbyBrowser } from "./LobbyBrowser";
 import { LobbyRoom } from "./LobbyRoom";
+import { describeLobbyFailure } from "./lobbyRequests";
 import { ChatMuteContext, useChatMutes } from "../../game/feed/PlayerChatMenu";
 
 // Stories build lobbies with the same presenter the API uses, so their data
@@ -145,7 +146,18 @@ export const HostChangingDice = {
   },
 };
 export const HostCustomRules = { args: { lobby: lobby({ settings: custom, seats: [hostSeat, guestSeat] }) } };
-export const HostWaitingForReady = { args: { lobby: lobby({ seats: [hostSeat, guestSeat] }) } };
+// The host pressed Start before the guest was ready. The server adds room activity.
+export const HostWaitingForReady = {
+  args: {
+    lobby: lobby({
+      seats: [hostSeat, guestSeat],
+      messages: [
+        { id: "joined", kind: "activity", event: "join", text: `${guestSeat.name} joined the lobby.` },
+        { id: "waiting", kind: "activity", event: "waiting", text: `Waiting for ${guestSeat.name} to be ready.` },
+      ],
+    }),
+  },
+};
 export const HostReadyToStart = { args: { lobby: lobby({ seats: [hostSeat, { ...guestSeat, ready: true }] }) } };
 export const GuestNotReady = { args: { lobby: lobby({ viewer: "a2", seats: [hostSeat, guestSeat] }) } };
 export const GuestInspectingUnavailableColour = {
@@ -186,10 +198,27 @@ export const SignedInVisitorPublic = {
 };
 export const VisitorFull = { args: { lobby: lobby({ viewer: null, visibility: "public", seats: [hostSeat, guestSeat] }) } };
 export const Closed = { args: { lobby: lobby({ viewer: "a2", status: "closed", closedReason: "host-closed", seats: [hostSeat, guestSeat] }) } };
+function StartFailurePreview({ error, ...args }) {
+  const [shown, setShown] = useState(true);
+  return <LobbyRoom {...args} error={shown ? error : ""} onDismissError={() => setShown(false)}
+    onStart={() => setShown(true)} />;
+}
+
 export const StartFailed = {
+  render: args => <StartFailurePreview {...args} />,
   args: {
-    error: "Everyone must be ready to start.",
-    lobby: lobby({ seats: [hostSeat, guestSeat] }),
+    error: describeLobbyFailure(new TypeError("Failed to fetch")),
+    lobby: lobby({ seats: [hostSeat, { ...guestSeat, ready: true }] }),
+  },
+  play: async ({ canvasElement, args }) => {
+    const screen = within(canvasElement);
+    const message = await screen.findByRole("alert");
+    expect(message).toHaveTextContent(args.error);
+    expect(message.closest("[data-settlehex-status-slot]")).not.toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+    await userEvent.click(screen.getByRole("button", { name: "Start game" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(args.error);
   },
 };
 

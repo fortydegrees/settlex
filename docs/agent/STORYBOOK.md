@@ -9,6 +9,13 @@ requiring a live match or provider graph.
 - `pnpm storybook` — build `game-core`, then run Storybook on port 6006.
 - `CI=1 pnpm build-storybook` — build the static catalog.
 
+Open [Foundations → Clarity guide → Start Here](http://localhost:6006/?path=/story/foundations-clarity-guide--start-here)
+for the same component library as [the development page](http://localhost:3000/dev/ui/library).
+Use **Feedback** to simulate failure and retry, **Motion** for timings and
+**Compare** to view the colour trials. Expand **Open individual stories** for
+the detailed states. [UI patterns](UI_PATTERNS.md) explains which to use. The
+[v1 review](V1_VISUAL_REVIEW.md) records the reference sizes and follow-up checks.
+
 ## Scope
 
 Use Storybook for `app/ui` primitives, account/identity UI, homepage/lobby

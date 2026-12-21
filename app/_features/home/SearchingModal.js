@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { ResizeRegion } from "../../ui/ResizeRegion";
 import { Button } from "../../ui/Button";
 import { StatusBanner } from "../../ui/StatusBanner";
 import { Dialog } from "../../ui/Dialog";
@@ -22,6 +23,7 @@ export function SearchingModal({
   onMatchAlertAction,
   onCancel
 }) {
+  const cancelRef = useRef(null);
   const [rescueExpanded, setRescueExpanded] = useState(true);
   const [slowCancel, setSlowCancel] = useState(false);
   useEffect(() => {
@@ -33,16 +35,17 @@ export function SearchingModal({
     return () => clearTimeout(timer);
   }, [isSearchCancelPending]);
   // The shared Dialog plays its close; keep the last search on screen for it.
-  const lastSearchRef = useRef(searchState);
-  if (searchState) lastSearchRef.current = searchState;
-  const shownSearch = searchState ?? lastSearchRef.current;
+  const lastSearchRef = useRef(null);
+  if (searchState) lastSearchRef.current = { searchState, searchElapsedSeconds };
+  const shownSearch = lastSearchRef.current?.searchState;
+  const shownSeconds = lastSearchRef.current?.searchElapsedSeconds ?? 0;
 
   useEffect(() => {
-    setRescueExpanded(true);
+    if (searchState?.startedAt != null) setRescueExpanded(true);
   }, [searchState?.startedAt]);
 
-  const mins = Math.floor(searchElapsedSeconds / 60);
-  const secs = searchElapsedSeconds % 60;
+  const mins = Math.floor(shownSeconds / 60);
+  const secs = shownSeconds % 60;
   const timeStr =
     mins > 0
       ? `${mins}:${String(secs).padStart(2, "0")}`
@@ -52,9 +55,9 @@ export function SearchingModal({
     isMatchFound,
     isSearchCancelPending,
   });
-  const rescueStage = getMatchmakingRescueStage(searchElapsedSeconds);
+  const rescueStage = getMatchmakingRescueStage(shownSeconds);
   const showRescue =
-    Boolean(searchState) &&
+    Boolean(shownSearch) &&
     !isMatchFound &&
     rescueStage !== "waiting" &&
     rescueExpanded;
@@ -82,40 +85,41 @@ export function SearchingModal({
         description={subtitle}
         bodyClassName="mt-ui-4"
       >
-        {showRescue ? (
-          <div className="mb-ui-2 grid gap-ui-3">
-            <p className="text-left type-body-small text-ink-secondary">
-              SettleHex is still in beta, so it can take a little while to find
-              another player. You can keep your place here, or turn on Match
-              alerts and come back when someone is looking.
-            </p>
-            <MatchAlertControl
-              display={matchAlertDisplay}
-              loading={matchAlertLoading}
-              error={matchAlertError}
-              onAction={onMatchAlertAction}
-            />
-            <Button
-              variant="primary"
-              size="md"
-              className="w-full"
-              onClick={() => setRescueExpanded(false)}
-            >
-              Keep waiting
-            </Button>
-          </div>
-        ) : null}
-        <Button
-          variant="secondary"
-          size="md"
-          className="w-full"
-          disabled={cancelPresentation.disabled || !searchState}
-          pending={cancelPresentation.pending}
-          pendingLabel={cancelPresentation.pending ? cancelPresentation.label : null}
-          onClick={() => void onCancel()}
-        >
-          Cancel
-        </Button>
+        <ResizeRegion>
+          {showRescue ? (
+            <div className="mb-ui-2 grid gap-ui-3">
+              <MatchAlertControl
+                display={matchAlertDisplay}
+                loading={matchAlertLoading}
+                error={matchAlertError}
+                onAction={onMatchAlertAction}
+              />
+              <Button
+                variant="primary"
+                size="md"
+                className="w-full"
+                onClick={() => {
+                  cancelRef.current?.focus({ preventScroll: true });
+                  setRescueExpanded(false);
+                }}
+              >
+                Keep waiting
+              </Button>
+            </div>
+          ) : null}
+          <Button
+            ref={cancelRef}
+            variant="secondary"
+            size="md"
+            className="w-full"
+            disabled={cancelPresentation.disabled || !searchState}
+            pending={cancelPresentation.pending}
+            pendingLabel={cancelPresentation.pending ? cancelPresentation.label : null}
+            onClick={() => void onCancel()}
+          >
+            Cancel
+          </Button>
+        </ResizeRegion>
       </Dialog>
       <StatusBanner overlay show={retryCancel || (isSearchCancelPending && slowCancel)} variant={isSearchCancelPending ? "neutral" : "danger"}
         title={<span role={isSearchCancelPending ? "status" : "alert"}>

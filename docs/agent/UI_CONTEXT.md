@@ -4,6 +4,12 @@ Use this file before SettleHex UI, HUD, animation, audio, copy, or visual-tuning
 
 ## Entry Points
 
+- Browse the [component library](http://localhost:3000/dev/ui/library) after
+  `pnpm dev` or [Start Here](http://localhost:6006/?path=/story/foundations-clarity-guide--start-here)
+  after `pnpm storybook`. See [UI patterns](UI_PATTERNS.md) for the intent
+  behind each example, including how to place feedback and trim copy.
+  The [v1 visual review](V1_VISUAL_REVIEW.md) maps each journey to its examples
+  and separates the desktop reference from open design questions.
 - `app/_features/game/board/README.md`: board rendering, geometry, placement previews and
   colocated tests. `app/_features/game/GameScreen.js` remains the screen composition owner.
 
@@ -52,6 +58,8 @@ Use focused behavioral tests or Vitest when the change modifies helpers, selecto
 
 - Desktop board tuning: start with `1440x900`.
 - Mobile portrait sanity check: start with `390x844`.
+- For responsive work, use the [desktop review handoff](V1_VISUAL_REVIEW.md#responsive-handoff)
+  for known collisions, short viewports and device checks.
 - Only add wider/narrower viewports when the touched surface has a known breakpoint or collision risk.
 
 ## Updating This Context

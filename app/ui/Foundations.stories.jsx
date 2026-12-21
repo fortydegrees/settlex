@@ -20,7 +20,7 @@ function Section({ title, children }) {
 
 function SelectorExample() {
   const [value, setValue] = useState('signIn');
-  return <SegmentedControl label="Email auth mode sample" options={[{value: 'signIn', label: 'Sign in'}, {value: 'signUp', label: 'Create account'}]} value={value} onValueChange={setValue} />;
+  return <SegmentedControl label="Email auth mode sample" options={[{value: 'signIn', label: 'Log in'}, {value: 'signUp', label: 'Create account'}]} value={value} onValueChange={setValue} />;
 }
 
 const meta = {

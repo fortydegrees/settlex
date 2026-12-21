@@ -74,7 +74,7 @@ describe("account guest API route", () => {
     const json = await response.json();
 
     expect(response.status).toBe(401);
-    expect(json.error).toBe("Sign in or start a guest session first.");
+    expect(json.error).toBe("Log in or start a guest session first.");
   });
 
   it("creates a guest profile for the current Better Auth user", async () => {

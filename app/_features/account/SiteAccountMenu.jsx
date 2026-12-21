@@ -115,7 +115,7 @@ export function SiteAccountMenu({ account, showErrors = true }) {
 }
 
 // Until the account is known, a quiet placeholder holds the control's place,
-// so a signed-in visitor never sees Sign in flash first.
+// so a signed-in visitor never sees Log in flash first.
 export function AccountPlaceholder() {
   return (
     <span

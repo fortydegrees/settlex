@@ -41,12 +41,12 @@ function ButtonFamilyPreview() {
           <IconButton variant="utility" aria-label="Settings example"><Cog6ToothIcon /></IconButton>
           <Button variant="utility" size="sm" disabled>Unavailable</Button>
         </div>
-        <p className="settlehex-ui-label">Open Sign in to inspect the real account-entry modal.</p>
+        <p className="settlehex-ui-label">Open Log in to inspect the real account-entry modal.</p>
       </section>
       <section className="settlehex-ui-pane space-y-ui-4 p-ui-5">
         <h2 className="settlehex-ui-heading">Form and product actions · 14px</h2>
         <div className="flex flex-wrap gap-ui-3">
-          <Button size="lg">Sign in</Button>
+          <Button size="lg">Log in</Button>
           <Button variant="accent" size="lg">Play vs Bot</Button>
           <Button variant="secondary" size="lg">Copy invite</Button>
         </div>

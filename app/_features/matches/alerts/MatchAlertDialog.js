@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { ProfileAvatar } from "../../profile/ProfileParts";
+import { getPlayerNameHex } from "../../theme/playerColors";
 import { Button } from "../../../ui/Button";
 import { Dialog } from "../../../ui/Dialog";
 import { joinAlertMatch } from "./matchAlertJoin.js";
@@ -18,14 +20,15 @@ export function getMatchAlertDialogCopy({ state, alert, currentGame }) {
   if (state === "confirm" || state === "joining") {
     return {
       title: `${seekerName} is looking for a duel`,
+      avatar: alert?.status === "open" ? alert.seekerAvatar : null,
       description:
         currentGame?.opponentType === "bot"
-          ? `Leave your bot game and join ${seekerName}?`
+          ? "Leave your bot game to join?"
           : null,
     };
   }
   if (state === "accountRequired") {
-    return { title: "Play ranked 1v1", description: "Sign in or sign up to play ranked." };
+    return { title: "Play ranked 1v1", description: "Log in to play ranked." };
   }
   if (state === "stale") {
     return {
@@ -58,7 +61,6 @@ export function MatchAlertDialog({
     joiningRef.current = false;
     setState(initialDialogState(alert));
   }, [alert]);
-
 
   const isJoining = state === "joining";
 
@@ -101,10 +103,16 @@ export function MatchAlertDialog({
     window.location.assign("/?playOnline=1");
   };
 
+  return <MatchAlertPrompt alert={alert} currentGame={currentGame} state={state}
+    close={close} handleJoin={handleJoin} keepLooking={keepLooking} />;
+}
+
+export function MatchAlertPrompt({ alert, currentGame, state, close, handleJoin, keepLooking }) {
+  const isJoining = state === "joining";
   // Retain public display copy during exit, never a stale actionable alert.
   const displayCopy = useRef(null);
   if (alert) displayCopy.current = getMatchAlertDialogCopy({ state, alert, currentGame });
-  const { title, description } = displayCopy.current ?? getMatchAlertDialogCopy({ state, alert, currentGame });
+  const { title, description, avatar } = displayCopy.current ?? getMatchAlertDialogCopy({ state, alert, currentGame });
 
   const actions =
     state === "confirm" || state === "joining" ? (
@@ -121,7 +129,7 @@ export function MatchAlertDialog({
         <Button variant="secondary" onClick={close}>
           Not now
         </Button>
-        <Button onClick={keepLooking}>{state === "accountRequired" ? "Sign in or sign up" : "Keep looking"}</Button>
+        <Button onClick={keepLooking}>{state === "accountRequired" ? "Log in" : "Keep looking"}</Button>
       </>
     ) : (
       <Button variant="secondary" onClick={close}>
@@ -136,7 +144,14 @@ export function MatchAlertDialog({
         if (!nextOpen) close();
       }}
       maxWidthClassName="max-w-sm"
-      title={title}
+      title={avatar?.emoji && getPlayerNameHex(avatar.color) ? (
+        <>
+          <span className="mb-ui-3 flex justify-center" aria-hidden="true">
+            <ProfileAvatar {...avatar} size="header" />
+          </span>
+          <span className="mx-auto block max-w-[14rem] text-balance">{title}</span>
+        </>
+      ) : title}
       description={description}
       actions={actions}
     />

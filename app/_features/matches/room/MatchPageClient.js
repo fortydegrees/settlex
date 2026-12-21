@@ -191,7 +191,7 @@ export function MatchPageClient({
     try {
       const { account } = ranked ? await loadCurrentAccount() : await ensurePlayAccount();
       if (ranked && account?.status !== "claimed") {
-        setError("Sign in or create an account on the Account page, then return to take this seat.");
+        setError("Log in, then return to take this seat.");
         return;
       }
       const joined = await appRequest({

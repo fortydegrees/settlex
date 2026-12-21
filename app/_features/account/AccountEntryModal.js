@@ -16,7 +16,7 @@ import { InlineFormError, describeFailure } from "./ProfileFields";
 
 const MODE_COPY = Object.freeze({
   "auth-first": {
-    title: "Sign in",
+    title: "SettleHex",
     authMode: "signIn",
   },
   "save-profile": {
@@ -70,7 +70,7 @@ export function AccountAuthForm({
       }
       setPassword("");
     } catch (err) {
-      setError(describeFailure(err, authMode === "signUp" ? "Your account wasn't created. Try again." : "You weren't signed in. Try again."));
+      setError(describeFailure(err, authMode === "signUp" ? "Your account wasn't created. Try again." : "Couldn’t log in. Try again."));
     } finally {
       setSubmitting("");
     }
@@ -83,7 +83,7 @@ export function AccountAuthForm({
     try {
       await onSignInProvider(provider);
     } catch (err) {
-      setError(describeFailure(err, `${PROVIDER_NAMES[provider]} sign-in didn't start. Try again.`));
+      setError(describeFailure(err, `Couldn’t log in with ${PROVIDER_NAMES[provider]}. Try again.`));
       setSubmitting("");
     }
   };
@@ -165,9 +165,9 @@ export function AccountAuthForm({
             className="w-full"
             disabled={Boolean(submitting)}
             pending={submitting === "email"}
-            pendingLabel={authMode === "signUp" ? "Creating account…" : "Signing in…"}
+            pendingLabel={authMode === "signUp" ? "Creating account…" : "Logging in…"}
           >
-            {authMode === "signUp" ? "Sign up" : "Sign in"}
+            {authMode === "signUp" ? "Sign up" : "Log in"}
           </Button>
         </form>
       ) : null}
@@ -176,7 +176,7 @@ export function AccountAuthForm({
 
       {onUseExistingAccount ? (
         <Button variant="ghost" className="w-full" disabled={Boolean(submitting)} onClick={onUseExistingAccount}>
-          Sign in to an existing account
+          Log in to an existing account
         </Button>
       ) : null}
     </div>
@@ -229,7 +229,7 @@ export function AccountEntryModal({
       open={open}
       onOpenChange={handleOpenChange}
       title={ranked ? "Play ranked 1v1" : copy.title}
-      description={ranked ? "Sign in or sign up to play ranked." : copy.description}
+      description={ranked ? "Log in to play ranked." : copy.description}
       maxWidthClassName="max-w-md"
       showClose
     >

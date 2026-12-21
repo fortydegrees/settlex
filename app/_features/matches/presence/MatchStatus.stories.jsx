@@ -283,7 +283,7 @@ export const IdleAcknowledgement = {
       const failures = [
         [() => Response.json({ error: "Seat is no longer active" }, { status: 403 }), "Seat is no longer active"],
         [() => new Response("bad gateway", { status: 502 }), "Unable to clear idle warning."],
-        [() => { throw new TypeError("offline"); }, "offline"],
+        [() => { throw new TypeError("offline"); }, "Couldn’t reach the game. Try again."],
       ];
       for (const [response, expected] of failures) {
         await withMountedHook(canvasElement, useIdleAcknowledgement, async view => {

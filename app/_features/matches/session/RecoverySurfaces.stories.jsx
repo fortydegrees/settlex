@@ -6,7 +6,6 @@ import { InterruptedDuelRecovery } from "../room/InterruptedDuelRecovery";
 import {
   getReconnectStatusBannerProps,
 } from "./GlobalReconnectBanner";
-import { GlassPillButton } from "../../../ui/GlassPillButton";
 import { IdlePromptModal } from "../../game/dialogs/IdlePromptModal";
 import { ResignConfirmDialog } from "../../game/dialogs/ResignConfirmDialog";
 import { StatusBanner } from "../../../ui/StatusBanner";
@@ -77,12 +76,12 @@ export const ReconnectStatusRecipe = {
         {...statusBannerProps}
         actions={
           <>
-            <GlassPillButton
+            <Button variant="subtle"
               className="w-full justify-center sm:w-auto sm:min-w-[11rem]"
               onClick={onRejoin}
             >
               Rejoin match
-            </GlassPillButton>
+            </Button>
             <Button
               variant="ghost"
               className="w-full justify-center sm:w-auto"
@@ -117,7 +116,7 @@ export const IdlePrompt = {
     args.onAcknowledge.mockClear();
     await waitFor(() =>
       expect(
-        screen.getByRole("dialog", { name: "Are you still there?" })
+        screen.getByRole("dialog", { name: "Still there?" })
       ).toBeVisible()
     );
     await userEvent.click(
@@ -159,7 +158,7 @@ export const IdleSubmitting = {
 
 export const IdleError = {
   ...IdlePrompt,
-  args: { ...IdlePrompt.args, error: "Could not confirm you are here. Check your connection and try again." },
+  args: { ...IdlePrompt.args, error: "Couldn’t reach the game. Try again." },
 };
 
 export const UnavailableMatch = {

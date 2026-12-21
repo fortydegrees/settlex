@@ -5,6 +5,8 @@ foundations; board/card artwork, identity colours and coordinate geometry retain
 explicit owned contracts in `UI_STYLE_EXCEPTIONS.md`. A passing policy check means
 **no new tracked styling drift**, not exhaustive visual/accessibility conformance.
 
+See the [component library and pattern decisions](UI_PATTERNS.md) for working examples, feedback placement and copy guidance.
+
 ## Product intent and authority
 
 SettleHex is a playable strategy game with a bright blue atmosphere, light glass,
@@ -33,7 +35,10 @@ Current transcript items use a quiet translucent-white `surface-current` wash
 with existing small corners, unchanged text/player colours and no enclosing
 border, left stripe or raised shadow. The replay log adopts this through shared
 `SelectableRow`. Keep keyboard focus independently visible; winner
-colours and selected-control elevation are separate treatments.
+colours and selected-control elevation are separate treatments. A phase label
+sits between rules. In the log the gold accent belongs to the trophy. The
+win row takes the same selection wash as every other event. The white seat
+uses a warmer grey for feed text, retaining ivory pieces and avatars.
 
 Focus outlines appear during keyboard navigation, not pointer interaction.
 `FocusModality` mounts once in the app root and Storybook preview and tracks
@@ -104,8 +109,8 @@ data. It keeps the screen mounted as the URL changes, so a click on the
 destination during navigation still counts exactly once.
 
 Reserve spinners for waits the player expects, such as account creation,
-setting up a bot game or finding an opponent. For ranked search, keep **Play
-Online** as the label and swap its icon for a spinner for the whole search.
+setting up a bot game or finding an opponent. For ranked search, keep **Ranked
+1v1** as the label and swap its icon for a spinner for the whole search.
 Put phase changes such as **Match found** in the dialog. Stop the search
 indicator as soon as the player cancels.
 
@@ -150,8 +155,9 @@ Button weights follow the job, not the colour:
 Excluded: game-moment choreography (dice, card flights, confetti, robber,
 awards) and Vaul drawer gestures, which follow the finger and use Reshape or
 Close timing on release. Reduced motion keeps every state and drops movement,
-scale and delay. The interactive reference is the "Feel it" board on the
-audit canvas (https://claude.ai/artifact/Di6y9zW9HUmdC5YHpCzT3o).
+scale and delay. The phone transcript replaces automatic drawer travel with
+a 120ms opacity cue in both directions. Direct dragging remains available.
+Use **Motion** in the [component library](UI_PATTERNS.md) for working examples.
 
 ## Site pages: the page kit (3 December 2026)
 
@@ -198,9 +204,8 @@ kit owns frame, material, row feel and page states.
   behaviour come from the link itself; other controls in a row stay clickable.
   Rows use the transcript-row family: white wash on hover (in 120ms, out
   240ms), press wash, keyboard ring around the whole row. `currentKey` marks
-  "you" or "this one" with the quiet inset wash; add `currentTag` (a "You"
-  pill beside the name) where the player's own row must stand out, as on
-  leaderboards. Numeric columns align end with
+  the player’s own record with a quiet blue wash. `currentTag` puts “You” or
+  “Your lobby” beside the name for screen readers. Numeric columns align end with
   tabular figures. On phones each non-primary column stays a cell
   (`phone: "show"`), folds into a caption line under the primary cell
   (`"meta"`, optional `metaRender`) or drops (`"hide"`).
@@ -483,9 +488,9 @@ production components. Mini-card/tile/SVG artwork and social-image composition
 retain their coordinate contracts; they are not unfinished product controls.
 Never infer integrated gameplay verification from Storybook alone.
 
-The user-approved white-on-bright-lime button palette still has a contrast
-limitation. This work does not claim accessibility conformance or silently alter
-that approved palette.
+The white-on-lime primary face uses a small green text shadow to help define
+the letter edges. This leaves the palette and its contrast limitation in
+place, especially for the small hint. See **Compare** in the library.
 
 ## Shared motion owners (26 October 2026)
 
@@ -502,6 +507,9 @@ Use the existing `Button`/`IconButton` for feedback, `SegmentedControl` for
 mutually exclusive actions, and `Switch` for a labelled boolean. These controls
 inherit their recipes. The segmented indicator supports any option count and
 RTL; compact density is for narrow replay controls, not a separate motion style.
+Switches use a deeper lime (`switch-track-on`) behind the white thumb and
+blue-grey (`border-default`) when off, so both positions read on pale glass.
+Keep the light `surface-positive` wash for labels such as Ready.
 
 ```jsx
 <ResizeRegion axis="width">

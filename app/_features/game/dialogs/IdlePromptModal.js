@@ -1,5 +1,6 @@
 import React from "react";
 import { Button } from "../../../ui/Button";
+import { InlineNotice } from "../../../ui/InlineNotice";
 import { Dialog } from "../../../ui/Dialog";
 
 const formatTimer = (ms) => {
@@ -21,9 +22,12 @@ export function IdlePromptModal({
     <Dialog
       open={open}
       dismissible={false}
-      title="Are you still there?"
+      title="Still there?"
+      maxWidthClassName="max-w-sm"
+      className="text-center"
+      bodyClassName="mt-ui-2"
       actions={
-        <Button pending={isSubmitting} pendingLabel="Sending…"
+        <Button className="w-full" pending={isSubmitting} pendingLabel="Sending…"
           variant="primary"
           type="button"
           data-allow-interaction="true"
@@ -34,19 +38,11 @@ export function IdlePromptModal({
         </Button>
       }
     >
-      <div className="type-action-small text-ink-danger">
-        Idle Warning
-      </div>
-      <p className="mt-ui-3 type-body-small text-ink-secondary">
+      <p className="type-body text-ink-secondary">
         You’ll forfeit in{" "}
-        <span className="tabular-nums type-action-small text-ink-danger">
-          {formatTimer(remainingMs)}
-        </span>{" "}
-        unless you respond.
+        <span className="tabular-nums type-action text-ink-danger">{formatTimer(remainingMs)}</span>
       </p>
-      {error ? (
-        <p className="mt-ui-3 type-label text-ink-danger">{error}</p>
-      ) : null}
+      <InlineNotice className="pt-ui-2 type-body-small text-ink-danger">{error}</InlineNotice>
     </Dialog>
   );
 }

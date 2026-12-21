@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { Button } from "../../ui/Button";
+import { ResizeRegion } from "../../ui/ResizeRegion";
 import { Dialog } from "../../ui/Dialog";
 import { DEFAULT_AVATAR_EMOJI, LEGACY_GUEST_AVATAR_EMOJI } from "../../../lib/shared/playerIdentity";
 import { normalizePlayerColorId } from "../theme/playerColors";
@@ -16,7 +17,7 @@ import {
   getUsernameProblem,
 } from "./ProfileFields";
 
-function ProfileEditForm({ onSubmit, onUseAnotherEmail, initialName, initialEmoji, initialColor, setup, ranked }) {
+function ProfileEditForm({ inputRef, onSubmit, onUseAnotherEmail, initialName, initialEmoji, initialColor, setup, ranked }) {
   const [suggestedIdentity] = useState(buildSuggestedPlayerIdentity);
   const [name, setName] = useState(setup ? "" : initialName || "");
   const [emoji, setEmoji] = useState(() =>
@@ -28,17 +29,12 @@ function ProfileEditForm({ onSubmit, onUseAnotherEmail, initialName, initialEmoj
   const [attempted, setAttempted] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const inputRef = useRef(null);
   const browseRef = useRef(null);
   const [emojiGroups, setEmojiGroups] = useState(null);
   const returningFromBrowser = useRef(false);
   const trimmedName = name.trim();
   // A typed mistake shows straight away; an empty field only once Save is pressed.
   const problem = attempted || trimmedName ? getUsernameProblem(name) : "";
-
-  useEffect(() => {
-    inputRef.current?.focus();
-  }, [setup]);
 
   useEffect(() => {
     if (!emojiGroups && returningFromBrowser.current) {
@@ -122,9 +118,12 @@ function ProfileEditForm({ onSubmit, onUseAnotherEmail, initialName, initialEmoj
 // New player setup and profile editing in account settings.
 // `onSubmit` saves and closes; if it throws, the message shows in the form.
 export function IdentityModal({ open = true, onClose, setup = false, ...props }) {
+  // Let the dialog record the trigger before focusing the username.
+  const inputRef = useRef(null);
   return (
     <Dialog
       open={open}
+      initialFocus={inputRef}
       onOpenChange={(next) => {
         if (!next) onClose?.();
       }}
@@ -132,7 +131,9 @@ export function IdentityModal({ open = true, onClose, setup = false, ...props })
       showClose
       maxWidthClassName="max-w-md"
     >
-      <ProfileEditForm {...props} setup={setup} />
+      <ResizeRegion>
+        <ProfileEditForm {...props} setup={setup} inputRef={inputRef} />
+      </ResizeRegion>
     </Dialog>
   );
 }

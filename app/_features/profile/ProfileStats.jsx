@@ -1,5 +1,5 @@
 import React from "react";
-import { formLabel, formatSplit, formatWinRate, resultLabel } from "./profileFormat";
+import { formLabel, formatWinRate, resultLabel } from "./profileFormat";
 
 function StatTile({ label, children, className = "" }) {
   return (
@@ -32,7 +32,6 @@ function RecentForm({ form }) {
 }
 
 export function ProfileStats({ summary, recentForm }) {
-  const split = formatSplit(summary);
   return (
     <section aria-label="Results" className="settlehex-ui-pane p-ui-3 sm:p-ui-4">
       <dl className="grid grid-cols-3 gap-ui-2 sm:gap-ui-3 md:grid-cols-[1fr_1fr_1fr_minmax(15.5rem,1.4fr)]">
@@ -51,7 +50,6 @@ export function ProfileStats({ summary, recentForm }) {
           <RecentForm form={recentForm} />
         </StatTile>
       </dl>
-      {split ? <p className="mt-ui-3 px-ui-1 type-body-small text-ink-secondary">{split}</p> : null}
     </section>
   );
 }

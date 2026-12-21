@@ -34,6 +34,7 @@ export const FeedTokenRow = ({ token, themeId }) => {
         {token.emoji ? <span aria-hidden="true" data-log-copy=""><PlayerAvatarEmoji emoji={token.emoji} /></span> : null}
         <span
           className={nameColor ? "settlehex-ui-feed-player-name min-w-0" : "min-w-0 text-ink-primary"}
+          data-white-seat={token.color === "white" || undefined}
           style={nameStyle}
         >
           {token.name}

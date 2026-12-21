@@ -1,5 +1,5 @@
 import { getLocalStorage, readBrowserStorage, writeBrowserStorage, removeBrowserStorage } from "../../../../lib/client/browserStorage.js";
-import { isLiveSeatOccupied } from "../../../../lib/shared/playerIdentity.js";
+import { currentAvatarEmoji, isLiveSeatOccupied } from "../../../../lib/shared/playerIdentity.js";
 import {
   clearLastActiveMatch,
   getCredentialsStorageKey,
@@ -102,10 +102,16 @@ export async function resolveAlertMatch({
     if (!isOpenHumanDuel(match, matchID)) return staleResult();
 
     const seeker = match.players.find(isLiveSeatOccupied);
+    // Use only the occupied public seat after rechecking the alert's match.
+    const avatar = seeker.data?.avatarSnapshot;
+    const emoji = currentAvatarEmoji(seeker.name, avatar?.emoji || seeker.data?.emoji);
+    const color = avatar?.color || seeker.data?.color;
     return {
       status: "open",
       match,
       seekerName: getPublicName(seeker),
+      ...(typeof emoji === "string" && emoji && typeof color === "string" && color
+        ? { seekerAvatar: { emoji, color } } : {}),
     };
   } catch {
     return errorResult();

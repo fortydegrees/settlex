@@ -13,7 +13,7 @@ const toErrorResponse = (error) => {
 };
 
 const unauthorized = () => NextResponse.json(
-  { error: "Sign in or start a guest session first." },
+  { error: "Log in or start a guest session first." },
   { status: 401 }
 );
 

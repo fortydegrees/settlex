@@ -1,7 +1,6 @@
 import React from "react";
 import {
   ExclamationTriangleIcon,
-  InboxIcon,
   MapIcon,
   UserCircleIcon,
 } from "@heroicons/react/24/outline";
@@ -10,7 +9,7 @@ import { Button } from "./Button";
 
 const VARIANTS = {
   empty: {
-    Icon: InboxIcon,
+    Icon: null,
     title: "Nothing here yet",
     body: null,
   },
@@ -21,7 +20,7 @@ const VARIANTS = {
   },
   signedOut: {
     Icon: UserCircleIcon,
-    title: "Sign in to see this",
+    title: "Log in to see this",
     body: "Your games and stats are kept with your account.",
   },
   notFound: {
@@ -41,6 +40,7 @@ const VARIANTS = {
 export function PageState({
   variant = "empty",
   title,
+  artwork = null,
   body,
   actions = null,
   onRetry,
@@ -64,7 +64,7 @@ export function PageState({
   if (!resolvedActions && variant === "signedOut" && onSignIn) {
     resolvedActions = (
       <Button variant="primary" size="sm" onClick={onSignIn}>
-        Sign in
+        Log in
       </Button>
     );
   }
@@ -75,10 +75,12 @@ export function PageState({
       data-variant={variant}
       className={cn("settlehex-ui-page-state flex flex-col items-center px-ui-4 py-ui-10 text-center sm:py-ui-12", className)}
     >
-      <span className="settlehex-ui-page-state-icon grid h-12 w-12 place-items-center rounded-pill" aria-hidden="true">
-        <Icon className="h-6 w-6" />
-      </span>
-      <Heading className="mt-ui-4 type-section text-ink-primary">{title ?? preset.title}</Heading>
+      {artwork ?? (Icon && (
+        <span className="settlehex-ui-page-state-icon grid h-12 w-12 place-items-center rounded-pill" aria-hidden="true">
+          <Icon className="h-6 w-6" />
+        </span>
+      ))}
+      <Heading className={cn("type-section text-ink-primary", (artwork || Icon) && "mt-ui-3")}>{title ?? preset.title}</Heading>
       {resolvedBody ? <p className="mt-ui-1 max-w-sm type-body-small text-ink-secondary">{resolvedBody}</p> : null}
       {resolvedActions ? (
         <div className="mt-ui-5 flex flex-wrap items-center justify-center gap-ui-2">{resolvedActions}</div>

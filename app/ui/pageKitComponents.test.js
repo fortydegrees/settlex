@@ -108,10 +108,10 @@ describe("DataList", () => {
     expect(html).toMatch(/<i data-avatar="a"><\/i><span class="[^"]*flex-col[^"]*">Ada<span class="settlehex-ui-data-meta/);
   });
 
-  it("tags only the current row and keeps metadata after its name and tag", () => {
+  it("keeps the current player identifiable to screen readers", () => {
     const html = render(h(DataList, { label: "Players", columns, rows, currentKey: "b", currentTag: "You" }));
-    expect(count(html, /settlehex-ui-data-current-tag/g)).toBe(1);
-    expect(html).toMatch(/Bo<\/span><span class="settlehex-ui-data-current-tag[^>]*>You<\/span><\/span><span class="settlehex-ui-data-meta/);
+    expect(count(html, /\(You\)/g)).toBe(1);
+    expect(html.replace(/<[^>]*>/g, "")).toContain("Bo (You)");
   });
 
   it("groups runs of rows under heading rows without repeating the column header", () => {
@@ -192,7 +192,7 @@ describe("PageState", () => {
   });
 
   it("offers sign in for signed-out pages and lets callers replace actions", () => {
-    expect(render(h(PageState, { variant: "signedOut", onSignIn: () => {} }))).toContain("Sign in");
+    expect(render(h(PageState, { variant: "signedOut", onSignIn: () => {} }))).toContain("Log in");
     const custom = render(h(PageState, { variant: "signedOut", onSignIn: () => {}, actions: h("a", { href: "/account" }, "Create account") }));
     expect(custom).toContain("Create account");
     expect(custom).not.toContain("<button");

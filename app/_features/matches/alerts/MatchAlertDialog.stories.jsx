@@ -6,6 +6,7 @@ const openAlert = {
   status: "open",
   matchID: "storybook-match",
   seekerName: "HarbourFox",
+  seekerAvatar: { emoji: "🦊", color: "orange" },
 };
 const staleAlert = { ...openAlert, status: "stale" };
 const errorAlert = { ...openAlert, status: "error" };
@@ -70,7 +71,7 @@ export const LeaveBotAndJoin = {
     const screen = within(context.canvasElement.ownerDocument.body);
     await waitFor(() =>
       expect(
-        screen.getByText("Leave your bot game and join HarbourFox?")
+        screen.getByText("Leave your bot game to join?")
       ).toBeVisible()
     );
     await dismissWithoutJoining({

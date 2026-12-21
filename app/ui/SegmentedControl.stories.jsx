@@ -8,7 +8,7 @@ export default meta;
 export const Selection = {
   args: {
     label: 'Email auth mode', value: 'signIn', onValueChange: fn(),
-    options: [{ value: 'signIn', label: 'Sign in' }, { value: 'signUp', label: 'Create account' }],
+    options: [{ value: 'signIn', label: 'Log in' }, { value: 'signUp', label: 'Create account' }],
   },
   render: function Render(args) {
     const [value, setValue] = useState(args.value);
@@ -16,7 +16,7 @@ export const Selection = {
   },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByRole('button', { name: 'Sign in', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(canvas.getByRole('button', { name: 'Log in', exact: true })).toHaveAttribute('aria-pressed', 'true');
     const create = canvas.getByRole('button', { name: 'Create account' });
     await userEvent.tab();
     await userEvent.tab();

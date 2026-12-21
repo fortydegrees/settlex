@@ -89,6 +89,9 @@ export function UiShowcaseClient() {
               }
             >
               <div className="space-y-ui-2">
+                <a href="/dev/ui/library" className="settlehex-ui-link settlehex-ui-focus inline-flex min-h-11 items-center type-action text-ink-link">
+                  Open component library
+                </a>
                 {SECTION_LINKS.map((link) => (
                   <a
                     key={link.href}

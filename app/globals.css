@@ -163,10 +163,14 @@
     box-shadow: none;
   }
   /* Feed content shares product roles while its desktop/mobile hosts own layout. */
+  /* Only tune the white seat's ink. Its pieces, avatar and swatch stay ivory. */
   .settlehex-ui-feed-player-name { color: var(--feed-player-color); }
-  /* Preserve the seat hue while keeping pale names legible on the light pane. */
   .settlehex-ui-pane .settlehex-ui-feed-player-name {
     color: oklch(from var(--feed-player-color) min(l, 0.51) c h);
+  }
+  .settlehex-ui-feed-player-name[data-white-seat] {
+    color: var(--settlehex-ui-text-secondary);
+    color: oklch(from var(--feed-player-color) .55 c h);
   }
   .settlehex-ui-feed-header { border-bottom: 1px solid var(--settlehex-ui-decoration-edge); background: var(--settlehex-ui-surface-hover); }
   .settlehex-ui-feed-footer { border-top: 1px solid var(--settlehex-ui-decoration-ring); background: var(--settlehex-ui-decoration-fill); }
@@ -174,6 +178,19 @@
   .settlehex-ui-feed-composer::placeholder { color: var(--settlehex-ui-text-muted); }
   .settlehex-ui-feed-composer:disabled { background: var(--settlehex-ui-surface-inset); color: var(--settlehex-ui-text-muted); cursor: not-allowed; }
   /* Secondary game chrome shares the product rules, with lighter over-board glass. */
+  /* Keep a quiet reveal without Vaul's automatic half-screen trip.
+     The transform itself remains under the finger during a drag. */
+  @media (prefers-reduced-motion: reduce) {
+    @keyframes settlehex-feed-in { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes settlehex-feed-out { from { opacity: 1; } to { opacity: 0; } }
+    .settlehex-ui-feed-drawer[data-vaul-drawer] {
+      transition: none !important;
+      animation-duration: var(--settlehex-ui-motion-row-in) !important;
+      animation-timing-function: linear !important;
+    }
+    .settlehex-ui-feed-drawer[data-state="open"] { animation-name: settlehex-feed-in !important; }
+    .settlehex-ui-feed-drawer[data-state="closed"] { animation-name: settlehex-feed-out !important; }
+  }
   .settlehex-ui-feed-drawer { border-radius: var(--settlehex-ui-radius-panel) var(--settlehex-ui-radius-panel) 0 0; }
   .settlehex-ui-feed-handle { border-radius: var(--settlehex-ui-radius-pill) !important; background: var(--settlehex-ui-text-muted) !important; opacity: .4; }
   .settlehex-ui-game-menu-item { border-color: var(--settlehex-ui-border-subtle); }
@@ -221,7 +238,7 @@
     background: var(--settlehex-ui-button-face);
     color: var(--settlehex-ui-button-ink);
     box-shadow: inset 0 1px 0 var(--settlehex-ui-button-highlight), 0 2px 0 var(--settlehex-ui-button-base), 0 8px 16px -12px var(--settlehex-ui-button-shadow);
-    --settlehex-ui-button-material-transition: --settlehex-ui-button-top var(--settlehex-ui-motion-fade), --settlehex-ui-button-bottom var(--settlehex-ui-motion-fade), color var(--settlehex-ui-motion-fade);
+    --settlehex-ui-button-material-transition: --settlehex-ui-button-top var(--settlehex-ui-motion-fade), --settlehex-ui-button-bottom var(--settlehex-ui-motion-fade), color var(--settlehex-ui-motion-fade), text-shadow var(--settlehex-ui-motion-fade);
     transition: var(--settlehex-ui-button-material-transition), transform var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle), box-shadow var(--settlehex-ui-motion-fade), background-color var(--settlehex-ui-motion-fade);
   }
   .settlehex-ui-button::before {
@@ -239,6 +256,8 @@
      Geometry and depth belong to the surface; colours do not fork by caller. */
   .settlehex-ui-button-primary {
     --settlehex-ui-button-icon: rgb(255 255 255 / .2);
+    /* A soft green edge keeps the small white hint distinct from the lime face. */
+    text-shadow: 0 1px 1px rgb(38 72 5 / .55), 0 0 2px rgb(46 86 3 / .32);
     --settlehex-ui-button-top: #97e026;
     --settlehex-ui-button-bottom: #71b613;
     --settlehex-ui-button-face: linear-gradient(180deg, var(--settlehex-ui-button-top), var(--settlehex-ui-button-bottom));
@@ -733,11 +752,11 @@
   .settlehex-ui-switch { display: flex; align-items: center; justify-content: space-between; gap: var(--settlehex-ui-space-3); width: 100%; min-height: 2.75rem; border-radius: var(--settlehex-ui-radius-control); padding: 0 var(--settlehex-ui-space-2); text-align: start; transition: background-color var(--settlehex-ui-motion-fade); }
   .settlehex-ui-switch:hover:not(:disabled) { background: var(--settlehex-ui-surface-hover); }
   .settlehex-ui-switch:disabled { opacity: .5; cursor: not-allowed; }
-  .settlehex-ui-switch-track { display: flex; flex: none; width: 2.75rem; height: 1.5rem; padding: var(--settlehex-ui-space-0-5); border-radius: var(--settlehex-ui-radius-pill); background: var(--settlehex-ui-surface-inset); transition: background-color var(--settlehex-ui-motion-fade); }
+  .settlehex-ui-switch-track { display: flex; flex: none; width: 2.75rem; height: 1.5rem; padding: var(--settlehex-ui-space-0-5); border-radius: var(--settlehex-ui-radius-pill); background: var(--settlehex-ui-border-default); transition: background-color var(--settlehex-ui-motion-fade); }
   .settlehex-ui-switch-thumb { width: 1.25rem; height: 1.25rem; border-radius: var(--settlehex-ui-radius-pill); background: var(--settlehex-ui-surface-solid); box-shadow: var(--settlehex-ui-shadow-selected); transition: transform var(--settlehex-ui-motion-selection) var(--settlehex-ui-motion-overshoot), width var(--settlehex-ui-motion-press) var(--settlehex-ui-motion-press-ease); }
   /* Holding the switch stretches the thumb toward its next position. */
   .settlehex-ui-switch:active:not(:disabled) .settlehex-ui-switch-thumb { width: 1.5rem; }
-  .settlehex-ui-switch[aria-checked=true] .settlehex-ui-switch-track { background: var(--settlehex-ui-surface-positive); }
+  .settlehex-ui-switch[aria-checked=true] .settlehex-ui-switch-track { background: var(--settlehex-ui-switch-track-on); }
   .settlehex-ui-switch[aria-checked=true] .settlehex-ui-switch-thumb { transform: translateX(1.25rem); }
   .settlehex-ui-switch[aria-checked=true]:active:not(:disabled) .settlehex-ui-switch-thumb { transform: translateX(1rem); }
   .settlehex-ui-switch:dir(rtl)[aria-checked=true] .settlehex-ui-switch-thumb { transform: translateX(-1.25rem); }
@@ -974,7 +993,7 @@
   .settlehex-ui-data-row::before, .settlehex-ui-data-row::after,
   .settlehex-ui-selectable-row::before, .settlehex-ui-selectable-row::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; opacity: 0; }
   .settlehex-ui-selectable-row::after { background: var(--settlehex-ui-surface-current); transition: opacity var(--settlehex-ui-motion-fade); }
-  .settlehex-ui-data-row::after { background: var(--settlehex-ui-surface-inset); transition: opacity var(--settlehex-ui-motion-fade); }
+  .settlehex-ui-data-row::after { background: color-mix(in srgb, var(--settlehex-ui-focus) 11%, transparent); transition: opacity var(--settlehex-ui-motion-fade); }
   .settlehex-ui-data-row[data-current="true"]::after,
   .settlehex-ui-selectable-row[data-current="true"]::after { opacity: 1; }
   .settlehex-ui-data-row::before, .settlehex-ui-selectable-row::before {
@@ -1120,7 +1139,6 @@
     .settlehex-ui-data-head, .settlehex-ui-data-row { grid-template-columns: var(--data-list-columns); column-gap: var(--settlehex-ui-space-5); padding-inline: var(--settlehex-ui-space-3); }
     .settlehex-ui-data-group { padding-inline: var(--settlehex-ui-space-3); }
   }
-  .settlehex-ui-data-current-tag { background: var(--settlehex-ui-text-brand); color: var(--settlehex-ui-surface-selected); font-weight: 600; }
   .settlehex-ui-data-target { min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; text-decoration: none; cursor: pointer; }
   .settlehex-ui-data-target:empty { position: absolute; inset: 0; z-index: 1; }
   .settlehex-ui-data-target::after { content: ""; position: absolute; inset: 0; border-radius: var(--settlehex-ui-radius-small); }
@@ -1182,12 +1200,12 @@
   .settlehex-ui-log-phase { padding: var(--settlehex-ui-space-3) var(--settlehex-ui-space-1) var(--settlehex-ui-space-1); }
   .settlehex-ui-log-rule { flex: 1 1 0; min-width: 0; height: 1.5px; border-radius: 2px; background: rgb(30 41 59 / .16); }
   .settlehex-ui-log-phase .settlehex-ui-log-rule { height: 2px; background: rgb(30 41 59 / .24); }
-  .settlehex-ui-log-phase-tag { display: inline-flex; align-items: center; gap: var(--settlehex-ui-space-1-5); height: 1.5rem; padding: 0 var(--settlehex-ui-space-2-5); border-radius: var(--settlehex-ui-radius-pill); background: var(--settlehex-ui-surface-solid); box-shadow: 0 1px 3px rgb(15 23 42 / .12); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
-  .settlehex-ui-log-phase-tag > svg { width: .75rem; height: .75rem; }
+  .settlehex-ui-log-phase-tag { display: inline-flex; align-items: center; gap: var(--settlehex-ui-space-1-5); height: 1.5rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
   .settlehex-ui-log-phase-tag [data-player-name] { letter-spacing: 0; text-transform: none; }
-  .settlehex-ui-log-win { display: flex; align-items: center; gap: var(--settlehex-ui-space-2-5); margin-top: var(--settlehex-ui-space-1-5); padding: var(--settlehex-ui-space-2-5) var(--settlehex-ui-space-3); border-radius: var(--settlehex-ui-radius-control); background: var(--settlehex-ui-surface-winner); box-shadow: inset 0 0 0 1.5px var(--settlehex-ui-border-winner); }
+  .settlehex-ui-log-win { display: flex; align-items: center; gap: var(--settlehex-ui-space-2-5); margin-top: var(--settlehex-ui-space-1-5); padding: var(--settlehex-ui-space-1-5) var(--settlehex-ui-space-2); }
   .settlehex-ui-log-winner-avatar { display: grid; flex: none; place-items: center; width: 1.75rem; aspect-ratio: 1; border-radius: var(--settlehex-ui-radius-small); }
-  .settlehex-ui-log-trophy { flex: none; width: 1rem; height: 1rem; margin-inline-start: auto; }
+  /* Gold denotes the outcome. Leave the entire selectable event free for the replay wash. */
+  .settlehex-ui-log-trophy { flex: none; width: 1.75rem; height: 1.75rem; margin-inline-start: auto; padding: .3125rem; border-radius: var(--settlehex-ui-radius-small); background: var(--settlehex-ui-surface-winner); }
   @media (prefers-reduced-motion: reduce) {
     .settlehex-ui-log-beat { transition: none; }
   }

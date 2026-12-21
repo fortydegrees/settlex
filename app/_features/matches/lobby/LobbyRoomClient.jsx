@@ -176,6 +176,7 @@ export function LobbyRoomClient({ lobbyId, listing, claimOnOpen = false, initial
       pending={room.pending}
       joining={!room.lobby || room.joining}
       error={room.error}
+      onDismissError={room.dismissError}
       notice={notice}
       chatAccount={account.account}
       onSendMessage={room.lobby ? room.sendMessage : undefined}

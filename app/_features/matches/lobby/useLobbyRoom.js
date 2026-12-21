@@ -313,6 +313,7 @@ export function useLobbyRoom({ lobbyId, initialLobby = null, claimOnOpen = false
     // Ask for the waiting message without locking unrelated host controls.
     // A guest who readies during this request still needs a fresh Start click.
     checkingReady.current = true;
+    setError("");
     try {
       await requestLobbyJson(`${base}/readiness`, { method: "POST" });
     } catch (err) {
@@ -344,6 +345,7 @@ export function useLobbyRoom({ lobbyId, initialLobby = null, claimOnOpen = false
     retryLoad,
     pending,
     error: error || admissionError,
+    dismissError: () => error ? setError("") : setAdmissionError(""),
     join: () => act("join"),
     rejoin: () => act("rejoin"),
     start,

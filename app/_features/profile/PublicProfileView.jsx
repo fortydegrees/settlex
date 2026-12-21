@@ -32,7 +32,7 @@ export function PublicProfileView({ profile, isOwnProfile = false, ratingSlot = 
         </div>
       </div>
 
-      {ratingSlot ?? (profile.rating && <ProfileRating rating={profile.rating} records={profile.ratingRecords} />)}
+      {ratingSlot ?? (profile.rating && <ProfileRating rating={profile.rating} />)}
 
       <ProfileStats summary={summary} recentForm={recentForm} />
 

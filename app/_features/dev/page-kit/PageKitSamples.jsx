@@ -139,7 +139,7 @@ export function HistorySample({ state = "content", loadMorePending, loadMoreErro
     body = (
       <PageState
         variant="signedOut"
-        title="Sign in to see your games"
+        title="Log in to see your games"
         body="Every finished game is saved to your account, with its replay."
         onSignIn={noop}
       />
@@ -301,7 +301,7 @@ export function LobbiesSample({ state = "content" }) {
             skeletonRows={3}
             empty={
               <PageState
-                title="No open lobbies right now"
+                title="No open lobbies"
                 body="Open one and we'll match the next player who arrives."
                 actions={<Button size="sm">Open a lobby</Button>}
               />

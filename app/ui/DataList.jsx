@@ -56,12 +56,7 @@ function RowTarget({ href, onActivate, label, children }) {
 
 function PrimaryLabel({ children, tag }) {
   if (!tag) return children;
-  return (
-    <span className="flex min-w-0 items-center gap-ui-2">
-      <span className="min-w-0">{children}</span>
-      <span className="settlehex-ui-data-current-tag shrink-0 rounded-pill px-ui-2 py-ui-0.5 type-caption">{tag}</span>
-    </span>
-  );
+  return <>{children}<span className="sr-only"> ({tag})</span></>;
 }
 
 // Rows of records for history, lobby lists and leaderboards. ARIA table
@@ -71,8 +66,8 @@ function PrimaryLabel({ children, tag }) {
 // `rowLabel` names the row link and moves it beside the primary content, so
 // that content may contain its own links. A primary column's `lead(row)`
 // (an avatar) sits before its content, so the phone caption line starts
-// under the name rather than under the avatar. `currentTag` ("You") is a
-// solid tag beside the current row's primary content, on top of its wash. `groupBy` (rows already sorted)
+// under the name rather than under the avatar. `currentTag` ("You") names the
+// highlighted row for screen readers. `groupBy` (rows already sorted)
 // adds a heading row per run of rows, labelled by `groupLabel(key, rows)`.
 export function DataList({
   label,

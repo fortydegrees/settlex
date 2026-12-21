@@ -56,11 +56,13 @@ export const UsernameField = React.forwardRef(function UsernameField(
   { value, onChange, problem = "", className = "" },
   ref
 ) {
+  const inputId = React.useId();
   const hintId = React.useId();
   return (
-    <label className={`grid gap-ui-2 type-label text-ink-secondary ${className}`}>
-      Username
+    <div className={`grid gap-ui-2 type-label text-ink-secondary ${className}`}>
+      <label htmlFor={inputId}>Username</label>
       <Input
+        id={inputId}
         ref={ref}
         value={value}
         onChange={(event) => onChange(event.target.value)}
@@ -75,7 +77,7 @@ export const UsernameField = React.forwardRef(function UsernameField(
       <span id={hintId} className={`type-caption ${problem ? "text-ink-danger" : "text-ink-muted"}`}>
         {problem || USERNAME_HINT}
       </span>
-    </label>
+    </div>
   );
 });
 

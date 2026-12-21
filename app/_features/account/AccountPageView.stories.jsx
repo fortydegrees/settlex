@@ -85,7 +85,7 @@ export const GuestSignup = {
 export const MissingCredentials = {
   play: async ({ canvasElement }) => {
     const screen = within(canvasElement.ownerDocument.body);
-    const signInButtons = await screen.findAllByRole("button", { name: "Sign in" });
+    const signInButtons = await screen.findAllByRole("button", { name: "Log in" });
     await userEvent.click(signInButtons.at(-1));
     await waitFor(() =>
       expect(screen.getByText("Enter your email and a password.")).toBeVisible()

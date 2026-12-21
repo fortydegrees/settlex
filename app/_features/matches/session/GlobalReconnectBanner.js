@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Button } from "../../../ui/Button";
-import { GlassPillButton } from "../../../ui/GlassPillButton";
 import { StatusBanner } from "../../../ui/StatusBanner";
 import { resolveReconnectBannerCandidate } from "./reconnectBanner";
 
@@ -61,12 +60,12 @@ export function GlobalReconnectBanner() {
       {...statusBannerProps}
       actions={
         <>
-          <GlassPillButton
+          <Button variant="subtle"
             className="w-full justify-center sm:w-auto sm:min-w-[11rem]"
             onClick={() => candidate && router.push(candidate.href)}
           >
             Rejoin match
-          </GlassPillButton>
+          </Button>
 
           <Button
             variant="ghost"

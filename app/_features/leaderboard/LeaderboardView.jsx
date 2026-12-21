@@ -119,7 +119,7 @@ function RankedPlayers({ rows, total, viewerRating, yourPlace, view, links }) {
         <PageState
           title="No settled ratings yet"
           headingLevel={2}
-          body="A rating settles after about nine rated games. The first players to get there open the board."
+          body="Play about nine rated games to join the leaderboard."
           actions={<ActionLink href={FIND_GAME_LINK}>Find a rated game</ActionLink>}
         />
       </PageSection>

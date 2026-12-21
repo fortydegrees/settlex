@@ -69,7 +69,7 @@ function SignedOutAccount({ authOptions, onEmailSignIn, onEmailSignUp, onSignInP
   return (
     <>
       <PageHeader title="Account" />
-      <PageSection title="Sign in">
+      <PageSection title="Log in or create an account">
         <div className="max-w-md">
           <AccountAuthForm
             authOptions={authOptions}
@@ -134,7 +134,7 @@ function ClaimedAccount({ account, email, onEditProfile, onSignOut }) {
           }
         />
       </PageSection>
-      <PageSection title="Signing in" actions={<SignOutButton onSignOut={onSignOut} />}>
+      <PageSection title="Login method" actions={<SignOutButton onSignOut={onSignOut} />}>
         <dl className="grid gap-ui-1">
           <dt className="type-label text-ink-secondary">Email</dt>
           <dd className="break-all type-body text-ink-primary">{email || "Not set"}</dd>

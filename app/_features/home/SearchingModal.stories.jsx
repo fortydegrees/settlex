@@ -48,7 +48,8 @@ export const AlertRescueAvailable = {
   play: async ({ canvasElement }) => {
     const screen = within(canvasElement.ownerDocument.body);
     await waitFor(() => {
-      expect(screen.getByText(/SettleHex is still in beta/)).toBeVisible();
+      expect(screen.getByText("Off")).toBeVisible();
+      expect(screen.getByRole("button", { name: "Enable" })).toBeEnabled();
       expect(screen.getByText("Match alerts")).toBeVisible();
       expect(
         screen.getByRole("button", { name: "Keep waiting" })
@@ -74,6 +75,6 @@ export const MatchFound = {
 export const RescueError = {
   args: {
     searchElapsedSeconds: 35,
-    matchAlertError: "Match alerts could not be enabled. Check your connection and try again.",
+    matchAlertError: "Couldn’t turn on alerts. Try again.",
   },
 };

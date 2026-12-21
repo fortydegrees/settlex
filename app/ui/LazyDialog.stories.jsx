@@ -81,15 +81,19 @@ export const IdentityReset = {
   render: () => <CallerFixture component={Identity} initialName="Ada" initialEmoji="🦊" initialColor="blue" />,
   play: async ({canvasElement}) => {
     const screen = within(canvasElement.ownerDocument.body);
-    await userEvent.click(screen.getByRole('button',{name:'Open surface'}));
-    const input = await screen.findByRole('textbox',{name:'Player name'});
+    const trigger = screen.getByRole('button',{name:'Open surface'});
+    trigger.focus();
+    await userEvent.keyboard('{Enter}');
+    const input = await screen.findByRole('textbox',{ name: 'Username' });
+    await waitFor(() => expect(input).toHaveFocus());
     await userEvent.clear(input); await userEvent.type(input,'Changed');
     const dialog = screen.getByRole('dialog');
     await userEvent.keyboard('{Escape}');
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) expect(dialog).toHaveAttribute('data-ending-style');
     await waitFor(() => expect(dialog).not.toBeInTheDocument());
-    await userEvent.click(screen.getByRole('button',{name:'Open surface'}));
-    expect(await screen.findByRole('textbox',{name:'Player name'})).toHaveValue('Ada');
+    await waitFor(() => expect(trigger).toHaveFocus());
+    await userEvent.click(trigger);
+    expect(await screen.findByRole('textbox',{ name: 'Username' })).toHaveValue('Ada');
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     canvasElement.dataset.motionContract = 'passed';

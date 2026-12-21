@@ -31,28 +31,46 @@ const meta = {
 
 export default meta;
 
-export const SignIn = { args: { mode: "auth-first" } };
+export const RankedLogin = {
+  args: {
+    ranked: true,
+    authOptions: { emailPassword: true, emailOtp: true, socialProviders: ["discord", "google"] },
+    onSendCode: fn(async () => {}),
+    onVerifyCode: fn(async () => {}),
+  },
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement.ownerDocument.body);
+    await screen.findByText("Log in to play ranked.");
+    expect(screen.getByRole("button", { name: "Continue with email" })).toBeVisible();
+    expect(screen.queryByLabelText("Password")).not.toBeInTheDocument();
+  },
+};
+
+export const SignIn = { name: "Password fallback · Log in", args: { mode: "auth-first" } };
 
 export const EmailOnly = {
+  name: "Password fallback · Email only",
   args: { mode: "auth-first", authOptions: { emailPassword: true, socialProviders: [] } },
 };
 
 export const RankedGuest = {
+  name: "Password fallback · Ranked guest",
   args: { mode: "save-profile", ranked: true },
   play: async ({ canvasElement }) => {
     const screen = within(canvasElement.ownerDocument.body);
     const dialog = within(await screen.findByRole("dialog", { name: "Play ranked 1v1" }));
     expect(dialog.getByRole("button", { name: "Sign up" })).toBeVisible();
-    expect(dialog.getByRole("button", { name: "Sign in to an existing account" })).toBeVisible();
+    expect(dialog.getByRole("button", { name: "Log in to an existing account" })).toBeVisible();
     expect(dialog.queryByRole("button", { name: "Continue as guest" })).not.toBeInTheDocument();
     await userEvent.click(dialog.getByRole("button", { name: "Not now" }));
     expect(callbacks.onClose).toHaveBeenCalled();
   },
 };
 
-export const SaveGuestProfile = { args: { mode: "save-profile" } };
+export const SaveGuestProfile = { name: "Password fallback · Save guest profile", args: { mode: "save-profile" } };
 
 export const CreateAccount = {
+  name: "Password fallback · Create account",
   args: { mode: "auth-first" },
   play: async ({ canvasElement }) => {
     const screen = within(canvasElement.ownerDocument.body);
@@ -62,18 +80,20 @@ export const CreateAccount = {
 };
 
 export const ProviderError = {
+  name: "Password fallback · Provider error",
   args: {
     mode: "auth-first",
-    onSignInProvider: fn(async () => { throw new Error("Unable to start sign in. Please try again."); }),
+    onSignInProvider: fn(async () => { throw new Error("Couldn’t log in with Google. Try again."); }),
   },
   play: async ({ canvasElement }) => {
     const screen = within(canvasElement.ownerDocument.body);
     await userEvent.click(await screen.findByRole("button", { name: "Continue with Google" }));
-    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Unable to start sign in."));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Couldn’t log in with Google."));
   },
 };
 
 export const ProviderPending = {
+  name: "Password fallback · Provider pending",
   args: { mode: "auth-first", onSignInProvider: fn(() => new Promise(() => {})) },
   play: async ({ canvasElement }) => {
     const screen = within(canvasElement.ownerDocument.body);
@@ -83,24 +103,26 @@ export const ProviderPending = {
 };
 
 export const GuestSignup = {
+  name: "Password fallback · Guest signup",
   args: { mode: "save-profile" },
   play: async ({ canvasElement }) => {
     const dialog = within(await within(canvasElement.ownerDocument.body).findByRole("dialog"));
     expect(dialog.getByRole("button", { name: "Continue with Google" })).toBeVisible();
     expect(dialog.getByRole("button", { name: "Continue with Discord" })).toBeVisible();
     expect(dialog.getByRole("button", { name: "Sign up" })).toBeVisible();
-    expect(dialog.getByRole("button", { name: "Sign in to an existing account" })).toBeVisible();
+    expect(dialog.getByRole("button", { name: "Log in to an existing account" })).toBeVisible();
     expect(dialog.queryByRole("button", { name: "Continue as guest" })).not.toBeInTheDocument();
     expect(dialog.getByLabelText("Password")).toHaveAttribute("autocomplete", "new-password");
   },
 };
 
 export const MissingCredentials = {
+  name: "Password fallback · Missing credentials",
   args: { mode: "auth-first" },
   play: async ({ canvasElement }) => {
     const screen = within(canvasElement.ownerDocument.body);
     const signInButtons = await screen.findAllByRole("button", {
-      name: "Sign in",
+      name: "Log in",
     });
     await userEvent.click(signInButtons.at(-1));
     await waitFor(() =>
@@ -110,6 +132,7 @@ export const MissingCredentials = {
 };
 
 export const EmailSubmitting = {
+  name: "Password fallback · Logging in",
   args: {
     mode: "auth-first",
     onEmailSignIn: fn(() => new Promise(() => {})),
@@ -131,11 +154,11 @@ export const EmailSubmitting = {
     expect(screen.getByLabelText("Email")).toHaveValue("player@example.com");
     expect(screen.getByLabelText("Password")).toHaveValue("storybook-password");
     const signInButtons = await screen.findAllByRole("button", {
-      name: "Sign in",
+      name: "Log in",
     });
     await userEvent.click(signInButtons.at(-1));
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Signing in…" })).toBeDisabled()
+      expect(screen.getByRole("button", { name: "Logging in…" })).toBeDisabled()
     );
   },
 };
@@ -145,7 +168,7 @@ function MotionRolloutHarness() {
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState('auth-first');
   return <div className="p-ui-6 flex flex-wrap gap-ui-3">
-    <Button onClick={() => { setMode('auth-first'); setOpen(true); }}>Open sign in</Button>
+    <Button onClick={() => { setMode('auth-first'); setOpen(true); }}>Open login</Button>
     <Button variant="secondary" onClick={() => { setMode('save-profile'); setOpen(true); }}>Open signup</Button>
     <AccountEntryModal {...meta.args} open={open} mode={mode}
       onClose={() => setOpen(false)}
@@ -154,11 +177,12 @@ function MotionRolloutHarness() {
   </div>;
 }
 export const SharedMotionRollout = {
+  name: "Password fallback · Dialog transitions",
   render: () => <MotionRolloutHarness />,
   play: async ({canvasElement}) => {
     delete canvasElement.dataset.motionContract;
     const screen = within(canvasElement.ownerDocument.body);
-    const trigger = screen.getByRole('button',{name:'Open sign in'});
+    const trigger = screen.getByRole('button',{name:'Open login'});
     await userEvent.click(trigger);
     await waitFor(() => expect(screen.getByRole('dialog').contains(canvasElement.ownerDocument.activeElement)).toBe(true));
     const email = screen.getByLabelText('Email');
@@ -168,10 +192,10 @@ export const SharedMotionRollout = {
     await userEvent.click(screen.getByRole('button',{name:'Create account',pressed:false}));
     expect(screen.getByLabelText('Email')).toBe(email);
     expect(password).toHaveAttribute('autocomplete','new-password');
-    await userEvent.click(screen.getByRole('button',{name:'Sign in',pressed:false}));
+    await userEvent.click(screen.getByRole('button',{name:'Log in',pressed:false}));
     expect(email).toHaveValue('player@example.com');
     expect(password).toHaveValue('storybook-password');
-    await userEvent.click(screen.getAllByRole('button',{name:'Sign in'}).at(-1));
+    await userEvent.click(screen.getAllByRole('button',{name:'Log in'}).at(-1));
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Example sign-in error'));
     expect(email).toHaveValue('player@example.com');
     await userEvent.keyboard('{Escape}');

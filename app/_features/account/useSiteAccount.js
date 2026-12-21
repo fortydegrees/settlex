@@ -379,7 +379,7 @@ export function useSiteAccount({
   const finishEmailAuth = useCallback(async (pendingSearch, { signUp = false } = {}) => {
     const account = await restoreAccount();
     if ((signUp || pendingSearch) && rankedSearch.current === pendingSearch && account?.status !== "claimed") {
-      throw new Error("Your account isn’t ready yet. Try signing in again.");
+      throw new Error("Your account isn’t ready yet. Try logging in again.");
     }
     announceChange();
     setError("");
@@ -404,7 +404,7 @@ export function useSiteAccount({
       });
 
       if (result?.error) {
-        throw new Error(result.error.message || "Unable to sign in.");
+        throw new Error(result.error.message || "Couldn’t log in. Try again.");
       }
 
       await finishEmailAuth(pendingSearch);
@@ -504,8 +504,8 @@ export function useSiteAccount({
     setError(code === "email_not_found" || code === "account_not_linked"
       ? "Use an email code to log in with this address."
       : code === "GUEST_PROFILE_CONFLICT"
-      ? "This sign-in already belongs to another SettleHex profile. Use a different sign-in to keep your guest games."
-      : "Sign-in didn’t complete. Try again.");
+      ? "That login belongs to another profile. Use a different account to keep your guest games."
+      : "Couldn’t log in. Try again.");
     for (const key of ["accountProviderError", "error", "error_description"]) url.searchParams.delete(key);
     window.history.replaceState(window.history.state, "", url);
   }, []);
@@ -532,12 +532,12 @@ export function useSiteAccount({
       });
 
       if (result?.error) {
-        setError(result.error.message || "Failed to start sign in.");
-        throw new Error(result.error.message || "Failed to start sign in.");
+        setError(result.error.message || "Couldn’t open login. Try again.");
+        throw new Error(result.error.message || "Couldn’t open login. Try again.");
       }
 
       const redirectUrl = result?.data?.url;
-      if (!redirectUrl) throw new Error("The sign-in provider did not return a sign-in page.");
+      if (!redirectUrl) throw new Error("Couldn’t open login. Try again.");
       if (attempt === loginAttempt.current && rankedSearch.current === pendingSearch) window.location.assign(redirectUrl);
     },
     []

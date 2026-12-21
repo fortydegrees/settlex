@@ -154,7 +154,8 @@ export function MatchAlertProvider({ children }) {
       }
       return result;
     } catch (enableError) {
-      setError(errorMessage(enableError, "Failed to enable match alerts."));
+      const message = enableError instanceof TypeError ? null : enableError?.message;
+      setError(message || "Couldn’t turn on alerts. Try again.");
       return { enabled: false, reason: "request_failed" };
     } finally {
       setLoading(false);

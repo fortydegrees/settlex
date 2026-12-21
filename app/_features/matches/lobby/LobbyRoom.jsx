@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { CheckIcon, GlobeAltIcon, LockClosedIcon, PlayIcon } from "@heroicons/react/20/solid";
 import { AlertDialog } from "../../../ui/AlertDialog";
+import { StatusBanner } from "../../../ui/StatusBanner";
 import { Banner } from "../../../ui/Banner";
 import { Button } from "../../../ui/Button";
 import { PageBack, PageFrame } from "../../../ui/PageFrame";
@@ -38,6 +39,7 @@ export function LobbyRoom({
   stageRef,
   pending = {},
   error = "",
+  onDismissError,
   notice = "",
   onJoin,
   onSendMessage,
@@ -74,7 +76,6 @@ export function LobbyRoom({
   const settingsBlocked = Boolean(provisional || pending.seat) || blocked;
   const { title, hint } = describeLobbyHeadline(lobby);
   const hostName = lobby?.status === "open" && lobby.seats.find((seat) => seat.isHost)?.name;
-  const errorBanner = <Banner show={Boolean(error)} variant="danger" title={<span role="alert">{error}</span>} />;
 
   const mainAction = (() => {
     switch (expectingSeat ? "guest" : view) {
@@ -108,6 +109,7 @@ export function LobbyRoom({
     // A lobby belongs to the Lobbies section, private ones included, so the
     // site header points back there and to Play.
     <PageFrame currentPath="/lobbies" width="wide" className={styles.roomPage} account={accountControl}>
+      <StatusBanner overlay show={Boolean(error)} variant="danger" title={error} onDismiss={onDismissError} />
       <div className={`-mt-ui-4 ${styles.roomContent}`}>
         {!isClosed && (
           <div className="flex items-start gap-ui-4">
@@ -140,7 +142,6 @@ export function LobbyRoom({
             </p>
 
             <Banner show={Boolean(notice)} variant="neutral" title={notice} />
-            {view === "visitor" && errorBanner}
 
             {!isClosed && lobby ? (
               <>
@@ -150,8 +151,6 @@ export function LobbyRoom({
                 <LobbyRuleTiles lobby={lobby} canEdit={view === "host" && !starting} pending={settingsBlocked} onConfigure={onConfigure} />
               </>
             ) : null}
-
-            {view !== "visitor" && errorBanner}
 
             {mainAction ? (
               <footer className="flex flex-col gap-ui-2 border-t border-edge-subtle pt-ui-4 sm:items-end">

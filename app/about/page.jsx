@@ -28,7 +28,7 @@ export default async function AboutPage() {
         <div className="space-y-ui-5 type-body">
           <p>
             SettleHex is a free way to play Catan one-on-one. Challenge a friend with
-            a private link, practise against a bot or sign in for a ranked duel.
+            a private link, practise against a bot or log in for a ranked duel.
           </p>
           <div>
             <h2 className="type-section">Why balanced boards?</h2>

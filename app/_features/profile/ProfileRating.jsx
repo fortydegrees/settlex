@@ -1,12 +1,6 @@
 import React from "react";
 import Link from "next/link";
 
-const RECORDS = [
-  ["rated", "Rated · vs people"],
-  ["bots", "Unrated · vs bots"],
-  ["lobby", "Unrated · custom games"],
-];
-
 function RatingHistory({ ratings }) {
   const peak = Math.max(...ratings);
   const floor = Math.floor((Math.min(...ratings) - 3) / 25) * 25;
@@ -17,11 +11,8 @@ function RatingHistory({ ratings }) {
   const end = ratings.length - 1;
   return (
     <figure className="min-w-0">
-      <figcaption className="type-caption text-ink-secondary">
-        Rating over the last {ratings.length} rated {ratings.length === 1 ? "game" : "games"}
-      </figcaption>
-      <svg viewBox="0 0 540 151" className="mt-ui-2 w-full" role="img"
-        aria-label={`Post-game ratings from ${ratings[0]} to ${ratings[end]}. Highest in this period ${peak}.`}>
+      <svg viewBox="0 0 540 151" className="w-full" role="img"
+        aria-label={`Last ${ratings.length} rated ${ratings.length === 1 ? 'game' : 'games'}. Post-game ratings from ${ratings[0]} to ${ratings[end]}. Highest in this period ${peak}.`}>
         {[ceiling, ceiling - step, floor + step, floor].map(value => (
           <g key={value}>
             <text x="0" y={y(value)} dy=".34em" className="fill-current type-action-small text-ink-secondary">{value}</text>
@@ -37,7 +28,7 @@ function RatingHistory({ ratings }) {
   );
 }
 
-export function ProfileRating({ rating, records }) {
+export function ProfileRating({ rating }) {
   const delta = rating.trend.change;
   const deltaClass = delta > 0 ? "bg-surface-positive text-ink-positive"
     : delta < 0 ? "bg-surface-hud-badge-danger text-ink-danger" : "bg-surface-inset text-ink-secondary";
@@ -70,12 +61,6 @@ export function ProfileRating({ rating, records }) {
         </div>
         {rating.history.length > 0 && <RatingHistory ratings={rating.history} />}
       </div>
-      {records && <dl className="mt-ui-5 grid gap-ui-2 sm:grid-cols-3 sm:gap-ui-4">
-        {RECORDS.map(([key, label]) => <div key={key} className="flex items-baseline justify-between gap-ui-2 border-t border-edge-subtle pt-ui-2 sm:block">
-          <dt className="type-caption text-ink-secondary">{label}</dt>
-          <dd className="type-action-small tabular-nums">{records[key].wins} won · {records[key].losses} lost</dd>
-        </div>)}
-      </dl>}
     </section>
   );
 }

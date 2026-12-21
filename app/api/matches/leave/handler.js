@@ -79,7 +79,7 @@ export const createMatchLeaveRoute =
             }
             const accountId = sessionAccount.account.id;
             if (!accountId || payload.accountId !== accountId) {
-              throw Object.assign(new Error("Sign in with the account that joined this duel."), { status: 403 });
+              throw Object.assign(new Error("Log in with the account that joined this duel."), { status: 403 });
             }
             const status = await readInterruptedDuelStatusImpl({
               matchID, playerID, credentials: payload.credentials, accountId,

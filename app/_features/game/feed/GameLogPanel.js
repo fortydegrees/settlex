@@ -30,14 +30,6 @@ export const getGameLogWinDetail = (row, playerMap = {}) => {
   return row.turnNumber != null ? `Turn ${row.turnNumber}` : null;
 };
 
-const PhaseGlyph = ({ phase }) => (
-  <svg viewBox="0 0 16 16" aria-hidden="true">
-    {phase === "placement"
-      ? <path d="M8 1.5l5.6 3.25v6.5L8 14.5l-5.6-3.25v-6.5z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
-      : <path d="M5 3.5l8 4.5-8 4.5z" fill="currentColor" />}
-  </svg>
-);
-
 const createLogRowRenderer = ({ onEntrySelect, themeId, playerMap }) => {
   const selectHandler = (key) => onEntrySelect ? (event) => {
     // Dragging text should copy it without seeking.
@@ -109,7 +101,6 @@ const createLogRowRenderer = ({ onEntrySelect, themeId, playerMap }) => {
         <div className="game-log-phase settlehex-ui-log-phase">
           <span className="settlehex-ui-log-rule" aria-hidden="true" />
           <span className="settlehex-ui-log-phase-tag type-caption text-ink-secondary">
-            <PhaseGlyph phase={row.phase} />
             {row.phase === "placement" ? "Placement" : "Main game"}
             {row.phase === "main" && row.player ? (
               <>

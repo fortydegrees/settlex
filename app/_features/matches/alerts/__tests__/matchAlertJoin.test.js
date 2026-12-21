@@ -45,6 +45,19 @@ const createStorage = (initial = {}) => {
 };
 
 describe("resolveAlertMatch", () => {
+  it("uses the occupied seat’s public avatar, even when a vacant seat retains its last identity", async () => {
+    const match = structuredClone(validWaitingMatch);
+    match.players[0].data.avatarSnapshot = { emoji: "🦊", color: "white", privateField: true };
+    match.players[1].data = { emoji: "🦁", color: "red" };
+    const resolved = await resolveAlertMatch({ matchID: "match_1", fetchImpl: async () => jsonResponse(match) });
+    expect(resolved.seekerAvatar).toEqual({ emoji: "🦊", color: "white" });
+
+    match.players[1].name = "Seated";
+    const stale = await resolveAlertMatch({ matchID: "match_1", fetchImpl: async () => jsonResponse(match) });
+    expect(stale.status).toBe("stale");
+    expect(stale.seekerAvatar).toBeUndefined();
+  });
+
   it("returns the live seeker and open seat for a public human duel", async () => {
     const fetchImpl = vi.fn().mockResolvedValue(jsonResponse(validWaitingMatch));
 

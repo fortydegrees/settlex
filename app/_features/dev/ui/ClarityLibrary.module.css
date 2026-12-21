@@ -1,0 +1,40 @@
+/* Layout for the guide. All examples use the same component styles as play. */
+.ink { background-color: var(--settlehex-example-ink); }
+.shape { border-radius: var(--settlehex-example-radius); }
+.navigation { flex-wrap: wrap; }
+.navigation [role="tab"] { flex: 1 0 auto; }
+@media (max-width: 640px) {
+  .navigation [role="tab"] { flex-basis: 28%; padding-inline: var(--settlehex-ui-space-1); }
+}
+@media (max-width: 359px) {
+  .navigation [role="tab"] { flex-basis: 42%; }
+}
+.dock > section { position: relative; inset: auto; width: 100%; }
+.dock { padding-block: var(--settlehex-ui-space-3); }
+.grid {
+  display: grid;
+  gap: var(--settlehex-ui-space-5);
+  grid-template-columns: minmax(0, 1.45fr) minmax(21rem, 1fr);
+  align-items: start;
+}
+@media (max-width: 900px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* Optical trials stay isolated here, including the reference state. */
+.original :global(.settlehex-ui-button-primary) { text-shadow: none; }
+.stroke :global(.settlehex-ui-button-primary) {
+  text-shadow: none;
+  -webkit-text-stroke: .85px rgb(42 79 5 / .7);
+  paint-order: stroke fill;
+}
+.original :global([data-white-seat]), .stroke :global([data-white-seat]) {
+  --settlehex-example-ink: var(--feed-player-color);
+  color: var(--settlehex-example-ink);
+}
+.first :global([data-white-seat]) {
+  --settlehex-example-ink: oklch(from var(--feed-player-color) .51 c h);
+  color: var(--settlehex-example-ink);
+}
+.stroke :global([data-white-seat]) {
+  -webkit-text-stroke: 1.4px rgb(28 55 77 / .88);
+  paint-order: stroke fill;
+}

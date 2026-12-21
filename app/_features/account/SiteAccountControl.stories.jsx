@@ -12,7 +12,7 @@ import { AccountPlaceholder, SiteAccountMenu } from "./SiteAccountMenu";
 // The site header's wired account control in each account state. The real
 // control gets its state from useSiteAccount; here a small harness stands in
 // for it, so the menu and its sign-in and profile dialogs behave as on the site
-// (Sign in opens the entry dialog, Sign up opens the guest claim form).
+// (Log in opens the entry dialog, Sign up opens the guest claim form).
 
 const EMPTY_IDENTITY = Object.freeze({ name: "", emoji: "😀", color: "royal" });
 const CLOSED = Object.freeze({ open: false, mode: "auth-first" });
@@ -116,13 +116,13 @@ export default meta;
 export const SignedOut = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("button", { name: /sign in/i }));
+    await userEvent.click(canvas.getByRole("button", { name: /log in/i }));
     const body = within(canvasElement.ownerDocument.body);
     const dialog = await body.findByRole("dialog");
     expect(within(dialog).queryByRole("button", { name: "Continue as guest" })).not.toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole("button", { name: "Close" }));
     await waitFor(() => expect(body.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(canvas.getByRole("button", { name: "Sign in" })).toBeVisible();
+    expect(canvas.getByRole("button", { name: "Log in" })).toBeVisible();
   },
 };
 
@@ -135,7 +135,7 @@ export const Guest = {
     expect(signUp).toHaveAccessibleDescription(guestIdentity.name);
     await userEvent.click(signUp);
     const dialog = await within(canvasElement.ownerDocument.body).findByRole("dialog", { name: "Sign up" });
-    expect(within(dialog).getByRole("button", { name: "Sign in to an existing account" })).toBeVisible();
+    expect(within(dialog).getByRole("button", { name: "Log in to an existing account" })).toBeVisible();
   },
 };
 
@@ -144,7 +144,7 @@ export const SignedIn = {
 };
 
 // Before the account is known, a placeholder holds the control's place so a
-// signed-in visitor never sees Sign in flash first.
+// signed-in visitor never sees Log in flash first.
 export const Loading = {
   args: { status: "loading" },
 };

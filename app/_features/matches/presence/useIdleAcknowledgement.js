@@ -52,7 +52,9 @@ export function useIdleAcknowledgement({
 
       setIdleAckError(null);
     } catch (error) {
-      setIdleAckError(error?.message ?? "Unable to clear idle warning.");
+      setIdleAckError(error instanceof TypeError
+        ? "Couldn’t reach the game. Try again."
+        : error?.message ?? "Unable to clear idle warning.");
     } finally {
       setIsAcknowledgingIdle(false);
     }

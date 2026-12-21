@@ -1,5 +1,36 @@
 # Current integration progress
 
+## 2026-12-21 Component library and v1 polish
+
+Checked the shared switch in Audio and replay Show hands at 1440 × 900,
+390 × 844 and 375 × 667 in the library and composed stories. A deeper lime
+and a blue-grey track make both positions visible. Verified reversal,
+keyboard use and instant reduced motion. In a local lobby with delayed
+mock responses, pressing Start with an empty seat, an unready guest or a
+late change in readiness produced chat activity. A lost connection showed
+the banner. The guide shows these outcomes separately.
+
+The [component library](UI_PATTERNS.md) lives at `/dev/ui/library` and
+Storybook’s Clarity guide. It uses real components with simulated outcomes.
+The follow-up to the desktop review covers login labels, player identity,
+profile density, lobby and leaderboard rows, feedback, search, idle and the
+game log. The mobile feed fades in place under reduced motion. In the phone
+sandbox, measured open and close at 390 × 844 and switched to Chat under
+both preferences. Checked reduced replay drag and the profile editor’s
+keyboard focus on open, emoji return and Escape. The username label and its
+help now have separate accessible roles. The focused suite passed 681 tests.
+Provider handoffs, live human matches and physical-device
+checks remain separate. The original audit below predates these changes.
+
+## 2026-12-21 Desktop visual review
+
+Storybook `foundations-clarity-guide--start-here` brings together the real
+buttons, search, profile, settings and replay feed. Checked at 1440 × 900
+and 390 × 844. The [v1 review](V1_VISUAL_REVIEW.md) records comparisons
+from `/`, `/about`, `/dev/leaderboard?preset=populated`, Storybook and
+`/dev/sandbox?viewportWall=1&preset=paid-builds&viewerSeat=0`, including
+intermediate widths and reduced motion. No player-facing change.
+
 ## 2026-12-17 Playing development cards
 
 Played Knight, Road Building, Year of Plenty and Monopoly in the Chrome

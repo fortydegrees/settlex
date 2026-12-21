@@ -47,13 +47,6 @@ export const formatWinRate = (winRate) => (winRate == null ? "—" : `${winRate}
 
 export const formatGameCount = (count) => `${count} game${count === 1 ? "" : "s"}`;
 
-export const formatSplit = ({ people, bots }) => {
-  const parts = [];
-  if (people.games > 0) parts.push(`${people.wins} of ${people.games} won against people`);
-  if (bots.games > 0) parts.push(`${bots.wins} of ${bots.games} won against bots`);
-  return parts.join(" · ");
-};
-
 export const formLabel = (form) =>
   form.length === 0
     ? "No finished games yet"

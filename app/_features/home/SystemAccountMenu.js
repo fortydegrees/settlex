@@ -142,7 +142,7 @@ export function SystemAccountMenu({
         ) : (
           <Button size="sm" variant="utility" onClick={onOpenSignIn}>
             {!passwordless && <UserCircleIcon aria-hidden="true" className="h-5 w-5" />}
-            {passwordless ? "Log in" : "Sign in"}
+            Log in
           </Button>
         )}
       </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { PlusIcon } from "@heroicons/react/20/solid";
+import { MatchSettlements } from "../../home/MatchDeparture";
 import { Banner } from "../../../ui/Banner";
 import { Button } from "../../../ui/Button";
 import { Presence } from "../../../ui/Presence";
@@ -10,6 +11,10 @@ import { PageState } from "../../../ui/PageState";
 import { PlayerAvatarEmoji } from "../../account/PlayerAvatarEmoji";
 import { getPlayerColorOption } from "../../theme/playerColors";
 import { LOBBY_TIMER_CHOICES, describeLobbyPreset } from "./lobbyPresentation";
+
+export function EmptyLobbyList() {
+  return <PageState headingLevel={2} artwork={<MatchSettlements waiting />} title="No open lobbies yet" />;
+}
 
 function Avatar({ player }) {
   return (
@@ -100,7 +105,7 @@ export function LobbyBrowser({
         onDismiss={onDismissNotice} />
       <Banner show={Boolean(listError) && !failed} variant="danger" title="Lobbies didn't refresh" body={listError} />
 
-      <PageSection flush title="Open lobbies">
+      <PageSection flush title={listsLoaded && !rooms.length ? null : "Open lobbies"}>
         {failed ? (
           <PageState variant="error" title="Lobbies didn’t load" body={listError} onRetry={onRetry} retrying={retrying} />
         ) : (
@@ -115,7 +120,7 @@ export function LobbyBrowser({
             currentTag="Your lobby"
             loading={!listsLoaded}
             skeletonRows={3}
-            empty={<PageState title="No open lobbies right now" />}
+            empty={<EmptyLobbyList />}
           />
         )}
       </PageSection>
