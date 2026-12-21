@@ -23,6 +23,10 @@ describe("getVpDisplay", () => {
       .toBe("3");
   });
 
+  it("breaks out victory cards when an opponent's replay hand is visible", () => {
+    expect(getVpDisplay({ publicPoints: 12, totalPoints: 13, isMe: false, revealHand: true })).toBe("12 (+1)");
+  });
+
   it("includes hidden cards in the local score without a second number", () => {
     expect(getVpDisplay({ publicPoints: 7, totalPoints: 9, isMe: true })).toBe("9");
   });
@@ -48,6 +52,7 @@ describe("VictoryPointBadge", () => {
     expect(opponent).not.toContain(">4</span>");
     expect(opponent).not.toContain("<button");
     expect(opponent).not.toContain('role="tooltip"');
+    expect(renderBadge({ isMe: false, revealHand: true })).not.toContain("<button");
   });
 
   it("keeps the badge passive until the first hidden point is revealed", () => {

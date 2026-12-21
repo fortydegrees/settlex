@@ -16,6 +16,18 @@ const loadMatchChatStore = async () => {
 };
 
 describe("MatchChatStore", () => {
+  it("anchors chat to the server's normal turns independently of placement or sender input", async () => {
+    const MatchChatStore = await loadMatchChatStore();
+    const store = new MatchChatStore();
+    const message = { sender: "0", payload: "Hi", turn: 99 };
+    const gameLog = [{ phase: "placement", type: "turn:end" }];
+    const say = phase => store.onChatMessage("m", message, { G: { gameLog }, ctx: { phase } }).turn;
+    expect(say("placement")).toBe(0);
+    expect(say("main")).toBe(1);
+    gameLog.push({ phase: "main", type: "roll" }, { phase: "main", type: "turn:end" });
+    expect(say("main")).toBe(2);
+  });
+
   it("projects bounded public player messages without sender metadata or spectator chat", async () => {
     const MatchChatStore = await loadMatchChatStore();
     const store = new MatchChatStore();
@@ -47,6 +59,7 @@ describe("MatchChatStore", () => {
         seq: 1,
         actorId: "0",
         messageText: "gg",
+        turn: null,
         createdAt: "2026-04-08T13:10:00.000Z",
       },
     ]);

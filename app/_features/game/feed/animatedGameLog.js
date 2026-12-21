@@ -35,8 +35,15 @@ export function getActionLogRows(entries = [], actionType, cardType) {
   return null;
 }
 
-export function getVisibleGameLog(entries, pendingRows, purchase) {
-  if (pendingRows.size === 0 && !purchase) return entries;
+export function getVisibleGameLog(entries, pendingRows, purchase, waitingForCard = false) {
+  if (pendingRows.size === 0 && !purchase && !waitingForCard) return entries;
+  // Don't announce the winner in the feed while the decisive card is still
+  // face down. Keep earlier purchases and changes of army ownership visible.
+  if (waitingForCard) {
+    let end = entries.length;
+    while (end && sameActionFollowups.has(entries[end - 1].type)) end--;
+    entries = entries.slice(0, end);
+  }
   // The live feed can receive the receipt before the reveal effect starts.
   // Keep older buys visible, including another copy of the very same card.
   return entries.filter(entry => !pendingRows.has(entry.id) && !(

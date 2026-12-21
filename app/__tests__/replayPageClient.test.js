@@ -32,6 +32,21 @@ describe("replay client state", () => {
     expect(clampReplayFrameIndex(-2, 2)).toBe(0);
   });
 
+  it("reveals archived chat by turn in both directions, retaining untimed history", async () => {
+    const { buildReplayChatMessages } = await loadReplayPageClientModule();
+    const messages = [0, 2, 2, 6].map((turn, id) => ({ id, turn, actorId: "1", message: String(id) }));
+    const visible = turn => buildReplayChatMessages(messages, turn).map(message => message.id);
+    expect(visible(0)).toEqual([0]);
+    expect(visible(6)).toEqual([0, 1, 2, 3]);
+    expect(visible(2)).toEqual([0, 1, 2]);
+    expect(visible(1)).toEqual([0]);
+    expect(buildReplayChatMessages(messages.slice(1), 1)).toMatchObject([
+      { kind: "activity", payload: "Chat starts on turn 2." },
+    ]);
+    expect(buildReplayChatMessages([{ ...messages[1], turn: null }], 0)[0].id).toBe(1);
+    expect(buildReplayChatMessages([], 0)).toEqual([]);
+  });
+
   it("opens the requested frame after all of its log consequences", async () => {
     const { getReplayEventIndexForFrame } = await loadReplayPageClientModule();
     const events = [{ frameIndex: 0 }, { frameIndex: 2 }, { frameIndex: 2 }, { frameIndex: 4 }];

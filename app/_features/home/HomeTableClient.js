@@ -192,6 +192,9 @@ function HomeTableBoard({ initialAccount, initialBotOpponents }) {
 
   useEffect(() => {
     setPickerAccountId(null);
+  }, [accountId]);
+
+  useEffect(() => {
     if (initialBotOpponents && accountId === initialAccountId) {
       lastHomeOpponents = { accountId, opponents: initialBotOpponents };
       return;
@@ -239,6 +242,17 @@ function HomeTableBoard({ initialAccount, initialBotOpponents }) {
     router.replace(intent.nextHref, { scroll: false });
     lobby.actions.playOnline();
   }, [lobby.accountReady, lobby.showIdentity, lobby.actions, router]);
+
+  // A postgame link opens the existing chooser. The URL alone must never
+  // create a game or choose an opponent for the player.
+  useEffect(() => {
+    if (!lobby.accountReady || lobby.showIdentity || !botOpponents.length) return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("chooseBot") !== "1" || url.searchParams.has("playOnline")) return;
+    url.searchParams.delete("chooseBot");
+    router.replace(`${url.pathname}${url.search}${url.hash}`, { scroll: false });
+    setPickerAccountId(accountId ?? "guest");
+  }, [lobby.accountReady, lobby.showIdentity, botOpponents.length, accountId, router]);
 
   const startBotDuel = (botKey) => {
     setPickerAccountId(null);
@@ -333,7 +347,7 @@ function HomeTableBoard({ initialAccount, initialBotOpponents }) {
 
       <LazyDialog
         component={LazyBotOpponentDialog}
-        open={pickerAccountId != null && pickerAccountId === accountId && hasLlmOpponent}
+        open={pickerAccountId === (accountId ?? "guest") && botOpponents.length > 0}
         onClose={() => setPickerAccountId(null)}
         onChoose={startBotDuel}
         opponents={botOpponents}

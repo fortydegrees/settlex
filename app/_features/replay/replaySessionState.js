@@ -13,10 +13,8 @@ export const createReplaySessionState = ({
   revealAllHands: true,
   panelOpen: true,
   mobilePanelOpen: false,
-  chartOpen: false,
+  chartOpen: true,
   resultsOpen: false,
-  resultsReturnPanelOpen: null,
-  resultsReturnMobilePanelOpen: null,
   terminalResultsSeen: startAtResult,
 });
 
@@ -26,11 +24,7 @@ const openReplayResults = (
 ) => ({
   ...state,
   eventIndex,
-  panelOpen: false,
-  mobilePanelOpen: false,
   resultsOpen: true,
-  resultsReturnPanelOpen: state.panelOpen,
-  resultsReturnMobilePanelOpen: state.mobilePanelOpen,
   terminalResultsSeen: state.terminalResultsSeen || markTerminalSeen,
 });
 
@@ -95,14 +89,14 @@ export const replayActivationReducer = (state, action) => {
 
 export const replaySessionReducer = (state, action) => {
   const finalEventIndex = Math.max(state.eventCount - 1, 0);
-  if (action.type === "seek") {
+  if (action.type === "seek" || action.type === "scrub") {
     const eventIndex = clampReplayEventIndex(
       action.eventIndex,
       state.eventCount
     );
     const reachedTerminal =
       state.isComplete !== false && eventIndex === finalEventIndex && !state.terminalResultsSeen;
-    if (reachedTerminal) {
+    if (action.type === "seek" && reachedTerminal) {
       return openReplayResults(state, {
         eventIndex,
         markTerminalSeen: true,
@@ -117,15 +111,7 @@ export const replaySessionReducer = (state, action) => {
     });
   }
   if (action.type === "closeResults") {
-    return {
-      ...state,
-      panelOpen: state.resultsReturnPanelOpen ?? state.panelOpen,
-      mobilePanelOpen:
-        state.resultsReturnMobilePanelOpen ?? state.mobilePanelOpen,
-      resultsOpen: false,
-      resultsReturnPanelOpen: null,
-      resultsReturnMobilePanelOpen: null,
-    };
+    return { ...state, resultsOpen: false };
   }
   if (action.type === "watchMoment") {
     if (!state.isComplete) return state;
@@ -135,8 +121,7 @@ export const replaySessionReducer = (state, action) => {
       resultsOpen: false,
       terminalResultsSeen: true,
       panelOpen: true,
-      resultsReturnPanelOpen: null,
-      resultsReturnMobilePanelOpen: null,
+      mobilePanelOpen: false,
     };
   }
   if (action.type === "setPerspective") {

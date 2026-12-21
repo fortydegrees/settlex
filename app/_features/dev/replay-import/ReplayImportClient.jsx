@@ -58,7 +58,6 @@ export function ReplayImportClient({ gameId = null, showReplayDiagnostics = fals
       key={payload.replay.match.replayId}
       initialReplayPayload={payload}
       initialPerspectivePlayerID={payload.replay.initialPerspectivePlayerID}
-      onReplayLibraryOpen={() => router.push("/dev/replay-import")}
       showReplayDiagnostics={showReplayDiagnostics}
       showReplayAnalysis={showReplayAnalysis}
     />

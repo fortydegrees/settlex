@@ -5,6 +5,9 @@ export function registerEffects({ bus, effects } = {}) {
   if (effects.gameOpening) {
     unsubscribes.push(bus.on("game:opening", effects.gameOpening));
   }
+  if (effects.gameFinish) {
+    unsubscribes.push(bus.on("game:finish", effects.gameFinish));
+  }
   if (effects.resourceDistribution) {
     unsubscribes.push(
       bus.on("resource:distribution", effects.resourceDistribution)

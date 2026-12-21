@@ -177,7 +177,7 @@ export function createTimerPubSub(
           botManager?.syncMatchBotsFromMatchData?.(matchID, payload.args?.[1]);
         }
         if (payload?.type === "chat") {
-          chatStore?.onChatMessage?.(matchID, payload.args?.[1]);
+          chatStore?.onChatMessage?.(matchID, payload.args?.[1], latestStateByMatch.get(matchID));
           base.publish(channelId, payload);
           return;
         }

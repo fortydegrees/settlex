@@ -34,11 +34,13 @@ function Road({ color, size, tileX, tileY, transform, themeId }) {
   );
 }
 
-function PlacedRoad({ id, color, size, tileX, tileY, transform, themeId }) {
+function PlacedRoad({ id, ownerId, color, size, tileX, tileY, transform, themeId }) {
   const roadFile = getPieceSvgFile("road", color);
   return (
     <div
       id={id}
+      data-piece-owner={ownerId}
+      data-board-piece={ownerId != null ? `road:${id}` : undefined}
       style={{
         transform,
         backgroundImage: getBackgroundImageWithFallback(themeId, roadFile),
@@ -192,6 +194,7 @@ function HoverableEdge({
 
 function EdgeImpl({
   id,
+  ownerId,
   center,
   size,
   coordinate,
@@ -270,6 +273,7 @@ function EdgeImpl({
   return (
     <PlacedRoad
       id={id}
+      ownerId={ownerId}
       color={color}
       size={size}
       tileX={tileX}

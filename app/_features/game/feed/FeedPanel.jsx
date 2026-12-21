@@ -110,9 +110,12 @@ const FeedPanelComponent = ({
     forceScrollToBottom();
   }, [resumeAutoScrollKey]);
 
-  useEffect(() => {
+  const lastStepAt = useRef(-Infinity);
+  useLayoutEffect(() => {
     if (activeRowKey == null) return;
-    scrollFeedPanelRowIntoView(rowRefs.current.get(String(activeRowKey)));
+    const now = performance.now();
+    scrollFeedPanelRowIntoView(rowRefs.current.get(String(activeRowKey)), scrollRef.current, now - lastStepAt.current < 160);
+    lastStepAt.current = now;
   }, [activeRowKey]);
 
   useEffect(() => {

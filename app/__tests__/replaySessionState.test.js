@@ -6,7 +6,7 @@ import {
 import * as replaySessionState from "../_features/replay/replaySessionState";
 
 describe("replay session state", () => {
-  it("keeps the cursor in place throughout an early Results reveal", () => {
+  it("keeps the replay controls and cursor in place behind Results", () => {
     const start = {
       ...createReplaySessionState({ eventCount: 8, perspectiveId: "1" }),
       eventIndex: 3,
@@ -16,11 +16,9 @@ describe("replay session state", () => {
     const open = replaySessionReducer(start, { type: "openResults" });
     expect(open).toMatchObject({
       eventIndex: 3,
-      panelOpen: false,
-      mobilePanelOpen: false,
+      panelOpen: true,
+      mobilePanelOpen: true,
       resultsOpen: true,
-      resultsReturnPanelOpen: true,
-      resultsReturnMobilePanelOpen: true,
     });
     const closed = replaySessionReducer(open, { type: "closeResults" });
     expect(closed).toMatchObject({
@@ -49,7 +47,7 @@ describe("replay session state", () => {
     const open = replaySessionReducer(start, { type: "openResults" });
     expect(open).toMatchObject({
       panelOpen: false,
-      resultsReturnPanelOpen: false,
+      resultsOpen: true,
     });
     expect(replaySessionReducer(open, { type: "closeResults" })).toMatchObject({
       panelOpen: false,
@@ -74,6 +72,22 @@ describe("replay session state", () => {
     ).toBe(true);
   });
 
+  it("lets a scrub inspect the last position without opening Results over the board", () => {
+    const start = createReplaySessionState({ eventCount: 8, perspectiveId: "1" });
+    const end = replaySessionReducer(start, { type: "scrub", eventIndex: 12 });
+    expect(end).toMatchObject({ eventIndex: 7, resultsOpen: false, terminalResultsSeen: false });
+    const earlier = replaySessionReducer(end, { type: "scrub", eventIndex: 6 });
+    expect(replaySessionReducer(earlier, { type: "seek", eventIndex: 7 }).resultsOpen).toBe(true);
+  });
+
+  it("reveals the board after a stats jump from the phone tray and retains perspective and visibility", () => {
+    const start = { ...createReplaySessionState({ eventCount: 8, perspectiveId: "1" }),
+      mobilePanelOpen: true, revealAllHands: false };
+    const jumped = replaySessionReducer(start, { type: "watchMoment", eventIndex: 4 });
+    expect(jumped).toMatchObject({ mobilePanelOpen: false, panelOpen: true, perspectiveId: "1",
+      revealAllHands: false, resultsOpen: false, eventIndex: 4 });
+  });
+
   it("automatically opens Results once at the terminal event", () => {
     const start = createReplaySessionState({
       eventCount: 3,
@@ -84,7 +98,7 @@ describe("replay session state", () => {
       eventIndex: 2,
     });
     expect(terminal).toMatchObject({
-      panelOpen: false,
+      panelOpen: true,
       mobilePanelOpen: false,
       resultsOpen: true,
       terminalResultsSeen: true,

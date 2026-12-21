@@ -10,7 +10,8 @@ import {
   handleFeedPanelResize,
   handleFeedPanelScroll,
   interruptFeedPanelAutoScroll,
-  runFeedPanelAutoScrollIfNeeded
+  runFeedPanelAutoScrollIfNeeded,
+  scrollFeedPanelRowIntoView,
 } from "../FeedPanelScrollState";
 
 afterEach(() => {
@@ -18,6 +19,22 @@ afterEach(() => {
 });
 
 describe("FeedPanelScrollState", () => {
+  it("tracks repeated steps and distant replay jumps without queuing long scrolls", () => {
+    const viewport = { getBoundingClientRect: () => ({ top: 10, bottom: 210, height: 200 }) };
+    const scrollIntoView = vi.fn();
+    const seek = (top, rapid) => scrollFeedPanelRowIntoView({
+      getBoundingClientRect: () => ({ top, bottom: top + 32 }), scrollIntoView,
+    }, viewport, rapid);
+    seek(215, false);
+    expect(scrollIntoView).toHaveBeenLastCalledWith({ block: "nearest", behavior: "auto" });
+    seek(245, true);
+    expect(scrollIntoView).toHaveBeenLastCalledWith({ block: "nearest", behavior: "instant" });
+    for (const top of [-450, 580]) {
+      seek(top, false);
+      expect(scrollIntoView).toHaveBeenLastCalledWith({ block: "center", behavior: "instant" });
+    }
+  });
+
   it("follows a shrinking viewport across interleaved scroll events without pulling a reader forward", () => {
     const state = createFeedPanelScrollState();
     const el = { scrollHeight: 1200, clientHeight: 300, clientWidth: 260, scrollTop: 900,

@@ -347,6 +347,7 @@ export function MatchPageClient({
         matchMetadata={match?.players ?? []}
         returnMatchID={getMatchSetupData(match)?.lobbyId ? matchID : null}
         isPublicMatchmaking={ranked}
+        isBotMatch={getMatchSetupData(match)?.matchKind === "bot_game"}
       />
     );
   }

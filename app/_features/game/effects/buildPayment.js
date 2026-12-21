@@ -5,8 +5,9 @@ import { createResourceFlight } from "./resourceFlight";
 
 // Only the buyer has visible faces. Use the same committed action as the
 // placement/reveal event, never a pickup, an affordability check or a hand diff.
-export function getBuildPayment(G, playerId, action) {
-  if (playerId == null || !action || String(playerId) !== String(action.playerId)) return null;
+export function getBuildPayment(G, viewerId, action) {
+  const playerId = action?.playerId;
+  if (playerId == null) return null;
   const kind = action.pieceType ?? "devCard";
   const cost = G?.core?.ruleset?.buildCosts?.[kind];
   if (!cost || action.initialPlacement) return null;
@@ -17,7 +18,11 @@ export function getBuildPayment(G, playerId, action) {
       receipt.data?.free || receipt.data?.initialPlacement) return null;
   const placement = receipt.data?.edgeId ?? receipt.data?.nodeId;
   if (action.id != null && String(placement) !== String(action.id)) return null;
-  return { playerId, kind, cost, id: receipt.id };
+  if (viewerId != null && String(viewerId) === String(playerId)) {
+    return { playerId: viewerId, kind, cost, id: receipt.id };
+  }
+  const backCount = Object.values(cost).reduce((sum, amount) => sum + amount, 0);
+  return backCount > 0 ? { playerId, backCount, id: receipt.id } : null;
 }
 
 // The effects wrapper still presents the old hand at dispatch. Capture all
@@ -38,8 +43,38 @@ export function getPaymentFaces({ playerId, cost }, lookup = id => document.getE
   return faces;
 }
 
+// Only a masked stack has these anchors. Lift its front cards as one small
+// group. No resource identities, second trip across the board or extra cue.
+function playBackPayment(layer, { playerId, backCount }) {
+  const hand = document.getElementById(`p${playerId}-resources`);
+  const backs = Array.from(hand?.querySelectorAll("[data-resource-back]") ?? []);
+  if (backs.length < backCount) return;
+  const rects = backs.slice(-backCount).map(back => back.getBoundingClientRect());
+  if (rects.some(rect => !rect.width || !rect.height)) return;
+
+  const group = document.createElement("div");
+  group.setAttribute("aria-hidden", "true");
+  group.className = "pointer-events-none absolute inset-0";
+  layer.appendChild(group);
+  const remove = () => group.remove();
+  const timeline = gsap.timeline({ onComplete: remove, onInterrupt: remove });
+  rects.forEach((rect, index) => {
+    const card = createResourceFlight({ layer, resource: null, size: rect, className: "pointer-events-none" });
+    group.appendChild(card);
+    const offset = backCount > 1 ? index / (backCount - 1) : .5;
+    gsap.set(card, { x: rect.left, y: rect.top });
+    timeline.to(card, {
+      x: rect.left + rect.width * (.14 + .11 * offset),
+      y: rect.top + rect.height * (.42 + .08 * offset),
+      rotation: (offset - .5) * 6, scale: .73, duration: .21, ease: "sine.inOut",
+    }, (1 - offset) * .024);
+  });
+  timeline.to(group, { opacity: 0, duration: .135, ease: "sine.inOut" }, .088);
+}
+
 export function playBuildPayment(layer, payment, themeId) {
   if (!layer || !payment || isDocumentHidden() || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+  if (payment.backCount) return playBackPayment(layer, payment);
   const target = document.querySelector(`[data-dock-action="${payment.kind}"]`)?.getBoundingClientRect();
   if (!target?.width || !target.height) return;
   const faces = getPaymentFaces(payment);

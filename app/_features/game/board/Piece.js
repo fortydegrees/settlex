@@ -2,6 +2,8 @@ import React from "react";
 
 export function Piece({
   coordinate,
+  ownerId,
+  nodeId,
   size = 50,
   svg,
   left,
@@ -30,6 +32,8 @@ export function Piece({
     <div
       className={className}
       key={coordinate}
+      data-piece-owner={ownerId}
+      data-board-piece={ownerId != null ? `node:${nodeId}` : undefined}
       style={{
         backgroundImage,
         backgroundSize: "cover",

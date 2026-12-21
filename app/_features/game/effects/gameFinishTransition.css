@@ -1,0 +1,75 @@
+@media (prefers-reduced-motion: no-preference) {
+  [data-winner-wave] {
+    --winner-rise: -24%;
+    --winner-scale: 1.14;
+    animation: settlehex-winner-lift 740ms var(--winner-delay) ease-out;
+  }
+  /* A road is a fifth of a tile high. Keep the junctions together. */
+  [data-winner-wave][data-board-piece^="road:"] {
+    --winner-rise: -28%;
+    --winner-scale: 1;
+  }
+  [data-winner-wave][data-board-piece^="node:"]::after {
+    content: "";
+    position: absolute;
+    inset: -40%;
+    border-radius: var(--settlehex-ui-radius-pill);
+    border: 1.5px solid var(--settlehex-ui-surface-winner);
+    animation: settlehex-winner-ring 680ms var(--winner-delay) ease-out both;
+  }
+  [data-winner-avatar]::before,
+  [data-winner-avatar]::after {
+    content: "";
+    position: absolute;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  [data-winner-avatar]::before {
+    inset: -3px;
+    border: 3px solid var(--settlehex-ui-surface-winner);
+    box-shadow: 0 0 8px white, 0 0 18px 5px var(--settlehex-ui-border-winner),
+      0 0 40px 8px rgb(245 158 11 / .7), inset 0 0 15px var(--settlehex-ui-border-winner);
+    animation: settlehex-winner-glow 900ms ease-in-out both;
+  }
+  [data-winner-avatar]::after {
+    inset: 0;
+    background: linear-gradient(115deg, transparent 37%, rgb(255 254 225 / .35) 45%,
+      rgb(255 255 255 / .85) 50%, transparent 61%) no-repeat;
+    background-size: 260% 100%;
+    animation: settlehex-winner-shine 580ms ease-in-out both;
+  }
+  [data-win-confetti] {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    animation: settlehex-winner-burst ease-in both;
+  }
+}
+@keyframes settlehex-winner-glow {
+  0%, 100% { opacity: 0; }
+  37% { opacity: 1; }
+}
+@keyframes settlehex-winner-shine {
+  from { background-position: 100% 0; opacity: 0; }
+  50% { opacity: 1; }
+  to { background-position: 0 0; opacity: 0; }
+}
+@keyframes settlehex-winner-burst {
+  0%, 77% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes settlehex-winner-lift {
+  35%, 55% {
+    translate: 0 var(--winner-rise);
+    scale: var(--winner-scale);
+    filter: drop-shadow(0 0 1px white) drop-shadow(0 0 3px var(--settlehex-ui-border-winner))
+      drop-shadow(0 4px 5px rgb(245 158 11 / .95));
+    animation-timing-function: ease-in-out;
+  }
+}
+@keyframes settlehex-winner-ring {
+  0% { scale: .46; opacity: 0; }
+  30% { opacity: 1; }
+  100% { scale: 1.1; opacity: 0; }
+}

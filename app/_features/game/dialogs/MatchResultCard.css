@@ -34,10 +34,33 @@
   box-shadow: 0 0 0 2px var(--settlehex-ui-surface-selected);
   @apply type-action;
 }
-@starting-style {
-  .match-result-card.settlehex-ui-dialog-popup {
-    opacity: 0;
-    transform: translateY(var(--settlehex-ui-motion-travel)) scale(var(--settlehex-ui-motion-reveal-scale));
+@media (prefers-reduced-motion: no-preference) {
+  /* Start at the same style change as the shared backdrop. Base UI removes
+     data-starting-style a frame later, which otherwise delays just the card. */
+  .match-result-card.settlehex-ui-dialog-popup[data-starting-style] {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  @starting-style {
+    .match-result-card.settlehex-ui-dialog-popup[data-starting-style],
+    :is(.match-result-card, .match-stats-sheet).settlehex-ui-dialog-popup {
+      opacity: 0;
+      transform: translateY(var(--settlehex-ui-motion-travel)) scale(var(--settlehex-ui-motion-reveal-scale));
+    }
+  }
+
+  /* Keep the result still under the incoming sheet. Fading two moving
+     sets of text over one another makes the whole board look like it shifts. */
+  body:has(.match-stats-sheet:not([hidden])) .match-result-card {
+    --settlehex-ui-motion-travel: 0px;
+    --settlehex-ui-motion-reveal-scale: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* Base UI keeps the start attribute until its next animation frame. */
+  :is(.match-result-card, .match-stats-sheet)[data-starting-style],
+  .settlehex-ui-dialog-backdrop[data-starting-style]:has(+ .settlehex-ui-dialog-viewport :is(.match-result-card, .match-stats-sheet)) {
+    opacity: 1;
   }
 }
 .result-reason {
@@ -82,6 +105,7 @@
   border-radius: var(--settlehex-ui-radius-small);
 }
 .result-source img {
+  height: auto;
   aspect-ratio: 1;
   object-fit: contain;
 }
@@ -97,15 +121,46 @@
   background: var(--settlehex-ui-border-winner);
   box-shadow: 0 2px var(--settlehex-ui-text-highlight);
 }
-.result-lobby {
-  display: block;
-  margin: var(--settlehex-ui-space-1) auto 0;
+.result-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-height: 2.75rem;
-  padding-inline: var(--settlehex-ui-space-4);
+  padding-inline: var(--settlehex-ui-space-2);
   color: var(--settlehex-ui-text-secondary);
 }
-:where(body):has(.match-result-card) .settlehex-ui-dialog-backdrop {
+/* Base UI still owns dismissal. Only the shared backdrop paints the
+   board tint, so an interrupted switch never stacks or drops two tints. */
+body:has(.match-review-backdrop)
+  .settlehex-ui-dialog-backdrop:has(+ .settlehex-ui-dialog-viewport :is(.match-result-card, .match-stats-sheet)) {
+  background: none;
   backdrop-filter: none;
+}
+.match-review-backdrop.settlehex-ui-dialog-backdrop {
+  z-index: calc(var(--settlehex-ui-z-dialog) - 1);
+  opacity: 0;
+  transition-duration: var(--settlehex-ui-motion-exit);
+  transition-timing-function: var(--settlehex-ui-motion-exit-ease);
+}
+body:has(:is(.match-result-card, .match-stats-sheet)[data-open]) .match-review-backdrop {
+  opacity: 1;
+  transition-duration: var(--settlehex-ui-motion-feedback);
+  transition-timing-function: var(--settlehex-ui-motion-settle);
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Only the first announcement shares the gradual reveal of the replay HUD. */
+  .match-result-card--finish.settlehex-ui-dialog-popup[data-open],
+  body:has(.match-result-card--finish[data-open]) .match-review-backdrop.settlehex-ui-dialog-backdrop {
+    --settlehex-ui-motion-travel: 0px;
+    --settlehex-ui-motion-reveal-scale: 1;
+    transition-duration: 720ms;
+    transition-timing-function: ease-out;
+  }
+}
+/* The prepared stats portal may precede or follow the result portal. */
+body:has(.match-result-card):has(.match-stats-sheet:not([hidden]))
+  .settlehex-ui-dialog-viewport[data-open]:has(:is(.match-result-card, .match-stats-sheet)) {
+  z-index: calc(var(--settlehex-ui-z-dialog) + 1);
 }
 .result-name {
   color: var(--settlehex-result-seat);

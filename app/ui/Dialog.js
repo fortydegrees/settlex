@@ -8,6 +8,7 @@ import { cn } from "./cn";
 
 export function Dialog({
   open,
+  keepMounted = false,
   onOpenChange,
   onOpenChangeComplete,
   initialFocus,
@@ -38,7 +39,7 @@ export function Dialog({
         onOpenChange?.(nextOpen, details);
       }}
     >
-      <BaseDialog.Portal>
+      <BaseDialog.Portal keepMounted={keepMounted}>
         <BaseDialog.Backdrop className="settlehex-ui-dialog-backdrop settlehex-ui-layer-dialog fixed inset-0 backdrop-blur-sm" />
         <BaseDialog.Viewport className="settlehex-ui-dialog-viewport settlehex-ui-layer-dialog fixed inset-0 flex items-center justify-center">
           <BaseDialog.Popup

@@ -1,18 +1,25 @@
 import React from "react";
 import "./OpponentPlayerBox.css";
 import { ResizeRegion } from "../../../ui/ResizeRegion";
-import resCardBackIcon from "../../../../public/svgs/cards/resource/card_rescardback.svg";
-import devCardBackIcon from "../../../../public/svgs/cards/development/card_devcardback.svg";
 import { CardStack } from "../cards/CardStack";
+import { DEFAULT_STACK_MAX_WIDTH } from "../cards/CardStackLayout";
+import { DEV_CARD_BACK_SRC } from "../cards/devCardDisplayUtils";
+import { resourceArtwork } from "../cards/resourceArtwork";
 import { PlayerAvatarStats } from "./PlayerAvatarStats";
 import { getOpponentResourceBadgeTone } from "./OpponentPlayerBoxUtils";
 import { ReplayHandCards } from "../cards/ReplayHandCards";
 import { PlayerAvatarMenu } from "../feed/PlayerChatMenu";
+import { getOpponentDevStack } from "../effects/opponentDraws";
+
+// Share the flight URLs so a short payment never waits on a second download.
+const RESOURCE_CARD_BACK_SRC = resourceArtwork(null).src;
 
 const OpponentPlayerBoxComponent = ({
   player,
   chatPlayer,
   pendingPayout,
+  draws,
+  gameLogSeq,
   presence,
   core,
   coreTopology,
@@ -27,7 +34,9 @@ const OpponentPlayerBoxComponent = ({
   if (!player) return null;
 
   const resourceCount = Math.max(0, (player.resources?.length ?? 0) - (pendingPayout?.total ?? 0));
-  const devCount = player.devCards?.length ?? 0;
+  const liveHand = draws != null;
+  const liveDuel = liveHand && core?.players?.length === 2;
+  const devStack = getOpponentDevStack(player.devCards?.length ?? 0, draws ?? [], player.id, gameLogSeq);
   const isSeatWarning =
     presence?.status === "disconnected" || presence?.status === "idle";
   const discardLimit = core?.ruleset?.discardLimit ?? 7;
@@ -58,6 +67,7 @@ const OpponentPlayerBoxComponent = ({
         core={core}
         coreTopology={coreTopology}
         isMe={false}
+        revealHand={revealHand}
         turnRole={turnRole}
         turnTimer={turnTimer}
         knightDisplayOverride={knightDisplayOverride}
@@ -72,26 +82,33 @@ const OpponentPlayerBoxComponent = ({
           revealHand ? (
             <ReplayHandCards player={player} themeId={themeId} compact={compact} />
           ) : (
-            <ResizeRegion axis="width">
-              <div className="flex items-center gap-x-ui-3">
-                <div id={`p${player.id}-resources`}>
-                  <CardStack
-                    count={resourceCount}
-                    src={resCardBackIcon}
-                    alt="Resource cards"
-                    badgeTone={resourceBadgeTone}
-                    imageClassName="object-contain"
-                  />
-                </div>
-                <div id={`p${player.id}-devcards`}>
-                  <CardStack
-                    count={devCount}
-                    src={devCardBackIcon}
-                    alt="Dev cards"
-                  />
-                </div>
-              </div>
-            </ResizeRegion>
+            <div
+              className={`items-center gap-x-ui-3 ${liveDuel ? "grid justify-items-center" : "flex"}`}
+              data-live-hand={liveHand ? "" : undefined}
+              style={liveDuel ? { gridTemplateColumns: `repeat(2, ${DEFAULT_STACK_MAX_WIDTH}px)` } : undefined}
+            >
+              <ResizeRegion axis="width" className="relative" id={`p${player.id}-resources`}>
+                <CardStack
+                  count={resourceCount}
+                  src={RESOURCE_CARD_BACK_SRC}
+                  alt="Resource cards"
+                  badgeTone={resourceBadgeTone}
+                  imageClassName="object-contain"
+                  resourceBack
+                  animateBadge={liveHand}
+                  outlineEmpty={liveDuel}
+                />
+              </ResizeRegion>
+              <ResizeRegion axis="width" className="relative" id={`p${player.id}-devcards`}>
+                <CardStack
+                  {...devStack}
+                  src={DEV_CARD_BACK_SRC}
+                  alt="Dev cards"
+                  animateBadge={liveHand}
+                  outlineEmpty={liveDuel}
+                />
+              </ResizeRegion>
+            </div>
           )
         }
       />

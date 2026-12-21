@@ -30,10 +30,10 @@ const duelPlayers = [
     fromDiceTotal: 85,
     devCards: [
       { turn: 15, cardType: "knight", held: false },
-      { turn: 17, cardType: "victoryPoint", held: true },
+      { turn: 17, cardType: "victoryPoint", held: true, eventIndex: 102 },
       { turn: 21, cardType: "yearOfPlenty", held: false },
-      { turn: 25, cardType: "victoryPoint", held: true },
-      { turn: 27, cardType: "roadBuilding", held: false },
+      { turn: 25, cardType: "victoryPoint", held: true, eventIndex: 164 },
+      { turn: 25, cardType: "roadBuilding", held: false, eventIndex: 165 },
       { turn: 31, cardType: "knight", held: true },
     ],
   },
@@ -211,14 +211,62 @@ export const FirstScreen = {
     const dialog = await screen.findByRole("dialog", { name: "Match stats" });
     const sheet = within(dialog);
     expect(sheet.getByRole("heading", { name: "MerryWheatXC wins 15–12" })).toBeVisible();
-    const overview = within(sheet.getByLabelText("Match overview"));
-    expect(overview.getByText("MerryWheatXC")).toBeVisible();
-    expect(overview.getByText("SettleGraph G23")).toBeVisible();
-
+    const moments = within(sheet.getByLabelText("Key moments"));
+    expect(within(sheet.getByRole("region", { name: "From dice" })).getByText("MerryWheatXC (85)")).toBeVisible();
     args.onWatchMoment.mockClear();
-    await userEvent.click(overview.getByRole("button", { name: /Watch decisive moment, turn 29/ }));
+    await userEvent.click(moments.getByRole("button", { name: /Watch T29/ }));
     expect(args.onWatchMoment).toHaveBeenCalledOnce();
     expect(args.onWatchMoment).toHaveBeenCalledWith(192);
+  },
+};
+
+export const DiceDetails = {
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement.ownerDocument.body);
+    const dice = within(await screen.findByRole("region", { name: "Dice" }));
+    const label = "7 rolled 6 times · 5.5 expected";
+    const seven = dice.getByRole("button", { name: label });
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+    await userEvent.hover(seven);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(label);
+    await userEvent.unhover(seven);
+    await waitFor(() => expect(screen.queryByRole("tooltip")).not.toBeInTheDocument());
+    await userEvent.tab();
+    seven.focus();
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(label);
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("tooltip")).not.toBeInTheDocument());
+    expect(seven).toHaveFocus();
+  },
+};
+
+export const DevCardTimeline = {
+  play: async ({ canvasElement, args }) => {
+    const screen = within(canvasElement.ownerDocument.body);
+    const region = await screen.findByRole("region", { name: "Dev cards" });
+    const card = within(region);
+    expect(card.getByText("MerryWheatXC (6)")).toBeVisible();
+    expect(card.getByText("SettleGraph G23 (6)")).toBeVisible();
+    expect(card.getByText("T1")).toBeVisible();
+    expect(card.getByText("T33")).toBeVisible();
+    const draw = await card.findByRole("button", { name: /Watch MerryWheatXC draw Victory Point, bought on turn 17/ });
+    await waitFor(() => {
+      const centre = element => element.getBoundingClientRect().left + element.getBoundingClientRect().width / 2;
+      const midpoint = (centre(card.getByText("T1")) + centre(card.getByText("T33"))) / 2;
+      expect(Math.abs(centre(draw) - midpoint)).toBeLessThan(10);
+    });
+    const first = card.getByRole("button", { name: /Victory Point, bought on turn 25, draw 1 of 2/ });
+    const second = card.getByRole("button", { name: /Road Building, bought on turn 25, draw 2 of 2/ });
+    region.scrollIntoView({ block: "center" });
+    await userEvent.hover(first);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Turn 25 · Victory Point");
+    await userEvent.unhover(first);
+    args.onWatchMoment.mockClear();
+    await userEvent.click(draw);
+    await userEvent.click(first);
+    await userEvent.click(second);
+    expect(args.onWatchMoment.mock.calls).toEqual([[102], [164], [165]]);
+    canvasElement.dataset.cardAssertions = "passed";
   },
 };
 
@@ -250,12 +298,17 @@ export const KeyMomentNavigation = {
     const screen = within(canvasElement.ownerDocument.body);
     const dialog = await screen.findByRole("dialog", { name: "Match stats" });
     const sheet = within(dialog);
-    const watch = sheet.getByRole("button", { name: /played Monopoly for 4 wheat/ });
+    const watch = within(sheet.getByLabelText("Key moments")).getByRole("button", { name: /played Monopoly for 4 wheat/ });
     args.onWatchMoment.mockClear();
     watch.focus();
     await userEvent.keyboard("{Enter}");
     expect(args.onWatchMoment).toHaveBeenCalledOnce();
     expect(args.onWatchMoment).toHaveBeenCalledWith(113);
+    const pin = sheet.getByRole("button", { name: /Replay turn 18 .*played Monopoly/ });
+    pin.focus();
+    await userEvent.keyboard("{Enter}");
+    expect(args.onWatchMoment).toHaveBeenCalledTimes(2);
+    expect(args.onWatchMoment).toHaveBeenLastCalledWith(113);
     expect(sheet.getByRole("heading", { name: "MerryWheatXC wins 15–12" })).toBeVisible();
   },
 };

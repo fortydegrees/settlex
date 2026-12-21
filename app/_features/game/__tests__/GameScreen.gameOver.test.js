@@ -59,19 +59,6 @@ describe("GameScreen game over", () => {
     expect(displayModelContents).toContain("Resignation");
   });
 
-  it("tracks winner confetti outside the modal so reopening results does not replay it", () => {
-    const contents = fs.readFileSync(screenPath, "utf8");
-
-    expect(contents).toContain("winnerConfettiSeenRef");
-    expect(contents).toContain("winnerConfettiSeenRef.current = false");
-    expect(contents).toMatch(
-      /shouldFireConfetti=\{\s*!isReplay &&\s*isWinner &&\s*!winnerConfettiSeenRef\.current\s*\}/
-    );
-    expect(contents).toMatch(
-      /onConfettiFired=\{\(\) => \{\s*winnerConfettiSeenRef\.current = true;\s*\}\}/
-    );
-  });
-
   it("wires a shared resign confirm dialog", () => {
     const contents = fs.readFileSync(screenPath, "utf8");
     expect(contents).toContain("ResignConfirmDialog");

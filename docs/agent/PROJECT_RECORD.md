@@ -1,5 +1,52 @@
 # Project record and provenance
 
+## 20 December 2026 — First replay reveal
+
+At a live finish, a winning road, settlement or city settles for half a
+second before the music starts and a gold glow travels from that piece
+through the winner’s other pieces. The game prepares the viewer’s sound
+during placement. A winning development card purchase or Largest Army
+claim gets the same pause after the card or award lands. Only the buyer
+sees the drawn card. A winning knight plays through for everyone even
+though the game ends before a robber move. The log waits to announce the
+outcome until the animation finishes. Card wins radiate from the centre,
+as do resignations, which have no extra pause.
+The winner’s visible portrait shines as the wave settles. On the winner’s
+screen the final chime sends gold confetti from that portrait. The clock
+follows sound playback. Muted games use the same timing. The result
+fades in as the glow settles. Confetti continues falling behind the card
+for about a second. Reduced motion and hidden tabs skip the celebration.
+Reopening Results and seeking in a replay never trigger it.
+
+On desktop, Results, Stats, Exit and the collapsed Replay header start
+fading in with the result and take one second. The dialog keeps focus.
+Dismissing it expands Replay at the usual speed, starting at the last event.
+Later visits to Results preserve the player's panel choice. Phones keep
+the compact tray on dismissal.
+
+## 19 December 2026 — Postgame actions
+
+Results, Stats and Exit stay at the top right with the replay panel minimised.
+Results reopens the standings and actions for the next game. Exit goes home.
+The stats sheet opens from Stats, the Results card or the replay panel
+footer, even with the chart collapsed. Dismissing stats
+returns focus to the shortcut used, or to Results if opened from the card.
+Choosing a moment returns to the replay at that event.
+
+Completed replays keep the small result card mounted so its victory point
+icons load before opening. The card starts moving with the shared backdrop.
+Hidden charts wait for the card to finish opening unless requested sooner.
+
+Play again uses the original seat and match type. It requeues ranked players,
+opens the bot picker or returns custom players to their original lobby after
+the server confirms the room. The only link below the buttons is Back home.
+Dismissing the live result opens the replay at the final event. Replay
+preparation and retry appear on the board. Closing a reopened result keeps
+the current event. Changing perspective grants no actions.
+
+A separately opened archive uses Exit on the toolbar and keeps Return to
+lobby where available.
+
 ## 16 December 2026 — Match openings and board lettering
 
 The layout holds a fresh match opening in memory across the route change.
@@ -103,6 +150,51 @@ Tiles, ports and chart keys keep the theme's symbols. During a payout the
 first resource from each hex briefly replaces its printed symbol so a city
 producing two resources only shows two. The symbol returns as the resources
 leave, fade in place with reduced motion or are interrupted.
+
+## 16 December 2026 — Results and Match stats
+
+`PostgameReview` loads Results and Match stats together. The read-only
+stats grid can prepare while Results is open. The dialogs crossfade in
+place over one backdrop, which stays mounted if the switch is interrupted.
+Reduced motion makes the switch immediate. Base UI owns focus and dismissal.
+
+Closing stats returns to the replay at its current event. After a live win
+it starts at the finish, waiting for the archive if necessary. The
+Results button reopens the winner card. The replay panel has direct access
+to stats.
+
+## 15 December 2026 — postgame navigation and recorded scores
+
+The result and match stats remain separate dialogs over one game board.
+`PostgameGameBoard` owns the replay position. Selecting a moment seeks to
+its recorded event. The timeline can be scrubbed to the end without
+interrupting a drag. Stepping through to the end of an archive still
+announces the winner once.
+
+Both charts share event links from `deriveMatchStats`. Stats covers the
+whole completed match. The replay graph includes victory cards only when
+hands are revealed and the recording identifies the cards at every point.
+For older imports, an award needs a matching logged action and a change of
+owner in that frame. A generic finish needs a verified score crossing the
+target before a build can be labelled the winning move.
+
+Imported Colonist recordings keep all original frames for statistics and
+diagnostics. Normal playback stops at logged actions, groups consequences
+from the same snapshot and skips decisions and observation updates. Event
+indices refer to playback positions. Frame indices still identify source
+snapshots. The development card timeline uses the purchase turn and links
+each card to its own recorded position, even for two draws on one turn.
+
+Migration `0021_replay_chat_turn.sql` adds a nullable turn to archived chat.
+The game server counts normal turn boundaries at message receipt, with zero
+for setup. The replay shows chat through the selected turn. Older messages
+remain visible because the moves have no wall-clock anchors for matching
+their timestamps. A replay without recorded chat disables the chat button
+without changing the player's saved preference for live matches.
+
+Play again offers the original room only when the live match has one. The
+server confirms the return. Ranked play and bot selection go through the
+homepage, which owns account checks, queue entry and opponent selection.
 
 ## 15 December 2026 — visible hover feedback and recovery
 

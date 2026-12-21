@@ -61,6 +61,7 @@ export const PlayerAvatarStats = ({
   core,
   coreTopology,
   isMe,
+  revealHand = false,
   turnRole = null,
   turnTimer = null,
   presence,
@@ -169,6 +170,7 @@ export const PlayerAvatarStats = ({
         <div className="player-avatar-stats__avatar flex w-20 items-center justify-center">
           <span className="flex relative">
             <div
+              data-seat-avatar={playerId}
               className={`settlehex-hud-avatar relative z-10 h-20 w-20 bg-gradient-to-t ring-4 flex justify-center items-center text-6xl ${
                 isSeatWarning ? "seat-disconnected-avatar" : ""
               } ${avatarColor} ${avatarClassName}`}
@@ -182,6 +184,7 @@ export const PlayerAvatarStats = ({
               core={core}
               playerId={playerId}
               isMe={isMe}
+              revealHand={revealHand}
               vpDisplayOverride={vpDisplayOverride}
             />
             {isSeatWarning && (

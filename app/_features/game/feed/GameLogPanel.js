@@ -239,7 +239,7 @@ const GameLogPanelComponent = ({
       autoScrollIdleMs={null}
       trackPanelInteraction
       contentWrapClassName="min-h-0 flex-1"
-      scrollClassName="feed-panel-scroll game-log-scroll"
+      scrollClassName={`feed-panel-scroll game-log-scroll${arrivalMode === "quiet" ? " scroll-py-ui-5" : ""}`}
       fadeClassName="feed-panel-fade game-log-fade"
       entryClassName="feed-panel-entry"
       contentClassName="settlehex-ui-log-list type-body-small py-ui-2"

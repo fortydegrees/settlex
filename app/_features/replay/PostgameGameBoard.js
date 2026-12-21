@@ -1,17 +1,16 @@
 "use client";
 
 import {
-  Fragment,
   createElement as h,
   useCallback,
   useEffect,
   useMemo,
   useReducer,
   useState,
-  lazy,
   useRef,
 } from "react";
 import { GameScreenWithEffects } from "../game/GameScreen";
+import { readStoredThemeId } from "../theme/readStoredThemeId";
 import { registerMatchUnloadWarning } from "../matches/room/matchUnloadWarning.js";
 import { ReplayPanel } from "./components/ReplayPanel";
 import {
@@ -21,6 +20,8 @@ import {
 } from "./replayClientState";
 import {
   buildReplayGameScreenProps,
+  getReplayLogEntries,
+  getReplayTranscript,
 } from "./replayGameScreenProps";
 import {
   createReplayActivationState,
@@ -37,15 +38,16 @@ import {
 } from "./replayTimeline";
 import { usePostgameRatingResult } from "./usePostgameRatingResult";
 import { usePostgameReplayPayload } from "./usePostgameReplayPayload";
+import { useReplayKeyRepeat } from "./useReplayKeyRepeat";
+import { deriveMatchStats } from "../../../lib/replays/deriveMatchStats";
+import { getRevealedScores } from "./replayReview";
 import { deriveProductionAnalysis } from "../../../lib/replays/deriveProductionAnalysis.js";
 import {
   buildSettleGraphAnalysisView,
   indexSettleGraphAnalysis,
 } from "./settleGraphAnalysisView";
-
-import { LazyDialog } from "../../ui/LazyDialog";
-
-const ReplayMatchStats = lazy(() => import("./ReplayMatchStats"));
+import { PostgameReview } from "../game/dialogs/PostgameReview";
+import { usePostgameNavigation } from "../game/dialogs/usePostgameNavigation";
 
 const buildReplayMatchData = (participants = []) =>
   participants.map((participant) => ({
@@ -82,7 +84,6 @@ export function PostgameGameBoard(props) {
     initialReplayPayload = null,
     initialPerspectivePlayerID = null,
     initialFrameIndex = 0,
-    onReplayLibraryOpen = null,
     showReplayDiagnostics = false,
     showReplayAnalysis = false,
   } = props;
@@ -108,6 +109,11 @@ export function PostgameGameBoard(props) {
   const liveGameOver = Boolean(
     bgioProps.ctx?.gameover ?? bgioProps.G?.core?.gameOver
   );
+  // Prepare the archive immediately, but reveal its controls on the same
+  // beat as the result, after the live board finishes presenting the win.
+  const [revealedFinish, setRevealedFinish] = useState(null);
+  const onLiveResult = useCallback(() => setRevealedFinish(replayIdentityKey), [replayIdentityKey]);
+  const previewFinish = liveGameOver && revealedFinish === replayIdentityKey;
   const livePlayerID = bgioProps.playerID;
   useEffect(() => registerMatchUnloadWarning(window, {
     playerID: livePlayerID,
@@ -153,8 +159,9 @@ export function PostgameGameBoard(props) {
       buildReplayTimeline({
         frames: safeFrames,
         participants: replay?.participants ?? [],
+        logOnly: replay?.metadata?.source === "colonist" && !showReplayDiagnostics,
       }),
-    [replay?.participants, safeFrames]
+    [replay?.participants, safeFrames, replay?.metadata?.source, showReplayDiagnostics]
   );
   // Prototype analysis: engine-priced dice luck and production. Dev surfaces
   // opt in; computed once per archive (about half a millisecond per roll).
@@ -174,10 +181,6 @@ export function PostgameGameBoard(props) {
   const replayMatchData = useMemo(
     () => buildReplayMatchData(replay?.participants ?? []),
     [replay?.participants]
-  );
-  const chatMessages = useMemo(
-    () => buildReplayChatMessages(replay?.chatMessages ?? []),
-    [replay?.chatMessages]
   );
   const archivedInitialEventIndex = getReplayEventIndexForFrame(initialFrameIndex, timeline.events);
   const [session, dispatch] = useReducer(
@@ -214,6 +217,7 @@ export function PostgameGameBoard(props) {
         identityKey: replayIdentityKey,
         eventIndex: archivedMode ? archivedInitialEventIndex : 0,
       };
+  const replayTranscript = useMemo(() => getReplayTranscript(timeline), [timeline]);
   const activationReady =
     activation.identityKey === replayIdentityKey && activation.replayActive;
   const payloadReadyForIdentity =
@@ -267,18 +271,36 @@ export function PostgameGameBoard(props) {
     },
     [seekReplayEvent, timeline.logEventIndexByKey]
   );
-  const [statsIdentity, setStatsIdentity] = useState(null);
+  // Both charts use the exact same event targets. Derive once per complete
+  // archive, independently of the cursor, perspective and dialog visibility.
+  const review = useMemo(() => {
+    if (!payloadReadyForIdentity || !replay || !isComplete || !safeFrames.length) return null;
+    return {
+      stats: deriveMatchStats({ match: replay.match, participants: replay.participants, frames: safeFrames, timeline }),
+      scores: getRevealedScores(timeline),
+    };
+  }, [payloadReadyForIdentity, replay, isComplete, safeFrames, timeline]);
+  const navigation = usePostgameNavigation({
+    identity: replayIdentityKey,
+    matchID: archivedMode ? archivedMatchID : bgioProps.matchID,
+    livePlayerID: liveGameOver ? livePlayerID : null,
+    returnMatchID: props.returnMatchID,
+    isPublicMatchmaking: bgioProps.isPublicMatchmaking,
+    botMatch: bgioProps.isBotMatch,
+  });
+  const confirmingAlerts = Boolean(navigation.confirm);
+  const statsControls = useRef(null);
   const replaySeekRef = useRef(null);
-  const replayTrayTriggerRef = useRef(null);
-  const focusWatchedMoment = useRef(false);
-  const statsOpen = statsIdentity === replayIdentityKey && isComplete;
+  const replayPanelTriggerRef = useRef(null);
+  const statsReturnFocus = useRef(null);
+  const statsTriggerRef = useRef(null);
   const replayEntry = useRef(null);
   const cancelQueuedReplay = () => dispatchActivation({ type: "cancelRequest", identityKey: replayIdentityKey });
-  const openMatchStats = (camera, themeId) => {
-    cancelQueuedReplay();
-    focusWatchedMoment.current = false;
-    replayEntry.current = { identityKey: replayIdentityKey, camera, themeId };
-    setStatsIdentity(replayIdentityKey);
+  const openMatchStats = (camera, themeId, launcher) => {
+    if (activation.intentPending) cancelQueuedReplay();
+    statsReturnFocus.current = launcher;
+    if (!replayActive) replayEntry.current = { ...replayEntry.current, identityKey: replayIdentityKey, camera };
+    statsControls.current?.open(themeId);
   };
   const handleOpenReplay = useCallback((options = {}) => {
     replayEntry.current = { ...options, identityKey: replayIdentityKey };
@@ -341,13 +363,21 @@ export function PostgameGameBoard(props) {
     timeline.events.length,
   ]);
 
+  const allowKeyStep = useReplayKeyRepeat();
   useEffect(() => {
-    if (!replayActive || displaySession.resultsOpen || statsOpen) return undefined;
+    if (!replayActive || displaySession.resultsOpen || confirmingAlerts) return undefined;
     const handleKeyDown = (event) => {
       const target = event.target;
+      // Dismissing a review restores focus to one of these buttons. Arrow
+      // keys should resume playback without requiring a click on the board.
+      const reviewTrigger = target === statsTriggerRef.current ||
+        target === replayPanelTriggerRef.current || target?.hasAttribute?.("data-replay-results-trigger");
       if (
+        statsControls.current?.isOpen ||
+        event.defaultPrevented ||
         target?.isContentEditable ||
-        ["INPUT", "TEXTAREA", "SELECT", "BUTTON"].includes(target?.tagName)
+        ["INPUT", "TEXTAREA", "SELECT"].includes(target?.tagName) ||
+        (target?.tagName === "BUTTON" && !reviewTrigger)
       ) {
         return;
       }
@@ -355,6 +385,7 @@ export function PostgameGameBoard(props) {
       const keyboardAction = getReplayKeyboardAction(event);
       if (!keyboardAction) return;
       event.preventDefault();
+      if (!allowKeyStep(event)) return;
       if (keyboardAction === "previousEvent") previousEvent();
       if (keyboardAction === "nextEvent") nextEvent();
       if (keyboardAction === "previousTurn") previousTurn();
@@ -363,10 +394,22 @@ export function PostgameGameBoard(props) {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [nextEvent, nextTurn, previousEvent, previousTurn, replayActive, displaySession.resultsOpen, statsOpen]);
+  }, [allowKeyStep, nextEvent, nextTurn, previousEvent, previousTurn, replayActive, displaySession.resultsOpen, confirmingAlerts]);
 
   const currentEvent =
     timeline.events[displaySession.eventIndex] ?? timeline.events[0] ?? null;
+  const chatTurn = replay?.chatMessages?.length ? currentEvent?.displayTurn : null;
+  const chatMessages = useMemo(
+    () => buildReplayChatMessages(replay?.chatMessages ?? [], chatTurn ?? Infinity),
+    [replay?.chatMessages, chatTurn]
+  );
+  // All gameplay rows are seekable throughout the replay. Only table talk
+  // enters/leaves the transcript when the cursor crosses a remark.
+  const lastRemark = currentEvent?.visibleLogEntries?.findLastIndex(entry => entry?.type === "table:talk") ?? -1;
+  const logViewerId = displaySession.revealAllHands ? null : displaySession.perspectiveId;
+  const replayLogEntries = useMemo(() => getReplayLogEntries(
+    replayTranscript, lastRemark + 1, logViewerId, displaySession.revealAllHands
+  ), [replayTranscript, lastRemark, logViewerId, displaySession.revealAllHands]);
   const matchID =
     replay?.match?.bgioMatchId ?? replay?.match?.replayId ?? bgioProps.matchID;
   const entry = replayEntry.current?.identityKey === replayIdentityKey ? replayEntry.current : null;
@@ -374,7 +417,7 @@ export function PostgameGameBoard(props) {
     ? {
         ...buildReplayGameScreenProps({
           event: currentEvent,
-          logEntries: timeline.events.at(-1)?.visibleLogEntries ?? [],
+          replayLogEntries,
           perspectiveId: displaySession.perspectiveId,
           revealAllHands: displaySession.revealAllHands,
           matchID,
@@ -382,11 +425,12 @@ export function PostgameGameBoard(props) {
           resultsOpen: displaySession.resultsOpen,
           isComplete,
         }),
-        replayFinalState: isComplete ? timeline.events.at(-1)?.state : null,
+        replayLastState: timeline.events.at(-1)?.state,
         resultViewerId: archivedMode ? initialPerspectivePlayerID : bgioProps.playerID,
         resultEndReason: replay?.match?.endReason,
         ratingResult,
         chatMessages,
+        replayChatUnavailable: !replay?.chatMessages?.length,
         initialBoardCamera: entry?.camera,
         focusResultPillOnEntry: Boolean(entry?.startAtResult && entry.eventIndex == null),
         onReplayResultsOpen: () => dispatch({ type: "openResults" }),
@@ -400,6 +444,7 @@ export function PostgameGameBoard(props) {
     : {
         ...bgioProps,
         ratingResult,
+        onLiveResult,
         postgameReplayStatus: replayPayloadStatus,
         onWatchReplay: handleOpenReplay,
         queuedReplayStatus: activation.intentPending && activation.identityKey === replayIdentityKey
@@ -448,45 +493,59 @@ export function PostgameGameBoard(props) {
   }
 
   return h(
-    Fragment,
-    null,
-    h(GameScreenWithEffects, {
-      ...displayProps,
-      returnMatchID: props.returnMatchID,
-      ...(replayActive ? { replayAnalysisOverlay } : {}),
-      matchStatsOpen: statsOpen,
-      onMatchStatsOpen: openMatchStats,
-      onCancelQueuedReplay: cancelQueuedReplay,
-    }),
-    h(LazyDialog, {
-      component: ReplayMatchStats,
-      open: statsOpen,
-      replay: payloadReadyForIdentity ? replay : null,
-      frames: safeFrames,
-      timeline,
-      themeId: entry?.themeId,
+    PostgameReview,
+    {
+      controls: statsControls,
+      enabled: isComplete,
+      navigation,
+      preload: isComplete && (liveGameOver || archivedMode),
+      identity: replayIdentityKey,
+      review,
+      session: replayActive ? displaySession : null,
+      onHideResult: () => dispatch({ type: "closeResults" }),
+      onStartReplay: () => handleOpenReplay({ startAtResult: true, camera: replayEntry.current?.camera }),
       status: replayPayloadStatus === "idle" ? "loading" : replayPayloadStatus,
       onRetry: retryReplayPayload,
-      onClose: () => setStatsIdentity(null),
-      finalFocus: () => focusWatchedMoment.current ? replaySeekRef.current ?? replayTrayTriggerRef.current ?? false : undefined,
+      finalFocus: () => {
+        if (confirmingAlerts) return false;
+        const launcher = statsReturnFocus.current;
+        if (launcher?.isConnected) return launcher;
+        return replayPanelTriggerRef.current ?? false;
+      },
       onWatchMoment: (eventIndex) => {
-        focusWatchedMoment.current = true;
-        setStatsIdentity(null);
+        // A moment closes the phone tray, taking its slider out of the tab order.
+        statsReturnFocus.current = displaySession.mobilePanelOpen
+          ? replayPanelTriggerRef.current : replaySeekRef.current;
         if (replayActive) dispatch({ type: "watchMoment", eventIndex });
         else handleOpenReplay({ startAtResult: true, eventIndex, camera: replayEntry.current?.camera });
       },
+    },
+    h(GameScreenWithEffects, {
+      ...displayProps,
+      // Keep the live finish actions when a player reviews their own game.
+      // A separately opened archive already has Exit in the replay toolbar.
+      postgameNavigation: { ...navigation, showHomeInResults: !archivedMode },
+      ...(replayActive ? { replayAnalysisOverlay } : {}),
+      onMatchStatsOpen: openMatchStats,
+      onCancelQueuedReplay: cancelQueuedReplay,
     }),
-    replayActive && !displaySession.resultsOpen
+    // Keep the same desktop disclosure behind the winner and through the
+    // hand-off. A pending request uses the toolbar's loading/retry slot instead.
+    replayActive || (previewFinish && !displayProps.queuedReplayStatus)
       ? h(ReplayPanel, {
+          preview: !replayActive,
           replaySeekRef,
-          replayTrayTriggerRef,
+          replayPanelTriggerRef,
+          statsTriggerRef,
+          onStats: isComplete ? () => openMatchStats(null, readStoredThemeId(), statsTriggerRef.current) : undefined,
+          moments: review?.stats.keyMoments,
+          revealedScores: review?.scores,
           timeline,
-          currentEvent,
+          currentEvent: replayActive ? currentEvent : payloadReadyForIdentity ? timeline.events.at(-1) : null,
           currentEventIndex: displaySession.eventIndex,
           perspectiveId: displaySession.perspectiveId,
           revealAllHands: displaySession.revealAllHands,
           victoryTarget,
-          onLibraryOpen: onReplayLibraryOpen,
           replayMetadata: replay?.metadata,
           showDiagnostics: showReplayDiagnostics,
           analysis: productionAnalysis,
@@ -501,12 +560,15 @@ export function PostgameGameBoard(props) {
                 ),
               }
             : null,
-          open: displaySession.panelOpen,
+          open: replayActive && displaySession.panelOpen,
           mobileOpen: displaySession.mobilePanelOpen,
           chartOpen: displaySession.chartOpen,
           onOpenChange: (open) => dispatch({ type: "setPanelOpen", open }),
-          onMobileOpenChange: (open) =>
-            dispatch({ type: "setMobilePanelOpen", open }),
+          onMobileOpenChange: (open) => {
+            if (!displaySession.resultsOpen && !statsControls.current?.isOpen && !confirmingAlerts) {
+              dispatch({ type: "setMobilePanelOpen", open });
+            }
+          },
           onChartOpenChange: (open) =>
             dispatch({ type: "setChartOpen", open }),
           onPerspectiveChange: (perspectiveId) =>
@@ -517,7 +579,7 @@ export function PostgameGameBoard(props) {
           onNextEvent: nextEvent,
           onPreviousTurn: previousTurn,
           onNextTurn: nextTurn,
-          onSeek: seekReplayEvent,
+          onSeek: (eventIndex) => dispatch({ type: "scrub", eventIndex }),
         })
       : null
   );

@@ -362,9 +362,12 @@ describe("devCardPlay runner", () => {
       expect(layer.children).toHaveLength(1);
       expect(layer.children[0].style.filter).toContain("drop-shadow");
 
-      run({ ...payload, phase: "resolve" });
+      const resolved = { ...payload, phase: "resolve" };
+      const onAwardComplete = vi.fn();
+      run({ payload: resolved, onAwardComplete });
 
-      expect(onResolveComplete).toHaveBeenCalled();
+      expect(onResolveComplete).toHaveBeenCalledWith(resolved, onAwardComplete);
+      expect(onAwardComplete).not.toHaveBeenCalled();
       expect(actorStore.current.has(getDevCardPlayActorKey(payload))).toBe(false);
     } finally {
       if (previousDocument === undefined) {

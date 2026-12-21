@@ -1,5 +1,5 @@
 "use client";
-import { readBrowserStorage, writeBrowserStorage } from "../../../lib/client/browserStorage.js";
+import { writeBrowserStorage } from "../../../lib/client/browserStorage.js";
 import { AUDIO_MUTE_STORAGE_KEY, readStoredMute } from "../../../lib/client/audio.js";
 import { usePendingMove } from "./model/usePendingMove";
 import { getBoardPlayerAction, getPlacementInputFrame, getTurnInteractionFrame } from "./model/turnInteractionFrame";
@@ -46,7 +46,7 @@ import { PostgameResultsButton } from "./dialogs/PostgameResultsButton";
 import { getOpponentHudLayout } from "./hud/opponentHudLayout";
 import { mergeVisibleLogEntries } from "../matches/presence/disconnectPresence";
 import {
-  buildDevCardBuyTransfer,
+  presentDevCardPurchase,
   buildDiscardTransfers,
   buildMaritimeTradeTransfers,
   getMaritimeTradeEffectId,
@@ -75,6 +75,7 @@ import { MobileMetaFeedTrigger, MobilePlayerCockpit } from "./hud/MobilePlayerCo
 import { MobileMatchMenu } from "./hud/MobileMatchMenu";
 import { OpponentPlayerBox } from "./hud/OpponentPlayerBox";
 import { LeftMetaRail } from "./feed/LeftMetaRail";
+import { isReplayChatUnavailable } from "./feed/chatMessages";
 import { ChatMuteContext, useChatMutes } from "./feed/PlayerChatMenu";
 import { AvatarReactionProvider } from "./reactions/AvatarReactions";
 import { StatusBanner } from "../../ui/StatusBanner";
@@ -83,14 +84,10 @@ import { ResignConfirmDialog } from "./dialogs/ResignConfirmDialog";
 import { readResourceDisplay, ResourceDisplayContext, ResourceDrawerPreview, saveResourceDisplay } from "./hud/resourceDisplay";
 import { GameRulesDialog, GameSettingsDialog } from "./dialogs/GameInfoDialogs";
 import { LazyDialog } from "../../ui/LazyDialog";
-import {
-  runGameOverLobbyAction,
-  shouldResumeMatchAlertsForAction,
-  shouldOfferMatchAlertResume,
-} from "./dialogs/gameOverAlertLifecycle.js";
 import { GameEffects } from "./effects/GameEffects";
 import { LowTimerCue } from "./hud/LowTimerCue";
 import { createEffectBus } from "./effects/EffectBus";
+import { playGameFinishTransition, watchWinningCard } from "./effects/gameFinishTransition";
 import { createResourceDistributionRunner } from "./effects/resourceDistribution";
 import { syncResourceFlightDisplay } from "./effects/resourceFlight";
 import { createPieceHandoff, createPiecePlacementRunner } from "./effects/placePiece";
@@ -128,10 +125,8 @@ import {
 import { IconButton } from "../../ui/IconButton";
 import { Tooltip, TooltipProvider } from "../../ui/Tooltip";
 import { Howler } from "howler";
-import {
-  SETTLEHEX_THEME_STORAGE_KEY,
-  resolveThemeId,
-} from "../theme/themes";
+import { SETTLEHEX_THEME_STORAGE_KEY } from "../theme/themes";
+import { readStoredThemeId } from "../theme/readStoredThemeId";
 import { SETTLEHEX_TABLE_BACKGROUND } from "../theme/backgrounds";
 import { TurnTableGlow } from "./hud/TurnTableGlow";
 import {
@@ -152,13 +147,8 @@ import { useMatchClockAndPresence } from "../matches/presence/useMatchClockAndPr
 import { selectPresentedTimer } from "../matches/presence/timerSnapshot";
 import { resolveStageKey } from "../../../server/stagePolicy";
 import { useIdleAcknowledgement } from "../matches/presence/useIdleAcknowledgement";
-
-let gameOverModalPromise;
-const loadGameOverModal = () =>
-  (gameOverModalPromise ??= import("./dialogs/GameOverModal"));
-const LazyGameOverModal = React.lazy(() =>
-  loadGameOverModal().then((module) => ({ default: module.GameOverModal }))
-);
+import { loadPostgameDialogs, ResultDialog } from "./dialogs/PostgameReview";
+import { REPLAY_RAIL_MIN_WIDTH } from "../replay/components/replayPanelLayout";
 
 let postgameOverlayPromise;
 const loadPostgameOverlay = () =>
@@ -180,24 +170,13 @@ const LazyDevCardPurchaseReveal = React.lazy(() =>
 
 const loadDeferredGameSurfaces = () =>
   Promise.all([
-    loadGameOverModal(),
+    loadPostgameDialogs(),
     loadPostgameOverlay(),
     loadDevCardPurchaseReveal()
   ]);
 
 const topUtilityButtonClassName =
   "settlehex-ui-game-utility h-10 w-10 sm:h-12 sm:w-12";
-
-const readStoredThemeId = () => {
-  if (typeof window === "undefined") return resolveThemeId(null);
-  try {
-    return resolveThemeId(
-      readBrowserStorage(window.localStorage, SETTLEHEX_THEME_STORAGE_KEY)
-    );
-  } catch (err) {
-    return resolveThemeId(null);
-  }
-};
 
 function capturePlentyOrigins(effectId) {
   const origins = new Map();
@@ -238,6 +217,14 @@ export function GameScreen(bgioProps) {
   const activeDevCardReveal = devCardPurchase?.cardType ? devCardPurchase : null;
   const pendingDevCardReveal = activeDevCardReveal ? null : devCardPurchase;
   const [landingReveal, setLandingReveal] = useState(null);
+  const [opponentDraws, setOpponentDraws] = useState([]);
+  const [winningCard, setWinningCard] = useState(null);
+  const holdWinningCard = useCallback((payload) => {
+    const card = { payload, settled: false };
+    setWinningCard(card);
+    return () => setWinningCard(current => current === card ? { ...card, settled: true } : current);
+  }, []);
+  const waitingForCard = winningCard?.settled === false;
   const [tradeDrawer, setTradeDrawer] = useState(null); // { key, preset, openedAfterLogId }
   const tradeOpenCount = useRef(0);
   const closeTradeDrawer = useCallback(() => setTradeDrawer(null), []);
@@ -255,12 +242,10 @@ export function GameScreen(bgioProps) {
       saveResourceDisplay(display);
     }
   };
-  const [showGameOverModal, setShowGameOverModal] = useState(false);
+  const [resultView, setResultView] = useState(null);
+  const showGameOverModal = resultView !== null;
   const [showPostgame, setShowPostgame] = useState(false);
-  const [matchAlertResumeChecked, setMatchAlertResumeChecked] = useState(true);
-  const [lobbyReturnError, setLobbyReturnError] = useState("");
-  const [matchAlertResumeError, setMatchAlertResumeError] = useState("");
-  const [matchAlertResumePending, setMatchAlertResumePending] = useState(false);
+  const navigation = bgioProps.postgameNavigation ?? { exit: () => { window.location.href = "/"; } };
   const [showResignConfirm, setShowResignConfirm] = useState(false);
   const [showGameSettings, setShowGameSettings] = useState(false);
   const [showGameRules, setShowGameRules] = useState(false);
@@ -273,7 +258,6 @@ export function GameScreen(bgioProps) {
   const resultPillButtonRef = useRef(null);
   const openReplayAfterClose = useRef(false);
   const replayEntryFocused = useRef(false);
-  const winnerConfettiSeenRef = useRef(false);
   const hasSeenTransportConnectionRef = useRef(false);
   const boardRef = useRef(null);
   const effectLayerRef = useRef(null);
@@ -315,9 +299,10 @@ export function GameScreen(bgioProps) {
   if (!robberStealGateRef.current) robberStealGateRef.current = createRobberStealGate();
   const effectsBus = useMemo(() => createEffectBus(), []);
   const { width, height, isMeasured } = useWindowSize();
-  // Replay's side panel only has a reserved HUD lane from lg upwards.
-  const isPhoneLayout = width > 0 && width < (bgioProps.isReplay === true ? 1024 : 640);
-  const boardLayoutReservedHeight = isPhoneLayout ? 0 : undefined;
+  const isPhoneLayout = width > 0 && width < (bgioProps.isReplay === true ? REPLAY_RAIL_MIN_WIDTH : 640);
+  // In a compact replay, leave room above and below for the two visible hands.
+  const boardLayoutReservedHeight = !isPhoneLayout ? undefined
+    : bgioProps.isReplay ? Math.min(380, height * 0.67) : 0;
   const leftMetaRailLayoutInset = 0;
 
   useEffect(() => {
@@ -343,6 +328,7 @@ export function GameScreen(bgioProps) {
   const playfieldCenterOffsetX = 0;
   const moves = bgioProps.moves;
   const isReplay = bgioProps.isReplay === true;
+  const chatDisabled = isReplayChatUnavailable(bgioProps);
   const onWatchReplay = bgioProps.onWatchReplay;
   const onReplayMobileMetaPanelOpen =
     bgioProps.onReplayMobileMetaPanelOpen;
@@ -359,12 +345,13 @@ export function GameScreen(bgioProps) {
 
   const handleMobileMetaPanelChange = useCallback(
     (panelId) => {
+      if (panelId === "chat" && chatDisabled) return;
       setMobileMetaPanel(panelId);
       if (isReplay && panelId) {
         onReplayMobileMetaPanelOpen?.();
       }
     },
-    [isReplay, onReplayMobileMetaPanelOpen]
+    [isReplay, chatDisabled, onReplayMobileMetaPanelOpen]
   );
 
   useEffect(() => {
@@ -480,14 +467,20 @@ export function GameScreen(bgioProps) {
     ]
   );
   const { mergedMatchData, nameMap, emojiMap, effectiveColorByPlayerId, playerViewMap, player, logPlayerMap, isWinner } = displayModel;
-  const resultCore = bgioProps.replayFinalState?.G?.core ?? core;
-  const resultGameOver = bgioProps.replayFinalState?.ctx?.gameover ?? resultCore?.gameOver ?? gameOverState;
-  const resultModel = useMemo(() => resultCore === core ? displayModel : buildGameScreenDisplayModel({
-    core: resultCore, playerID, gameOverState: resultGameOver, isGameOver: Boolean(resultGameOver),
-    matchData: bgioProps.matchData, matchMetadata: bgioProps.matchMetadata,
-  }), [core, resultCore, displayModel, playerID, resultGameOver, bgioProps.matchData, bgioProps.matchMetadata]);
-  const { winnerId, winnerName, winnerVP, scoreboard, gameOverReasonText, postgameSummary } = resultModel;
+  // Names, colours and board topology belong to the recording. Keeping these
+  // independent of the shown position lets the whole transcript stay in place.
+  const lastState = bgioProps.replayLastState;
   const resultViewerId = isReplay ? bgioProps.resultViewerId : playerID;
+  const lastGameOver = lastState?.ctx?.gameover ?? lastState?.G?.core?.gameOver;
+  const lastModel = useMemo(() => lastState ? buildGameScreenDisplayModel({
+    core: lastState.G?.core, playerID: resultViewerId, gameOverState: lastGameOver, isGameOver: Boolean(lastGameOver),
+    matchData: bgioProps.matchData, matchMetadata: bgioProps.matchMetadata,
+  }) : null, [lastState, lastGameOver, resultViewerId, bgioProps.matchData, bgioProps.matchMetadata]);
+  const showFinalState = lastState && bgioProps.replayCanShowResults;
+  const resultCore = showFinalState ? lastState.G?.core : core;
+  const resultGameOver = showFinalState ? lastGameOver : gameOverState;
+  const resultModel = showFinalState ? lastModel : displayModel;
+  const { winnerId, winnerName, winnerVP, scoreboard, gameOverReasonText, postgameSummary } = resultModel;
   const resultEndReason = bgioProps.resultEndReason ?? resultGameOver?.reason;
   const ratingResult = bgioProps.ratingResult;
   const matchResult = useMemo(() => resultGameOver ? getMatchResult({
@@ -506,70 +499,6 @@ export function GameScreen(bgioProps) {
     [mergedMatchData, playerID]
   );
   const hasBotOpponent = botOpponents.size > 0;
-  const opponentType = hasBotOpponent ? "bot" : "human";
-  const canOfferAlertResume = shouldOfferMatchAlertResume({
-    preference: matchAlerts.preference,
-    matchID,
-    opponentType,
-  });
-
-  useEffect(() => {
-    if (!showGameOverModal || !canOfferAlertResume) return;
-    setMatchAlertResumeChecked(true);
-    setMatchAlertResumeError("");
-    setMatchAlertResumePending(false);
-  }, [canOfferAlertResume, showGameOverModal]);
-
-  const returnMatchID = bgioProps.returnMatchID;
-  const returnToLobby = useCallback(async () => {
-    let destination = "/";
-    if (returnMatchID) {
-      const response = await fetch(`/api/matches/${encodeURIComponent(returnMatchID)}/return-to-lobby`, {
-        method: "POST", signal: AbortSignal.timeout(15_000),
-      });
-      const body = await response.json();
-      if (!response.ok) throw new Error(body?.error || "Couldn’t return to the lobby. Try again.");
-      if (body.lobbyId) destination = `/lobby/${encodeURIComponent(body.lobbyId)}`;
-    }
-    window.location.href = destination;
-  }, [returnMatchID]);
-
-  const attemptReturnToLobby = useCallback(async (action) => {
-    if (matchAlertResumePending) return;
-    setMatchAlertResumePending(true);
-    setMatchAlertResumeError("");
-    setLobbyReturnError("");
-
-    const result = await runGameOverLobbyAction({
-      shouldResume: shouldResumeMatchAlertsForAction({
-        action,
-        eligible: canOfferAlertResume,
-        checked: matchAlertResumeChecked,
-      }),
-      resumeMatchAlerts: matchAlerts.resume,
-      onLobby: returnToLobby,
-    });
-
-    if (!result.returnedToLobby) {
-      setMatchAlertResumeError(result.error ?? "");
-      setLobbyReturnError(result.lobbyError ?? "");
-      setMatchAlertResumePending(false);
-    }
-  }, [
-    canOfferAlertResume,
-    matchAlertResumeChecked,
-    matchAlertResumePending,
-    matchAlerts.resume,
-    returnToLobby,
-  ]);
-  const handleReturnToLobby = useCallback(
-    () => attemptReturnToLobby("return"),
-    [attemptReturnToLobby]
-  );
-  const handleRetryMatchAlertResume = useCallback(
-    () => attemptReturnToLobby("retry"),
-    [attemptReturnToLobby]
-  );
 
   useEffect(() => {
     const registration = getCurrentMatchAlertGameRegistration({
@@ -715,9 +644,9 @@ export function GameScreen(bgioProps) {
   const canonicalGameLogEntries = useMemo(
     () => {
       if (!Array.isArray(gameLog)) return [];
-      return isReplay ? gameLog : getVisibleGameLog(gameLog, pendingLogRows, devCardPurchase);
+      return isReplay ? gameLog : getVisibleGameLog(gameLog, pendingLogRows, devCardPurchase, waitingForCard);
     },
-    [gameLog, isReplay, pendingLogRows, devCardPurchase]
+    [gameLog, isReplay, pendingLogRows, devCardPurchase, waitingForCard]
   );
   const replayLogEntries = Array.isArray(bgioProps.replayLogEntries)
     ? bgioProps.replayLogEntries
@@ -739,9 +668,11 @@ export function GameScreen(bgioProps) {
     ]
   );
   const resultOpen = isReplay ? bgioProps.replayResultsOpen : showGameOverModal;
+  const desktopFinish = !isReplay && isGameOver && !!onWatchReplay &&
+    isMeasured && width >= REPLAY_RAIL_MIN_WIDTH && !isPhoneLayout;
   const showResultsButton = isReplay
-    ? bgioProps.replayCanShowResults !== false && !bgioProps.replayResultsOpen
-    : isGameOver && gameOverSeenRef.current && !showGameOverModal && !showPostgame;
+    ? bgioProps.replayCanShowResults !== false
+    : isGameOver && gameOverSeenRef.current && (desktopFinish || (!showGameOverModal && !showPostgame));
   useEffect(() => {
     const button = resultPillButtonRef.current;
     if (bgioProps.focusResultPillOnEntry && !replayEntryFocused.current && button) {
@@ -757,23 +688,26 @@ export function GameScreen(bgioProps) {
     const state = boardTransformRef.current?.instance?.transformState;
     return state ? { scale: state.scale, positionX: state.positionX, positionY: state.positionY } : null;
   };
-  const openStats = () => {
+  const openStats = (launcher = resultPillButtonRef.current) => {
     openReplayAfterClose.current = false;
-    if (bgioProps.onMatchStatsOpen) bgioProps.onMatchStatsOpen(readBoardCamera(), themeId);
-    else { setShowPostgame(true); setShowGameOverModal(false); }
+    // The live result is finished even if the archive is still being prepared
+    // when the player dismisses stats. The trophy reopens it.
+    if (!isReplay) setResultView(null);
+    if (bgioProps.onMatchStatsOpen) bgioProps.onMatchStatsOpen(readBoardCamera(), themeId, launcher);
+    else setShowPostgame(true);
   };
   const closeResult = () => {
     if (isReplay) bgioProps.onReplayResultsClose?.();
     else {
       openReplayAfterClose.current = true;
-      setShowGameOverModal(false);
+      setResultView(null);
     }
   };
   const reopenResult = () => {
     openReplayAfterClose.current = false;
     bgioProps.onCancelQueuedReplay?.();
     if (isReplay) bgioProps.onReplayResultsOpen?.();
-    else setShowGameOverModal(true);
+    else setResultView("review");
   };
   const clearBuildPickup = useCallback(() => {
     setBuildPickup(null);
@@ -801,10 +735,10 @@ export function GameScreen(bgioProps) {
     }
     return copyRect(dock?.getBoundingClientRect());
   }, []);
-  const startDevCardRevealFromEffect = useCallback((payload) => {
+  const startDevCardRevealFromEffect = useCallback((payload, onComplete) => {
     const pendingReveal = purchaseRef.current;
-    if (!pendingReveal || pendingReveal.cardType) return;
-    if (String(pendingReveal.playerId) !== String(payload.playerId)) return;
+    if (!pendingReveal || pendingReveal.cardType ||
+        String(pendingReveal.playerId) !== String(payload.playerId)) return onComplete?.();
 
     // On the first buy the bay stays closed through the reveal. The real
     // destination is measured after the hand has made room for the return.
@@ -812,11 +746,12 @@ export function GameScreen(bgioProps) {
       ?? pendingReveal.triggerRect;
     if (!payload.cardType || !destinationRect) {
       setDevCardPurchase(null);
-      return;
+      return onComplete?.();
     }
 
     setDevCardPurchase({
       ...pendingReveal,
+      onComplete,
       cardType: payload.cardType,
       confirmedAtMs: Date.now(),
       destinationRect,
@@ -845,16 +780,23 @@ export function GameScreen(bgioProps) {
       removeKnightDisplayOverride(current, String(payload.playerId))
     );
   }, []);
-  const emitLargestArmyAwardFromPayload = useCallback((payload) => {
+  const emitLargestArmyAwardFromPayload = useCallback((payload, onAwardComplete) => {
     if (payload?.cardType !== "knight") return;
     const nextOwnerId = payload.nextLargestArmyOwnerId;
-    if (!nextOwnerId) return;
-    if (String(nextOwnerId) !== String(payload.playerId)) return;
-    if (String(nextOwnerId) === String(payload.previousLargestArmyOwnerId)) return;
+    if (nextOwnerId == null || String(nextOwnerId) !== String(payload.playerId) ||
+        String(nextOwnerId) === String(payload.previousLargestArmyOwnerId)) return onAwardComplete?.();
 
     const baseEffectId = payload.effectId ?? `award:largest-army:${nextOwnerId}`;
+    if (onAwardComplete) {
+      const name = resolveAwardCue({
+        awardType: "largestArmy", playerId: nextOwnerId,
+        previousOwnerId: payload.previousLargestArmyOwnerId, viewerPlayerId: playerID,
+      });
+      if (name) effectsBus.emit({ type: "cue", payload: { name } });
+    }
     effectsBus.emit({
       type: "award:claim",
+      onComplete: onAwardComplete,
       payload: {
         effectId: `${baseEffectId}:largest-army`,
         awardType: "largestArmy",
@@ -864,10 +806,10 @@ export function GameScreen(bgioProps) {
         debugReplay: Boolean(payload.debugReplay)
       }
     });
-  }, [effectsBus, effectiveColorByPlayerId]);
-  const handleDevCardPlayResolveComplete = useCallback((payload) => {
+  }, [effectsBus, effectiveColorByPlayerId, playerID]);
+  const handleDevCardPlayResolveComplete = useCallback((payload, onAwardComplete) => {
     releaseKnightDisplayFromPayload(payload);
-    emitLargestArmyAwardFromPayload(payload);
+    emitLargestArmyAwardFromPayload(payload, onAwardComplete);
   }, [
     emitLargestArmyAwardFromPayload,
     releaseKnightDisplayFromPayload
@@ -885,17 +827,18 @@ export function GameScreen(bgioProps) {
     }
   }, [bgioProps.G, isReplay, releaseKnightDisplayFromPayload]);
 
+  const waitingForLanding = isGameOver && landingPieces.size > 0;
+  const onLiveResult = bgioProps.onLiveResult;
   useEffect(() => {
     if (isReplay) {
       gameOverSeenRef.current = isGameOver;
-      setShowGameOverModal(false);
+      setResultView(null);
       setShowPostgame(false);
       return;
     }
     if (!isGameOver) {
       gameOverSeenRef.current = false;
-      winnerConfettiSeenRef.current = false;
-      setShowGameOverModal(false);
+      setResultView(null);
       setShowPostgame(false);
       return;
     }
@@ -903,20 +846,27 @@ export function GameScreen(bgioProps) {
       setShowPostgame(false);
       setPlayerAction(null);
       clearBuildPickup();
+      closeTradeDrawer();
+      if (waitingForCard) return watchWinningCard(() => setWinningCard(null));
       setDevCardPurchase(null);
       clearDevCardPlayActors();
-      closeTradeDrawer();
-      const reveal = () => {
-        gameOverSeenRef.current = true;
-        setShowGameOverModal(true);
-      };
-      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        const hold = window.setTimeout(reveal, 600);
-        return () => window.clearTimeout(hold);
-      }
-      reveal();
+      // A landing piece only joins the static board once its build completes.
+      if (waitingForLanding) return;
+      return playGameFinishTransition({
+        bus: effectsBus,
+        winnerId,
+        reason: resultEndReason,
+        afterCard: winningCard?.settled,
+        gameLog: latestGRef.current.gameLog,
+        onComplete: () => {
+          gameOverSeenRef.current = true;
+          setResultView("finish");
+          onLiveResult?.();
+        },
+      });
     }
-  }, [clearBuildPickup, clearDevCardPlayActors, closeTradeDrawer, isGameOver, isMeasured, isReplay, setDevCardPurchase]);
+  }, [clearBuildPickup, clearDevCardPlayActors, closeTradeDrawer, effectsBus, isGameOver, isMeasured,
+    isReplay, onLiveResult, resultEndReason, setDevCardPurchase, waitingForCard, waitingForLanding, winnerId, winningCard]);
 
   useEffect(() => {
     if (!isGameOver || !matchID || typeof window === "undefined") return;
@@ -933,6 +883,8 @@ export function GameScreen(bgioProps) {
   useEffect(() => {
     setReadySent(false);
     setShowConnectionBanner(false);
+    setWinningCard(null);
+    setOpponentDraws(current => current.length ? [] : current);
     setDevCardPurchase(null);
     releaseLogRows(null);
     clearDevCardPlayActors();
@@ -1108,6 +1060,12 @@ export function GameScreen(bgioProps) {
   );
   const frozenVpSnapshot =
     activeDevCardReveal?.vpSnapshot ?? pendingDevCardReveal?.vpSnapshot ?? null;
+  // Both seats keep their pre-award score until the token reaches its owner.
+  const hudProps = waitingForCard && winningCard.payload.cardType === "knight"
+    ? { ...bgioProps, G: { ...bgioProps.G, core: {
+        ...core, awards: { ...core.awards, largestArmyOwnerId: winningCard.payload.previousLargestArmyOwnerId },
+      } } }
+    : bgioProps;
   const revealInFlight = devCardPurchase && String(devCardPurchase.playerId) === String(playerRevealId);
   const incomingDevCard = revealInFlight && landingReveal === activeDevCardReveal
     ? landingReveal?.cardType : null;
@@ -1207,6 +1165,7 @@ export function GameScreen(bgioProps) {
   };
 
   const handleDevCardRevealComplete = useCallback(() => {
+    purchaseRef.current?.onComplete?.();
     setDevCardPurchase(null);
   }, [setDevCardPurchase]);
 
@@ -1278,6 +1237,14 @@ export function GameScreen(bgioProps) {
       }),
     [isPhoneLayout, isReplay, opponents, playerID, coreTurn?.pendingDiscards]
   );
+  const revealHands = isReplay && bgioProps.replayRevealAllHands === true;
+  const handStrip = isReplay && (isPhoneLayout || (displayedOpponents.length > 1 && revealHands));
+  const opponentRow = handStrip
+    ? "settlehex-ui-focus max-w-full flex-nowrap overflow-x-auto pb-ui-3"
+    : isReplay ? "w-full flex-wrap justify-center" : "";
+  const handStripSize = !revealHands ? "w-max pt-ui-5" : isPhoneLayout
+    ? "w-full max-w-md pt-ui-8"
+    : "w-full pt-ui-8";
   // During a seven the stage deadline belongs to everyone who owes a discard.
   const turnTimer = !isReplay && visibleTimerSnapshot && coreTurn?.phase !== "robberDiscard" &&
     visibleTimerSnapshot.stageKey !== "main:robberDiscard"
@@ -1310,7 +1277,7 @@ export function GameScreen(bgioProps) {
   );
   const spectatorMobileFeed = isPhoneLayout && !player && (
     <div className="pointer-events-auto w-[5.75rem] shrink-0 min-[400px]:w-[6.25rem]">
-      <MobileMetaFeedTrigger activePanel={mobileMetaPanel} onOpen={handleMobileMetaPanelChange} />
+      <MobileMetaFeedTrigger activePanel={mobileMetaPanel} chatDisabled={chatDisabled} onOpen={handleMobileMetaPanelChange} />
     </div>
   );
   const diceSeat = getDiceSeat(turnState, bottomOpponent?.id ?? playerID);
@@ -1519,24 +1486,14 @@ export function GameScreen(bgioProps) {
       devCardReveal: ({ layerRef, emitCue }) => {
         const transferRunner = createCardTransferRunner({
           getLayerEl: () => layerRef.current,
+          setOpponentDraws,
           resolveTransfers: (payload) => payload.transfers ?? [],
           emitCue,
           playWhileHidden: true,
           themeId
         });
 
-        return (event) => {
-          const payload = event?.payload;
-          if (!payload) return;
-          if (String(payload.playerId) === String(playerID)) {
-            startDevCardRevealFromEffect(payload);
-            return;
-          }
-          transferRunner({
-            ...payload,
-            transfers: buildDevCardBuyTransfer(payload)
-          });
-        };
+        return (event) => presentDevCardPurchase(event, playerID, startDevCardRevealFromEffect, transferRunner);
       },
       cardTransfer: ({ layerRef, emitCue, afterPaint }) => {
         const runner = createCardTransferRunner({
@@ -1634,7 +1591,7 @@ export function GameScreen(bgioProps) {
           playWhileHidden: true
         });
 
-        return (event) => runner(event?.payload);
+        return (event) => runner(event?.payload, event?.onComplete);
       },
       devCardPlay: ({ layerRef, emitCue, afterPaint }) => {
         const runner = createDevCardPlayRunner({
@@ -1981,7 +1938,9 @@ export function GameScreen(bgioProps) {
       ) : null}
 
       {showResultsButton && (
-        <PostgameResultsButton onShow={reopenResult} buttonRef={resultPillButtonRef}
+        <PostgameResultsButton onShow={reopenResult} buttonRef={resultPillButtonRef} onExit={navigation.exit}
+          liveFinish={desktopFinish}
+          onStats={bgioProps.onMatchStatsOpen ? event => openStats(event.currentTarget) : undefined}
           replayStatus={bgioProps.queuedReplayStatus} onRetry={bgioProps.onRetryReplay} />
       )}
 
@@ -1989,7 +1948,8 @@ export function GameScreen(bgioProps) {
         <LeftMetaRail
           entries={visibleLogEntries}
           logArrivalMode={isReplay ? "quiet" : "live"}
-          logContext={isReplay ? bgioProps.ctx : latestLogProps.ctx}
+          logContext={isReplay ? lastState?.ctx ?? bgioProps.ctx : latestLogProps.ctx}
+          boardTiles={lastState?.G?.tiles}
           activeEntryKey={
             isReplay ? bgioProps.replayActiveLogEntryKey : null
           }
@@ -1997,7 +1957,7 @@ export function GameScreen(bgioProps) {
             isReplay ? bgioProps.onReplayLogEntrySelect : null
           }
           seekIndexByKey={isReplay ? bgioProps.replayLogSeekIndexByKey : undefined}
-          logPlayerMap={logPlayerMap}
+          logPlayerMap={lastModel?.logPlayerMap ?? logPlayerMap}
           themeId={themeId}
           playerID={playerID}
           bgioProps={bgioProps}
@@ -2057,6 +2017,7 @@ export function GameScreen(bgioProps) {
           animateDiceResult={Boolean(player && !isPhoneLayout && !isGameOver)}
           onHoldLogRows={holdLogRows}
           onReleaseLogRows={releaseLogRows}
+          onWinningCard={holdWinningCard}
           isWinner={isWinner}
           gameStartMatchID={matchID}
           audioSettings={{ muted: isMuted }}
@@ -2093,7 +2054,7 @@ TODO: accurately colour it
             buildPickup={buildPickup}
             setBuildPickup={setBuildPickup}
             effectsBus={effectsBus}
-            bgioProps={bgioProps}
+            bgioProps={hudProps}
             player={displayPlayer}
             pendingPayout={pendingProduction[player.id]}
             presence={disconnectStateByPlayerId[player.id] ?? idleStateByPlayerId[player.id] ?? null}
@@ -2128,6 +2089,7 @@ TODO: accurately colour it
             resourceAction={resourceAction}
             tradeAction={tradeAction}
             activeMobileMetaPanel={mobileMetaPanel}
+            chatDisabled={chatDisabled}
             onMobileMetaPanelOpen={handleMobileMetaPanelChange}
             showTurnControls={isReplay ? !isDiscarding : !isGameOver}
             diceRoll={mobileCommandDiceRoll}
@@ -2140,7 +2102,7 @@ TODO: accurately colour it
             setPlayerAction={setPlayerAction}
             buildPickup={buildPickup}
             setBuildPickup={setBuildPickup}
-            bgioProps={bgioProps}
+            bgioProps={hudProps}
             //playerID={bgioProps.playerID} //for multiplayer
             player={displayPlayer} //for testing/dev
             purchaseBusy={Boolean(revealInFlight)}
@@ -2197,15 +2159,17 @@ TODO: accurately colour it
               player={bottomOpponent}
               chatPlayer={!isReplay && !botOpponents.has(String(bottomOpponent.id)) ? logPlayerMap[bottomOpponent.id] : null}
               pendingPayout={pendingProduction[bottomOpponent.id]}
+              draws={isReplay ? undefined : opponentDraws}
+              gameLogSeq={bgioProps.G.gameLogSeq}
               compact={isPhoneLayout}
-              revealHand={isReplay && bgioProps.replayRevealAllHands === true}
+              revealHand={revealHands}
               themeId={themeId}
               presence={
                 disconnectStateByPlayerId[bottomOpponent.id] ??
                 idleStateByPlayerId[bottomOpponent.id] ??
                 null
               }
-              core={bgioProps.G.core}
+              core={hudProps.G.core}
               coreTopology={bgioProps.G.coreTopology}
               turnRole={getSeatTurnRole(turnState, bottomOpponent.id)}
               turnTimer={turnTimer}
@@ -2238,10 +2202,12 @@ TODO: accurately colour it
       <div>
       {(displayedOpponents.length > 0 || showConnectionBanner) && (
         <div
+          data-postgame-opponents={(desktopFinish || isReplay) && !isPhoneLayout && displayedOpponents.length > 1
+            ? displayedOpponents.length : undefined}
           className={
             isPhoneLayout
               ? `pointer-events-none fixed inset-x-0 z-30 flex flex-col items-center gap-ui-2 ${isReplay ? "top-14 px-ui-4" : "top-11 px-ui-14"}`
-              : "pointer-events-none fixed inset-x-0 top-10 z-30 flex flex-col items-center gap-ui-3 px-ui-4"
+              : `pointer-events-none fixed inset-x-0 ${handStrip ? "top-2" : "top-10"} z-30 flex flex-col items-center gap-ui-3 px-ui-4`
           }
           style={{
             transform: playfieldCenterOffsetX
@@ -2252,27 +2218,31 @@ TODO: accurately colour it
           {displayedOpponents.length > 0 && (
             <div
               data-opponent-count={displayedOpponents.length}
-              data-live-desktop={!isPhoneLayout && !isReplay || undefined}
-              aria-label={isPhoneLayout && isReplay ? "Replay players" : undefined}
-              onKeyDown={isPhoneLayout && isReplay ? (event) => event.stopPropagation() : undefined}
-              tabIndex={isPhoneLayout && isReplay ? 0 : undefined}
-              className={`pointer-events-auto flex items-start gap-ui-4 ${isReplay ? "max-w-full" : ""} ${isPhoneLayout && isReplay ? `settlehex-ui-focus flex-nowrap overflow-x-auto pb-ui-3 ${bgioProps.replayRevealAllHands === true ? "w-full max-w-md pt-ui-8" : "w-max pt-ui-5"}` : isReplay ? "w-full flex-wrap justify-center" : ""}`}
+              data-live-phone={isPhoneLayout && !isReplay && !bgioProps.mobileStudy || undefined}
+              data-live-desktop={!isPhoneLayout && !isReplay && !desktopFinish || undefined}
+              aria-label={handStrip ? "Replay players" : undefined}
+              onKeyDown={handStrip ? (event) => event.stopPropagation() : undefined}
+              tabIndex={handStrip ? 0 : undefined}
+              data-replay-hands={handStrip && revealHands ? "revealed" : undefined}
+              className={`pointer-events-auto flex items-start gap-ui-4 ${opponentRow} ${handStrip ? handStripSize : ""}`}
             >
               {displayedOpponents.map((opponent) => (
                 <OpponentPlayerBox
                   key={opponent.id}
-                  revealHand={isReplay && bgioProps.replayRevealAllHands === true}
+                  revealHand={revealHands}
                   themeId={themeId}
                   player={opponent}
                   chatPlayer={!isReplay && !botOpponents.has(String(opponent.id)) ? logPlayerMap[opponent.id] : null}
                   pendingPayout={pendingProduction[opponent.id]}
+                  draws={isReplay ? undefined : opponentDraws}
+                  gameLogSeq={bgioProps.G.gameLogSeq}
                   presence={disconnectStateByPlayerId[opponent.id] ?? idleStateByPlayerId[opponent.id] ?? null}
-                  core={bgioProps.G.core}
+                  core={hudProps.G.core}
                   coreTopology={bgioProps.G.coreTopology}
                   turnRole={getSeatTurnRole(turnState, opponent.id)}
                   turnTimer={turnTimer}
                   diceDock={diceSeat === "opponent" && String(opponent.id) === turnState.turnOwnerId}
-                  compact={isPhoneLayout}
+                  compact={handStrip}
                   knightDisplayOverride={
                     knightDisplayOverrideByPlayerId[String(opponent.id)] ?? null
                   }
@@ -2292,12 +2262,12 @@ TODO: accurately colour it
 
       </div>
 
-      <LazyDialog
-        component={LazyGameOverModal}
-        open={Boolean(resultOpen && !bgioProps.matchStatsOpen)}
+      <ResultDialog
+        preload={isReplay ? bgioProps.replayCanShowResults : isGameOver}
+        open={Boolean(resultOpen && !navigation.confirm)}
         result={matchResult}
         core={resultCore}
-        finalFocus={bgioProps.matchStatsOpen ? false : () => resultPillButtonRef.current ?? undefined}
+        finalFocus={navigation.confirm ? false : () => resultPillButtonRef.current ?? undefined}
         onOpenChangeComplete={(opened) => {
           if (opened || !openReplayAfterClose.current) return;
           openReplayAfterClose.current = false;
@@ -2313,31 +2283,14 @@ TODO: accurately colour it
         }
         scoreboard={scoreboard}
         isWinner={isWinner}
-        shouldFireConfetti={
-          !isReplay && isWinner && !winnerConfettiSeenRef.current
-        }
-        onConfettiFired={() => {
-          winnerConfettiSeenRef.current = true;
-        }}
-        onWatchReplay={
-          isReplay ? bgioProps.onReplayResultsClose : handleWatchReplay
-        }
+        liveFinish={resultView === "finish"}
+        onWatchReplay={bgioProps.postgameReplayStatus === "error" ? bgioProps.onRetryReplay
+          : isReplay || onWatchReplay ? closeResult : undefined}
+        replayActive={isReplay}
         replayStatus={bgioProps.postgameReplayStatus}
         onViewSummary={openStats}
-        lobbyReturnError={lobbyReturnError}
-        onLobby={handleReturnToLobby}
+        navigation={navigation}
         onClose={closeResult}
-        showMatchAlertResume={canOfferAlertResume}
-        matchAlertResumeChecked={matchAlertResumeChecked}
-        matchAlertResumeError={
-          matchAlertResumeError
-            ? matchAlerts.error || matchAlertResumeError
-            : ""
-        }
-        matchAlertResumePending={matchAlertResumePending}
-        onMatchAlertResumeCheckedChange={setMatchAlertResumeChecked}
-        onRetryMatchAlertResume={handleRetryMatchAlertResume}
-        onContinueWithoutMatchAlerts={() => attemptReturnToLobby("skip")}
       />
 
       <LazyDialog
@@ -2348,7 +2301,7 @@ TODO: accurately colour it
         onWatchReplay={handleWatchReplay}
         onClose={() => {
           setShowPostgame(false);
-          setShowGameOverModal(true);
+          setResultView("review");
         }}
       />
     </div>

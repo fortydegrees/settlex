@@ -8,6 +8,7 @@ import { getPieceSvgFile } from "../../theme/pieceAssets.js";
 function NodeImpl({
   tileId, //tileId
   nodeId,
+  ownerId,
   center,
   size,
   coordinate,
@@ -40,6 +41,8 @@ function NodeImpl({
   return (
 //TODO: make this better
         <Piece
+          ownerId={ownerId}
+          nodeId={nodeId}
           highlight={flashing}
           buildingSVG={buildingSVG}
           buildingSVGFallback={buildingSVGFallback}

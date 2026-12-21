@@ -4,6 +4,73 @@
   transform-origin: center top;
 }
 
+/* Each pile follows its own resizing region. The two fixed grid columns
+   in a duel keep those regions centred through payment and arrival. */
+[data-live-hand] [data-card-stack] {
+  position: static;
+}
+
+/* Keep only the central emblem of the usual back in an empty slot. */
+[data-empty-card]::before {
+  content: "";
+  position: absolute;
+  inset: 3px 2px;
+  border-radius: var(--settlehex-ui-radius-small);
+  border: 2px dashed color-mix(in srgb, var(--settlehex-ui-text-brand) 31%, transparent);
+  background: color-mix(in srgb, var(--settlehex-ui-text-brand) 5%, transparent);
+}
+
+[data-empty-card] img {
+  opacity: .5;
+  transform: scale(.89);
+  filter: none;
+}
+
+[data-empty-card="resource"] img {
+  clip-path: polygon(50% 26%, 78% 38%, 78% 62%, 50% 74%, 22% 62%, 22% 38%);
+}
+
+[data-empty-card="development"] img {
+  clip-path: circle(24% at 50% 50%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-live-hand] [data-stack-card] {
+    transition: transform var(--settlehex-ui-motion-resize) var(--settlehex-ui-motion-settle);
+  }
+  /* Emptying a stack leaves a dim outline. The first arrival takes over
+     at full opacity while the flying back fades away in the same spot. */
+  [data-live-hand] [data-stack-card][aria-hidden] img,
+  [data-empty-card]::before {
+    transition: opacity var(--settlehex-ui-motion-fade);
+  }
+  @starting-style {
+    [data-empty-card]::before { opacity: 0; }
+  }
+}
+
+/* Keep the menu clear of the count, including a full pair of stacks. */
+@media (max-width: 32rem) {
+  [data-live-phone] {
+    translate: calc(-1 * var(--settlehex-ui-space-6)) 0;
+    zoom: .88;
+  }
+  @media (max-width: 26.5rem) {
+    [data-live-phone] { zoom: .75; }
+  }
+  @media (max-width: 23rem) {
+    [data-live-phone] {
+      translate: calc(-1 * var(--settlehex-ui-space-8)) 0;
+      zoom: .61;
+    }
+  }
+  @supports (zoom: calc(1px / 1px)) {
+    [data-live-phone] {
+      zoom: clamp(.6, calc((100vw - 4.75rem) / 25rem), 1);
+    }
+  }
+}
+
 /* Centre a full table's top seats between the game tools and Resign. */
 @media (min-width: 64rem) and (max-width: 94rem) {
   [data-live-desktop][data-opponent-count="3"] {
@@ -29,6 +96,21 @@
   container: opponent-hud / inline-size;
   width: 44rem;
   max-width: 100%;
+}
+
+/* Keep more than one revealed hand on one line. Expose the next avatar
+   when the row needs to scroll, so a second hand is discoverable. */
+[data-replay-hands="revealed"][data-opponent-count="2"] {
+  max-width: 56rem;
+}
+
+[data-replay-hands="revealed"]:not([data-opponent-count="1"]) .opponent-player-box--compact {
+  width: max(19.5rem, calc((100% - 2rem) / 3));
+  max-width: 100%;
+}
+
+[data-replay-hands="revealed"][data-opponent-count="2"] .opponent-player-box--compact {
+  width: max(20rem, calc(50% - .5rem));
 }
 
 .opponent-player-box--revealed:not(.opponent-player-box--compact) {
@@ -217,5 +299,13 @@
     right: auto;
     top: 50%;
     transform: translateY(-50%);
+  }
+}
+
+/* In a desktop duel the expanded hand reaches the replay controls on the right. */
+@media (min-width: 75rem) {
+  [data-opponent-count="1"]:not([data-live-desktop]) .opponent-player-box__dice-dock {
+    left: auto;
+    right: calc(100% + 1rem);
   }
 }

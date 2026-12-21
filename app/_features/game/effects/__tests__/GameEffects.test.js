@@ -2,6 +2,9 @@ import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 import { bindGameFeedback } from "../gamePresentation";
+import { createEffectBus } from "../EffectBus";
+import { registerEffects } from "../registry";
+import { isWinningAction, presentDevCardStart } from "../winningCard";
 
 describe("GameEffects", () => {
   it("wires distributeCardsFromTile to resource distribution events", () => {
@@ -58,16 +61,48 @@ describe("GameEffects", () => {
     expect(source).toContain("buyDevCardReveal");
     expect(source).toContain("devcard:reveal");
   });
+});
 
-  it("wires Knight dev card play lifecycle effects to public bus events", () => {
-    const path = fileURLToPath(
-      new URL("../GameEffects.js", import.meta.url)
-    );
-    const source = fs.readFileSync(path, "utf8");
+describe("winning card effects", () => {
+  const props = { G: { core: { gameOver: { reason: "victoryPoints", winnerId: "0" } } } };
+  const knight = {
+    playerId: "0", phase: "start", cardType: "knight", effectId: "knight:0",
+    previousKnightsPlayed: 2, nextKnightsPlayed: 3, nextLargestArmyOwnerId: "0",
+  };
 
-    expect(source).toContain("devCardPlayStarted");
-    expect(source).toContain("devcard:play:start");
-    expect(source).toContain("devCardPlayResolved");
-    expect(source).toContain("devcard:play:resolve");
+  it("recognises a winning purchase even when the face is masked", () => {
+    expect(isWinningAction({ playerId: "0" }, props)).toBe(true);
+    expect(isWinningAction({ playerId: "1" }, props)).toBe(false);
+    expect(isWinningAction({ playerId: "0" }, {})).toBe(false);
+    expect(isWinningAction(knight, { ctx: { gameover: { winnerId: "0", reason: "Resignation" } } })).toBe(false);
+  });
+
+  it("finishes the winning knight without waiting for a robber move, once for each viewer", () => {
+    for (const playerID of ["0", "1", null]) {
+      const bus = createEffectBus();
+      const events = [];
+      const release = vi.fn();
+      registerEffects({ bus, effects: { devCardPlay: event => events.push(event) } });
+      presentDevCardStart(bus, knight, { ...props, playerID }, () => release);
+      // A skipped robber can also send the ordinary resolve in the same queue.
+      bus.emit({ type: "devcard:play:resolve", effectId: knight.effectId, payload: { ...knight, phase: "resolve" } });
+      expect(events.map(event => event.payload.phase)).toEqual(["start", "resolve"]);
+      expect(events[1].payload).toMatchObject({ ...knight, phase: "resolve" });
+      expect(events[1].onAwardComplete).toBe(release);
+      expect(release).not.toHaveBeenCalled();
+    }
+  });
+
+  it("keeps ordinary knights parked and lets other cards follow their usual flow", () => {
+    const hold = vi.fn();
+    for (const [payload, state] of [[knight, {}], [{ ...knight, cardType: "roadBuilding" }, props]]) {
+      const bus = createEffectBus();
+      const play = vi.fn();
+      registerEffects({ bus, effects: { devCardPlay: play } });
+      presentDevCardStart(bus, payload, state, hold);
+      expect(play).toHaveBeenCalledOnce();
+      expect(play.mock.calls[0][0].payload.phase).toBe("start");
+    }
+    expect(hold).not.toHaveBeenCalled();
   });
 });

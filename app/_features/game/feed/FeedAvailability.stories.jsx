@@ -279,10 +279,11 @@ export const NeutralDuelReplay = {
   play: async ({ canvasElement }) => {
     const screen = within(canvasElement.ownerDocument.body);
     const log = await screen.findByRole("button", { name: "Open game log", exact: true });
+    await expect(screen.getByRole("button", { name: "Open chat" })).toBeDisabled();
     log.focus();
     await userEvent.keyboard("{Enter}");
     await expect(await screen.findByRole("tab", { name: "Game Log", exact: true })).toBeVisible();
-    await userEvent.click(screen.getByRole("tab", { name: "Chat", exact: true }));
+    await expect(screen.getByRole("tab", { name: "Chat", exact: true })).toHaveAttribute("aria-disabled", "true");
     await expect(screen.queryByRole("textbox", { name: "Chat message" })).not.toBeInTheDocument();
     canvasElement.dataset.feedAssertions = "passed";
   },

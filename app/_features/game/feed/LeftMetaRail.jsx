@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { reuseLiveFeedSnapshot } from "./liveFeedSnapshot";
 import { GameLogPanel } from "./GameLogPanel";
 import { ChatPanel } from "./ChatPanel";
+import { isReplayChatUnavailable } from "./chatMessages";
 import { useChatDraft } from "./useChatDraft";
 import { DesktopFeedStack } from "./DesktopFeedStack";
 
@@ -78,6 +79,7 @@ const buildMetaPanels = ({
   themeId,
   playerID,
   chatMessages,
+  chatDisabled,
   sendChatMessage,
   draft,
   onDraftChange,
@@ -90,7 +92,7 @@ const buildMetaPanels = ({
     ariaLabel: "Toggle game log panel",
     icon: <LogIcon />,
     defaultOpenDesktop: true,
-    renderDesktop: () => (
+    renderDesktop: (open) => (
       <GameLogPanel
         desktopFeed
         arrivalMode={logArrivalMode}
@@ -99,7 +101,7 @@ const buildMetaPanels = ({
         phase={phase}
         currentPlayerId={currentPlayerId}
         currentTurn={currentTurn}
-        activeEntryKey={activeEntryKey}
+        activeEntryKey={open ? activeEntryKey : null}
         onEntrySelect={onEntrySelect}
         seekIndexByKey={seekIndexByKey}
         playerMap={logPlayerMap}
@@ -131,6 +133,7 @@ const buildMetaPanels = ({
   },
   {
     id: "chat",
+    disabled: chatDisabled,
     side: "left",
     shortLabel: "Chat",
     label: "Chat",
@@ -189,6 +192,7 @@ const DesktopMetaDockComponent = ({
   initialOpenPanels = defaultDesktopOpenPanels,
 }) => {
   const chatMessages = bgioProps?.chatMessages ?? EMPTY_CHAT_MESSAGES;
+  const chatDisabled = isReplayChatUnavailable(bgioProps);
   const sendChatMessage = bgioProps?.sendChatMessage;
   const panels = useMemo(
     () =>
@@ -206,6 +210,7 @@ const DesktopMetaDockComponent = ({
         themeId,
         playerID,
         chatMessages,
+        chatDisabled,
         sendChatMessage,
         draft,
         onDraftChange,
@@ -225,6 +230,7 @@ const DesktopMetaDockComponent = ({
       themeId,
       playerID,
       chatMessages,
+      chatDisabled,
       sendChatMessage,
       draft,
       onDraftChange,
@@ -232,7 +238,7 @@ const DesktopMetaDockComponent = ({
   );
   return (
     <DesktopFeedStack
-      key={JSON.stringify([bgioProps?.matchID, playerID])}
+      key={JSON.stringify([bgioProps?.matchID, bgioProps?.isReplay ? "replay" : playerID])}
       matchID={bgioProps?.matchID}
       panels={panels}
       boardTiles={boardTiles}
@@ -307,9 +313,11 @@ const MobileMetaRailComponent = ({
     };
   }, [isPhoneLayout]);
 
-  const activePanel = isControlled
+  const chatDisabled = isReplayChatUnavailable(bgioProps);
+  const requestedPanel = isControlled
     ? normalizePanelId(mobileActivePanel)
     : uncontrolledActivePanel;
+  const activePanel = chatDisabled && requestedPanel === "chat" ? null : requestedPanel;
 
   const setActivePanel = useCallback(
     (panelId) => {
@@ -341,6 +349,7 @@ const MobileMetaRailComponent = ({
         themeId,
         playerID,
         chatMessages,
+        chatDisabled,
         sendChatMessage,
         draft,
         onDraftChange,
@@ -360,6 +369,7 @@ const MobileMetaRailComponent = ({
       themeId,
       playerID,
       chatMessages,
+      chatDisabled,
       sendChatMessage,
       draft,
       onDraftChange,

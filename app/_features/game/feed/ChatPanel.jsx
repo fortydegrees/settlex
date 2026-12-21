@@ -13,11 +13,11 @@ const defaultComposerInputClassName =
 const defaultFooterClassName =
   "settlehex-ui-feed-footer px-ui-3 py-ui-2.5";
 
-const emptyRows = [
+const emptyRow = (text) => [
   {
     key: "chat-empty",
     animateArrival: false,
-    tokens: [{ kind: "text", variant: "server", text: "No messages yet." }],
+    tokens: [{ kind: "text", variant: "server", text }],
   },
 ];
 
@@ -83,7 +83,9 @@ const ChatPanelComponent = ({
       }
     }
 
-    return liveRows.length > 0 ? liveRows : emptyRows;
+    if (liveRows.length) return liveRows;
+    if (arrivalMode === "quiet") return emptyRow("No chat recorded for this game.");
+    return canSend ? emptyRow("Say hi!") : emptyRow("Messages will appear here.");
   }, [chat, chatMessages, playerID, playerMap, desktopFeed, canSend, arrivalMode]);
 
   const renderRow = React.useCallback((entry) => {
@@ -157,7 +159,7 @@ const ChatPanelComponent = ({
     <FeedPanel
       desktopFeed={desktopFeed ? "chat" : undefined}
       arrivalMode={showArrivals ? arrivalMode : "quiet"}
-      followTail={arrivalMode === "live"}
+      followTail
       title="Chat"
       rows={rows}
       footer={footer}

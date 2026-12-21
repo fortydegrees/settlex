@@ -1,0 +1,59 @@
+/* Reserve the same column for the toolbar and panel, including while the
+   live hands are still face down behind the winner. */
+@media (min-width: 1200px) {
+  .replay-rail-width, [data-postgame-opponents] {
+    --replay-rail-width: min(21rem, 24vw - .5rem);
+  }
+  .replay-rail-width {
+    width: var(--replay-rail-width);
+  }
+  [data-postgame-opponents] {
+    --seat-row: 70rem;
+    --rail-space: calc(var(--replay-rail-width) + 2rem);
+    --tools-space: clamp(12rem, 100vw - var(--rail-space) - var(--seat-row), var(--rail-space));
+    inset-inline: var(--tools-space) var(--rail-space);
+    padding-inline: 0;
+  }
+  [data-postgame-opponents="2"] {
+    --seat-row: 46rem;
+  }
+  [data-postgame-opponents] [data-opponent-count] {
+    --available-width: calc(100vw - var(--tools-space) - var(--rail-space));
+    zoom: min(1, calc(var(--available-width) / var(--seat-row)));
+  }
+  [data-postgame-opponents] [data-replay-hands="revealed"] {
+    --seat-row: 41rem;
+  }
+  [data-postgame-opponents] [data-replay-hands="revealed"][data-opponent-count="3"] {
+    /* Three compact hands and their gaps must fit before the rail. */
+    --seat-row: 61rem;
+    max-width: 68rem;
+  }
+  [data-postgame-opponents] [data-opponent-count]:not([data-replay-hands]) {
+    width: max-content;
+    flex-wrap: nowrap;
+    translate: none;
+  }
+
+  /* Without length division the revealed strip still scrolls. Leave room
+     for the face-down stacks even on the narrowest desktop. */
+  @supports not (zoom: calc(1px / 1px)) {
+    [data-postgame-opponents] [data-opponent-count]:not([data-replay-hands]) {
+      zoom: .94;
+    }
+    [data-postgame-opponents="3"] [data-opponent-count]:not([data-replay-hands]) {
+      zoom: .62;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The toolbar and folded header arrive together behind the winner.
+     Dismissing the card uses the regular disclosure motion. */
+  [data-live-finish] {
+    transition: opacity 1s ease-out;
+  }
+  @starting-style {
+    [data-live-finish] { opacity: 0; }
+  }
+}
