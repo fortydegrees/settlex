@@ -241,6 +241,37 @@ describe("piece placement cleanup", () => {
     expect(layer.children).toHaveLength(0);
   });
 
+  it("starts a follow-up only on the paint that replaces the landed road", () => {
+    const layer = makeElement();
+    const handoff = createPieceHandoff();
+    const run = makeRunner(layer, { handoff });
+    const commit = vi.fn(() => expect(layer.children).toHaveLength(0));
+    const placed = new Map([["road:1,2", "road"]]);
+    run({ pieceType: "road", id: "1,2" }, commit);
+    handoff.commit(placed);
+    placementTimeline(layer).totalProgress(1);
+    handoff.commit(new Map([["road:2,3", "road"]]));
+    expect(commit).not.toHaveBeenCalled();
+    handoff.commit(placed);
+    handoff.commit(placed);
+    expect(commit).toHaveBeenCalledOnce();
+  });
+
+  it("discards a follow-up when the placement is interrupted or the board leaves", () => {
+    const handoff = createPieceHandoff();
+    const layer = makeElement();
+    const run = makeRunner(layer, { handoff });
+    const commit = vi.fn();
+    run({ pieceType: "road", id: "1,2" }, commit);
+    run.cancelAll();
+    handoff.commit(new Map([["road:1,2", "road"]]));
+    run({ pieceType: "road", id: "1,2" }, commit);
+    placementTimeline(layer).totalProgress(1);
+    handoff.clear();
+    handoff.commit(new Map([["road:1,2", "road"]]));
+    expect(commit).not.toHaveBeenCalled();
+  });
+
   it("clears unfinished and landed pieces when leaving before the next board commit", () => {
     const layer = makeElement();
     const handoff = createPieceHandoff();

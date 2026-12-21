@@ -146,16 +146,19 @@ export function createPieceHandoff() {
     waiting.delete(key);
   };
   return {
-    hold(key, type, elements) {
+    hold(key, type, elements, onCommit) {
       if (waiting.has(key)) release(key);
-      waiting.set(key, { type, elements });
+      waiting.set(key, { type, elements, onCommit });
     },
     commit(placed) {
-      for (const [key, { type }] of waiting) {
+      for (const [key, { type, onCommit }] of waiting) {
         // A fast upgrade can skip the static settlement altogether. An
         // older settlement at the same node cannot replace a landed city.
         const current = placed.get(key);
-        if (current === type || (type === "settlement" && current === "city")) release(key);
+        if (current === type || (type === "settlement" && current === "city")) {
+          release(key);
+          onCommit?.();
+        }
       }
     },
     clear() {
@@ -332,14 +335,14 @@ export function createPiecePlacementRunner({
   themeId
 } = {}) {
   const activeEffects = new Set();
-  const createPlacementTimeline = (elements, piece, pieceType) => {
+  const createPlacementTimeline = (elements, piece, pieceType, onCommit) => {
     const effect = {
       elements,
       timeline: null
     };
     const cleanup = (completed) => {
       if (!activeEffects.delete(effect)) return;
-      if (completed && handoff && !isDocumentHidden()) handoff.hold(piece, pieceType, elements);
+      if (completed && handoff && !isDocumentHidden()) handoff.hold(piece, pieceType, elements, onCommit);
       else removeElements(elements);
       onPieceLanding?.(piece, false);
     };
@@ -359,7 +362,7 @@ export function createPiecePlacementRunner({
     activeEffects.clear();
   };
 
-  const run = (payload) => {
+  const run = (payload, onCommit) => {
     if (typeof document === "undefined") return;
     if (isDocumentHidden() && !playWhileHidden) return;
     if (!payload) return;
@@ -388,7 +391,7 @@ export function createPiecePlacementRunner({
     };
 
     const piece = `${payload.pieceType === "road" ? "road" : "node"}:${payload.id}`;
-    const createTimeline = (elements) => createPlacementTimeline(elements, piece, payload.pieceType);
+    const createTimeline = (elements) => createPlacementTimeline(elements, piece, payload.pieceType, onCommit);
     const color = getPlayerColor?.(payload.playerId) ?? "red";
     const dropPx = size * tuning.dropDistance * scale;
 

@@ -39,13 +39,13 @@ export function SandboxPanel({
       <div className="settlehex-ui-pane overflow-hidden">
         <div className="type-caption flex items-center justify-between gap-ui-3 border-b border-edge-subtle bg-surface-hover px-ui-4 py-ui-3 uppercase text-ink-secondary">
           <span>Dev Sandbox</span>
-          {isCollapsed && presetId.startsWith("production-eight") && (
+          {isCollapsed && (presetId.startsWith("production-eight") || presetId === "final-road") && (
             <button
               type="button"
               onClick={onReset}
               className="settlehex-ui-button settlehex-ui-button-utility settlehex-ui-focus type-action-small px-ui-3 py-ui-1"
             >
-              Reset roll
+              {presetId === "final-road" ? "Reset" : "Reset roll"}
             </button>
           )}
           <button

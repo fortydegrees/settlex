@@ -275,7 +275,9 @@ export function SandboxBoardShell({
       />
 
       {!isViewportWall ? (
-        <div className="pointer-events-none fixed right-4 top-16 z-50 w-80 max-w-[calc(100vw-2rem)]">
+        <div className={`pointer-events-none fixed right-4 z-50 w-80 max-w-[calc(100vw-2rem)] ${
+          preset.id === "final-road" && isPanelCollapsed ? "top-32 max-[359px]:top-24 max-[359px]:mt-ui-2 sm:top-16" : "top-16"
+        }`}>
           <SandboxPanel
             presets={presets}
             presetId={preset?.id ?? ""}

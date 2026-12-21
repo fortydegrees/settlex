@@ -199,6 +199,16 @@ const createRoadPlacementScenario = () => {
   return G;
 };
 
+const createFinalRoadScenario = () => {
+  const { G, ctx } = createPlacementGame(2);
+  // Spread the four pairs across the board so the direction of the lift is visible.
+  simulatePlacementTurn(G, ctx, "0", [41]);
+  simulatePlacementTurn(G, ctx, "1", [23]);
+  simulatePlacementTurn(G, ctx, "1", [15]);
+  simulatePlacementSettlement(G, ctx, "0", [7]);
+  return G;
+};
+
 const createRobberMoveScenario = () => {
   const G = createStartedGame(4);
   // This preset exercises theft even though every fixture player starts at 2 VP.
@@ -325,6 +335,13 @@ const PRESET_DEFINITIONS = [
     label: "Road placement",
     numPlayers: 4,
     createScenarioState: createRoadPlacementScenario
+  },
+  {
+    id: "final-road",
+    label: "Last road to first roll",
+    numPlayers: 2,
+    colors: ["sky", "rose"],
+    createScenarioState: createFinalRoadScenario
   },
   {
     id: "discard",

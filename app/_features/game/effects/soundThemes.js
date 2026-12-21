@@ -14,6 +14,8 @@ export const DEFAULT_THEME = {
     preload: false,
     volume: 0.7
   },
+  // Ripple quotes the opening D–A–B. Only a board still in setup needs it.
+  "placement:complete": { src: "/sounds/placement-complete.mp3", volume: 0.52, preload: false },
   // Table-layer volumes were balanced by perceived loudness on 2026-12-03 (see
   // SOUND_DESIGN_GUIDE.md, "Table-layer balance"). The pop plays once per card,
   // so it sits level with a card woosh rather than above a settlement.

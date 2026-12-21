@@ -55,7 +55,7 @@ export function SandboxClient() {
       setFirstSeatName(searchParams.get("seat0Name")?.trim() || null);
       const nextIsViewportWall = searchParams.get("viewportWall") === "1";
       setIsViewportWall(nextIsViewportWall);
-      setIsPanelCollapsed(nextIsViewportWall || linkedPreset?.startsWith("production-eight") === true);
+      setIsPanelCollapsed(nextIsViewportWall || linkedPreset === "final-road" || linkedPreset?.startsWith("production-eight") === true);
     }
     setIsMounted(true);
   }, []);

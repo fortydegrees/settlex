@@ -152,6 +152,11 @@ of every clip.
 David Pratt's `public/sounds/settle.mp3` (15 December 2026). It uses the
 same source recording and contains no additional samples.
 
+`public/sounds/placement-complete.mp3` (Ripple, 21 December 2026) was
+synthesised for SettleHex using David Pratt's private sound kit. It quotes
+the opening jingle and uses no external samples. No third-party licence
+or credit applies to this cue.
+
 See the custom [display font source](../public/fonts/settlehex-display/README.md)
 and [native source provenance](../native/settlegraph/PROVENANCE.md).
 These notices do not select an overall project license or resolve all asset terms.

@@ -1481,7 +1481,7 @@ export function GameScreen(bgioProps) {
           themeId
         });
 
-        return (event) => runner(event?.payload);
+        return (event) => runner(event?.payload, event?.onCommit);
       },
       devCardReveal: ({ layerRef, emitCue }) => {
         const transferRunner = createCardTransferRunner({

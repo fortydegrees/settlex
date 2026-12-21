@@ -11,6 +11,7 @@ import { createTurnStartCueGate, DEFAULT_TURN_START_STATE, getTurnStartCueDecisi
 import { buildDiceRollTimeline } from "./diceRollTimeline";
 import { createRollDistribution } from "./rollDistribution";
 import { playGameStartTransition } from "./gameStartTransition.js";
+import { createPlacementTransition } from "./placementTransition";
 import { useMatchOpening } from "../../matches/room/MatchOpeningProvider";
 import { revealBoard } from "./revealBoard";
 import { createFinishCue, revealWinner } from "./gameFinishTransition";
@@ -53,6 +54,10 @@ export function GameEffects({
     emitCue: (name, details) => bus.emit({ type: "cue", payload: { name, ...details } })
   }), [bus]);
   const distribution = useMemo(() => createRollDistribution({ bus, presentation }), [bus, presentation]);
+  const placement = useMemo(() => createPlacementTransition({
+    boardRef, emitCue: presentation.emitCue
+  }), [boardRef, presentation]);
+  useEffect(() => placement.reset, [gameStartMatchID, placement]);
   const { clear, flush, size } = useEffectQueue();
 
   useLayoutEffect(() => {
@@ -193,6 +198,7 @@ export function GameEffects({
   useEffectListener(
     "roll",
     (dice, props) => {
+      placement.cancel();
       const logRows = !isDocumentHidden() && getActionLogRows(props?.G?.gameLog, "roll");
       const resultIds = logRows && animateDiceResult ? [logRows.actionId] : [];
       if (logRows) {
@@ -211,7 +217,7 @@ export function GameEffects({
         payload: { dice, timeline }
       });
     },
-    [animateDiceResult, audio, bus, distribution, onHoldLogRows, onReleaseLogRows]
+    [animateDiceResult, audio, bus, distribution, onHoldLogRows, onReleaseLogRows, placement]
   );
 
   const payForBuild = useCallback((payload, props) => {
@@ -223,6 +229,7 @@ export function GameEffects({
     "placePiece",
     (payload, props) => {
       if (!payload) return;
+      if (payload.initialPlacement) audio.prepareCue("placement:complete");
       if (payload.pieceType === "settlement" && payload.initialPlacement &&
           !isDocumentHidden() && hasCardDistribution(props)) {
         const logRows = getActionLogRows(props?.G?.gameLog, "build:settlement");
@@ -231,10 +238,11 @@ export function GameEffects({
       bus.emit({
         type: "build:place",
         payload,
+        onCommit: placement.onPlace(payload, props),
         effectId: `build:${payload.pieceType}:${payload.id}`
       });
     },
-    [bus, onHoldLogRows],
+    [audio, bus, onHoldLogRows, placement],
     // Piece placement holds the previous hand until the piece settles.
     // Spend at that handoff so the paid cards leave their original slots.
     payForBuild,
@@ -406,10 +414,11 @@ export function GameEffects({
       return;
     }
     if (gameOverCueRef.current) return;
+    placement.cancel();
     // Decode this viewer's sound during placement. The winner reveal starts it.
     gameOverCueRef.current = createFinishCue({ bus, isWinner });
     audio.prepareCue(gameOverCueRef.current.name);
-  }, [audio, bus, gameOverState, isWinner]);
+  }, [audio, bus, gameOverState, isWinner, placement]);
 
   return <EffectLayer ref={layerRef} />;
 }

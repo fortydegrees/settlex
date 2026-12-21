@@ -1,5 +1,17 @@
 # Current integration progress
 
+## 2026-12-21 Last road to first roll
+
+Integrated Ripple into the game after the last opening road settles. The
+first roll stays available immediately. Checked `/dev/sandbox?preset=final-road`
+in Chrome at 1440 × 900, 375 × 667 and 390 × 844. The cue followed the road
+knock by about 460 ms and started within one frame of the lift. Checked the
+opponent view, reset, mute, reduced motion, simulated tab hiding, and rolling
+before and during the wave. Verified the preview controls down to 320 × 568.
+Tests covered the filtered moves for every seat and spectator through full
+two-, three- and four-player openings, including automatic road placement.
+No networked multiplayer session or production deployment.
+
 ## 2026-12-21 Homepage opening and match alerts
 
 Checked `/` in Chrome at 1440 × 900 and 390 × 844. All four settlements

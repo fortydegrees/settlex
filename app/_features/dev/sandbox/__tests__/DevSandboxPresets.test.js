@@ -21,6 +21,7 @@ describe("Dev sandbox presets", () => {
       "paid-builds",
       "settlement-placement",
       "road-placement",
+      "final-road",
       "discard",
       "robber-move",
       "trade-ready",
@@ -87,6 +88,27 @@ describe("Dev sandbox presets", () => {
     expect(playerIds).toEqual(["0", "1"]);
     expect(G.core.players.map(String)).toEqual(playerIds);
     expect(G.core.turn).toMatchObject({ phase: "preRoll", hasRolled: false });
+  });
+
+  it("lets the last builder place a real road and roll immediately", async () => {
+    const { Client } = await import("boardgame.io/client");
+    const { createSandboxGame } = await import("../createSandboxGame");
+    const preset = getSandboxPreset("final-road");
+    const client = Client({ game: createSandboxGame(preset), numPlayers: 2, playerID: "0" });
+    const { G, ctx } = client.getState();
+    expect(ctx.phase).toBe("placement");
+    expect(Object.keys(G.core.roadsByEdgeId)).toHaveLength(3);
+    expect(Object.keys(G.core.buildingsByNodeId)).toHaveLength(4);
+    expect(G.valids.edges.length).toBeGreaterThan(0);
+    client.moves.placeRoad(G.valids.edges[0]);
+    const after = client.getState();
+    expect(after.ctx).toMatchObject({ phase: "main", currentPlayer: "0", activePlayers: { 0: "preRoll" } });
+    expect(after.plugins.effects.data.queue).toContainEqual(expect.objectContaining({
+      type: "placePiece",
+      payload: expect.objectContaining({ pieceType: "road", initialPlacement: true, id: G.valids.edges[0] }),
+    }));
+    client.moves.rollDice();
+    expect(client.getState().G.core.turn.hasRolled).toBe(true);
   });
 
   it("coerces an invalid viewer seat to the first legal seat", () => {

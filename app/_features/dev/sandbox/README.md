@@ -25,6 +25,11 @@ Reload between cards. Move the robber to Sheep 6 to choose a victim, place both 
 roads or take the same resource twice with Year of Plenty. For Monopoly, Wood collects
 four cards from three players and Ore collects none. Use `&resources=icons` to compare.
 
+In [Last road to first roll](/dev/sandbox?preset=final-road), place any of the
+three highlighted roads. Listen for Ripple as the settlements and roads lift
+in pairs, starting at that road. Press Reset to repeat the move. Roll immediately
+to skip the transition, or use reduced motion to hear just the cue.
+
 ## Before Editing
 
 - Read `docs/agent/UI_CONTEXT.md`.

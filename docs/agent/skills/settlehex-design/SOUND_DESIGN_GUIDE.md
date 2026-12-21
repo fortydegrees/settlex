@@ -83,6 +83,7 @@ Everything is in **D major**, built from the Glasslift game-start anchor.
 | Cue key | Asset | Gesture |
 |---|---|---|
 | game:start | game-start.mp3 | Glasslift: pluck run → bloom → hanging B |
+| placement:complete | placement-complete.mp3 | Ripple lifts each settlement with its road. The last pair starts on B in the D–A–B motif. |
 | turn:start | your-turn.mp3 | D→A quote + low tap, featherweight |
 | turn:end | turn-end.mp3 | "Full Stop": one muted low-D dot, quietest cue |
 | award:claim:road | award-road.mp3 | fanfare walking 5-6-7-8, panning L→R |
@@ -124,6 +125,11 @@ with ±10% pitch.
 
 Both button files use variable-bitrate MP3 to reduce the cost of the
 silence between samples. Keep the sample positions when re-encoding.
+
+During setup, the first unlocked placement prepares Ripple. Only the last
+opening road entering main play triggers it, when its moving copy gives
+way to the static board. Everyone watching shares the cue. Reduced motion
+keeps the sound. A roll or tab change before landing skips the transition.
 
 The board preloads common effects when idle. `preload: false` reserves a
 clip for first use. Awards and results only load for the viewer who hears

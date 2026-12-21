@@ -116,6 +116,28 @@ describe("AudioManager", () => {
     }
   });
 
+  it("decodes Ripple during setup only and reuses it when the last road settles", () => {
+    const bus = createEffectBus();
+    const audio = createAudioManager({ bus });
+    const src = "/sounds/placement-complete.mp3";
+    const ripples = () => howlInstances.filter(howl => howl.config.src.includes(src));
+    try {
+      audio.unlock();
+      audio.preload();
+      expect(ripples()).toHaveLength(0);
+      audio.prepareCue("placement:complete");
+      audio.prepareCue("placement:complete");
+      expect(ripples()).toHaveLength(1);
+      expect(playLog).toEqual([]);
+      bus.emit({ type: "cue", payload: { name: "placement:complete" } });
+      expect(playLog).toEqual([src]);
+      expect(ripples()).toHaveLength(1);
+      expect(existsSync(new URL(`../../../../../public${src}`, import.meta.url))).toBe(true);
+    } finally {
+      audio.destroy();
+    }
+  });
+
   it("decodes the opening once, then transfers playback and cleanup to the live game", () => {
     const resume = vi.fn().mockResolvedValue(undefined);
     Howler.ctx = { state: "suspended", resume };
