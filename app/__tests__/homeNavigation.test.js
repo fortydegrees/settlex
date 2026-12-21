@@ -22,6 +22,20 @@ it("delivers the viewer and available modes together on the first homepage rende
   expect(listBotOpponents).toHaveBeenCalledWith("host");
 });
 
+it("publishes the canonical site name in the signed-out homepage HTML", async () => {
+  getSessionAccount.mockResolvedValue(null);
+  listBotOpponents.mockReturnValue([]);
+  const html = renderToStaticMarkup(await Home());
+  const jsonLd = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+  expect(jsonLd).not.toBeNull();
+  expect(JSON.parse(jsonLd[1])).toEqual({
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: "SettleHex",
+    url: "https://settlehex.com/",
+  });
+});
+
 it("still opens the public homepage if the session cannot be read", async () => {
   getSessionAccount.mockRejectedValue(new Error("Session unavailable"));
   listBotOpponents.mockReturnValue([]);

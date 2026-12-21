@@ -17,7 +17,7 @@ Create `.env.prod` in the application directory. Set the following values for th
 
 | Purpose | Required settings |
 | --- | --- |
-| Public routing | `SITE_HOST` (the hostname Caddy serves), `PUBLIC_APP_URL`, `NEXT_PUBLIC_GAME_SERVER_ORIGIN` |
+| Public routing | `SITE_HOST` (bare hostname, e.g. `settlehex.com`), `PUBLIC_APP_URL`, `NEXT_PUBLIC_GAME_SERVER_ORIGIN` |
 | Authentication | `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET` |
 | Database | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `DATABASE_URL` (reachable from the containers) |
 | Internal game API | `GAME_SERVER_INTERNAL_URL` (normally `http://game:8080`) |
@@ -48,7 +48,11 @@ Keep `SettleHexSignInMail` restricted to `APPROVED_SENDER_USE` for
 and DKIM signing is active before testing with an authorised recipient.
 The `emailOtp` flag in `/api/auth/options` reports configuration only.
 
-Point DNS at the host and allow public HTTP and HTTPS on ports 80 and 443. Configure SSH access for the operator and the selected deployment path. GitHub Actions reads the repository secrets `OCI_HOST`, `OCI_USER`, `OCI_SSH_KEY` and `OCI_APP_DIR`.
+Point the apex domain at the host and allow public HTTP and HTTPS on ports 80 and 443. Add a DNS-only CNAME from `www` to `settlehex.com` so Caddy can obtain a certificate for both names. Use `SITE_HOST=settlehex.com` without a scheme or trailing slash. Keep the public app and auth origins on `https://settlehex.com`.
+
+After deployment, check both `curl -I 'http://www.settlehex.com/about?from=share'` and `curl -I 'https://www.settlehex.com/about?from=share'`. Each should return a single 308 redirect to `https://settlehex.com/about?from=share`. Lobby and game IDs must survive the redirect too.
+
+Configure SSH access for the operator and the selected deployment path. GitHub Actions reads the repository secrets `OCI_HOST`, `OCI_USER`, `OCI_SSH_KEY` and `OCI_APP_DIR`.
 
 Create the external model directory named by `SETTLEHEX_BOT_MODELS_DIR` (default `/srv/settlex-models`). Both app services mount this directory read-only. If bot play is enabled, provision its verified model selection before starting those services. [Model setup and rollback](../agent/BOT_MODELS.md)
 

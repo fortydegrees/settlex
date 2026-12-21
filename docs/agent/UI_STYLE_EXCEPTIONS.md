@@ -21,7 +21,6 @@ values must not be mechanically replaced with product typography or colours.
 | `app/_features/home/HomeTitleChrome.js` | Optional Sx/logo SVG glyph fit | Fixed-coordinate logo artwork, separate from Outfit UI and the opt-in display face. Unused action styling metadata is removed. |
 | `app/_features/home/demo/HomeDemoBoardPoster.js`, `HomeDemoBoardPoster.module.css` | Scaled poster number chips | The fallback must visually match the live board and demo sequence. |
 | `app/_features/dev/storybook/*Fixtures.js` | Explicit player-colour fixture data | Identity values are intentionally illustrative, not consumer CSS. |
-| `app/opengraph-image.jsx` | Fixed-format social-share composition | Server-rendered image typography, tile scale and canvas coordinates do not inherit browser UI CSS. |
 | `app/_features/replay/components/ReplayPanel.jsx`, `replayPanelLayout.js` | Flush drawer edge and perspective-seat clearance | Zero joining corners and responsive board-seat exclusion space are integrated layout contracts. |
 | `app/_features/game/cards/AnimatedCount.css` | Unit line height and ±.14em number-roll clip room | These values align and clip animated digits; gain/loss colours use shared aliases. |
 | `app/_features/game/cards/DevCardDisplay.css`, `MobileDevCardButton.js`, `MobileDevCardTray.js` | Mini-card corners and fan-bay padding | They fit card artwork and fan anchors; the surrounding bay/control uses role-based corners. |

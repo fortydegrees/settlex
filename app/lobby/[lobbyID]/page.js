@@ -3,9 +3,13 @@ import { getSessionAccount } from "../../../lib/server/accounts/getSessionAccoun
 import { getDefaultLobbyService } from "../../api/lobbies/handler";
 import { requireLobbyId } from "../../api/lobbies/[lobbyID]/handler";
 import { LobbyRoomClient } from "../../_features/matches/lobby/LobbyRoomClient";
+import { createLobbyMetadata } from "../../metadata";
 
-export const metadata = { title: "Game lobby", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({ params }) {
+  return createLobbyMetadata((await params).lobbyID);
+}
 
 export default async function LobbyPage({ params }) {
   const { lobbyID } = await params;

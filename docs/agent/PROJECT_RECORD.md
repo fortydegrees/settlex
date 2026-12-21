@@ -1,5 +1,24 @@
 # Project record and provenance
 
+## 21 December 2026 — Link previews and search
+
+The website, rules guide, leaderboard, lobbies, invitations and games each
+have their own card copy and canonical URL. The homepage alone publishes
+the WebSite structured data. Lobby and game cards leave out players, settings
+and results. Crawlers can read the noindex tags on those pages and on Account.
+The sitemap still lists the homepage and guide.
+
+The 1200 × 630 JPEG in `public/share/` is an export of the homepage artwork.
+The old social renderer drew a separate board that drifted from the game.
+For a refresh, render the final frame of `race-to-the-junction` with the
+homepage preset, default theme, ports and `HomeDemoPieceLayer` on the table
+background. At the output size, use tile size 90, board centre (594, 646)
+and a clockwise rotation of 2.85°. Centre the white `BrandWordmark` at
+(600, 104) with width 562 so it fits a square crop. Render at double size
+and downsample. Use the first 12 SHA-256 digits in the filename and update
+`SHARE_IMAGE_PATH` in `app/metadata.js`. The old `/opengraph-image` URL
+redirects to the current export.
+
 ## 20 December 2026 — First replay reveal
 
 At a live finish, a winning road, settlement or city settles for half a

@@ -364,6 +364,21 @@ describe("deployment file wiring", () => {
     expect(dockerignore).toContain(".tmp/");
   });
 
+  it("redirects both www origins to the public HTTPS origin with the full request URI", () => {
+    const { SITE_HOST, PUBLIC_APP_URL } = validDeploymentEnv;
+    const caddyfile = readRepoFile("infra", "Caddyfile")
+      .replaceAll("{$SITE_HOST:localhost}", SITE_HOST);
+    const redirect = caddyfile.match(/^(.*)\{\s*redir\s+(\S+)\s+(\d+)\s*\}/m);
+    expect(redirect).not.toBeNull();
+    const [, hosts, destination, status] = redirect;
+    expect(hosts.split(",").map(host => host.trim()).sort()).toEqual([
+      `http://www.${SITE_HOST}`,
+      `https://www.${SITE_HOST}`,
+    ]);
+    expect(destination).toBe(`${PUBLIC_APP_URL}{uri}`);
+    expect(status).toBe("308");
+  });
+
   it("routes websocket traffic to the game service through caddy", () => {
     const caddyfile = readRepoFile("infra", "Caddyfile");
 

@@ -1,8 +1,9 @@
 import { getPageAccount } from "../../lib/server/accounts/getPageAccount.js";
 import { getDefaultLobbyService, readLobbyDirectory } from "../api/lobbies/handler.js";
 import { LobbyBrowserClient } from "../_features/matches/lobby/LobbyBrowserClient";
+import { LOBBIES_METADATA } from "../metadata";
 
-export const metadata = { title: "Lobbies", robots: { index: false, follow: false } };
+export const metadata = LOBBIES_METADATA;
 export const dynamic = "force-dynamic";
 
 async function getInitialLists(account) {

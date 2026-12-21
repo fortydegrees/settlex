@@ -1,11 +1,15 @@
+http://www.{$SITE_HOST:localhost}, https://www.{$SITE_HOST:localhost} {
+	redir https://{$SITE_HOST:localhost}{uri} 308
+}
+
 {$SITE_HOST:localhost} {
-  encode gzip zstd
+	encode gzip zstd
 
-  @gameSocket path /socket.io*
-  reverse_proxy @gameSocket game:8000
+	@gameSocket path /socket.io*
+	reverse_proxy @gameSocket game:8000
 
-  @gameState path /timer* /idle*
-  reverse_proxy @gameState game:8080
+	@gameState path /timer* /idle*
+	reverse_proxy @gameState game:8080
 
-  reverse_proxy web:3000
+	reverse_proxy web:3000
 }

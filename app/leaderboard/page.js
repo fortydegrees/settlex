@@ -5,14 +5,11 @@ import { SiteAccountControl } from "../_features/account/SiteAccountMenu.jsx";
 import { RouteFilterError } from "../ui/RouteFilterError";
 import { LeaderboardView } from "../_features/leaderboard/LeaderboardView.jsx";
 import { leaderboardLinks, readLeaderboardQuery } from "../_features/leaderboard/leaderboardNavigation.js";
+import { LEADERBOARD_METADATA } from "../metadata";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
-  title: "Leaderboard",
-  description: "See the latest SettleHex ratings for public 1v1 duels.",
-  alternates: { canonical: "/leaderboard" },
-};
+export const metadata = LEADERBOARD_METADATA;
 
 export default async function LeaderboardPage({ searchParams }) {
   const query = readLeaderboardQuery(await searchParams);

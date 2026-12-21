@@ -5,12 +5,9 @@ import { getPageAccount } from "../../lib/server/accounts/getPageAccount";
 import { SiteAccountControl } from "../_features/account/SiteAccountMenu";
 import { HowToPlay } from "../_features/game/HowToPlay";
 import { PageFrame, PageHeader, PageSection } from "../ui/PageFrame";
+import { ABOUT_METADATA, GUIDE_TITLE } from "../metadata";
 
-export const metadata = {
-  title: "About",
-  description: "How to play a SettleHex duel, why we use balanced boards and dice, and where to find the source code.",
-  alternates: { canonical: "/about" },
-};
+export const metadata = ABOUT_METADATA;
 
 const actionClass = "settlehex-ui-button settlehex-ui-button-secondary settlehex-ui-focus inline-flex min-h-[2.75rem] items-center justify-center gap-ui-2 px-ui-4 type-action-small";
 const source = "https://github.com/fortydegrees/settlex";
@@ -21,8 +18,8 @@ export default async function AboutPage() {
   return (
     <PageFrame currentPath="/about" width="narrow" account={<SiteAccountControl initialAccount={account} />}>
       <PageHeader
-        title="About SettleHex"
-        actions={<a href="#how-to-play" className={actionClass}>How to play <ArrowDownIcon className="h-4 w-4" aria-hidden="true" /></a>}
+        title={<span className="block [text-wrap:balance]">{GUIDE_TITLE}</span>}
+        actions={<a href="#how-to-play" className={actionClass}>Jump to rules <ArrowDownIcon className="h-4 w-4" aria-hidden="true" /></a>}
       />
       <PageSection>
         <div className="space-y-ui-5 type-body">
