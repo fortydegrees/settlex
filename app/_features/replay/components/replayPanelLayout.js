@@ -3,6 +3,10 @@ const REPLAY_MOBILE_DOCK_BASE_CLASS_NAME =
 const REPLAY_MOBILE_SEATED_DOCK_CLASS_NAME =
   "pl-[6.25rem] min-[400px]:pl-[6.75rem]";
 
+// Leave room for the board and both hands between the feed and the controls.
+export const REPLAY_RAIL_MIN_WIDTH = 1200;
+export const REPLAY_RAIL_WIDTH_CLASS_NAME = "replay-rail-width";
+
 export const REPLAY_RAIL_THUMB_PX = 17;
 
 // The native thumb's centre travels from half a thumb inside the left edge to

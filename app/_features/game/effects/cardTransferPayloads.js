@@ -10,6 +10,14 @@ export const buildDevCardBuyTransfer = (payload) => [
   }
 ];
 
+export function presentDevCardPurchase({ payload, onComplete }, playerId, reveal, transfer) {
+  if (playerId != null && String(payload.playerId) === String(playerId)) {
+    return reveal(payload, onComplete);
+  }
+  // The bank sends a back to everyone else's view, even on the last draw.
+  return transfer({ transfers: buildDevCardBuyTransfer(payload) }, onComplete);
+}
+
 // Seconds between cards leaving a hand (decided by ear, 2026-12-03): a trade's
 // given cards are spaced wider than a discard's, so each one reads.
 export const TRADE_GIVE_STAGGER = 0.11;

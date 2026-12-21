@@ -4,7 +4,7 @@ import { PostgameGameBoard } from "./PostgameGameBoard";
 import { buildNotationReplayFile } from "../../../lib/replays/notationReplay";
 import { MatchAlertContext } from "../matches/alerts/MatchAlertProvider";
 import record from "../../../docs/notation/examples/settlehex-complete.han.json";
-import { expect, fn, userEvent, waitFor, within } from "@storybook/test";
+import { expect, fireEvent, fn, userEvent, waitFor, within } from "@storybook/test";
 
 const participants = ["HarbourFox", "BrickAndMortar", "RoadScholar"].map((name, index) => ({
   seatId: String(index),
@@ -58,6 +58,23 @@ export const Middle = {
   },
 };
 
+export const StableStepping = {
+  render: () => <ReplayPageClient replay={replay} record={record} initialFrameIndex={556} initialPerspectivePlayerID="0" />,
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement.ownerDocument.body);
+    const tray = screen.queryByRole("button", { name: "Open replay tray" });
+    if (tray) await userEvent.click(tray);
+    const seek = await screen.findByRole("slider", { name: "Seek through the match" });
+    const step = screen.getAllByRole("button", { name: "Next event" }).at(-1);
+    const y = step.getBoundingClientRect().top;
+    for (const index of [557, 558]) {
+      await userEvent.click(step);
+      await waitFor(() => expect(seek).toHaveValue(String(index)));
+      expect(step.getBoundingClientRect().top).toBeCloseTo(y, 0);
+    }
+  },
+};
+
 export const Terminal = {
   render: () => <ReplayPageClient replay={replay} record={record} initialFrameIndex={2541} initialPerspectivePlayerID="0" />,
 };
@@ -69,10 +86,70 @@ export const SetupPrefix = {
   render: () => <PostgameGameBoard initialReplayPayload={prefixPayload} initialFrameIndex={12} />,
 };
 
+// A short prefix provides several screens of moves without loading the full archive.
+const logPayload = buildNotationReplayFile({ ...prefix, actions: record.actions.slice(0, 120) });
+export const FoldedGameLog = {
+  render: () => <PostgameGameBoard initialReplayPayload={logPayload} initialFrameIndex={0} />,
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement);
+    const seek = await screen.findByRole("slider", { name: "Seek through the match" });
+    const minimize = screen.queryByRole("button", { name: "Minimize Game Log" });
+    if (minimize) await userEvent.click(minimize);
+    const restore = screen.getByRole("button", { name: "Game Log" });
+    const tile = restore.closest("section");
+    await waitFor(() => expect(tile.offsetWidth).toBe(tile.offsetHeight));
+    // Jump to the robber move, past several screens of history.
+    fireEvent.change(seek, { target: { value: "103" } });
+    await waitFor(() => expect(seek).toHaveValue("103"));
+
+    // A synthetic click on a scrolled-away button can still pass. Check the
+    // actual target under the pointer before using it to open the log.
+    const rect = tile.getBoundingClientRect();
+    const hit = canvasElement.ownerDocument.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+    expect(hit?.closest("button") === restore).toBe(true);
+    await userEvent.click(restore);
+    await waitFor(() => {
+      const row = tile.querySelector('[aria-current="step"]');
+      expect(row).toBeVisible();
+      const bounds = tile.getBoundingClientRect();
+      expect(row.getBoundingClientRect().top).toBeGreaterThanOrEqual(bounds.top);
+      expect(row.getBoundingClientRect().bottom).toBeLessThanOrEqual(bounds.bottom);
+    });
+    canvasElement.dataset.foldedLog = "passed";
+  },
+};
+
 const firstRollPayload = buildNotationReplayFile({
   ...prefix,
   actions: record.actions.slice(0, 18),
 });
+
+export const ChatByTurn = {
+  render: () => <PostgameGameBoard initialReplayPayload={{
+    ...firstRollPayload,
+    replay: {
+      ...firstRollPayload.replay,
+      chatMessages: [
+        { id: "chat-1", actorId: "0", message: "Good luck!", turn: 1 },
+        { id: "chat-2", actorId: "1", message: "Thanks!", turn: 2 },
+      ],
+    },
+  }} initialFrameIndex={11} />,
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement);
+    await expect(await screen.findByText("Chat starts on turn 1.")).toBeVisible();
+    const next = screen.getByRole("button", { name: "Next turn", exact: true });
+    await userEvent.click(next);
+    await expect(await screen.findByText(/Good luck!/)).toBeVisible();
+    expect(screen.queryByText(/Thanks!/)).not.toBeInTheDocument();
+    await userEvent.click(next);
+    await expect(await screen.findByText(/Thanks!/)).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Previous turn", exact: true }));
+    await waitFor(() => expect(screen.queryByText(/Thanks!/)).not.toBeInTheDocument());
+    expect(screen.getByText(/Good luck!/)).toBeVisible();
+    canvasElement.dataset.chatAssertions = "passed";
+  },
+};
 
 export const FrameFollowsCursor = {
   args: { onDiceFrameCommit: fn() },
@@ -107,7 +184,9 @@ export const FrameFollowsCursor = {
 // A real neutral replay exercises feed access without mounting a local HUD.
 export const NeutralFeedAccess = {
   parameters: { viewport: { defaultViewport: "settlehexMobile" } },
-  render: () => <ReplayPageClient replay={replay} record={record} initialFrameIndex={1200} />,
+  render: () => <ReplayPageClient replay={{
+    ...replay, chatMessages: [{ id: "chat-1", actorId: "0", message: "Good luck!", turn: 1 }],
+  }} record={record} initialFrameIndex={1200} />,
   play: async ({ canvasElement }) => {
     const screen = within(canvasElement.ownerDocument.body);
     const log = await screen.findByRole("button", { name: "Open game log", exact: true });
@@ -115,6 +194,7 @@ export const NeutralFeedAccess = {
     await userEvent.keyboard("{Enter}");
     await expect(await screen.findByRole("tab", { name: "Game Log", exact: true })).toBeVisible();
     await userEvent.click(screen.getByRole("tab", { name: "Chat", exact: true }));
+    await expect(await screen.findByText("Good luck!")).toBeVisible();
     await expect(screen.queryByRole("textbox", { name: "Chat message" })).not.toBeInTheDocument();
     await expect(screen.queryByRole("button", { name: "Roll dice", exact: true })).not.toBeInTheDocument();
     await expect(screen.queryByRole("button", { name: "Hold to end turn", exact: true })).not.toBeInTheDocument();

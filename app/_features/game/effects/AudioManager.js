@@ -287,17 +287,26 @@ export function createAudioManager({ bus, theme = DEFAULT_THEME, soundOverrides,
     pendingTimeouts.add(timeoutId);
   };
 
-  const playMainLayers = (entry, plan, onComplete = null) => {
+  const playMainLayers = (entry, plan, onComplete, onPlaybackStart) => {
     let remaining = plan.layers.length;
     if (!remaining) onComplete?.();
-    plan.layers.forEach((layer) => {
+    plan.layers.forEach((layer, index) => {
       const howl = getVariantHowl(layer.src, entry);
       if (!howl) {
         remaining -= 1;
         if (!remaining) onComplete?.();
         return;
       }
-      playHowl(howl, layer.delayMs, layer.randomize, onComplete ? ({ soundId }) => {
+      const trackStart = index === 0 && onPlaybackStart;
+      playHowl(howl, layer.delayMs, layer.randomize, onComplete || trackStart ? ({ soundId }) => {
+        // play() can queue a cold asset. Only the play event means the
+        // sound has actually started, and its callback is asynchronous.
+        if (trackStart) howl.once("play", () => {
+          if (destroyed) return;
+          const elapsed = howl.seek(soundId);
+          onPlaybackStart(Number.isFinite(elapsed) ? elapsed * 1000 : 0);
+        }, soundId);
+        if (!onComplete) return;
         let finished = false;
         const finish = () => {
           if (finished) return;
@@ -349,7 +358,7 @@ export function createAudioManager({ bus, theme = DEFAULT_THEME, soundOverrides,
     });
   };
 
-  const play = ({ name: cueName, plan: providedPlan, onComplete, sequenceIndex }) => {
+  const play = ({ name: cueName, plan: providedPlan, onComplete, onPlaybackStart, sequenceIndex }) => {
     if (destroyed) return;
     if (muted || !unlocked) {
       onComplete?.();
@@ -368,11 +377,11 @@ export function createAudioManager({ bus, theme = DEFAULT_THEME, soundOverrides,
     lastPlay = cueName;
 
     if (plan.leadIn) {
-      playLeadIn(cueName, entry, plan, () => playMainLayers(entry, plan, onComplete));
+      playLeadIn(cueName, entry, plan, () => playMainLayers(entry, plan, onComplete, onPlaybackStart));
       return;
     }
 
-    playMainLayers(entry, plan, onComplete);
+    playMainLayers(entry, plan, onComplete, onPlaybackStart);
   };
 
   const resume = () => {
@@ -403,6 +412,10 @@ export function createAudioManager({ bus, theme = DEFAULT_THEME, soundOverrides,
   return {
     planCue,
     preload,
+    prepareCue: name => {
+      const entry = sounds[name];
+      if (unlocked && entry?.src) getVariantHowl(entry.src, entry);
+    },
     setMuted: (value) => {
       muted = value;
       resume();

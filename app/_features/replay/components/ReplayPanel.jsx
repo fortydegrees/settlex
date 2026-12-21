@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useCallback, useState } from "react";
-import { ChevronDownIcon, ChevronUpIcon } from "@heroicons/react/24/outline";
+import React, { useCallback, useMemo, useState } from "react";
+import { ChartBarIcon, ChevronDownIcon, ChevronUpIcon } from "@heroicons/react/24/outline";
 import { Drawer } from "vaul";
 import {
   META_PANEL_FRAME_CLASS_NAME,
@@ -14,20 +14,78 @@ import { Disclosure } from "../../../ui/Disclosure";
 import { SegmentedControl } from "../../../ui/SegmentedControl";
 import { Switch } from "../../../ui/Switch";
 import { Select } from "../../../ui/Select";
+import { GameLogIcon } from "../../game/feed/GameLogIcon";
+import { Tooltip, TooltipProvider } from "../../../ui/Tooltip";
+import { describeReplayEvent, getMomentIcon } from "../replayReview";
 import { ReplayAnalysisChart } from "./ReplayAnalysisChart";
 import { ReplayScoreChart } from "./ReplayScoreChart";
 import { ReplaySettleGraphSection } from "./ReplaySettleGraphSection";
 import { ReplayStepControls } from "./ReplayStepControls";
 import {
+  REPLAY_RAIL_MIN_WIDTH,
+  REPLAY_RAIL_WIDTH_CLASS_NAME,
   getReplayDiagnosticLines,
   getReplayMobileDockClassName,
   getSegmentedReplayPerspectiveOptions,
   shouldUseSegmentedReplayPerspective,
 } from "./replayPanelLayout";
+import "./ReplayPanel.css";
+
+function ReplayScoreHistory({ moments, playerMap, onJump, ...chartProps }) {
+  const [moment, setMoment] = useState(null);
+  const preview = moments.includes(moment) ? {
+    moment,
+    icon: <GameLogIcon icon={getMomentIcon(moment)} playerMap={playerMap} />,
+  } : null;
+  const columns = moments.length > 7 ? 4 : moments.length;
+  return (
+    <ReplayScoreChart {...chartProps} preview={preview}>
+      {moments.length > 0 && (
+        <TooltipProvider delay={180}>
+          <div role="group" aria-label="Jump to a key moment"
+            className="mt-ui-2 grid gap-ui-0.5" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
+            {moments.map((item) => {
+              const label = `Turn ${item.turn} · ${item.title}`;
+              const selected = chartProps.currentEventIndex === item.eventIndex;
+              // A previous button can lose focus after the pointer has entered the next one.
+              const clearPreview = () => setMoment(current => current === item ? null : current);
+              return (
+                <Tooltip key={`${item.kind}-${item.eventIndex}`} label={label} triggerAriaLabel={label} side="bottom">
+                  <Button variant={selected ? "secondary" : "subtle"} aria-current={selected ? "step" : undefined}
+                    size="sm" className="min-h-[3rem] min-w-0 !p-ui-0"
+                    onPointerEnter={(event) => {
+                      if (event.pointerType !== "touch") setMoment(item);
+                    }}
+                    onPointerLeave={clearPreview}
+                    onPointerCancel={clearPreview}
+                    onFocus={(event) => {
+                      if (event.currentTarget.matches(":focus-visible")) setMoment(item);
+                    }}
+                    onBlur={clearPreview}
+                    onClick={() => onJump(item.eventIndex)}>
+                    <span className="flex flex-col items-center type-caption">
+                      <GameLogIcon icon={getMomentIcon(item)} playerMap={playerMap} />
+                      T{item.turn}
+                    </span>
+                  </Button>
+                </Tooltip>
+              );
+            })}
+          </div>
+        </TooltipProvider>
+      )}
+    </ReplayScoreChart>
+  );
+}
 
 export function ReplayPanel({
+  preview = false,
   replaySeekRef,
-  replayTrayTriggerRef,
+  replayPanelTriggerRef,
+  statsTriggerRef,
+  onStats,
+  moments = [],
+  revealedScores,
   timeline,
   currentEvent,
   currentEventIndex,
@@ -50,7 +108,6 @@ export function ReplayPanel({
   onMobileOpenChange,
   onChartOpenChange,
   onPerspectiveChange,
-  onLibraryOpen = null,
   onPreviousEvent,
   onNextEvent,
   onPreviousTurn,
@@ -59,12 +116,10 @@ export function ReplayPanel({
 }) {
   const { width, isMeasured } = useWindowSize();
   const [chartMode, setChartMode] = useState("score");
-  // Match the game screen's compact replay HUD below its reserved lg side lane.
-  const isPhoneLayout = isMeasured && width < 1024;
+  const isPhoneLayout = isMeasured && width < REPLAY_RAIL_MIN_WIDTH;
   const eventCount = timeline.events.length;
   const preserveBoardPointerDown = useCallback((event) => {
-    // Results remembers whether to reopen the tray. Let its click own the
-    // transition before an outside press dismisses the tray.
+    // Keep the tray in place while a postgame action opens above it.
     if (event.target?.closest?.("[data-replay-results-trigger]")) {
       event.preventDefault();
       return;
@@ -118,53 +173,61 @@ export function ReplayPanel({
         </Select>
       </label>
     );
-  const actorId = currentEvent?.logEntry?.actorId;
-  const revealControl = (
-    <Switch checked={revealAllHands} onCheckedChange={onRevealAllHandsChange} className="mt-ui-2">
-      Reveal all hands
-    </Switch>
-  );
-  const actorName =
-    actorId == null
-      ? null
-      : timeline.playerMap?.[String(actorId)]?.name ?? null;
+  const includeCards = revealAllHands && Boolean(revealedScores);
+  const visibleMoments = moments.filter((moment) => includeCards || moment.kind !== "winningPurchase");
+  const summary = describeReplayEvent({
+    event: currentEvent, playerMap: timeline.playerMap ?? {}, perspectiveId, revealAllHands, moments: visibleMoments,
+  });
+  const actor = timeline.playerMap?.[summary.playerId];
   const displayTurn = currentEvent?.displayTurn ?? currentEvent?.turn;
   const turnText = displayTurn ? `Turn ${displayTurn}` : "Setup";
-  const turnAndActorText = actorName
-    ? `${turnText} · ${actorName}`
-    : turnText;
+  const narrowDock = perspectiveId != null && width < 360;
+  const eventArt = summary.icon && <GameLogIcon icon={summary.icon} playerMap={timeline.playerMap} />;
   const eventSummary = (
-    <div className="mt-ui-3">
-      <div className="flex items-baseline justify-between gap-ui-3">
-        <span className="min-w-0 truncate type-caption text-ink-secondary">
-          {turnAndActorText}
-        </span>
-        <span className="shrink-0 type-caption tabular-nums text-ink-secondary">
-          Event {currentEventIndex + 1} of {Math.max(eventCount, 1)}
-        </span>
+    <div className="mt-ui-1">
+      <div className="flex items-center justify-between gap-ui-1.5 type-caption tabular-nums text-ink-secondary">
+        <span className="min-w-0 truncate" title={summary.detail}>{turnText}{actor ? ` · ${actor.name}` : ""}</span>
+        <Switch checked={revealAllHands} onCheckedChange={onRevealAllHandsChange}
+          className="!w-fit shrink-0 !gap-ui-2" data-motion="quick">
+          Show hands
+        </Switch>
       </div>
-      <div
-        className="mt-ui-1 min-h-[2rem] type-action text-ink-primary [text-wrap:pretty]"
-        aria-live="polite"
-      >
-        {currentEvent?.label ?? "Initial setup"}
+      <div className="flex h-9 items-center gap-ui-2 type-action text-ink-primary" title={summary.detail} aria-live="polite" aria-atomic="true">
+        {eventArt}
+        <span className="min-w-0 truncate"><span className="sr-only">{actor ? actor.name + " " : ""}</span>{summary.text}</span>
       </div>
-      {getReplayDiagnosticLines({ replayMetadata, currentEvent, showDiagnostics }).map((line, index) => (
-        <p key={`${index}:${line}`} className="mt-ui-2 type-caption text-ink-secondary">{line}</p>
-      ))}
     </div>
+  );
+  const diagnostics = getReplayDiagnosticLines({ replayMetadata, currentEvent, showDiagnostics }).map((line, index) => (
+    <p key={index} className="mt-ui-2 type-caption text-ink-secondary">{line}</p>
+  ));
+  const controls = (
+    <>
+      {renderPerspectiveControl()}
+      {eventSummary}
+      <ReplayStepControls {...stepProps} />
+      {diagnostics}
+    </>
   );
   const settleGraphSection = settleGraph ? (
     <ReplaySettleGraphSection players={timeline.players} {...settleGraph} />
   ) : null;
-  const displayTurnStarts = timeline.turnStarts.map(({ turn, eventIndex }) => ({
+  const displayTurnStarts = useMemo(() => timeline.turnStarts.map(({ turn, eventIndex }) => ({
     turn: timeline.events[eventIndex]?.displayTurn ?? turn,
     eventIndex,
-  })).filter(({ turn }, index) => turn > 0 || index === 0);
+  })).filter(({ turn }, index) => turn > 0 || index === 0), [timeline]);
+  const jumpToMoment = (eventIndex) => {
+    onSeek(eventIndex);
+    if (isPhoneLayout) onMobileOpenChange(false);
+  };
   const scoreOnlyChart = (
-    <ReplayScoreChart
+    <ReplayScoreHistory
       players={timeline.players}
-      scoreSeries={timeline.scoreSeries}
+      scoreSeries={includeCards ? revealedScores : timeline.scoreSeries}
+      moments={visibleMoments}
+      includeCards={includeCards}
+      playerMap={timeline.playerMap}
+      onJump={jumpToMoment}
       turnStarts={displayTurnStarts}
       currentEventIndex={currentEventIndex}
       eventCount={eventCount}
@@ -172,6 +235,14 @@ export function ReplayPanel({
       perspectiveId={perspectiveId}
       onSeek={onSeek}
     />
+  );
+  // Keep the shortcut available even when the score chart is collapsed.
+  const statsButton = onStats && (
+    <Button ref={statsTriggerRef} variant="subtle" size="sm" className="w-full"
+      aria-haspopup="dialog" onClick={onStats}>
+      <ChartBarIcon className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
+      Match stats
+    </Button>
   );
   const chartTitle = analysis ? "Match charts" : "Score over time";
   const scoreChart = analysis ? (
@@ -190,71 +261,63 @@ export function ReplayPanel({
   const progressPercent =
     (currentEventIndex / Math.max(eventCount - 1, 1)) * 100;
 
-  if (!isMeasured) return null;
+  if (!isMeasured || (preview && isPhoneLayout)) return null;
 
   return (
     <>
       {!isPhoneLayout ? (
         <aside
-          className="pointer-events-auto fixed right-4 top-[8.5rem] min-[1440px]:top-[5.25rem] z-[45] max-h-[calc(100dvh-9.5rem)] min-[1440px]:max-h-[calc(100dvh-6.25rem)] w-[min(21rem,calc(100vw-2rem))] overflow-y-auto"
+          className={`pointer-events-auto fixed right-4 top-[var(--replay-top)] z-[45] [--replay-top:5.25rem] ${REPLAY_RAIL_WIDTH_CLASS_NAME}`}
           data-replay-panel="desktop"
+          data-live-finish={preview || undefined}
+          inert={preview}
           data-allow-interaction="true"
         >
           <Disclosure
             open={open}
             onOpenChange={onOpenChange}
-            className="settlehex-ui-hud relative max-h-[calc(100dvh-2rem)] overflow-hidden select-none"
-            contentClassName="max-h-[calc(100dvh-6rem)] overflow-y-auto"
-            header={(control) => (
-              <header className={META_PANEL_HEADER_CLASS_NAME}>
-                <span className="type-action-small">Replay</span>
-                <div className="flex min-w-0 flex-1 items-center justify-end gap-ui-1.5">
-                  {open && onLibraryOpen ? <Button size="sm" variant="subtle" onClick={onLibraryOpen} aria-label="Saved games">Games</Button> : null}
-                  {control}
-                </div>
-              </header>
-            )}
-            trigger={<button type="button"
-              className={`settlehex-ui-focus settlehex-ui-motion-feedback flex h-11 min-w-0 items-center gap-ui-2 rounded-control text-ink-secondary hover:bg-surface-hover hover:text-ink-primary ${open ? "w-11 justify-center" : "flex-1 justify-between px-ui-2"}`}
-              aria-label={open ? "Minimize replay panel" : "Restore replay panel"}>
-              {!open ? <span className="truncate text-left type-caption">{turnText} · {currentEvent?.label ?? "Initial setup"}</span> : null}
-              <ChevronDownIcon className={`h-4 w-4 shrink-0 settlehex-ui-disclosure-indicator ${open ? "rotate-180" : ""}`} aria-hidden="true" />
-            </button>}
+            className="settlehex-ui-hud relative overflow-clip select-none"
+            contentClassName="flex max-h-[calc(100dvh-var(--replay-top)-4rem)] flex-col"
+            trigger={
+              <button type="button" ref={replayPanelTriggerRef}
+                className={`${META_PANEL_HEADER_CLASS_NAME} settlehex-ui-focus settlehex-ui-focus-inset settlehex-ui-motion-feedback w-full hover:bg-decoration-fill hover:text-ink-primary ${open ? "rounded-t-panel" : "rounded-panel !border-transparent"}`}
+                aria-label={open ? "Minimize replay panel" : "Restore replay panel"}>
+                Replay
+                <span className="settlehex-ui-motion-presence type-caption tabular-nums" data-open={String(!open)}>
+                  {preview && !currentEvent ? null : turnText}
+                </span>
+              </button>
+            }
           >
+            <div className="min-h-0 overflow-y-auto">
               <div className="relative z-10 shrink-0 px-ui-3.5 pb-ui-3 pt-ui-3">
-                {renderPerspectiveControl()}
-                {revealControl}
-                {eventSummary}
-                <div
-                  className="mt-ui-2"
-                  aria-label="Previous turn and event controls"
-                >
-                  <ReplayStepControls {...stepProps} />
-                </div>
+                {controls}
                 {settleGraphSection}
               </div>
               <Disclosure open={chartOpen} onOpenChange={onChartOpenChange}
                 className="relative z-10" contentClassName="border-t border-edge-subtle bg-decoration-fill px-ui-3.5 pb-ui-3.5 pt-ui-3"
                 trigger={<button
-                type="button"
-                className={`settlehex-ui-focus settlehex-ui-focus-inset relative z-10 flex shrink-0 items-center justify-between gap-ui-2 border-t border-edge-subtle px-ui-3.5 py-ui-2.5 text-left settlehex-ui-motion-feedback hover:bg-surface-hover ${
-                  chartOpen ? "bg-surface-hover" : "bg-decoration-fill"
-                }`}
-              >
-                <span className="type-action-small text-ink-primary">
-                  {chartTitle}
-                </span>
-                <span
-                  className={`grid h-[1.625rem] w-[1.625rem] place-items-center rounded-small bg-surface-hover text-ink-secondary settlehex-ui-disclosure-indicator ${
-                    chartOpen ? "rotate-180" : ""
+                  type="button"
+                  className={`settlehex-ui-focus settlehex-ui-focus-inset relative z-10 flex shrink-0 items-center justify-between gap-ui-2 border-t border-edge-subtle px-ui-3.5 py-ui-2.5 text-left settlehex-ui-motion-feedback hover:bg-surface-hover ${
+                    chartOpen ? "bg-surface-hover" : "bg-decoration-fill"
                   }`}
-                  aria-hidden="true"
                 >
-                  <ChevronDownIcon className="h-3.5 w-3.5" />
-                </span>
-              </button>}>
+                  <span className="type-action-small text-ink-primary">
+                    {chartTitle}
+                  </span>
+                  <span
+                    className={`grid h-[1.625rem] w-[1.625rem] place-items-center rounded-small bg-surface-hover text-ink-secondary settlehex-ui-disclosure-indicator ${
+                      chartOpen ? "rotate-180" : ""
+                    }`}
+                    aria-hidden="true"
+                  >
+                    <ChevronDownIcon className="h-3.5 w-3.5" />
+                  </span>
+                </button>}>
                 {scoreChart}
               </Disclosure>
+            </div>
+            {statsButton && <div className="relative z-10 shrink-0 px-ui-3.5 py-ui-2">{statsButton}</div>}
           </Disclosure>
         </aside>
       ) : null}
@@ -281,79 +344,52 @@ export function ReplayPanel({
                 style={META_PANEL_GLASS_STYLE}
                 aria-hidden="true"
               />
-              <div className="relative z-10 flex items-center gap-ui-2">
-                <div className="min-w-0 flex-1 px-ui-2">
-                  <div className="type-caption text-ink-secondary">
-                    {turnText}
-                  </div>
-                  <div className="truncate type-caption text-ink-primary">
-                    {currentEvent?.label ?? "Initial setup"}
-                  </div>
-                  <div
-                    className="relative mt-ui-1 h-1 rounded-pill bg-surface-hover"
-                    aria-hidden="true"
-                  >
-                    <div
-                      className="absolute inset-y-0 left-0 rounded-pill settlehex-ui-replay-progress"
-                      style={{ width: `${progressPercent}%` }}
-                    />
-                  </div>
-                </div>
-                <ReplayStepControls {...stepProps} compact />
+              <div className="relative z-10 flex items-center gap-ui-1">
                 <Drawer.Trigger asChild>
-                  <button
-                    type="button"
-                    className="settlehex-ui-button settlehex-ui-button-subtle settlehex-ui-focus grid h-11 w-11 shrink-0 place-items-center text-ink-secondary"
-                    ref={replayTrayTriggerRef}
-                    aria-label="Open replay tray"
-                  >
-                    <ChevronUpIcon className="h-5 w-5" aria-hidden="true" />
+                  <button type="button" ref={replayPanelTriggerRef}
+                    aria-label="Open replay tray" title={`${turnText}, ${summary.detail}`}
+                    className="settlehex-ui-focus settlehex-ui-motion-feedback min-w-0 flex-1 rounded-small px-ui-1 text-left hover:bg-surface-hover">
+                    <span className="flex items-center justify-between type-caption text-ink-secondary">
+                      <span className="flex min-w-0 items-center gap-ui-1">
+                        {narrowDock && eventArt}
+                        <span className="truncate">{displayTurn ? `T${displayTurn}` : turnText}{actor && !narrowDock ? ` · ${actor.name}` : ""}</span>
+                      </span>
+                      <ChevronUpIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    </span>
+                    <span className="flex h-6 items-center gap-ui-1 type-caption text-ink-primary">
+                      {!narrowDock && eventArt}
+                      <span className="min-w-0 truncate">{summary.compact ?? summary.text}</span>
+                    </span>
+                    <span className="relative mt-ui-0.5 block h-1 rounded-pill bg-surface-hover" aria-hidden="true">
+                      <span className="absolute inset-y-0 left-0 rounded-pill settlehex-ui-replay-progress" style={{ width: `${progressPercent}%` }} />
+                    </span>
                   </button>
                 </Drawer.Trigger>
+                <ReplayStepControls {...stepProps} compact />
               </div>
             </div>
           </div>
 
           <Drawer.Portal>
             <Drawer.Content
-              className="settlehex-ui-pane fixed inset-x-0 bottom-0 z-[70] mx-auto flex h-[min(68vh,34rem)] w-full max-w-[30rem] flex-col overflow-hidden rounded-b-none p-ui-4 outline-none motion-reduce:!animate-none motion-reduce:!transition-none motion-reduce:!duration-0"
+              className="settlehex-ui-pane !bg-surface-solid !backdrop-filter-none fixed inset-x-0 bottom-0 z-[70] mx-auto flex max-h-[min(88dvh,44rem,calc(100dvh-4.5rem))] w-full max-w-[30rem] flex-col overflow-hidden rounded-b-none p-ui-4 outline-none motion-reduce:!animate-none motion-reduce:!transition-none motion-reduce:!duration-0"
               onPointerDownOutside={preserveBoardPointerDown}
               data-allow-interaction="true"
             >
-              <Drawer.Handle className="!mx-auto !mb-ui-3 !mt-ui-0 !h-1.5 !w-14 !rounded-pill settlehex-ui-replay-handle" />
-              <div className="flex items-center justify-between gap-ui-3">
-                <Drawer.Title className="type-section text-ink-primary">
-                  Replay
-                </Drawer.Title>
-                <div className="flex items-center gap-ui-2">
-                  {onLibraryOpen ? <Button size="sm" variant="subtle" onClick={onLibraryOpen} aria-label="Saved games">Games</Button> : null}
-                  <Drawer.Close asChild>
-                    <button
-                      type="button"
-                      className="settlehex-ui-button settlehex-ui-button-ghost settlehex-ui-focus grid h-11 w-11 place-items-center text-ink-secondary"
-                      aria-label="Close replay tray"
-                    >
-                      <ChevronDownIcon
-                        className="h-5 w-5"
-                        aria-hidden="true"
-                      />
-                    </button>
-                  </Drawer.Close>
-                </div>
-              </div>
+              <Drawer.Handle className="!mx-auto !mb-ui-1 !mt-ui-0 !h-1.5 !w-14 !rounded-pill settlehex-ui-replay-handle" />
+              <Drawer.Title>
+                <Drawer.Close asChild>
+                  <button type="button" aria-label="Close replay tray"
+                    className="settlehex-ui-focus settlehex-ui-motion-feedback flex min-h-[2.75rem] w-full items-center rounded-control type-section text-ink-primary hover:bg-decoration-fill">
+                    Replay
+                  </button>
+                </Drawer.Close>
+              </Drawer.Title>
               <Drawer.Description className="sr-only">
                 Replay navigation and victory point history.
               </Drawer.Description>
-              <div className="mt-ui-3 min-h-0 flex-1 overflow-y-auto">
-                {renderPerspectiveControl()}
-                {revealControl}
-                {eventSummary}
-                <div
-                  className="mt-ui-2"
-                  aria-label="Previous turn and event controls"
-                >
-                  <ReplayStepControls {...stepProps} touchLabels />
-                </div>
+              <div className="mt-ui-1 min-h-0 overflow-y-auto">
+                {controls}
                 {settleGraphSection}
                 <Disclosure open={chartOpen} onOpenChange={onChartOpenChange}
                   contentClassName="mt-ui-3" trigger={<button
@@ -363,11 +399,12 @@ export function ReplayPanel({
                   <span className="type-action-small text-ink-primary">
                     {chartTitle}
                   </span>
-                  <span className="type-caption text-ink-muted">{chartOpen ? "Hide" : "Show"}</span>
+                  <ChevronDownIcon aria-hidden="true" className={`h-4 w-4 shrink-0 settlehex-ui-disclosure-indicator ${chartOpen ? "rotate-180" : ""}`} />
                 </button>}>
                   {scoreChart}
                 </Disclosure>
               </div>
+              {statsButton && <div className="mt-ui-3 shrink-0">{statsButton}</div>}
             </Drawer.Content>
           </Drawer.Portal>
         </Drawer.Root>

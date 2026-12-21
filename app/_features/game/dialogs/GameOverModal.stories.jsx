@@ -71,7 +71,6 @@ const meta = {
   parameters: { layout: "fullscreen" },
   args: {
     ...winnerProps,
-    shouldFireConfetti: false,
     onWatchReplay: undefined,
     replayStatus: "ready",
     onViewSummary: fn(),

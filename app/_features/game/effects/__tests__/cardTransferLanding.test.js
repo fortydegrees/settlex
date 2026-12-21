@@ -1,7 +1,7 @@
 import { gsap } from "gsap";
 import { afterEach, expect, it, vi } from "vitest";
 import { createCardTransferRunner } from "../cardTransfer";
-import { buildDiscardTransfers } from "../cardTransferPayloads";
+import { buildDevCardBuyTransfer, buildDiscardTransfers } from "../cardTransferPayloads";
 import { createResourceDistributionRunner } from "../resourceDistribution";
 import { syncResourceFlightDisplay } from "../resourceFlight";
 
@@ -33,6 +33,29 @@ function runTrade(reducedMotion = false, givenCard = {}, resourceDisplay = "card
 }
 
 afterEach(() => { gsap.globalTimeline.clear(); vi.unstubAllGlobals(); });
+
+it("lands a face-down purchase on the buyer's hand after the turn controls disappear", () => {
+  const layer = cardElement();
+  const rect = { left: 504, top: 43, width: 52, height: 72 };
+  vi.stubGlobal("document", { createElement: cardElement });
+  vi.stubGlobal("window", { innerWidth: 1440, innerHeight: 900 });
+  const run = createCardTransferRunner({
+    getLayerEl: () => layer,
+    getEndpointEl: (_, id) => id === "p0-devcards" && { getBoundingClientRect: () => rect },
+  });
+  const landed = vi.fn();
+  run({ transfers: buildDevCardBuyTransfer({ playerId: "0" }) }, landed);
+  const [card] = layer.children;
+  const flight = gsap.getTweensOf(card)[0].parent.pause();
+  flight.progress(0.5);
+  expect(landed).not.toHaveBeenCalled();
+  rect.left -= 80;
+  rect.top -= 8;
+  flight.progress(1);
+  expect(parseFloat(card.x)).toBeCloseTo(rect.left);
+  expect(parseFloat(card.y)).toBeCloseTo(rect.top);
+  expect(landed).toHaveBeenCalledOnce();
+});
 
 function runFirstPayout() {
   const layer = cardElement();

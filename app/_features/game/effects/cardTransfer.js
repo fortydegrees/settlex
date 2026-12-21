@@ -214,7 +214,9 @@ export function createCardTransferRunner({
         else emitCue?.(cue);
       })
         .to(el, {
-          ...(transfer.kind === "resource" && transfer.toKind === "player"
+          // The hand can shift mid-flight, especially when a winning draw
+          // removes the turn controls from the opponent's panel.
+          ...(transfer.toKind === "player"
             ? { onUpdate: followResourceTarget(el, from, destination, to) }
             : to),
           scale: transfer.endScale ?? 0.88,

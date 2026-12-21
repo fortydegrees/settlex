@@ -339,6 +339,40 @@ describe("AudioManager", () => {
     expect(audio._debugLastPlay()).toBe("resource:pop:start");
   });
 
+  it("can decode just the chosen outcome ahead of the final beat without playing it", () => {
+    const bus = createEffectBus();
+    const audio = createAudioManager({ bus });
+    try {
+      audio.unlock();
+      audio.setMuted(true);
+      audio.prepareCue("game:win");
+      expect(howlInstances).toHaveLength(0);
+      audio.setMuted(false);
+      audio.prepareCue("game:lose");
+      expect(howlInstances.map(howl => howl.config.src)).toEqual([["/sounds/game-lose.mp3"]]);
+      expect(playLog).toEqual([]);
+      bus.emit({ type: "cue", payload: { name: "game:lose" } });
+      expect(howlInstances).toHaveLength(1);
+      expect(playLog).toEqual(["/sounds/game-lose.mp3"]);
+    } finally {
+      audio.destroy();
+    }
+  });
+
+  it("reports the win sound's playback position only once the cold asset is playing", () => {
+    const bus = createEffectBus();
+    const audio = createAudioManager({ bus });
+    const onPlaybackStart = vi.fn();
+    audio.unlock();
+    bus.emit({ type: "cue", payload: { name: "game:win", onPlaybackStart } });
+    expect(onPlaybackStart).not.toHaveBeenCalled();
+    howlInstances[0].seek.mockReturnValue(0.015);
+    howlInstances[0]._trigger("play");
+    expect(onPlaybackStart).toHaveBeenCalledWith(15);
+    expect(howlInstances[0].seek).toHaveBeenCalledWith(1);
+    audio.destroy();
+  });
+
   it("reports cue completion after actual playback ends, not a guessed duration", () => {
     vi.useFakeTimers();
     const bus = createEffectBus();

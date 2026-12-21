@@ -76,7 +76,7 @@ export function ReplayStatusPage({ matchID, status }) {
               router.push(`/g/${encodeURIComponent(matchID)}`);
             }}
           >
-            {status === "invalid" ? "Return to lobby" : "Return to game"}
+            {status === "invalid" ? "Home" : "Return to game"}
           </Button>
         </div>
       </section>

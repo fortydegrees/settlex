@@ -806,6 +806,7 @@ export function CatanBoard({
         <Node
           key={nodeId}
           nodeId={numericNodeId}
+          ownerId={building.ownerId}
           tileId={renderNode.tileId}
           center={center}
           size={size}
@@ -833,6 +834,7 @@ export function CatanBoard({
       <Edge
         key={edgeId}
         id={edgeId}
+        ownerId={ownerId}
         center={center}
         size={size}
         coordinate={renderEdge.tile_coordinate}

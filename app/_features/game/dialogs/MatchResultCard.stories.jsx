@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { expect, fn, userEvent, within } from "@storybook/test";
 import { GameOverModal } from "./GameOverModal";
+import { getPostgameAction } from "./postgameDestinations";
 import { PostgameResultsButton } from "./PostgameResultsButton";
 import { getMatchResult } from "../model/matchResult";
 import { SETTLEHEX_TABLE_BACKGROUND } from "../../theme/backgrounds";
@@ -38,13 +39,13 @@ function ResultExample({
   matchMetadata = metadata,
   avatarMap = emojiMap,
   onStats,
-  onLobby = fn(),
-  lobbyReturnError,
-  matchAlertResumePending,
+  ranked,
+  navigation,
 }) {
   const [open, setOpen] = useState(!closed);
   const result = getMatchResult({ scoreboard, reason, viewerId, metadata: matchMetadata, emojiMap: avatarMap, ratingResult });
   const winner = result.rows[0];
+  const action = getPostgameAction({ livePlayerID: viewerId, isPublicMatchmaking: ranked });
   return (
     <div style={{ background: SETTLEHEX_TABLE_BACKGROUND, minHeight: "100vh" }}>
       <GameOverModal
@@ -55,9 +56,7 @@ function ResultExample({
         isWinner={viewerId === winner.id}
         onClose={() => setOpen(false)}
         onViewSummary={onStats}
-        onLobby={onLobby}
-        lobbyReturnError={lobbyReturnError}
-        matchAlertResumePending={matchAlertResumePending}
+        navigation={navigation ?? { exit: fn(), play: action && { ...action, onClick: fn() } }}
       />
       {!open && <PostgameResultsButton onShow={() => setOpen(true)} />}
     </div>
@@ -76,14 +75,17 @@ export const Winner = {};
 function ReturnFailureExample(args) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-  return <ResultExample {...args} matchAlertResumePending={pending} lobbyReturnError={error}
-    onLobby={async () => {
-      setError("");
-      setPending(true);
-      await new Promise(resolve => setTimeout(resolve, 550));
-      setPending(false);
-      setError("Couldn’t return to the lobby. Try again.");
-    }} />;
+  const onClick = async () => {
+    setError("");
+    setPending(true);
+    await new Promise(resolve => setTimeout(resolve, 550));
+    setPending(false);
+    setError("Couldn’t return to the lobby. Try again.");
+  };
+  return <ResultExample {...args} navigation={{
+    play: { ...getPostgameAction({ returnMatchID: "example", livePlayerID: args.viewerId }), onClick },
+    exit: fn(), pending: pending ? "room" : null, error,
+  }} />;
 }
 export const LobbyReturnFailure = { render: (args) => <ReturnFailureExample {...args} /> };
 export const OpponentWon = {
@@ -119,7 +121,7 @@ export const Keyboard = {
     const screen = within(canvasElement.ownerDocument.body);
     await expect(await screen.findByRole("button", { name: "Match stats" })).toHaveFocus();
     await userEvent.keyboard("{Escape}");
-    await userEvent.click(await screen.findByRole("button", { name: "Show result" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Open game results" }));
     await userEvent.click(await screen.findByRole("button", { name: "Match stats" }));
     expect(args.onStats).toHaveBeenCalled();
   },
@@ -130,6 +132,7 @@ const ratedScoreboard = [
   { id: "1", name: "KnightShift", color: "magenta", vp: 11, isWinner: false },
 ];
 const ratedArgs = {
+  ranked: true,
   scoreboard: ratedScoreboard,
   matchMetadata: [],
   avatarMap: { 0: "🤑", 1: "🐴" },

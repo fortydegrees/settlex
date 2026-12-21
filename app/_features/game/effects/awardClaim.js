@@ -224,18 +224,17 @@ export function createAwardClaimRunner({
   getTargetEl,
   emitCue
 } = {}) {
-  return function run(payload) {
-    if (typeof document === "undefined") return;
-    if (isDocumentHidden() && !playWhileHidden) return;
-    if (shouldReduceMotion()) return;
+  return function run(payload, onComplete) {
+    if (typeof document === "undefined") return onComplete?.();
+    if (isDocumentHidden() && !playWhileHidden) return onComplete?.();
+    if (shouldReduceMotion()) return onComplete?.();
     const awardConfig = AWARD_CONFIG_BY_TYPE[payload?.awardType];
-    if (!awardConfig) return;
-    if (!payload?.playerId) return;
+    if (!awardConfig || payload?.playerId == null) return onComplete?.();
 
     afterPaint(() => {
       const layerEl =
         typeof getLayerEl === "function" ? getLayerEl(payload) : getLayerEl;
-      if (!layerEl) return;
+      if (!layerEl) return onComplete?.();
 
       const colorId = payload.playerColorId ?? getPlayerColor?.(payload.playerId);
       const color = getPlayerNameHex(colorId) ?? "#facc15";
@@ -250,7 +249,7 @@ export function createAwardClaimRunner({
       const roadEls = awardConfig.glowRoads
         ? roadIds.map(getRoadElement).filter(Boolean)
         : [];
-      if (awardConfig.glowRoads && roadEls.length === 0) return;
+      if (awardConfig.glowRoads && roadEls.length === 0) return onComplete?.();
       const roadStyleSnapshots = snapshotRoadStyles(roadEls);
       const roadCenters = roadEls.map(getRoadCenter).filter(Boolean);
 
@@ -288,17 +287,13 @@ export function createAwardClaimRunner({
       }
 
       emitCue?.(awardConfig.cueName);
-
-      const timeline = gsap.timeline({
-        onComplete: () => {
-          restoreRoadStyles(roadStyleSnapshots);
-          token?.remove();
-        },
-        onInterrupt: () => {
-          restoreRoadStyles(roadStyleSnapshots);
-          token?.remove();
-        }
-      });
+      if (!token && !roadEls.length) return onComplete?.();
+      const finish = () => {
+        restoreRoadStyles(roadStyleSnapshots);
+        token?.remove();
+        onComplete?.();
+      };
+      const timeline = gsap.timeline({ onComplete: finish, onInterrupt: finish });
 
       if (awardConfig.glowRoads) {
         timeline

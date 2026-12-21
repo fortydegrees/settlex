@@ -11,7 +11,10 @@ import {
   YAxis,
 } from "recharts";
 import { getPlayerNameHex } from "../../theme/playerColors";
+import { useReplayKeyRepeat } from "../useReplayKeyRepeat";
 import {
+  ReplayChartCursor,
+  REPLAY_CHART_MARGIN,
   getReplayChartKeyboardSeekIndex,
   getReplayEventIndexAtChartX,
 } from "./ReplayScoreChart";
@@ -57,8 +60,65 @@ export function getAnalysisChartData(analysis, mode = "luck") {
 }
 
 export function getAnalysisValueAt(data, eventIndex) {
-  return data.filter((sample) => sample.eventIndex <= eventIndex).at(-1)?.valuesByPlayerId ?? {};
+  return data.findLast((sample) => sample.eventIndex <= eventIndex)?.valuesByPlayerId ?? {};
 }
+
+const AnalysisPlot = React.memo(function AnalysisPlot({ players, data, mode, turnStarts, eventCount }) {
+  const turnByEventIndex = useMemo(
+    () => Object.fromEntries(turnStarts.map((item) => [item.eventIndex, item.turn])),
+    [turnStarts]
+  );
+  const values = data.flatMap((sample) => Object.values(sample.valuesByPlayerId).filter(Number.isFinite));
+  const span = Math.max(1, ...values.map(Math.abs));
+  const domain = mode === "luck" ? [-Math.ceil(span), Math.ceil(span)] : [0, Math.ceil(span * 4) / 4];
+
+  return (
+    <ResponsiveContainer width="100%" height="100%">
+      <LineChart data={data} margin={REPLAY_CHART_MARGIN} accessibilityLayer={false}>
+        <CartesianGrid stroke="var(--settlehex-ui-chart-grid)" vertical={false} />
+        <XAxis
+          type="number"
+          dataKey="eventIndex"
+          domain={[0, Math.max(eventCount - 1, 0)]}
+          ticks={turnStarts.map((item) => item.eventIndex)}
+          allowDataOverflow
+          tickFormatter={(eventIndex) => {
+            const turn = turnByEventIndex[eventIndex];
+            if (turn == null) return "";
+            return turn === 0 ? "Setup" : `T${turn}`;
+          }}
+          tick={{ className: "settlehex-ui-chart-tick" }}
+          axisLine={false}
+          tickLine={false}
+        />
+        <YAxis
+          allowDataOverflow
+          domain={domain}
+          tick={{ className: "settlehex-ui-chart-tick" }}
+          tickFormatter={(value) => (mode === "luck" && value > 0 ? `+${value}` : `${value}`)}
+          axisLine={false}
+          tickLine={false}
+          width={30}
+        />
+        {mode === "luck" ? <ReferenceLine y={0} stroke="var(--settlehex-ui-chart-cursor)" strokeDasharray="3 3" /> : null}
+        {players.map((player, playerIndex) => (
+          <Line
+            key={player.id}
+            type="stepAfter"
+            dataKey={(sample) => sample.valuesByPlayerId?.[player.id]}
+            name={player.name}
+            stroke={getPlayerChartColor(player, playerIndex)}
+            strokeWidth={3}
+            dot={false}
+            activeDot={false}
+            isAnimationActive={false}
+            connectNulls
+          />
+        ))}
+      </LineChart>
+    </ResponsiveContainer>
+  );
+});
 
 export function ReplayAnalysisChart({
   players = [],
@@ -70,17 +130,10 @@ export function ReplayAnalysisChart({
   perspectiveId = null,
   onSeek,
 }) {
+  const allowKeyStep = useReplayKeyRepeat();
   const config = ANALYSIS_CHART_MODES[mode] ?? ANALYSIS_CHART_MODES.luck;
   const data = useMemo(() => getAnalysisChartData(analysis, mode), [analysis, mode]);
-  const turnByEventIndex = useMemo(
-    () => Object.fromEntries(turnStarts.map((item) => [item.eventIndex, item.turn])),
-    [turnStarts]
-  );
   const current = getAnalysisValueAt(data, currentEventIndex);
-  const values = data.flatMap((sample) => Object.values(sample.valuesByPlayerId).filter(Number.isFinite));
-  const span = Math.max(1, ...values.map(Math.abs));
-  const domain = mode === "luck" ? [-Math.ceil(span), Math.ceil(span)] : [0, Math.ceil(span * 4) / 4];
-
   if (!players.length || !data.length) {
     return <p className="type-caption text-ink-secondary">No production rolls yet.</p>;
   }
@@ -93,7 +146,8 @@ export function ReplayAnalysisChart({
     const eventIndex = getReplayChartKeyboardSeekIndex({ key: event.key, currentEventIndex, eventCount });
     if (eventIndex == null) return;
     event.preventDefault();
-    onSeek?.(eventIndex);
+    event.stopPropagation();
+    if (allowKeyStep(event)) onSeek?.(eventIndex);
   };
 
   return (
@@ -110,51 +164,8 @@ export function ReplayAnalysisChart({
         onClick={handleChartClick}
         onKeyDown={handleChartKeyDown}
       >
-        <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={data} margin={{ top: 8, right: 8, bottom: 4, left: 0 }} accessibilityLayer={false}>
-            <CartesianGrid stroke="var(--settlehex-ui-chart-grid)" vertical={false} />
-            <XAxis
-              type="number"
-              dataKey="eventIndex"
-              domain={[0, Math.max(eventCount - 1, 0)]}
-              ticks={turnStarts.map((item) => item.eventIndex)}
-              allowDataOverflow
-              tickFormatter={(eventIndex) => {
-                const turn = turnByEventIndex[eventIndex];
-                if (turn == null) return "";
-                return turn === 0 ? "Setup" : `T${turn}`;
-              }}
-              tick={{ className: "settlehex-ui-chart-tick" }}
-              axisLine={false}
-              tickLine={false}
-            />
-            <YAxis
-              allowDataOverflow
-              domain={domain}
-              tick={{ className: "settlehex-ui-chart-tick" }}
-              tickFormatter={(value) => (mode === "luck" && value > 0 ? `+${value}` : `${value}`)}
-              axisLine={false}
-              tickLine={false}
-              width={30}
-            />
-            {mode === "luck" ? <ReferenceLine y={0} stroke="var(--settlehex-ui-chart-cursor)" strokeDasharray="3 3" /> : null}
-            <ReferenceLine x={currentEventIndex} stroke="var(--settlehex-ui-chart-cursor)" strokeWidth={2} />
-            {players.map((player, playerIndex) => (
-              <Line
-                key={player.id}
-                type="stepAfter"
-                dataKey={(sample) => sample.valuesByPlayerId?.[player.id]}
-                name={player.name}
-                stroke={getPlayerChartColor(player, playerIndex)}
-                strokeWidth={3}
-                dot={false}
-                activeDot={false}
-                isAnimationActive={false}
-                connectNulls
-              />
-            ))}
-          </LineChart>
-        </ResponsiveContainer>
+        <AnalysisPlot players={players} data={data} mode={mode} turnStarts={turnStarts} eventCount={eventCount} />
+        <ReplayChartCursor currentEventIndex={currentEventIndex} eventCount={eventCount} axisHeight={30} />
       </div>
 
       <ul className="mt-ui-2.5 space-y-ui-0.5 type-caption text-ink-secondary">

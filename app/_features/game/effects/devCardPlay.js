@@ -365,9 +365,9 @@ export function createDevCardPlayRunner({
 
   const cleanupActor = (key) => removeDevCardPlayActor(store.current, key);
 
-  const completeResolve = (payload) => {
+  const completeResolve = (payload, onAwardComplete) => {
     cleanupActor(getDevCardPlayActorKey(payload));
-    onResolveComplete?.(payload);
+    onResolveComplete?.(payload, onAwardComplete);
   };
 
   return function run(eventOrPayload) {
@@ -382,7 +382,7 @@ export function createDevCardPlayRunner({
     };
     const finishResolve = () => {
       completePayout();
-      completeResolve(payload);
+      completeResolve(payload, eventOrPayload?.onAwardComplete);
     };
     const motionPolicy = getMotionPolicy?.(payload) ?? "full";
     const key = getDevCardPlayActorKey(payload);

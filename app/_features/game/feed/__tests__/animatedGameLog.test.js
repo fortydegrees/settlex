@@ -14,6 +14,17 @@ const entries = [
 ];
 
 describe("animated game log", () => {
+  it("holds the winning card's outcome until the reveal has finished", () => {
+    const history = [{ type: "award:largestArmy" }, { type: "turn:end" }];
+    const win = { id: 8, type: "game:over", actorId: "0" };
+    const draw = [...history, { id: 7, type: "dev:buy", actorId: "0" }, win];
+    expect(getVisibleGameLog(draw, new Set(), { playerId: "0", afterLogId: 6 }, true)).toEqual(history);
+    expect(getVisibleGameLog(draw, new Set(), null, true)).toEqual(draw.slice(0, -1));
+    const play = [...history, { type: "dev:play" }, { type: "award:largestArmy" }, win];
+    expect(getVisibleGameLog(play, new Set(), null, true)).toEqual(play.slice(0, -2));
+    expect(getVisibleGameLog(play, new Set())).toBe(play);
+  });
+
   it("only holds the new local purchase until the buyer's reveal finishes", () => {
     const log = [
       { id: 1, type: "dev:buy", actorId: "0" },

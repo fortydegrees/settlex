@@ -6,7 +6,7 @@ import { useReplayNavigation } from "../useReplayNavigation";
 import { getPreviousTurnEventIndex, getNextTurnEventIndex } from "../replayTimeline";
 
 const callbacks = {
-  onResultsOpen: fn(),
+  onStats: fn(),
   onPreviousEvent: fn(),
   onNextEvent: fn(),
   onPreviousTurn: fn(),
@@ -54,6 +54,7 @@ function ReplayPanelHarness({
   initialChartOpen = false,
   initialEventIndex = 2,
   timeline = replayTimeline,
+  moments,
   replayMetadata = null,
   showDiagnostics = false,
 }) {
@@ -69,6 +70,7 @@ function ReplayPanelHarness({
     <main className="min-h-screen">
       <ReplayPanel
         timeline={timeline}
+        moments={moments}
         replayMetadata={replayMetadata}
         showDiagnostics={showDiagnostics}
         currentEvent={timeline.events[currentEventIndex]}
@@ -152,6 +154,34 @@ export const DesktopChartExpanded = {
   },
   parameters: {
     viewport: { defaultViewport: "settlehexDesktop" },
+  },
+};
+
+export const MomentPreview = {
+  ...DesktopChartExpanded,
+  args: {
+    ...DesktopChartExpanded.args,
+    moments: [
+      { kind: "firstCity", turn: 1, eventIndex: 1, playerId: "0", title: "HarbourFox built the first city" },
+      { kind: "longestRoad", turn: 2, eventIndex: 3, playerId: "1", title: "BoldTraderYM claimed Longest Road" },
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement);
+    const chart = await screen.findByRole("slider", { name: "Replay victory point timeline" });
+    const [city, road] = within(screen.getByRole("group", { name: "Jump to a key moment" })).getAllByRole("button");
+    const icons = () => chart.querySelectorAll("img");
+    expect(icons()).toHaveLength(0);
+    for (const button of [city, road]) {
+      await userEvent.hover(button);
+      await waitFor(() => expect(icons()).toHaveLength(1));
+      expect(icons()[0].src).toBe(button.querySelector("img").src);
+      expect(chart).toHaveAttribute("aria-valuenow", "2");
+    }
+    await userEvent.click(road);
+    await userEvent.unhover(road);
+    await waitFor(() => expect(icons()).toHaveLength(0));
+    expect(chart).toHaveAttribute("aria-valuenow", "3");
   },
 };
 
@@ -247,10 +277,19 @@ export const DesktopResizeAndChart = {
     const trigger = canvas.getByRole('button', { name: 'Minimize replay panel' });
     await userEvent.click(trigger);
     await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', 'false'));
+    await waitFor(() => expect(chart).not.toBeVisible());
+    await expect(trigger).toHaveAccessibleName('Restore replay panel');
+    await expect(trigger).toHaveTextContent(/Turn \d+|Setup/);
     await expect(trigger).toHaveFocus();
-    await userEvent.click(trigger);
+    await userEvent.keyboard('{Enter}');
     await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', 'true'));
     await waitFor(() => expect(canvas.getByRole('slider', { name: 'Replay victory point timeline' })).toBeVisible());
+    await userEvent.click(canvas.getByRole('button', { name: 'Score over time' }));
+    await waitFor(() => expect(canvas.queryByRole('slider', { name: 'Replay victory point timeline' })).toBeNull());
+    const shortcut = canvas.getByRole('button', { name: 'Match stats' });
+    expect(shortcut).toBeVisible();
+    await userEvent.click(shortcut);
+    expect(callbacks.onStats).toHaveBeenCalled();
     canvasElement.dataset.motionContract = 'passed';
   },
 };

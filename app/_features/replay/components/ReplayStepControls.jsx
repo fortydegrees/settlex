@@ -8,6 +8,7 @@ import {
 import { Button } from "../../../ui/Button";
 import { Tooltip, TooltipProvider } from "../../../ui/Tooltip";
 import { getReplayRailOffset } from "./replayPanelLayout";
+import { useReplayKeyRepeat } from "../useReplayKeyRepeat";
 
 const ReplayChevron = ({ direction, double = false }) => {
   const Icon = direction === "left" ? ChevronLeftIcon : ChevronRightIcon;
@@ -19,8 +20,8 @@ const ReplayChevron = ({ direction, double = false }) => {
       }`}
       aria-hidden="true"
     >
-      <Icon className="h-4 w-4" />
-      {double ? <Icon className="h-4 w-4" /> : null}
+      <Icon className="h-4 w-4" strokeWidth={2.25} />
+      {double ? <Icon className="h-4 w-4" strokeWidth={2.25} /> : null}
     </span>
   );
 };
@@ -31,7 +32,6 @@ const ReplayControlButton = ({
   double = false,
   disabled,
   onClick,
-  variant,
   className,
   textBefore = null,
   textAfter = null,
@@ -40,7 +40,7 @@ const ReplayControlButton = ({
   const control = (
     <Button
       size="sm"
-      variant={variant}
+      variant="secondary"
       className={className}
       aria-label={label}
       onClick={onClick}
@@ -70,8 +70,10 @@ export function ReplayStepControls({
   compact = false,
   touchLabels = false,
 }) {
+  const allowKeyStep = useReplayKeyRepeat();
   const finalEventIndex = Math.max(eventCount - 1, 0);
   const railSpan = Math.max(finalEventIndex, 1);
+  const tickInterval = Math.max(1, Math.ceil(turnStarts.length / 12));
   const progressRatio = currentEventIndex / railSpan;
   const atStart = currentEventIndex <= 0;
   const atEnd = currentEventIndex >= finalEventIndex;
@@ -88,13 +90,13 @@ export function ReplayStepControls({
 
   return (
     <div
-      className={compact ? "flex items-center gap-ui-2" : "space-y-ui-3"}
+      className={compact ? "flex items-center gap-ui-1" : "space-y-ui-1.5"}
       data-replay-step-controls="true"
     >
       {!compact ? (
         <label className="block">
           <span className="sr-only">Seek through the match</span>
-          <div className="relative flex h-[1.375rem] items-center">
+          <div className="relative flex h-7 items-center">
             <div
               className="pointer-events-none absolute inset-x-0 top-1/2 h-2 -translate-y-1/2 rounded-pill settlehex-ui-replay-track"
               aria-hidden="true"
@@ -104,11 +106,11 @@ export function ReplayStepControls({
                 className="absolute inset-y-0 left-0 rounded-pill settlehex-ui-replay-progress"
                 style={{ width: getReplayRailOffset(progressRatio) }}
               />
-              {turnStarts.slice(1).map((item) => (
+              {turnStarts.filter((_, index) => index > 0 && index % tickInterval === 0).map((item) => (
                 <span
                   key={`${item.turn}-${item.eventIndex}`}
                   data-replay-turn-marker="true"
-                  className="absolute -bottom-[3px] -top-[3px] w-0.5 -translate-x-1/2 rounded-pill settlehex-ui-replay-marker"
+                  className="absolute inset-y-0 w-0.5 -translate-x-1/2 rounded-pill settlehex-ui-replay-marker"
                   style={{
                     left: getReplayRailOffset(item.eventIndex / railSpan),
                   }}
@@ -123,6 +125,9 @@ export function ReplayStepControls({
               max={finalEventIndex}
               value={currentEventIndex}
               aria-label="Seek through the match"
+              onKeyDown={(event) => {
+                if (event.key.startsWith("Arrow") && !allowKeyStep(event)) event.preventDefault();
+              }}
               onChange={(event) => onSeek(Number(event.target.value))}
             />
           </div>
@@ -130,7 +135,7 @@ export function ReplayStepControls({
       ) : null}
 
       <TooltipProvider delay={300}>
-        <div className="flex items-center justify-center gap-ui-2">
+        <div className="flex items-center justify-center gap-ui-1.5">
           {!compact ? (
             <ReplayControlButton
               label="Previous turn"
@@ -138,7 +143,6 @@ export function ReplayStepControls({
               double
               disabled={atStart}
               onClick={onPreviousTurn}
-              variant="subtle"
               className={turnButtonClassName}
               textAfter={touchLabels ? "Turn" : null}
               tooltip={iconOnly}
@@ -149,7 +153,6 @@ export function ReplayStepControls({
             direction="left"
             disabled={atStart}
             onClick={onPreviousEvent}
-            variant="secondary"
             className={eventButtonClassName}
             textAfter={touchLabels ? "Event" : null}
             tooltip={iconOnly}
@@ -159,7 +162,6 @@ export function ReplayStepControls({
             direction="right"
             disabled={atEnd}
             onClick={onNextEvent}
-            variant="secondary"
             className={eventButtonClassName}
             textBefore={touchLabels ? "Event" : null}
             tooltip={iconOnly}
@@ -171,7 +173,6 @@ export function ReplayStepControls({
               double
               disabled={atEnd}
               onClick={onNextTurn}
-              variant="subtle"
               className={turnButtonClassName}
               textBefore={touchLabels ? "Turn" : null}
               tooltip={iconOnly}

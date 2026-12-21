@@ -1,13 +1,18 @@
 import { clampReplayEventIndex } from "./replayTimeline";
 
-export const buildReplayChatMessages = (chatMessages = []) =>
-  chatMessages.map((message) => ({
+// Old archives have wall-clock timestamps but no clock on the moves. Keep
+// those transcripts intact instead of estimating where their messages fit.
+export function buildReplayChatMessages(chatMessages = [], turn = Infinity) {
+  const visible = chatMessages.filter(message => !Number.isInteger(message.turn) || message.turn <= turn);
+  if (!visible.length && chatMessages.length) {
+    return [{ id: "replay-chat-start", kind: "activity", payload: `Chat starts on turn ${chatMessages[0].turn}.` }];
+  }
+  return visible.map(message => ({
     id: message.id,
     sender: message.actorId,
-    payload: {
-      message: message.message,
-    },
+    payload: { message: message.message },
   }));
+}
 
 export const clampReplayFrameIndex = (frameIndex, frameCount) =>
   clampReplayEventIndex(frameIndex, frameCount);

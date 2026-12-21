@@ -6,15 +6,13 @@
 }
 
 .pointsCard {
-  --settlehex-stats-award: #fbc33a;
   display: flex;
   flex-direction: column;
 }
 
 .scoreBar {
-  --settlehex-stats-settlement-tone: var(--settlehex-stats-seat);
-  --settlehex-stats-city-tone: color-mix(in srgb, var(--settlehex-stats-seat) 85%, black);
-  --settlehex-stats-settlement-ink: var(--settlehex-stats-bright-ink);
+  --settlehex-stats-settlement-tone: color-mix(in srgb, var(--settlehex-stats-seat) 12%, var(--settlehex-stats-card-face));
+  --settlehex-stats-city-tone: color-mix(in srgb, var(--settlehex-stats-seat) 20%, var(--settlehex-stats-card-face));
 
   display: flex;
   width: var(--score-width);
@@ -22,13 +20,6 @@
   margin-block-start: var(--settlehex-ui-space-1);
   overflow: hidden;
   border-radius: var(--settlehex-ui-radius-small);
-}
-
-[data-seat="white"] .scoreBar,
-[data-seat="silver"] .scoreBar {
-  --settlehex-stats-settlement-tone: #94a3b8;
-  --settlehex-stats-city-tone: #637185;
-  --settlehex-stats-settlement-ink: var(--settlehex-ui-text-primary);
 }
 
 .scoreSegment {
@@ -41,7 +32,7 @@
   gap: var(--settlehex-ui-space-1);
   min-width: 0;
   overflow: hidden;
-  color: var(--settlehex-stats-bright-ink);
+  color: var(--settlehex-ui-text-primary);
   background-color: var(--settlehex-stats-seat);
 }
 
@@ -51,7 +42,6 @@
 
 .scoreSegment[data-tone="settlements"] {
   background-color: var(--settlehex-stats-settlement-tone);
-  color: var(--settlehex-stats-settlement-ink);
 }
 
 .scoreSegment[data-tone="cities"] {
@@ -59,8 +49,7 @@
 }
 
 .scoreSegment[data-tone="award"] {
-  background-color: var(--settlehex-stats-award);
-  text-shadow: 0 1px 2px rgb(84 42 0 / .7);
+  background-color: var(--settlehex-ui-surface-winner);
 }
 
 .scoreSegment img {

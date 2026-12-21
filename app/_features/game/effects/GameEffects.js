@@ -13,6 +13,8 @@ import { createRollDistribution } from "./rollDistribution";
 import { playGameStartTransition } from "./gameStartTransition.js";
 import { useMatchOpening } from "../../matches/room/MatchOpeningProvider";
 import { revealBoard } from "./revealBoard";
+import { createFinishCue, revealWinner } from "./gameFinishTransition";
+import { isWinningAction, presentDevCardStart } from "./winningCard";
 import { getActionLogRows, getStealResult } from "../feed/animatedGameLog.js";
 import { resolveAwardCue } from "./awardCue";
 import { getBuildPayment } from "./buildPayment";
@@ -38,6 +40,7 @@ export function GameEffects({
   animateDiceResult = false,
   onHoldLogRows,
   onReleaseLogRows,
+  onWinningCard,
   gameStartMatchID = null,
   presentRollDistribution,
   preloadSounds = false
@@ -79,7 +82,7 @@ export function GameEffects({
   useLayoutEffect(() => audio.setMuted(muted), [audio, muted]);
   const haptics = useMemo(() => createHapticManager({ bus }), [bus]);
   const turnStartRef = useRef({ ...DEFAULT_TURN_START_STATE });
-  const gameOverCueRef = useRef(false);
+  const gameOverCueRef = useRef(null);
   const gameStartCueRef = useRef(null);
   const opening = useMatchOpening();
   const localTurnRef = useRef(false);
@@ -119,9 +122,10 @@ export function GameEffects({
     let stopReveal;
     const cleanup = registerEffects({ bus, effects: {
       gameOpening: () => { stopReveal = revealBoard(boardRef?.current); },
+      gameFinish: event => revealWinner(boardRef?.current, event, gameOverCueRef.current, layerRef.current),
     } });
     return () => { cleanup(); stopReveal?.(); };
-  }, [bus, boardRef]);
+  }, [bus, boardRef, layerRef]);
 
   useEffect(() => {
     if (!gameStartMatchID || gameStartCueRef.current?.matchID === gameStartMatchID) return;
@@ -242,9 +246,12 @@ export function GameEffects({
     (payload, props) => {
       if (!payload) return;
       payForBuild(payload, props);
-      bus.emit({ type: "devcard:reveal", payload });
+      bus.emit({
+        type: "devcard:reveal", payload,
+        onComplete: isWinningAction(payload, props) ? onWinningCard?.(payload) : undefined,
+      });
     },
-    [bus, payForBuild]
+    [bus, payForBuild, onWinningCard]
   );
 
   useEffectListener(
@@ -286,10 +293,10 @@ export function GameEffects({
 
   useEffectListener(
     "awardClaimed",
-    (payload) => {
+    (payload, props) => {
       if (!payload) return;
-      // The visual runner highlights roads, so largest-army claims are
-      // sound-only: they carry no meaningful road set.
+      // The winning knight presents its award and sound together on arrival.
+      if (payload.awardType === "largestArmy" && onWinningCard && isWinningAction(payload, props)) return;
       if (payload.awardType !== "largestArmy") {
         bus.emit({
           type: "award:claim",
@@ -299,7 +306,7 @@ export function GameEffects({
       }
       playAwardCue(payload);
     },
-    [bus, playAwardCue]
+    [bus, playAwardCue, onWinningCard]
   );
 
   useEffectListener("awardLost", playAwardCue, [playAwardCue]);
@@ -332,15 +339,11 @@ export function GameEffects({
 
   useEffectListener(
     "devCardPlayStarted",
-    (payload) => {
+    (payload, props) => {
       if (!payload) return;
-      bus.emit({
-        type: "devcard:play:start",
-        payload,
-        effectId: payload.effectId
-      });
+      presentDevCardStart(bus, payload, props, onWinningCard);
     },
-    [bus]
+    [bus, onWinningCard]
   );
 
   useEffectListener(
@@ -397,16 +400,15 @@ export function GameEffects({
   }, [bus, currentPlayerId, gameOverState, playerID, phase, turnStartGate]);
 
   useEffect(() => {
-    const hasGameOver = Boolean(gameOverState);
-    if (!hasGameOver) {
-      gameOverCueRef.current = false;
+    if (!gameOverState) {
+      gameOverCueRef.current = null;
       return;
     }
     if (gameOverCueRef.current) return;
-    const cueName = isWinner ? "game:win" : "game:lose";
-    bus.emit({ type: "cue", payload: { name: cueName } });
-    gameOverCueRef.current = true;
-  }, [bus, gameOverState, isWinner]);
+    // Decode this viewer's sound during placement. The winner reveal starts it.
+    gameOverCueRef.current = createFinishCue({ bus, isWinner });
+    audio.prepareCue(gameOverCueRef.current.name);
+  }, [audio, bus, gameOverState, isWinner]);
 
   return <EffectLayer ref={layerRef} />;
 }

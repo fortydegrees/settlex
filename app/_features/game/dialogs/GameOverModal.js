@@ -1,5 +1,4 @@
-import React, { useEffect } from "react";
-import confetti from "canvas-confetti";
+import React from "react";
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import { MatchResultCard } from "./MatchResultCard";
 import { Dialog } from "../../../ui/Dialog";
@@ -25,9 +24,10 @@ export function GameOverModal({
   onOpenChangeComplete,
   finalFocus,
   isWinner = false,
-  shouldFireConfetti = false,
-  onConfettiFired,
+  liveFinish = false,
   onWatchReplay,
+  navigation,
+  replayActive = false,
   replayStatus = "ready",
   onViewSummary,
   onLobby,
@@ -52,6 +52,7 @@ export function GameOverModal({
     matchAlertResumeError,
     matchAlertResumePending,
   });
+  const pending = matchAlertResume.pending || Boolean(navigation?.pending);
   const actions = createGameOverModalActionHandlers({
     onClose,
     onWatchReplay,
@@ -59,21 +60,8 @@ export function GameOverModal({
     onLobby,
     onRetryMatchAlertResume,
     onContinueWithoutMatchAlerts,
-    pending: matchAlertResume.pending,
+    pending,
   });
-
-  useEffect(() => {
-    if (!open || !isWinner || !shouldFireConfetti) return;
-    confetti({
-      disableForReducedMotion: true,
-      zIndex: 90,
-      particleCount: 140,
-      spread: 70,
-      origin: { y: 0.6 },
-      colors: ["#fbbf24", "#f59e0b", "#d97706", "#ffffff", "#fef3c7"],
-    });
-    onConfettiFired?.();
-  }, [open, isWinner, shouldFireConfetti, onConfettiFired]);
 
   const alertControl = matchAlertResume.visible ? (
         <div className="settlehex-ui-inset mt-ui-5 p-ui-3 text-left">
@@ -118,11 +106,12 @@ export function GameOverModal({
         </div>
       ) : null;
 
-  const returnNotice = <InlineNotice className="pb-ui-2 type-body-small text-ink-danger">{lobbyReturnError}</InlineNotice>;
+  const returnNotice = <InlineNotice className="pb-ui-2 type-body-small text-ink-danger">{navigation?.error || lobbyReturnError}</InlineNotice>;
 
   if (result) {
     return <MatchResultCard open={open} title={title} reason={result.reason} rows={result.rows} core={core}
-      actions={actions} pending={matchAlertResume.pending}
+      actions={actions} pending={pending} navigation={navigation}
+      replayActive={replayActive} liveFinish={liveFinish}
       onOpenChangeComplete={onOpenChangeComplete} finalFocus={finalFocus}>{alertControl}{returnNotice}</MatchResultCard>;
   }
 

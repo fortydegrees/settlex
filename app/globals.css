@@ -508,6 +508,9 @@
   -webkit-touch-callout: none;
 }
 
+/* A pre-mounted dialog must stay hidden even with a flex viewport. */
+.settlehex-ui-dialog-viewport[hidden] { display: none; }
+
 /* Base UI owns presence; state transitions preserve the current frame on reversal. */
 .settlehex-ui-dialog-backdrop,
 .settlehex-ui-dialog-popup {
@@ -684,6 +687,8 @@
 /* A live chat scroll should never flash a system overlay thumb. Keep a
    stable, draggable gutter, with feedback for browsing and keyboard use. */
 .chat-panel-scroll[data-desktop-feed] {
+  /* WebKit ignores the stable gutter with a custom scrollbar until overflow. */
+  overflow-y: scroll;
   --chat-thumb: transparent;
   scrollbar-color: var(--chat-thumb) transparent;
 }
@@ -743,12 +748,19 @@
   .settlehex-ui-switch-track { display: flex; flex: none; width: 2.75rem; height: 1.5rem; padding: var(--settlehex-ui-space-0-5); border-radius: var(--settlehex-ui-radius-pill); background: var(--settlehex-ui-surface-inset); transition: background-color var(--settlehex-ui-motion-fade); }
   .settlehex-ui-switch-thumb { width: 1.25rem; height: 1.25rem; border-radius: var(--settlehex-ui-radius-pill); background: var(--settlehex-ui-surface-solid); box-shadow: var(--settlehex-ui-shadow-selected); transition: transform var(--settlehex-ui-motion-selection) var(--settlehex-ui-motion-overshoot), width var(--settlehex-ui-motion-press) var(--settlehex-ui-motion-press-ease); }
   /* Holding the switch stretches the thumb toward its next position. */
-  .settlehex-ui-switch:active:not(:disabled) .settlehex-ui-switch-thumb { width: 1.5rem; }
+  .settlehex-ui-switch:where(:not([data-motion=quick])):active:not(:disabled) .settlehex-ui-switch-thumb { width: 1.5rem; }
   .settlehex-ui-switch[aria-checked=true] .settlehex-ui-switch-track { background: var(--settlehex-ui-surface-positive); }
   .settlehex-ui-switch[aria-checked=true] .settlehex-ui-switch-thumb { transform: translateX(1.25rem); }
-  .settlehex-ui-switch[aria-checked=true]:active:not(:disabled) .settlehex-ui-switch-thumb { transform: translateX(1rem); }
+  .settlehex-ui-switch:where(:not([data-motion=quick]))[aria-checked=true]:active:not(:disabled) .settlehex-ui-switch-thumb { transform: translateX(1rem); }
   .settlehex-ui-switch:dir(rtl)[aria-checked=true] .settlehex-ui-switch-thumb { transform: translateX(-1.25rem); }
-  .settlehex-ui-switch:dir(rtl)[aria-checked=true]:active:not(:disabled) .settlehex-ui-switch-thumb { transform: translateX(-1rem); }
+  .settlehex-ui-switch:where(:not([data-motion=quick])):dir(rtl)[aria-checked=true]:active:not(:disabled) .settlehex-ui-switch-thumb { transform: translateX(-1rem); }
+  @media (prefers-reduced-motion: no-preference) {
+    .settlehex-ui-switch[data-motion=quick] .settlehex-ui-switch-track,
+    .settlehex-ui-switch[data-motion=quick] .settlehex-ui-switch-thumb {
+      transition-duration: var(--settlehex-ui-motion-press);
+      transition-timing-function: ease-out;
+    }
+  }
   .settlehex-ui-resize { min-width: 0; transition: width var(--settlehex-ui-motion-resize) var(--settlehex-ui-motion-settle), height var(--settlehex-ui-motion-resize) var(--settlehex-ui-motion-settle); }
   /* Clip growing content, leaving room for the shared 2px outline + 3px offset. */
   .settlehex-ui-resize[data-axis=height] { clip-path: inset(calc(-1 * var(--settlehex-ui-space-1-5))); }
@@ -761,7 +773,11 @@
   .settlehex-ui-resize[data-axis=width] { flex: none; }
   .settlehex-ui-resize-content { display: flow-root; }
   .settlehex-ui-resize[data-axis=width] > .settlehex-ui-resize-content { display: flex; align-items: flex-end; width: max-content; }
-  .settlehex-ui-motion-feedback:active:not(:disabled), .settlehex-ui-feed-toggle:active:not(:disabled) { background-color: var(--settlehex-ui-surface-selected); transition-duration: var(--settlehex-ui-motion-press); }
+  .settlehex-ui-motion-feedback:active:not(:disabled),
+  .settlehex-ui-feed-toggle:active:not(:disabled, [aria-disabled="true"]) {
+    background-color: var(--settlehex-ui-surface-selected);
+    transition-duration: var(--settlehex-ui-motion-press);
+  }
   .settlehex-ui-game-menu-item:active:not(:disabled) { transform: translateY(1px); transition-duration: var(--settlehex-ui-motion-press); }
   /* Keep the soft wash and badge fades. Only movement settles quickly. */
   .settlehex-ui-motion-feedback, .settlehex-ui-game-menu-item {
@@ -793,6 +809,11 @@
   .settlehex-ui-disclosure-panel { min-height: 0; height: var(--collapsible-panel-height); overflow: hidden; opacity: 1; transition: height var(--settlehex-ui-motion-resize) var(--settlehex-ui-motion-settle), opacity var(--settlehex-ui-motion-reveal) var(--settlehex-ui-motion-settle); }
   .settlehex-ui-disclosure-panel:not([data-starting-style]):not([data-ending-style]) { overflow-y: auto; }
   .settlehex-ui-disclosure-panel[data-starting-style], .settlehex-ui-disclosure-panel[data-ending-style] { height: 0; opacity: 0; }
+  /* The replay body owns scrolling on short screens. While either disclosure
+     grows, clip its contents to the animated height without adding a gutter. */
+  [data-replay-panel="desktop"] .settlehex-ui-disclosure > .settlehex-ui-disclosure-panel {
+    overflow: clip;
+  }
   @media (prefers-reduced-motion: reduce) {
     /* No interpolation needs a measured target. Avoid a stale height for
        the frame between a content change and ResizeObserver delivery. */
@@ -881,7 +902,11 @@
     transition: opacity var(--settlehex-ui-motion-fade),
       background-color var(--settlehex-ui-motion-fade);
   }
-  .settlehex-ui-feed-toggle[aria-expanded="false"]:is(:focus-visible, :hover:not([data-ignore-hover])) {
+  .settlehex-ui-feed-toggle[aria-disabled="true"] {
+    cursor: default;
+    opacity: .45;
+  }
+  .settlehex-ui-feed-toggle[aria-expanded="false"]:not([aria-disabled="true"]):is(:focus-visible, :hover:not([data-ignore-hover])) {
     background: var(--settlehex-ui-surface-hover);
   }
   /* The entire strip is a target even before the glass fades in. Leave
