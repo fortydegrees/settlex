@@ -258,6 +258,7 @@ describe("archiveFinishedMatch", () => {
       chatMessages: [
         {
           id: "chat_1",
+          turn: 12,
           seq: 1,
           actorId: "0",
           messageText: "gg",
@@ -300,6 +301,7 @@ describe("archiveFinishedMatch", () => {
       {
         archivedMatchId: state.archivedMatches[0].id,
         messageSeq: 1,
+        turn: 12,
         actorId: "0",
         messageText: "gg",
         createdAt: "2026-04-08T13:10:00.000Z",

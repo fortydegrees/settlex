@@ -19,6 +19,19 @@ const normalizePayloadMessage = (payload) => {
 export const DEFAULT_MAX_CHAT_MESSAGES_PER_MATCH = 500;
 export const DEFAULT_MAX_CHAT_TEXT_LENGTH = 500;
 
+// Use the server's public turn boundaries. Raw controller turns also count
+// placement, while a notation replay starts the first normal turn at 1.
+function getChatTurn(state) {
+  if (!state) return null;
+  if (state.ctx?.phase === "preGame" || state.ctx?.phase === "placement") return 0;
+  if (!Array.isArray(state.G?.gameLog)) return null;
+  let turn = 1;
+  for (const entry of state.G.gameLog) {
+    if (entry.type === "turn:end" && entry.phase === "main") turn++;
+  }
+  return turn;
+}
+
 export class MatchChatStore {
   constructor({
     maxMessagesPerMatch = DEFAULT_MAX_CHAT_MESSAGES_PER_MATCH,
@@ -29,7 +42,7 @@ export class MatchChatStore {
     this.maxTextLength = maxTextLength;
   }
 
-  onChatMessage(matchID, rawMessage) {
+  onChatMessage(matchID, rawMessage, state) {
     if (!matchID || rawMessage?.sender == null) {
       return null;
     }
@@ -49,6 +62,7 @@ export class MatchChatStore {
       seq: existing.length + 1,
       actorId: String(rawMessage.sender),
       messageText,
+      turn: getChatTurn(state),
       createdAt: new Date().toISOString(),
     };
 

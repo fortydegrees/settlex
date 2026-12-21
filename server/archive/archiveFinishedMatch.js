@@ -337,9 +337,10 @@ export const archiveFinishedMatch = async ({
             message_seq,
             actor_id,
             message_text,
-            created_at
+            created_at,
+            replay_turn
           )
-          VALUES ($1, $2, $3, $4, $5)
+          VALUES ($1, $2, $3, $4, $5, $6)
         `,
         [
           archivedMatchId,
@@ -347,6 +348,7 @@ export const archiveFinishedMatch = async ({
           chatMessage.actorId,
           chatMessage.messageText,
           chatMessage.createdAt,
+          chatMessage.turn ?? null,
         ]
       );
     }

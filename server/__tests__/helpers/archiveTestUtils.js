@@ -123,6 +123,7 @@ export const createArchivePool = ({ failAfterArchivedMatchInsert = false } = {})
           actorId: params[2],
           messageText: params[3],
           createdAt: params[4],
+          turn: params[5],
         });
         return { rows: [] };
       }

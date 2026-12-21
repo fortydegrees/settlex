@@ -610,12 +610,14 @@ it("captures live chat payloads for archival retention", () => {
     payload: { message: "gg" }
   };
 
+  const state = { G: { gameLog: [] }, ctx: { phase: "main" } };
+  pubSub.publish("MATCH-chat", { type: "update", args: ["chat", state] });
   pubSub.publish("MATCH-chat", {
     type: "chat",
     args: ["chat", chatMessage]
   });
 
-  expect(chatStore.onChatMessage).toHaveBeenCalledWith("chat", chatMessage);
+  expect(chatStore.onChatMessage).toHaveBeenCalledWith("chat", chatMessage, state);
 });
 
 it("forwards finished-match state and matchData to the retention manager", () => {
