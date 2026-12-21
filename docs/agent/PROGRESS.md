@@ -1,5 +1,96 @@
 # Current integration progress
 
+## 2026-12-20 First replay reveal
+
+Checked winning knight plays and victory point purchases from both seats
+using local multiplayer moves in Storybook. The music started about half a
+second after the award or card landed. The opponent saw a knight flip and
+both regular and winning purchases arrive face down. Checked both opposing
+views at phone widths, a reduced-motion win and a simulated hidden tab.
+
+Live Finish / Winning City and Opponent Wins show the same final build
+from both seats. At 1440×900 in Chrome, Web Audio started 504ms and
+505ms after the city settled. The first frame of the winner’s lift followed
+within 12ms on both screens. The winner’s confetti still started within
+one frame of the chime. The other seat heard the loss sound without paper.
+
+In Storybook, open Live Finish / Winning City and choose Build winning
+city. Checked the portrait shine and confetti at 1440×900 and 390×844 in
+Chrome. The first canvas draw was within 20ms of the win sound’s final
+note at 1.18s, including a separate resignation with the sound request
+delayed by 430ms. The 720ms result fade and one-second toolbar fade
+begin together. The winner’s confetti now rises higher and falls behind
+the card for about one second after it appears. Checked the arc at
+1440×900, 390×844 and 375×667. First Dismissal covered reopening and
+reduced motion. Spectator Finish showed the shine without the paper.
+Archived Results skipped both. Result to Stats and Phone Finish passed.
+
+Live Finish / Winning City plays the final turn from the notation example
+with a live city placement. In Chrome at 1440×900 the city landed, then
+the winner’s two buildings and six roads lifted and settled over 980ms.
+Frame samples showed the dialog, backdrop, toolbar and folded Replay
+header beginning together after the wave. No opposing pieces moved.
+Checked a resignation and a spectator at 1200×720, the phone tray at
+390×844 and reduced motion. Reduced motion skipped the wave and revealed
+the result immediately after placement. Seeking and reopening Results
+did not replay the win. These are local fixtures.
+
+Checked Storybook Live Finish / Winning Move, Private Room and Spectator
+Finish in Chrome at 1440×900 and 1200×720. The toolbar and collapsed
+Replay header took one second to reach full opacity. Dismissing
+the winner expanded Replay in the usual 240ms. Reversing the panel, reopening
+Results, entering via Stats, waiting for the archive and retrying a failed
+request all retained the expected controls. Reduced motion was immediate.
+Checked the tray at 1199px, 390×844 and 375×667. The imported duel kept
+the standard panel timing. These checks used local fixtures.
+
+## 2026-12-19 Replay shortcuts
+
+Checked Play again in Live Finish for ranked, bot and private games using
+local navigation targets. The private room button waited for the response.
+Closing Results opened the last event, including after a delayed replay
+and a failed request followed by Retry replay. Checked the centred Back home
+link, hover and press feedback, phone layout and instant reduced motion.
+
+Compared the same finish live and reopened as an archive in Live Finish.
+The live card offered Back home. The saved card kept Match stats and the
+original lobby action where available. Checked the imported duel at
+1440×900 and 390×844, including the full-width stats button. At event 89
+the switch to stats kept the board dimmed. Escape restored event 89 and
+ArrowRight advanced to 90. Reduced motion switched instantly.
+
+Checked the top Results, Match stats and exit controls on the imported game
+below in Chrome from 320 to 1440px wide. At 1200, 1280 and 1440px the row
+lined up with the replay panel and cleared the opponent’s hand on turn 44.
+Opening stats from the top or the panel footer preserved the event and
+returned focus to the shortcut. Arrow keys worked after dismissal. Checked
+hover, press, fade in and out, instant reduced motion, the minimised panel
+and the 390×844 tray both open and closed.
+
+## 2026-12-18 Results and replay
+
+Checked `/dev/replay-import/3864045c-0c62-47b4-bfb8-6bdca44754be` in
+Chrome at 1440×900. All eight victory point images were loaded before the
+first click. The first visible frame still varied by about one frame across
+first, repeat and post-stats openings. Reduced motion remained instant.
+
+At 1200×720 through 1440×720 the duel panel cleared the revealed opponent
+hand by at least 12px on turn 69. Restoring it at 1280×720 showed no
+temporary scrollbar. At 320×568 and 390×844 the Match stats shortcut stayed
+visible in the tray. Closing stats restored the tray. Choosing a key moment
+closed the tray, focused the replay control and preserved arrow-key stepping.
+
+The winner card and backdrop first became visible in the same Chrome frame
+on the imported Flansmans game. The first hidden chart images appeared after
+the card settled. Reopening Results at turn 44 and closing Match stats kept
+the same event. Checked click-away, Escape during entry and during the switch,
+arrow keys after dismissal and instant transitions with reduced motion.
+
+Checked desktop and phone layouts down to 320px. Live Finish covered a
+delayed archive, replay retry, the original and closed rooms, spectator
+controls and paused-alert recovery. Navigation was intercepted before
+leaving the fixtures. No queue entry or real room change was made.
+
 ## 2026-12-17 Playing development cards
 
 Played Knight, Road Building, Year of Plenty and Monopoly in the Chrome
@@ -174,6 +265,95 @@ in both engines. Rechecked the recorded duel in Chrome with both hands
 settings and both player perspectives, including a seek after switching.
 Offscreen arrivals kept the reader's position or followed the tail as
 appropriate. The existing drawer slide still runs under reduced motion.
+
+## 2026-12-16 Replay header and chat availability
+
+Checked an imported duel in Chromium. At 1440×900 the opening animation
+produced 12 frames with a temporary scrollbar before the change and none
+afterwards. At 1280×548 the controls still scrolled under a fixed header.
+Clicking either end of the header folded and restored the panel. Opening
+Match stats with the panel folded and closing it returned focus to the
+shortcut and kept turn 44. At 390×844 the open tray kept its position
+through the same trip. At 320×667 the closed tray stayed closed.
+
+In WebKit the full import stalled, so the browser used the first 18
+actions of the notation example. No temporary scrollbar appeared in
+either direction. The header closed the tray at 390×844 and measured
+44px high. With reduced motion, the panel and turn label switched
+immediately. These phone sizes were emulated.
+
+Checked the dimmed Chat button with a click, Enter and Space. The hover
+hint read “No chat recorded”. The phone log opened with Chat disabled.
+With a turn 12 message supplied to the browser, chat opened at setup,
+announced the first turn with chat and showed the message after a jump.
+Reloading the empty recording kept chat disabled even with the same
+match’s open preference. The recording on disk was unchanged.
+
+## 2026-12-16 Folded replay log and score previews
+
+Reproduced the disappearing log button in the imported duel. In Chromium
+and WebKit, reloaded with the log folded, stepped forward, jumped to turn
+52 and clicked the centre of the tile. Repeated after folding and jumping
+back to turn 13. The button stayed in place and the log opened on the move.
+In WebKit, the Folded Game Log and Desktop Feed Interactions stories passed,
+including the chat width check when the scrollbar appears.
+
+The compact chart shows an event icon only while previewing a turn button.
+In Chromium, checked all seven buttons against the imported duel. Hover and
+keyboard focus left the cursor on the current move until activation. Sampled
+the preview entering and leaving, including reduced motion. Checked direct
+chart seeking and switching between keyboard and pointer input. With the
+browser resized to 320px and 390px, the tray opened with a clear plot and
+all seven buttons. Selecting a turn jumped to the move and closed the tray.
+
+## 2026-12-16 Results to Match stats
+
+Checked the imported duel on `/dev/replay-import` in Chromium and WebKit.
+Sampled the 1440×900 transition frame by frame. The panels keep their
+horizontal positions as Results gives way to stats. Dismissal fades back
+to the same event. Checked interrupted opening, reduced motion, click away,
+Escape, focus, arrow keys, saved games, a card draw and a key moment.
+The Live Finish ResultToStats story checks both the handoff and the first
+arrow step after dismissal. It passed with normal and reduced motion.
+Also checked delayed and failed archives, Next game and the phone finish.
+
+Checked the replay tray and its stats shortcut at 320, 375, 390 and 430px
+in WebKit. The opaque phone tray keeps the board out of the chart.
+Checked the game-over preset in the sandbox viewport wall separately.
+Dice details worked with hover, keyboard focus and emulated touch in
+Chromium. The compact graph keeps labelled jumps, while the full stats
+charts keep their turn scales.
+
+## 2026-12-15 postgame and replay
+
+Checked a local 828-frame duel on `/dev/replay-import` and the Live Finish,
+Notation Archive and Match Stats stories in Chromium at widths from 320 to
+1440. The log, chart and jumps agree on turns 52 and 69. Returning from stats
+retained the cursor, perspective, hand visibility and tray state. Reopening
+stats restored its scroll. Repeated clicks on Next stayed at the same height
+through events 557–559 of the three-player archive.
+
+Watched the result close and return, the phone tray, the delayed archive and
+the private room pending and error states. Dialog opacity changed in both
+directions with normal motion and switched immediately with reduced motion.
+Step and scrub updates stay immediate. Checked repeated archive failure then
+retry and inspected a revealed hand with multiple development card types.
+The lobby response and bot availability were simulated. Captured each exit
+destination before navigation without starting games or joining a queue.
+
+The duel now has 185 playback positions with all 299 non-divider log lines
+linked. Frames 293 and 306 are consecutive steps. Checked all 17 purchases
+and seven key moments against their recorded turns. Verified the card
+timeline down to 320px. Selected both turn-45 Knights by mouse and keyboard
+and tapped the two different turn-67 draws using touch emulation. Checked
+the fan lift and return, fixed hit areas, reduced motion and scroll restoration
+on returning to the chart.
+Held arrows on the duel and a 2,542-position notation archive stopped
+without trailing steps. Repeated inputs may coalesce between paints.
+Large seeks move the log immediately. Perspective changes keep manual
+scroll position. Results keeps the desktop panel and phone tray mounted.
+Checked turn-based chat forward and backward in Storybook and verified
+setup, timed and untimed messages through a PostgreSQL archive round trip.
 
 ## 2026-12-15 sound, placement and desktop feed regression checks
 
