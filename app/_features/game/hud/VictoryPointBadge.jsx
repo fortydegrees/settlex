@@ -5,7 +5,7 @@ import { AnimatedCount } from "../cards/AnimatedCount";
 import { getVpDisplay } from "./PlayerAvatarStatsUtils";
 
 export function VictoryPointBadge({
-  className, core, playerId, isMe, vpDisplayOverride, clearAboveRef,
+  className, core, playerId, isMe, revealHand = false, vpDisplayOverride, clearAboveRef,
 }) {
   const badgeRef = useRef(null);
   const publicPoints = useMemo(
@@ -18,7 +18,7 @@ export function VictoryPointBadge({
       (playerId != null && core ? getVictoryPoints(core, playerId) : 0),
     [core, playerId, vpDisplayOverride?.totalPoints]
   );
-  const score = getVpDisplay({ publicPoints, totalPoints, isMe });
+  const score = getVpDisplay({ publicPoints, totalPoints, isMe, revealHand });
 
   // The phone dock moves when the card tray opens and gives way to taller drawers.
   const tooltipOffset = ({ side }) => {
@@ -32,7 +32,7 @@ export function VictoryPointBadge({
     <span className={className} ref={badgeRef}>
       <AnimatedCount
         value={score}
-        motionValue={isMe ? totalPoints : publicPoints}
+        motionValue={isMe || revealHand ? totalPoints : publicPoints}
         className="player-vp-count"
         ariaLabel={`Victory points: ${score}`}
       />

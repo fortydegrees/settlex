@@ -202,10 +202,16 @@ export const cleanupFeedPanelScrollState = (state, clearTimeoutFn = clearTimeout
   interruptFeedPanelAutoScroll(state, clearTimeoutFn);
 };
 
-export const scrollFeedPanelRowIntoView = (rowElement) => {
-  if (!rowElement || typeof rowElement.scrollIntoView !== "function") {
-    return false;
-  }
-  rowElement.scrollIntoView({ block: "nearest", behavior: "auto" });
+export const scrollFeedPanelRowIntoView = (rowElement, viewport, rapid = false) => {
+  if (!rowElement || !viewport) return false;
+  // Long smooth scrolls can leave the log many turns behind the board.
+  // Keep short single steps smooth and let reduced-motion CSS opt them out.
+  const row = rowElement.getBoundingClientRect();
+  const panel = viewport.getBoundingClientRect();
+  const jump = row.top > panel.bottom + panel.height || row.bottom < panel.top - panel.height;
+  rowElement.scrollIntoView({
+    block: jump ? "center" : "nearest",
+    behavior: jump || rapid ? "instant" : "auto",
+  });
   return true;
 };

@@ -73,7 +73,7 @@ const ChatIcon = ({ className = mobileMetaButtonIconClassName } = {}) => (
   </svg>
 );
 
-export const MobileMetaFeedTrigger = ({ activePanel, onOpen }) => (
+export const MobileMetaFeedTrigger = ({ activePanel, onOpen, chatDisabled = false }) => (
   <div
     className="mobile-command-row__feed-trigger grid h-[3.85rem] grid-cols-2 overflow-hidden border max-[380px]:h-[3.25rem]"
     data-mobile-meta-feed-trigger="true"
@@ -91,8 +91,9 @@ export const MobileMetaFeedTrigger = ({ activePanel, onOpen }) => (
     <ToggleButton
       className="settlehex-mobile-feed-control flex items-center justify-center"
       onPressedChange={() => onOpen?.("chat")}
-      disabled={!onOpen}
+      disabled={!onOpen || chatDisabled}
       aria-label="Open chat"
+      title={chatDisabled ? "No chat recorded" : undefined}
       pressed={activePanel === "chat"}
     >
       <ChatIcon />
@@ -189,6 +190,7 @@ export function MobilePlayerCockpit({
   timerSnapshot,
   themeId,
   activeMobileMetaPanel = null,
+  chatDisabled = false,
   onMobileMetaPanelOpen,
   showTurnControls = true,
   diceRoll = null,
@@ -369,7 +371,7 @@ export function MobilePlayerCockpit({
   );
 
   return (
-    <div className="mobile-player-cockpit-shell pointer-events-none fixed inset-x-0 bottom-0 z-40 px-ui-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))] lg:hidden">
+    <div className={`mobile-player-cockpit-shell pointer-events-none fixed inset-x-0 bottom-0 z-40 px-ui-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))] ${readOnly ? "" : "lg:hidden"}`}>
       <div className="pointer-events-auto mx-auto flex w-full max-w-[28rem] flex-col gap-ui-2">
         <div
           className="mobile-player-cockpit flex flex-col"
@@ -440,6 +442,7 @@ export function MobilePlayerCockpit({
                     ? "mobile-player-avatar--danger"
                     : ""
                 } ${avatarColor}`}
+                data-seat-avatar={player.id}
                 data-mobile-avatar-tone={danger ? "danger" : "default"}
               >
                 <PlayerAvatarEmoji emoji={player.emoji || "🤠"} />
@@ -520,6 +523,7 @@ export function MobilePlayerCockpit({
           >
             <MobileMetaFeedTrigger
               activePanel={activeMobileMetaPanel}
+              chatDisabled={chatDisabled}
               onOpen={onMobileMetaPanelOpen}
             />
             {showPrimaryAction ? (
@@ -590,6 +594,7 @@ export function MobilePlayerCockpit({
           <div className="w-[5.75rem] min-[400px]:w-[6.25rem]">
             <MobileMetaFeedTrigger
               activePanel={activeMobileMetaPanel}
+              chatDisabled={chatDisabled}
               onOpen={onMobileMetaPanelOpen}
             />
           </div>

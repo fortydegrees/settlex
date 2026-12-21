@@ -1,5 +1,9 @@
 import { moderateChat } from "../../../../lib/shared/chatModeration.js";
 
+// The replay cursor can be before the first message in a recorded conversation.
+export const isReplayChatUnavailable = (props) =>
+  props?.isReplay === true && (props.replayChatUnavailable ?? !props.chatMessages?.length);
+
 const normalizeChatPayload = (payload) => {
   if (typeof payload === "string") {
     return payload.trim();

@@ -58,6 +58,7 @@ const OpponentPlayerBoxComponent = ({
         core={core}
         coreTopology={coreTopology}
         isMe={false}
+        revealHand={revealHand}
         turnRole={turnRole}
         turnTimer={turnTimer}
         knightDisplayOverride={knightDisplayOverride}

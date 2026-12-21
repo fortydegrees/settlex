@@ -10,14 +10,10 @@ import { desktopFeedLayout, desktopFeedWidth, desktopFeedWidths, resizeDesktopFe
 
 function FeedFrame({ panel, open, top, width, height, unread, onToggle }) {
   const [ignoreHover, setIgnoreHover] = useState(false);
-  const body = useRef(null);
-  // Clip the last open layout as the frame folds. Letting the viewport
-  // shrink to icon size scrolls the transcript and lifts the composer.
-  // Use direct dimensions inside the 1px border. Changing inherited CSS
-  // variables on every drag invalidates styles for the entire history.
-  useLayoutEffect(() => {
-    if (open) body.current.style.height = `calc(${height - 2}px - var(--feed-header-height, 0px))`;
-  }, [height, open]);
+  // Keep the reading height while folding. On reopen the transcript needs
+  // its full height before its layout effect locates the current move.
+  const [foldedHeight, setFoldedHeight] = useState(height);
+  const bodyHeight = open ? height : foldedHeight;
   const Icon = panel.id === "log" ? ListBulletIcon : ChatBubbleLeftIcon;
   const id = `desktop-meta-panel-${panel.id}`;
   return (
@@ -29,12 +25,16 @@ function FeedFrame({ panel, open, top, width, height, unread, onToggle }) {
       data-meta-feed-frame-state={open ? "open" : "minimized"}
       data-allow-interaction="true"
     >
-      <div className={META_PANEL_FRAME_CLASS_NAME}>
-        <Tooltip label={panel.id === "log" ? "Game log" : "Chat"} side="right" disabled={open || ignoreHover}>
+      {/* Only the transcript may scroll. overflow:hidden also lets a row's
+          scrollIntoView move the toggle out of the frame during a fold. */}
+      <div className={`${META_PANEL_FRAME_CLASS_NAME} !overflow-clip`}>
+        <Tooltip label={panel.disabled ? "No chat recorded" : panel.id === "log" ? "Game log" : "Chat"}
+          side="right" disabled={open || ignoreHover}>
           <button
             type="button"
             className="settlehex-ui-feed-toggle settlehex-ui-focus settlehex-ui-focus-inset"
             aria-label={open ? `Minimize ${panel.label}` : panel.label}
+            aria-disabled={panel.disabled || undefined}
             aria-expanded={open}
             aria-controls={id}
             aria-describedby={unread ? "desktop-chat-unread" : undefined}
@@ -44,6 +44,8 @@ function FeedFrame({ panel, open, top, width, height, unread, onToggle }) {
             data-ignore-hover={ignoreHover || undefined}
             onPointerLeave={() => setIgnoreHover(false)}
             onClick={(event) => {
+              if (panel.disabled) return;
+              if (open) setFoldedHeight(height);
               // The button stays underneath the pointer as the panel folds.
               setIgnoreHover(event.detail > 0);
               onToggle(panel.id);
@@ -63,15 +65,14 @@ function FeedFrame({ panel, open, top, width, height, unread, onToggle }) {
         </Tooltip>
         <div
           id={id}
-          ref={body}
-          style={{ width: width - 2 }}
+          style={{ width: width - 2, height: `calc(${bodyHeight - 2}px - var(--feed-header-height, 0px))` }}
           className="settlehex-ui-motion-presence relative flex-none"
           data-open={String(open)}
           data-meta-feed-panel={panel.id}
           inert={open ? undefined : true}
           aria-hidden={open ? undefined : true}
         >
-          {panel.renderDesktop()}
+          {!panel.disabled && panel.renderDesktop(open)}
         </div>
       </div>
     </section>
@@ -169,14 +170,19 @@ export function DesktopFeedStack({ matchID, panels, boardTiles, initialOpenPanel
   const [preview, setPreview] = useState(null);
   const save = (next) => setPrefs(writeLeftMetaRailDesktopPrefs(undefined, next, { matchID }));
   const widths = useMemo(() => desktopFeedWidths(viewport, boardTiles, bounds.rem), [viewport, boardTiles, bounds.rem]);
-  const width = desktopFeedWidth(preview ?? prefs, widths);
+  const current = preview ?? prefs;
+  // A completed match can inherit an open live chat. Keep the saved preference
+  // intact while excluding unavailable panels from the visible layout.
+  const openPanels = panels.filter(panel => !panel.disabled && current.openPanels.includes(panel.id))
+    .map(panel => panel.id);
+  const width = desktopFeedWidth(current, widths);
   // Leave the centred hand and its dock clear when a wider panel could
   // reach them. Narrower panels can still extend alongside the hand.
   const heightLimit = width + 24 * bounds.rem > viewport.width / 2
     ? viewport.height - bounds.top - Math.min(8.5 * bounds.rem, viewport.height * 0.18)
     : bounds.height;
-  const layout = desktopFeedLayout(preview ?? prefs, bounds.height, bounds.rem, heightLimit);
-  const widthTop = prefs.openPanels.includes("log") ? 0 : layout.log + layout.gap;
+  const layout = desktopFeedLayout({ ...current, openPanels }, bounds.height, bounds.rem, heightLimit);
+  const widthTop = openPanels.includes("log") ? 0 : layout.log + layout.gap;
   const widthEdge = layout.lower && widths.max > widths.min && {
     id: "width", ...widths, value: width, top: widthTop, height: layout.lower.top - widthTop,
   };
@@ -196,7 +202,7 @@ export function DesktopFeedStack({ matchID, panels, boardTiles, initialOpenPanel
     return () => observer.disconnect();
   }, []);
 
-  const chatOpen = prefs.openPanels.includes("chat");
+  const chatOpen = openPanels.includes("chat");
   const mutes = useContext(ChatMuteContext);
   // A snapshot at collapse avoids marking history, own messages or muted
   // players unread. Unlike the sound cue, the dot has no cooldown.
@@ -228,7 +234,7 @@ export function DesktopFeedStack({ matchID, panels, boardTiles, initialOpenPanel
       >
         <TooltipProvider delay={0}>
           {panels.map((panel) => (
-            <FeedFrame key={panel.id} panel={panel} open={prefs.openPanels.includes(panel.id)}
+            <FeedFrame key={panel.id} panel={panel} open={openPanels.includes(panel.id)}
               width={width} height={layout[panel.id]} top={panel.id === "log" ? 0 : layout.log + layout.gap}
               unread={panel.id === "chat" && unread} onToggle={toggle} />
           ))}

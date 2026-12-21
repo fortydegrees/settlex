@@ -136,7 +136,7 @@ export const EmptyChat = {
   render: () => <ChatFixture initialMessages={[]} />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText("No messages yet.")).toBeVisible();
+    await expect(canvas.getByText("Say hi!")).toBeVisible();
     await expect(canvas.getByRole("textbox", { name: "Chat message" })).toBeEnabled();
   },
 };

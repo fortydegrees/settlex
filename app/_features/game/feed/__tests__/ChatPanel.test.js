@@ -108,7 +108,7 @@ describe("ChatPanel", () => {
       })
     );
 
-    expect(markup).toContain("No messages yet.");
+    expect(markup).toContain("Messages will appear here.");
     expect(markup).not.toContain("<input");
     expect(markup).not.toContain("<form");
     expect(markup).not.toContain("Spectators can read chat only");
@@ -127,6 +127,7 @@ it("keeps a welcome line before live desktop replies and out of read-only or rep
   expect(replied).toContain(welcome);
   expect(replied.indexOf(welcome)).toBeLessThan(replied.indexOf("Hi there!"));
   expect(render({ arrivalMode: "quiet" })).not.toContain(welcome);
+  expect(render({ arrivalMode: "quiet" })).toContain("No chat recorded for this game.");
   expect(render({ playerID: null })).not.toContain(welcome);
   expect(render({ desktopFeed: false })).not.toContain(welcome);
 });
