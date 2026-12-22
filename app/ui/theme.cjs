@@ -77,6 +77,7 @@ const typography = {
   'hud-status-desktop': { size: '.9rem', weight: 600, line: '1.25', tracking: '0em' },
   'hud-resource': { size: '.95rem', weight: 600, line: '1', tracking: '0em' },
   'hud-resource-wide': { size: '1rem', weight: 600, line: '1', tracking: '0em' },
+  'hud-resource-stacked': { size: '1.5rem', weight: 500, line: '1', tracking: '0em' },
   'hud-resource-desktop': { size: '1.875rem', weight: 400, line: '1', tracking: '0em' },
   'hud-award': { size: '1.08rem', weight: 400, line: '1.5', tracking: '0em' },
   'hud-award-earned': { size: '1.08rem', weight: 700, line: '1.5', tracking: '0em' },

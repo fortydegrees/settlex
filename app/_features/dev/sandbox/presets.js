@@ -209,8 +209,8 @@ const createFinalRoadScenario = () => {
   return G;
 };
 
-const createRobberMoveScenario = () => {
-  const G = createStartedGame(4);
+const createRobberMoveScenario = (numPlayers = 4) => {
+  const G = createStartedGame(numPlayers);
   // This preset exercises theft even though every fixture player starts at 2 VP.
   G.core.ruleset.friendlyRobber.enabled = false;
   setNormalTurnState(G, {
@@ -219,7 +219,7 @@ const createRobberMoveScenario = () => {
     robberReturnToStage: "postRoll"
   });
   addResources(G, "1", ["Wood", "Sheep"]);
-  addResources(G, "2", ["Brick", "Wheat"]);
+  if (numPlayers > 2) addResources(G, "2", ["Brick", "Wheat"]);
   return G;
 };
 
@@ -244,23 +244,25 @@ const createTradeReadyScenario = (hand = ["Wood", "Wood", "Wood", "Wood", "Brick
   return G;
 };
 
-const createDevCardReadyScenario = () => {
-  const G = createStartedGame(4);
+const createDevCardReadyScenario = (numPlayers = 4) => {
+  const G = createStartedGame(numPlayers);
   setNormalTurnState(G, { playerId: "0", turnPhase: "postRoll" });
   addResources(G, "0", ["Sheep", "Wheat", "Ore", "Sheep", "Wheat", "Ore"]);
   addDevCards(G, "0", ["knight", "monopoly", "yearOfPlenty"]);
   return G;
 };
 
-const createDevCardPlayScenario = () => {
-  const G = createDevCardReadyScenario();
+const createDevCardPlayScenario = (numPlayers = 4) => {
+  const G = createDevCardReadyScenario(numPlayers);
   addDevCards(G, "0", ["knight", "yearOfPlenty", "roadBuilding", "monopoly"]);
   // Allow a Knight steal at 2 VP. Monopoly has three contributors for
   // Wood, one for Brick and none for Ore.
   G.core.ruleset.friendlyRobber.enabled = false;
   addResources(G, "1", ["Wood", "Wood", "Sheep"]);
-  addResources(G, "2", ["Wood", "Brick", "Wheat"]);
-  addResources(G, "3", ["Wood", "Sheep"]);
+  if (numPlayers === 4) {
+    addResources(G, "2", ["Wood", "Brick", "Wheat"]);
+    addResources(G, "3", ["Wood", "Sheep"]);
+  }
   return G;
 };
 
@@ -323,6 +325,30 @@ const PRESET_DEFINITIONS = [
     label: "Build and draw",
     numPlayers: 2,
     createScenarioState: createPaidBuildScenario
+  },
+  {
+    id: "duel-cards",
+    label: "1v1 · Play development cards",
+    numPlayers: 2,
+    createScenarioState: () => createDevCardPlayScenario(2)
+  },
+  {
+    id: "duel-full-hand",
+    label: "1v1 · Full hand",
+    numPlayers: 2,
+    createScenarioState: () => {
+      const G = createPaidBuildScenario();
+      addDevCards(G, "0", [
+        "knight", "knight", "yearOfPlenty", "roadBuilding", "monopoly", "victoryPoint", "victoryPoint"
+      ]);
+      return G;
+    }
+  },
+  {
+    id: "duel-robber",
+    label: "1v1 · Move the robber",
+    numPlayers: 2,
+    createScenarioState: () => createRobberMoveScenario(2)
   },
   {
     id: "settlement-placement",

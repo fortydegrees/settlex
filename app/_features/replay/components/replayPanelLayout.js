@@ -7,6 +7,12 @@ const REPLAY_MOBILE_SEATED_DOCK_CLASS_NAME =
 export const REPLAY_RAIL_MIN_WIDTH = 1200;
 export const REPLAY_RAIL_WIDTH_CLASS_NAME = "replay-rail-width";
 
+// The expanded chart and controls need about 39rem above the hand.
+// Always respect a manual toggle, including after resizing or leaving Results.
+export function isReplayChartOpen({ width, height, perspectiveId, preference }) {
+  return preference ?? (width < REPLAY_RAIL_MIN_WIDTH || perspectiveId == null || height >= 880);
+}
+
 export const REPLAY_RAIL_THUMB_PX = 17;
 
 // The native thumb's centre travels from half a thumb inside the left edge to
@@ -48,7 +54,7 @@ export const getReplayDiagnosticLines = ({
   ].filter(Boolean);
 };
 
-export const getReplayMobileDockClassName = (perspectiveId) =>
+export const getReplayMobileDockClassName = (perspectiveId, sideHands = false) =>
   `${REPLAY_MOBILE_DOCK_BASE_CLASS_NAME}${
-    perspectiveId == null ? "" : ` ${REPLAY_MOBILE_SEATED_DOCK_CLASS_NAME}`
+    perspectiveId == null && !sideHands ? "" : ` ${REPLAY_MOBILE_SEATED_DOCK_CLASS_NAME}`
   }`;

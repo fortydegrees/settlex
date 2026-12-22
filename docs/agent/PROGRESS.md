@@ -1,5 +1,54 @@
 # Current integration progress
 
+## 2026-12-22 Responsive 1v1
+
+Try the [full hand](/dev/sandbox?viewportWall=1&preset=duel-full-hand&viewerSeat=0&resources=icons)
+at 1024 × 768. Open the fan, play a card, then open Trade and widen chat.
+Check the leftmost resource in both display modes. The [review notes](MOBILE_1V1_REVIEW.md)
+cover phone rotation, replay and large windows.
+
+At 820 × 1180, log and chat start minimized beside the centred island.
+Open both, resize, type a draft and rotate. Checked the separate docked
+and floating panel settings, opening and closing motion, rapid reversal,
+reduced motion, trading and the two-card hand in touch WebKit. In Chrome,
+checked panel resizing, board dragging and zoom with both panels open.
+
+At 744 × 1133 the same controls fit with 48px build buttons. At 1024 × 1366
+the hand grows from 80px to 96px tall and the dice and text scale with it.
+Checked both sizes in Chromium and touch WebKit. Also checked smaller hands,
+trade, the tray and reduced motion in touch WebKit.
+A physical iPad check remains open.
+
+At 1200 × 750 the development cards now use Trade’s glass and slide.
+Checked the build buttons and tray frame by frame on entry and exit,
+including a reversal halfway through closing. Reduced motion skips the
+movement. Checked tap to open and close in WebKit at 1024 × 768.
+
+Checked local play and an imported replay in Chromium and touch WebKit,
+including Trade during resize, keyboard and touch selection, reduced motion
+and 4K card and dice landings. All 1,064 focused tests passed. The shortest
+windows can still need a small zoom out to clear a port. Physical phone
+and high-resolution monitor checks remain open.
+
+## 2026-12-21 Laptop and large display comparison
+
+Added [opt-in desktop 1v1 hand trials](../../app/_features/dev/sandbox/README.md#desktop-1v1-hand-comparison)
+for the same starting position at different hand sizes. Compared the existing
+layout, a development card fan, and smaller controls with visible stacks.
+The Fan trial at 1200 × 750 uses 30px counts below the resource icons in the
+same 80px dock. The horizontal layout resumes at 1280px.
+Large display scaling is a preview using different logical viewport sizes.
+The layout choice is still open. No new match defaults in this comparison.
+
+## 2026-12-21 Mobile 1v1
+
+Integrated the phone duel controls locally. Verified both seats against the
+local server and exercised the hand, trades, forced choices and card play in
+the sandbox. See the [mobile review](MOBILE_1V1_REVIEW.md) for remaining
+device checks and archive coverage. Extended the compact hand to narrow
+windows and portrait tablets. Checked the desktop hand with all five
+development card stacks in both resource modes.
+
 ## 2026-12-21 Last road to first roll
 
 Integrated Ripple into the game after the last opening road settles. The
@@ -81,6 +130,43 @@ and 390 × 844. The [v1 review](V1_VISUAL_REVIEW.md) records comparisons
 from `/`, `/about`, `/dev/leaderboard?preset=populated`, Storybook and
 `/dev/sandbox?viewportWall=1&preset=paid-builds&viewerSeat=0`, including
 intermediate widths and reduced motion. No player-facing change.
+
+## 2026-12-20 Playable phone duel
+
+Use `/dev/duel-study` in development for a local two-seat match. Keep
+`/dev/placement-study` for the earlier side-by-side interaction options.
+The new preview runs the game reducer, both opening rounds and normal
+turns against a small local opponent. Each seat receives its own view.
+The menu offers replay and new games, including a timed game, a full hand
+and a seeded seven. Replay and chat last for the current page only.
+
+In `/dev/duel-study#hand`, the dice settle for 250 ms, pulse once during
+the next half second and glide to the selected corner. At 390 × 699 in
+WebKit the glide took about 550 ms, up from 230 ms. Also checked the
+opponent roll, fade option and reduced-motion
+seven in WebKit and Chrome. The shared roll event and audio timing are unchanged.
+
+The study opts into a phone layout in either orientation. Tapping a legal
+site previews the piece. Confirm or clear it in the dock. Playing a
+development card and moving the robber get the same second step. Trades
+keep their existing tick and have a separate close button. In the study,
+buying a development card and ending the turn take one tap by default.
+Settings can restore either safeguard independently. The regular mobile
+game still uses a one-second hold to end the turn.
+
+The board and its effects now share one layout. To check placement at a
+particular viewport, open a fresh local `/dev/duel-study` and use Playwright
+CLI `run-code --filename=scripts/design-system/duel-placement.js`. It places
+the first settlement and road and checks that neither jumps by more than
+one CSS pixel when the animation ends.
+
+Checked touch and rotation in Chrome and WebKit, including zoom and return,
+the opening into a normal turn, cancelled and completed holds, paid builds,
+trading, development cards, discarding, robber placement, log, local chat
+and position replay. At 320px the trade drawer now reserves room for all
+five resources. Three seeded reducer matches reached game over. A physical
+phone and a complete end-to-end UI match remain unverified. This is an
+opt-in prototype, with no release or automatic audit step.
 
 ## 2026-12-20 First replay reveal
 
@@ -172,6 +258,78 @@ Checked desktop and phone layouts down to 320px. Live Finish covered a
 delayed archive, replay retry, the original and closed rooms, spectator
 controls and paused-alert recovery. Navigation was intercepted before
 leaving the fixtures. No queue entry or real room change was made.
+
+## 2026-12-19 1v1 phone preview
+
+`/dev/placement-study` now uses the game’s opponent panel, including its
+card stacks and public score. The match-style ellipsis opens the study
+controls without changing the space available to the opponent. Use
+`#timed` for the standard opening clock, `#light` for a full hand, or the
+plain URL for an untimed opening. The hand is a separate scenario.
+
+Checked both hands at 12 phone sizes in Chrome and WebKit touch emulation.
+Checked rotation, placing and clearing a road, and dismissing the menu,
+chat and log with a selection. Escape no longer also clears that selection.
+WebKit could cancel a new tap as the dock finished resizing after rotation.
+The camera now ignores small layout shifts within the tap tolerance. The
+menu opens and closes instantly with Reduce Motion. This is a local preview
+with no match connection.
+
+## 2026-12-18 1v1 opening controls
+
+In `/dev/placement-study`, Light hides the unused build row during the
+opening and separates log and chat. The missing pulse on the iPhone was
+Reduce Motion. All layouts use the game's subtle circle pulse again and
+show static markers with Reduce Motion. Removed the temporary measurement.
+
+Double tap or double click zooms around the contact point and returns to
+fit. Targets respond on contact and wait 230 ms after release to distinguish
+a single tap, including in Instant. Road choices use the same pulsing
+circles as settlements, with a faint road beneath each. The raised cancel
+button sits beside the placement action in both orientations. Kept the two
+local counts on their own layers to prevent a one-frame inventory flicker
+in Chrome.
+
+Checked all four methods in Chrome and WebKit touch emulation at 390×699
+and 844×390, including zoom with a pending selection, reversal and reduced
+motion. Also checked pinch, pan, the full hand, chat and log, the timer and
+smaller layouts down to 320×568 and 568×260. The new gestures still need
+a physical phone check. Changes are confined to the local study.
+
+## 2026-12-17 1v1 opening placement study
+
+`/dev/placement-study` compares Dock, Nearby, Pair and Instant on the same
+empty board. It uses the game's legal opening sites and roads. Pair keeps
+both choices editable under one settlement timer. The study ends after one
+settlement and road and sends no match moves.
+
+Checked selection, reversal, the Nearby tick, piece landings and reduced
+motion in Chrome and WebKit. The standalone preview covered 320×568 through
+430×932 in portrait, 568×260 through 932×430 in phone landscape, and larger
+windows up to 1440×900. Tested rotation mid-choice, pinch, pan, zoom, expiry
+and restart in touch emulation. Physical iPhone testing remains open.
+
+The second pass keeps the resource hand and build supply on screen, with
+the current action in the turn slot. The method menu also switches between
+Icons and Cards. Verified the game's corner pulse with and without reduced
+motion, menu and confirmation transitions, one-finger panning at the initial
+zoom, and selecting and recentering after dragging at 390×699, 390×844 and
+844×390. Safari's own toolbar tint needs a device check.
+
+The third pass compares two positions for the game log and chat. It uses
+the match drawer with local messages and logs only confirmed pieces.
+The timer sits beside the action. Checked the stronger corner pulse and
+translucent road choices in Chrome and WebKit, including reduced motion.
+The drawer opens and closes without losing a selection through rotation.
+The phone preview remains separate from live games.
+
+The fourth pass restores the board's original pulse. Compare Original,
+Light and Grouped on the same selection. The Full hand scene starts a
+single post-roll road on the same island. Inspect the dev stack in place
+of the build tools. The normal game rules charge the local hand once on
+confirmation. Checked the tray in both directions, cancellation, the
+timer and card counts with Chrome and WebKit touch emulation, including
+375×667, 390×699, 390×844, 430×932, 568×260 and 844×390.
 
 ## 2026-12-17 Playing development cards
 

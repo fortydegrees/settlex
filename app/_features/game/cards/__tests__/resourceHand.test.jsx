@@ -102,6 +102,16 @@ describe("resource hand", () => {
     expect(wheat.cardWidth).toBe(sheep.cardWidth);
   });
 
+  it("keeps the five counted faces near development-card size in a phone hand", () => {
+    const slots = getResourceSlots({ counts: { Wood: 6, Brick: 3, Sheep: 3, Wheat: 4, Ore: 5 } });
+    const hand = layoutResourceCards(slots, 171, true);
+    for (const group of hand) {
+      expect(group.cardWidth).toBeGreaterThanOrEqual(30);
+      expect(group.showBadge).toBe(true);
+      expect(group.left + group.width).toBeLessThanOrEqual(171.001);
+    }
+  });
+
   it("omits the badge on four readable Sheep even on a 320px phone", () => {
     const slots = getResourceSlots({ counts: { Sheep: 4, Wheat: 1 } });
     const [, , sheep] = layoutResourceCards(slots, 147, true);

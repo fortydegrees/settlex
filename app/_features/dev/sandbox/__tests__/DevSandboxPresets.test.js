@@ -19,6 +19,9 @@ describe("Dev sandbox presets", () => {
       "production-eight-current",
       "post-roll",
       "paid-builds",
+      "duel-cards",
+      "duel-full-hand",
+      "duel-robber",
       "settlement-placement",
       "road-placement",
       "final-road",
@@ -32,6 +35,28 @@ describe("Dev sandbox presets", () => {
       "year-of-plenty",
       "game-over"
     ]);
+  });
+
+  it("includes every resource and all five development stacks in a playable duel", () => {
+    const { core } = getSandboxPreset("duel-full-hand").devScenarioState;
+    const { resources, devCards } = core.playerStateById["0"];
+    expect(core.players).toEqual(["0", "1"]);
+    expect(new Set(resources).size).toBe(5);
+    expect(new Set(devCards).size).toBe(5);
+    expect(devCards.length).toBeGreaterThan(5);
+    expect(core.turn.phase).toBe("postRoll");
+  });
+
+  it("exercises card choices and the robber on the two-seat board", () => {
+    const cards = getSandboxPreset("duel-cards").devScenarioState;
+    const robber = getSandboxPreset("duel-robber").devScenarioState;
+    expect(cards.core.players).toEqual(["0", "1"]);
+    expect(robber.core.players).toEqual(["0", "1"]);
+    expect(getPlayableDevCardCounts(cards.core, "0", cards.coreTopology)).toMatchObject({
+      knight: 1, roadBuilding: 1, yearOfPlenty: 1, monopoly: 1,
+    });
+    expect(robber.core.turn.phase).toBe("robberMove");
+    expect(robber.core.playerStateById["1"].resources.length).toBeGreaterThan(0);
   });
 
   it("offers each development card with both a multi-player and an empty Monopoly", () => {

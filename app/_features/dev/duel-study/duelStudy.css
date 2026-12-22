@@ -1,0 +1,32 @@
+.duel-playback {
+  position: fixed;
+  display: flex;
+  align-items: center;
+  z-index: 65;
+  width: min(94%, 26rem);
+  left: 50%;
+  translate: -50% 0;
+  top: max(env(safe-area-inset-top),var(--settlehex-ui-space-1));
+  background: rgb(235 247 255 / .95);
+  color: var(--settlehex-ui-text);
+  border-radius: var(--settlehex-ui-radius-control);
+  gap: var(--settlehex-ui-space-1);
+  border: 1px solid rgb(255 255 255 / .48);
+}
+.duel-playback button { display: grid; place-items: center; width: 44px; height: 44px; }
+.duel-playback button:disabled { opacity: .4; }
+.duel-playback svg { width: 22px; height: 22px; }
+.duel-playback input { flex: 1; min-width: 0; }
+.mobile-duel[data-reviewing=true] [data-duel-opponent] { top: 79px; }
+.mobile-duel[data-reviewing=true] [data-duel-opponent] .opponent-player-box { zoom: .78; }
+@media (orientation: landscape) and (min-width: 480px) {
+  .duel-playback {
+    top: var(--settlehex-ui-space-2);
+    left: auto;
+    right: max(env(safe-area-inset-right),var(--settlehex-ui-space-2));
+    translate: 0;
+    max-width: min(26rem, 64vw);
+  }
+  .mobile-duel[data-reviewing=true] [data-duel-opponent] { top: 50%; }
+  .mobile-duel[data-reviewing=true] [data-duel-opponent] .opponent-player-box { zoom: 1; scale: .55; }
+}

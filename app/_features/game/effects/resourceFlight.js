@@ -68,6 +68,17 @@ export function resourceAnchor(playerId, resource, lookup, arrival) {
   return find(`p${playerId}-resources`);
 }
 
+// Local hands expose a face or a reserved space. The opponent exposes
+// only the public front of the stack. Never fit a flight to the entire rail.
+export function resourceLanding(anchor, display, flightWidth) {
+  const localCard = anchor?.dataset?.resourceArrival != null || anchor?.dataset?.resourceAnchor != null;
+  const card = localCard ? anchor : display === "cards" ? anchor?.querySelector?.("[data-stack-front]") : null;
+  const rect = (card || anchor)?.getBoundingClientRect?.();
+  if (!rect) return null;
+  const fit = card && rect.width > 0 && rect.height > 0;
+  return { rect, scale: fit ? rect.width / flightWidth : undefined };
+}
+
 // A newly occupied slot, a closing drawer or a viewport change can move
 // the destination between launch and landing. Keep the original easing.
 export function followResourceTarget(el, from, destination, fallback, startScale) {

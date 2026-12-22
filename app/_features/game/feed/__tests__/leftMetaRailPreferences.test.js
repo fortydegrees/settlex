@@ -28,6 +28,19 @@ const createMemoryStorage = (initialState = {}) => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("leftMetaRailPreferences", () => {
+  it("keeps portrait overlays separate from docked panels across rotations and matches", () => {
+    const storage = createMemoryStorage();
+    const dock = { matchID: "first" };
+    const overlay = { ...dock, overlay: true };
+    expect(readLeftMetaRailDesktopPrefs(storage, overlay).openPanels).toEqual([]);
+    writeLeftMetaRailDesktopPrefs(storage, { openPanels: ["log"], customWidth: true, panelWidth: 340 }, overlay);
+    expect(readLeftMetaRailDesktopPrefs(storage, dock).openPanels).toEqual(["log", "chat"]);
+    writeLeftMetaRailDesktopPrefs(storage, { openPanels: ["chat"], customWidth: true, panelWidth: 425 }, dock);
+    expect(readLeftMetaRailDesktopPrefs(storage, overlay)).toMatchObject({ openPanels: ["log"], panelWidth: 340 });
+    expect(readLeftMetaRailDesktopPrefs(storage, { ...overlay, matchID: "second" }))
+      .toMatchObject({ openPanels: [], panelWidth: 340 });
+  });
+
   it("uses defaults and keeps local resize choices when storage access is denied", () => {
     vi.stubGlobal("window", {
       get localStorage() { throw new DOMException("Blocked", "SecurityError"); },

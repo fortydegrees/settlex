@@ -18,6 +18,7 @@ export function GameSettingsDialog({
   onToggleMute,
   resourceDisplay,
   onResourceDisplayChange,
+  mobileConfirmations,
   themeId,
 }) {
   return (
@@ -45,6 +46,18 @@ export function GameSettingsDialog({
           <SegmentedControl label="Resource display" options={RESOURCE_DISPLAY_OPTIONS}
             value={resourceDisplay} onValueChange={onResourceDisplayChange} />
         </div>
+        {mobileConfirmations && (
+          <div className="settlehex-ui-inset px-ui-2 py-ui-1" data-allow-interaction="true">
+            <Switch checked={mobileConfirmations.confirmPurchase}
+              onCheckedChange={checked => mobileConfirmations.change("confirmPurchase", checked)}>
+              Confirm dev card purchases
+            </Switch>
+            <Switch checked={mobileConfirmations.holdToEndTurn}
+              onCheckedChange={checked => mobileConfirmations.change("holdToEndTurn", checked)}>
+              Hold to end turn
+            </Switch>
+          </div>
+        )}
         <div className="settlehex-ui-inset flex items-center justify-between gap-ui-4 px-ui-4 py-ui-3">
           <span className="type-action-small text-ink-primary">Theme</span>
           <span className="min-w-0 break-words text-right type-label capitalize text-ink-secondary">{themeId}</span>

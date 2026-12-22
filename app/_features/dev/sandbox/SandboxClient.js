@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Client } from "boardgame.io/react";
 import { createSandboxGame } from "./createSandboxGame";
+import { studyHand } from "./duelHandStudy";
 import { SandboxBoardShell } from "./SandboxBoardShell";
 import { DEFAULT_DICE_PROMPT, DicePromptContext } from "../../game/hud/RollReadyPair";
 import { RESOURCE_DISPLAY_OPTIONS, ResourceDrawerPreview } from "../../game/hud/resourceDisplay";
@@ -34,10 +35,15 @@ export function SandboxClient() {
   const [isPanelCollapsed, setIsPanelCollapsed] = useState(false);
   const [boardMomentumEnabled, setBoardMomentumEnabled] = useState(true);
   const [isViewportWall, setIsViewportWall] = useState(false);
-  const preset = useMemo(
-    () => cloneSandboxPreset(selectedPresetId),
-    [selectedPresetId]
-  );
+  const [handCount, setHandCount] = useState(null);
+  const preset = useMemo(() => {
+    const next = cloneSandboxPreset(selectedPresetId);
+    if (handCount && next.id === "duel-full-hand") {
+      const player = next.devScenarioState.core.playerStateById["0"];
+      player.devCards = studyHand(player.devCards, handCount);
+    }
+    return next;
+  }, [selectedPresetId, handCount]);
   const resolvedViewerSeat = coerceViewerSeat(preset, viewerSeat);
 
   useEffect(() => {
@@ -48,6 +54,7 @@ export function SandboxClient() {
       if (DICE_PROMPT_OPTIONS.some(option => option.value === cue)) setDiceCue(cue);
       const display = searchParams.get("resources");
       if (RESOURCE_DISPLAY_OPTIONS.some(option => option.value === display)) setResourceDisplay(display);
+      setHandCount(searchParams.get("count"));
       const linkedPreset = searchParams.get("preset");
       if (SANDBOX_PRESETS.some(({ id }) => id === linkedPreset)) setSelectedPresetId(linkedPreset);
       const linkedSeat = searchParams.get("viewerSeat");

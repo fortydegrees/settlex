@@ -10,6 +10,9 @@ import { MobileDevCardButton } from "./MobileDevCardButton";
 import { MobileDevCardTray } from "./MobileDevCardTray";
 import { MiniDiceFace } from "./MiniDiceFace";
 import { TurnPromptText } from "./TurnPromptText";
+import { commandFor } from "../mobile-duel/DuelPlacement";
+import { opponentMoveStatus } from "../mobile-duel/OpponentMove";
+import { DuelDice } from "../mobile-duel/DuelDice";
 import { MobilePrimaryTurnButton } from "./MobilePrimaryTurnButton";
 import { PortraitTurnClock } from "./PlayerAvatarStats";
 import { VictoryPointBadge } from "./VictoryPointBadge";
@@ -160,6 +163,9 @@ const MobileStatChip = ({ id, iconSrc, label, value, isAwarded }) => (
 
 
 export function MobilePlayerCockpit({
+  mobileDuel,
+  duelLog,
+  pendingTurn,
   setPlayerAction,
   buildPickup,
   setBuildPickup,
@@ -193,7 +199,9 @@ export function MobilePlayerCockpit({
   chatDisabled = false,
   onMobileMetaPanelOpen,
   showTurnControls = true,
+  postgameActions = null,
   diceRoll = null,
+  dicePosition,
   readOnly = false,
   replayStatusText = "Replay",
   resourceAction = null,
@@ -230,6 +238,20 @@ export function MobilePlayerCockpit({
     readOnly,
   });
 
+  const buyDevCard = useCallback((origin) => {
+    if (readOnly) return;
+    if (mobileDuel?.confirmations?.confirmPurchase) {
+      mobileDuel.selectCard("buy");
+      return;
+    }
+    // A direct purchase replaces a pending build just like confirming a buy.
+    if (mobileDuel && buildPickup) {
+      setPlayerAction(null);
+      setBuildPickup(null);
+    }
+    startDevCardPurchaseReveal(origin);
+  }, [readOnly, mobileDuel, buildPickup, setPlayerAction, setBuildPickup, startDevCardPurchaseReveal]);
+
   const {
     activeDevCardType,
     canQuickTradeResource,
@@ -254,14 +276,16 @@ export function MobilePlayerCockpit({
     purchaseBusy,
     onTradeClick,
     onBuildAction: startBuildPickup,
-    onDevCardPurchase: startDevCardPurchaseReveal,
+    onDevCardPurchase: buyDevCard,
     canRoll,
     canEnd,
     themeId,
     readOnly,
   });
 
-  const showPrimaryAction = !readOnly && turnControlMode !== "inactive";
+  const primaryMode = pendingTurn === "rollDice" ? "roll"
+    : pendingTurn === "endTurn" ? "endTurn" : turnControlMode;
+  const showPrimaryAction = !readOnly && primaryMode !== "inactive";
   const showCommandRow = showTurnControls;
   // Keep the slot stable while a timed match is waiting for its next snapshot.
   const showTimerColumn = !readOnly && G.gameSettings?.turnTimer !== "off";
@@ -282,14 +306,21 @@ export function MobilePlayerCockpit({
       }),
     [dynamicActions, emitHaptic]
   );
+  const showDuelDice = !readOnly && showTurnControls && !!mobileDuel;
   const passiveCommandDice =
-    showPrimaryAction || (!readOnly && statusType !== "thinking")
+    showDuelDice || showPrimaryAction || (!readOnly && statusType !== "thinking")
       ? null
       : normalizeCommandDice(diceRoll);
   const passiveCommandLabel =
     readOnly ? replayStatusText : gameStatus?.title ??
     (activePlayerName != null ? `${activePlayerName}'s turn` : "Waiting");
   const passiveStep = readOnly ? null : turnStatusLines?.step;
+  const opponentMove = !readOnly && showTurnControls && !showPrimaryAction && !presence &&
+    passiveStep?.tone !== "act" && duelLog
+    ? opponentMoveStatus({
+        entries: duelLog, ctx, playerID: clientPlayerID, name: activePlayerName, themeId,
+      })
+    : null;
   const avatarColor = player.color
     ? getPlayerColorOption(player.color).gradient
     : "from-slate-500 to-slate-800";
@@ -325,6 +356,7 @@ export function MobilePlayerCockpit({
     captureTradeSlots,
   });
   const tradeOpen = Boolean(liveTrade);
+  const DuelCommand = !readOnly && mobileDuel && commandFor(mobileDuel, buildPickup, liveTrade, liveResourceAction);
   const { handDrawer, motionRef } = useHandDrawerHandoff(liveResourceAction?.kind ?? liveTrade?.kind);
   const lastLiveKind = useRef(null);
   lastLiveKind.current = nextLastLiveKind(lastLiveKind.current, { trade: tradeOpen, resource: Boolean(liveResourceAction) });
@@ -354,10 +386,11 @@ export function MobilePlayerCockpit({
     (cardType, trigger) => {
       if (readOnly) return;
       emitHaptic({ name: "ui:action:press" });
-      startDevCardPlay(cardType, trigger);
+      if (mobileDuel) mobileDuel.selectCard(cardType);
+      else startDevCardPlay(cardType, trigger);
       setIsDevTrayOpen(false);
     },
-    [emitHaptic, startDevCardPlay, readOnly]
+    [emitHaptic, startDevCardPlay, readOnly, mobileDuel]
   );
 
   const handleMobileResourceClick = useCallback(
@@ -372,9 +405,11 @@ export function MobilePlayerCockpit({
 
   return (
     <div className={`mobile-player-cockpit-shell pointer-events-none fixed inset-x-0 bottom-0 z-40 px-ui-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))] ${readOnly ? "" : "lg:hidden"}`}>
+      {showDuelDice && <DuelDice dicePosition={dicePosition} effectsBus={effectsBus} diceRoll={diceRoll} />}
       <div className="pointer-events-auto mx-auto flex w-full max-w-[28rem] flex-col gap-ui-2">
         <div
           className="mobile-player-cockpit flex flex-col"
+          inert={mobileDuel?.blocked || !!pendingTurn}
           data-mobile-player-cockpit="true"
           data-hand-drawer={handDrawer}
           data-allow-interaction="true"
@@ -432,7 +467,7 @@ export function MobilePlayerCockpit({
             </ResizeRegion>
 
             {/* Keep five resource destinations clear of the development stack on narrow phones. */}
-            <div className="flex w-full min-w-0 items-center gap-ui-1.5 max-[360px]:gap-ui-1 min-[400px]:gap-ui-2.5">
+            <div className="mobile-player-hand-row flex w-full min-w-0 items-center gap-ui-1.5 max-[360px]:gap-ui-1 min-[400px]:gap-ui-2.5">
             <div className="relative flex shrink-0 items-center">
               <div
                 className={`mobile-player-avatar relative flex h-[3.65rem] w-[3.65rem] max-[360px]:h-12 max-[360px]:w-12 items-center justify-center bg-gradient-to-t settlehex-hud-avatar-compact-glyph ring-2 ${
@@ -503,6 +538,7 @@ export function MobilePlayerCockpit({
                 playerId={player.id}
                 playableCountsByType={devPlayableCountsByType}
                 isOpen={isDevTrayOpen}
+                disabled={Boolean(handDrawer)}
                 onToggle={handleDevTrayToggle}
                 containerRef={setDevCardButtonNode}
                 forceMount={Boolean(keepDevCardShellMounted)}
@@ -526,9 +562,19 @@ export function MobilePlayerCockpit({
               chatDisabled={chatDisabled}
               onOpen={onMobileMetaPanelOpen}
             />
-            {showPrimaryAction ? (
+            {/* The replay tray already owns the event text beside the feed buttons. */}
+            {readOnly && !replayStatusText ? null : DuelCommand ? (
+              <DuelCommand duel={mobileDuel} color={player.color} themeId={themeId}
+                playCard={startDevCardPlay} buyCard={startDevCardPurchaseReveal}
+                buildPickup={buildPickup} trade={liveTrade} resource={liveResourceAction}
+                timerSnapshot={timerSnapshot} setPlayerAction={setPlayerAction} setBuildPickup={setBuildPickup} />
+            ) : showPrimaryAction ? (
               <MobilePrimaryTurnButton
-                mode={turnControlMode}
+                mode={primaryMode}
+                // The hand can still be animating after a roll has been accepted.
+                // Turn availability already follows the current server stage.
+                isBusy={!!pendingTurn}
+                holdToEndTurn={mobileDuel?.confirmations?.holdToEndTurn}
                 canRoll={rollEnabled}
                 canEnd={endTurnEnabled}
                 onHaptic={emitHaptic}
@@ -553,13 +599,13 @@ export function MobilePlayerCockpit({
                 data-allow-interaction="true"
               >
                 <span className="flex min-w-0 max-w-full items-center justify-center gap-ui-2 drop-shadow-[0_1px_1px_rgba(15,23,42,0.45)]">
-                  {passiveStep?.text ? (
+                  {opponentMove ?? (passiveStep?.text ? (
                     <TurnPromptText key={turnStatusLines.owner?.playerId} step={passiveStep} />
                   ) : (
                     <span className="min-w-0 overflow-hidden whitespace-normal [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2]">
                       {passiveCommandLabel}
                     </span>
-                  )}
+                  ))}
                   {passiveCommandDice ? (
                     <>
                       <span className="sr-only">
@@ -583,7 +629,7 @@ export function MobilePlayerCockpit({
                 </span>
               </div>
             )}
-            {showTimerColumn && <MobileCommandTimerBox
+            {showTimerColumn && !DuelCommand && <MobileCommandTimerBox
               timerSnapshot={timerSnapshot}
               showTimer={gameStatus?.showTimer !== false}
               statusType={statusType}
@@ -591,12 +637,13 @@ export function MobilePlayerCockpit({
             />}
           </div>
         ) : (
-          <div className="w-[5.75rem] min-[400px]:w-[6.25rem]">
+          <div className={postgameActions ? "duel-results flex items-center gap-ui-2" : "w-[5.75rem] min-[400px]:w-[6.25rem]"}>
             <MobileMetaFeedTrigger
               activePanel={activeMobileMetaPanel}
               chatDisabled={chatDisabled}
               onOpen={onMobileMetaPanelOpen}
             />
+            {postgameActions}
           </div>
         )}
       </div>

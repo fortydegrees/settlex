@@ -49,7 +49,7 @@ export const DICE_TRAVEL_MS = 560;
 const OPPONENT_DICE_ANCHOR = '[data-turn-dice-anchor="opponent"]';
 const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
-function measureDiceOffset(slot) {
+function measureDiceOffset(slot, hudScale) {
   if (!slot || typeof document === "undefined") return null;
   const anchor = document.querySelector(OPPONENT_DICE_ANCHOR);
   if (!anchor) return null;
@@ -57,12 +57,12 @@ function measureDiceOffset(slot) {
   const to = anchor.getBoundingClientRect();
   if (!from.width || !to.width) return null;
   return {
-    x: Math.round(to.left + to.width / 2 - (from.left + from.width / 2)),
-    y: Math.round(to.top + to.height / 2 - (from.top + from.height / 2)),
+    x: Math.round((to.left + to.width / 2 - (from.left + from.width / 2)) / hudScale),
+    y: Math.round((to.top + to.height / 2 - (from.top + from.height / 2)) / hudScale),
   };
 }
 
-function useDiceTravel({ seat, ownerId, snap }) {
+function useDiceTravel({ seat, ownerId, snap, hudScale }) {
   const slotRef = useRef(null);
   const away = seat === "opponent";
   const destination = away ? ownerId ?? "opponent" : "self";
@@ -76,7 +76,7 @@ function useDiceTravel({ seat, ownerId, snap }) {
       setOffset(null);
       return undefined;
     }
-    const update = () => setOffset(measureDiceOffset(slotRef.current));
+    const update = () => setOffset(measureDiceOffset(slotRef.current, hudScale));
     update();
     // Notices change a bar's height; a neighbour's hand can shift its centre.
     const row = document.querySelector(OPPONENT_DICE_ANCHOR)?.closest("[data-opponent-count]");
@@ -95,7 +95,7 @@ function useDiceTravel({ seat, ownerId, snap }) {
       window.clearTimeout(settle);
       window.removeEventListener("resize", update);
     };
-  }, [away, destination]);
+  }, [away, destination, hudScale]);
 
   // The first placement snaps; only later hand-offs travel.
   useEffect(() => {
@@ -126,24 +126,31 @@ function useDiceTravel({ seat, ownerId, snap }) {
   };
 }
 
-function DiceTravel({ travel, tone, children }) {
+export function DicePair({ tone, children }) {
   const cue = useContext(DicePromptContext);
+  return (
+    <span
+      className="turn-control-cluster__dice-content flex items-center justify-center gap-ui-6"
+      data-dice-tone={tone}
+      data-dice-cue={cue}
+    >
+      {children}
+    </span>
+  );
+}
+
+function DiceTravel({ travel, tone, children }) {
   return (
     <span className="turn-control-cluster__dice-travel-x" {...travel}>
       <span className="turn-control-cluster__dice-travel-y">
-        <span
-          className="turn-control-cluster__dice-content flex items-center justify-center gap-ui-6"
-          data-dice-tone={tone}
-          data-dice-cue={cue}
-        >
-          {children}
-        </span>
+        <DicePair tone={tone}>{children}</DicePair>
       </span>
     </span>
   );
 }
 
 export function TurnControlCluster({
+  hudScale = 1,
   mode = "inactive",
   statusText = null,
   statusLines = null,
@@ -169,6 +176,7 @@ export function TurnControlCluster({
     seat: diceSeat === "opponent" ? "opponent" : "self",
     ownerId: statusLines?.owner?.playerId,
     snap: isReplay,
+    hudScale,
   });
 
   const endTurnPressSound = usePressSound("low-thumps", { enabled: isEndTurn });

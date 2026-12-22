@@ -1,7 +1,7 @@
 import { gsap } from "gsap";
 import { tilePixelVector } from "../board/coordinates";
 import { isDocumentHidden } from "../../../../lib/client/visibility";
-import { createArrivalCounter, createResourceFlight, followResourceTarget, resourceAnchor } from "./resourceFlight";
+import { createArrivalCounter, createResourceFlight, followResourceTarget, resourceAnchor, resourceLanding } from "./resourceFlight";
 
 const TOKEN_CLASS = "pointer-events-none drop-shadow-[0_2px_2px_rgba(15,23,42,0.42)]";
 const RESOURCE_CARD_SIZE_MULTIPLIER = 0.9;
@@ -245,7 +245,7 @@ export function createResourceDistributionRunner({
     const reducedMotion = typeof window !== "undefined" &&
       window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
     let activeAnimations = 0;
-    const firstCards = [];
+    const landedCards = [];
 
     const nextArrival = createArrivalCounter();
     cards.forEach((card, index) => {
@@ -263,20 +263,20 @@ export function createResourceDistributionRunner({
       });
 
       const arrival = nextArrival(card.playerID, card.resource);
-      const anchor = () => resourceAnchor(card.playerID, card.resource, undefined, arrival);
-      const firstCardSlot = () => {
-        const target = anchor();
-        return target?.dataset?.firstArrival ? target : null;
-      };
+      const iconScale = document.getElementById(`p${card.playerID}-${card.resource}`) ? 0.72 : 0.9;
+      const landing = () => resourceLanding(
+        resourceAnchor(card.playerID, card.resource, undefined, arrival),
+        resolvedLayer.dataset?.resourceDisplay ?? resourceDisplay,
+        cardWidth
+      );
       const destination = () => {
-        const targetRect = anchor()?.getBoundingClientRect();
-        if (!targetRect) return null;
-        const { endX, endY } = getCardTravelTargetPosition({ targetRect, cardWidth, cardHeight });
-        return { x: endX, y: endY };
+        const target = landing();
+        if (!target) return null;
+        const { endX, endY } = getCardTravelTargetPosition({ targetRect: target.rect, cardWidth, cardHeight });
+        return { x: endX, y: endY, scale: target.scale ?? iconScale };
       };
       const end = destination();
       if (!end) return;
-      const specificTargetEl = document.getElementById(`p${card.playerID}-${card.resource}`);
       const el = createResourceFlight({
         layer: resolvedLayer, resource: card.resource, themeId, resourceDisplay, className: TOKEN_CLASS,
         size: { width: cardWidth, height: cardHeight },
@@ -292,15 +292,10 @@ export function createResourceDistributionRunner({
         ...offsets[index],
         reducedMotion,
         scaleMultiplier: scale,
-        endScale: specificTargetEl ? 0.72 : 0.9
+        endScale: end.scale
       });
-      if (!reducedMotion && specificTargetEl) {
-        const endScale = anim.travel.scale;
-        anim.travel.scale = () => {
-          const width = firstCardSlot()?.getBoundingClientRect().width;
-          return width ? width / cardWidth : endScale;
-        };
-        anim.travel.onUpdate = followResourceTarget(el, anim.from, destination, end);
+      if (!reducedMotion) {
+        anim.travel.onUpdate = followResourceTarget(el, anim.from, destination, end, anim.settle.scale);
       }
       const timings = getDistributionTimings({
         index,
@@ -323,17 +318,17 @@ export function createResourceDistributionRunner({
       };
       const finish = (interrupted = false) => {
         restoreTile();
-        if (!interrupted && !reducedMotion && firstCardSlot()) firstCards.push(el);
+        if (!interrupted && !reducedMotion && landing()?.scale != null) landedCards.push(el);
         else el.remove();
         activeAnimations -= 1;
         if (activeAnimations) return;
-        // The hand cannot reveal its first cards until the entire payout
-        // lands. Keep them over their slots while the outline fades away.
+        // Both hands update together. Keep card faces in place until their
+        // replacements are visible, including the first payout to an empty hand.
         notifyComplete();
-        if (!firstCards.length) return;
-        const clear = () => firstCards.forEach(face => face.remove());
+        if (!landedCards.length) return;
+        const clear = () => landedCards.forEach(face => face.remove());
         if (interrupted || isDocumentHidden()) clear();
-        else gsap.to(firstCards, { ...LANDING_FADE, opacity: 0, onComplete: clear, onInterrupt: clear });
+        else gsap.to(landedCards, { ...LANDING_FADE, opacity: 0, onComplete: clear, onInterrupt: clear });
       };
       const tl = gsap.timeline({ onInterrupt: () => finish(true), onComplete: finish });
 
@@ -344,7 +339,7 @@ export function createResourceDistributionRunner({
         .to(el, anim.travel, "travel");
 
       if (!reducedMotion) {
-        tl.to(el, { ...LANDING_FADE, opacity: () => firstCardSlot() ? 1 : 0 }, `>-${LANDING_FADE.duration}`);
+        tl.to(el, { ...LANDING_FADE, opacity: () => landing()?.scale != null ? 1 : 0 }, `>-${LANDING_FADE.duration}`);
       }
 
       if (tile) {

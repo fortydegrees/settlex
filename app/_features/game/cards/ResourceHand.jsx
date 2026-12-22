@@ -51,7 +51,7 @@ function ResourceIconCount({ resource, count, themeId, compact }) {
   </>;
 }
 
-function ResourceItem({ slot, playerId, cards, compact, themeId, readOnly, firstArrival, onResourceClick, last }) {
+function ResourceItem({ slot, playerId, cards, compact, railWidth, themeId, readOnly, firstArrival, onResourceClick, last }) {
   const { resource, count, discardControl, tradeControl } = slot;
   const [copyOrder, setCopyOrder] = useState([]);
   const control = discardControl ?? tradeControl;
@@ -99,12 +99,17 @@ function ResourceItem({ slot, playerId, cards, compact, themeId, readOnly, first
     </Tag>
   );
   if (!cards) return item;
+  // Closing a phone drawer restores the awards beside the hand. Keep the
+  // slots inside the narrower rail even during the first frame of the move.
+  const position = compact
+    ? { left: `${100 * slot.left / railWidth}%`, width: `${100 * slot.width / railWidth}%` }
+    : { transform: `translateX(${slot.left}px)`, width: slot.width };
   // During a selection the departing card is already in the drawer flight.
   // A normal spend can fade out in place. Scrubbing a replay must be immediate.
   return (
     <span id={id} data-resource-slot={resource} className="resource-card-slot"
       data-return-x={discardControl ? slot.left + (slot.width + slot.faceWidth - slot.cardWidth) / 2 : undefined}
-      style={{ transform: `translateX(${slot.left}px)`, width: slot.width }} aria-hidden={!count || undefined}>
+      style={position} aria-hidden={!count || undefined}>
       {!count && stack}
       {control || readOnly ? count > 0 && item : (
         // Reserve the wrapper too. A card already flying into its slot
@@ -144,12 +149,13 @@ export function ResourceHand({
     if (cards) return observeElementSize(rail.current, "width", setWidth);
   }, [cards]);
   const resources = getResourceSlots({ counts, incoming, action, trade });
-  const slots = cards ? layoutResourceCards(resources, width || (compact ? 216 : 376), compact, cardWidth) : resources;
+  const railWidth = width || (compact ? 216 : 376);
+  const slots = cards ? layoutResourceCards(resources, railWidth, compact, cardWidth) : resources;
   const empty = cards && !slots.some(slot => slot.count) && !action && !trade && !hasUnknown;
   const items = slots.map((slot, index) => {
     const quick = !action && !trade && canQuickTrade?.(slot.resource);
     const interactive = !readOnly && (slot.discardControl || slot.tradeControl || quick);
-    return <ResourceItem key={slot.resource} {...{ slot, playerId, cards, compact, themeId, readOnly }}
+    return <ResourceItem key={slot.resource} {...{ slot, playerId, cards, compact, railWidth, themeId, readOnly }}
       firstArrival={empty && slot.arriving > 0}
       last={index === slots.length - 1} onResourceClick={interactive ? onResourceClick : undefined} />;
   });

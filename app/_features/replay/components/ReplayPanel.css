@@ -1,8 +1,21 @@
+.replay-scroll {
+  --feed-ink: 1;
+  --feed-top: var(--settlehex-ui-space-6);
+  scroll-padding-block: var(--settlehex-ui-space-6);
+}
+.replay-scroll[data-more-above] { --feed-ink: 0; }
+.replay-scroll[data-more-below] { --feed-bottom: var(--settlehex-ui-space-6); }
+@media (prefers-reduced-motion: no-preference) {
+  .replay-scroll {
+    transition: --feed-ink var(--settlehex-ui-motion-fade), --feed-bottom var(--settlehex-ui-motion-fade);
+  }
+}
+
 /* Reserve the same column for the toolbar and panel, including while the
    live hands are still face down behind the winner. */
 @media (min-width: 1200px) {
   .replay-rail-width, [data-postgame-opponents] {
-    --replay-rail-width: min(21rem, 24vw - .5rem);
+    --replay-rail-width: min(24rem, 21rem + (var(--duel-hud-scale, 1) - 1) * 3rem, 24vw - .5rem);
   }
   .replay-rail-width {
     width: var(--replay-rail-width);

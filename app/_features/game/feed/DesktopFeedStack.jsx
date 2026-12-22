@@ -86,7 +86,7 @@ const resizeLabels = {
   chat: "Resize chat",
 };
 
-function ResizeEdge({ edge, resize, onPreview, onCommit }) {
+function ResizeEdge({ edge, resize, onPreview, onCommit, hudScale }) {
   const drag = useRef(null);
   const across = edge.id === "width";
   const coordinate = (event) => across ? event.clientX : event.clientY;
@@ -129,7 +129,7 @@ function ResizeEdge({ edge, resize, onPreview, onCommit }) {
       onPointerMove={(event) => {
         const start = drag.current;
         if (!start || start.pointer !== event.pointerId) return;
-        const delta = coordinate(event) - start.position;
+        const delta = (coordinate(event) - start.position) / hudScale;
         if (start.current === start.initial && Math.abs(delta) < 2) return;
         const value = Math.min(edge.max, Math.max(edge.min, Math.round(start.initial + delta)));
         if (value === start.current) return;
@@ -162,14 +162,21 @@ function ResizeEdge({ edge, resize, onPreview, onCommit }) {
   );
 }
 
-export function DesktopFeedStack({ matchID, panels, boardTiles, initialOpenPanels, chatMessages, playerID, playerMap, live }) {
+export function DesktopFeedStack({ hudScale = 1, overlay, matchID, panels, boardTiles, initialOpenPanels, chatMessages, playerID, playerMap, live }) {
   const dock = useRef(null);
-  const viewport = useWindowSize();
+  // Store splitter positions and preferences in the unscaled layout space.
+  const { width: screenWidth, height: screenHeight } = useWindowSize();
+  const viewport = useMemo(() => ({
+    width: screenWidth / hudScale, height: screenHeight / hudScale,
+  }), [screenWidth, screenHeight, hudScale]);
   const [bounds, setBounds] = useState({ top: 0, height: 640, rem: 16 });
-  const [prefs, setPrefs] = useState(() => readLeftMetaRailDesktopPrefs(undefined, { initialOpenPanels, matchID }));
+  const [prefs, setPrefs] = useState(() => readLeftMetaRailDesktopPrefs(undefined, { initialOpenPanels, matchID, overlay }));
   const [preview, setPreview] = useState(null);
-  const save = (next) => setPrefs(writeLeftMetaRailDesktopPrefs(undefined, next, { matchID }));
-  const widths = useMemo(() => desktopFeedWidths(viewport, boardTiles, bounds.rem), [viewport, boardTiles, bounds.rem]);
+  const save = (next) => setPrefs(writeLeftMetaRailDesktopPrefs(undefined, next, { matchID, overlay }));
+  const widths = useMemo(
+    () => desktopFeedWidths({ ...viewport, feedTop: bounds.top, overlay }, boardTiles, bounds.rem, hudScale),
+    [viewport, boardTiles, bounds.top, bounds.rem, hudScale, overlay]
+  );
   const current = preview ?? prefs;
   // A completed match can inherit an open live chat. Keep the saved preference
   // intact while excluding unavailable panels from the visible layout.
@@ -181,7 +188,7 @@ export function DesktopFeedStack({ matchID, panels, boardTiles, initialOpenPanel
   const heightLimit = width + 24 * bounds.rem > viewport.width / 2
     ? viewport.height - bounds.top - Math.min(8.5 * bounds.rem, viewport.height * 0.18)
     : bounds.height;
-  const layout = desktopFeedLayout({ ...current, openPanels }, bounds.height, bounds.rem, heightLimit);
+  const layout = desktopFeedLayout({ ...current, openPanels }, bounds.height, bounds.rem, heightLimit, hudScale);
   const widthTop = openPanels.includes("log") ? 0 : layout.log + layout.gap;
   const widthEdge = layout.lower && widths.max > widths.min && {
     id: "width", ...widths, value: width, top: widthTop, height: layout.lower.top - widthTop,
@@ -191,7 +198,7 @@ export function DesktopFeedStack({ matchID, panels, boardTiles, initialOpenPanel
     const element = dock.current;
     const measure = () => {
       const height = element.clientHeight;
-      const top = element.getBoundingClientRect().top;
+      const top = element.getBoundingClientRect().top / hudScale;
       const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
       setBounds(prev => prev.height === height && prev.top === top && prev.rem === rem
         ? prev : { height, top, rem });
@@ -200,7 +207,7 @@ export function DesktopFeedStack({ matchID, panels, boardTiles, initialOpenPanel
     const observer = new ResizeObserver(measure);
     observer.observe(element);
     return () => observer.disconnect();
-  }, []);
+  }, [hudScale]);
 
   const chatOpen = openPanels.includes("chat");
   const mutes = useContext(ChatMuteContext);
@@ -240,7 +247,7 @@ export function DesktopFeedStack({ matchID, panels, boardTiles, initialOpenPanel
           ))}
         </TooltipProvider>
         {[layout.split, layout.lower, widthEdge].filter(Boolean).map((edge) => (
-          <ResizeEdge key={edge.id} edge={edge}
+          <ResizeEdge key={edge.id} edge={edge} hudScale={hudScale}
             resize={(value) => {
               if (edge.id === "width") {
                 return { ...prefs, customWidth: value != null,

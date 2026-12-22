@@ -74,6 +74,7 @@ import { useDevCardSelection, useResourceActionDraft } from "./hud/useResourceAc
 import { MobileMetaFeedTrigger, MobilePlayerCockpit } from "./hud/MobilePlayerCockpit";
 import { MobileMatchMenu } from "./hud/MobileMatchMenu";
 import { OpponentPlayerBox } from "./hud/OpponentPlayerBox";
+import { desktopDuelInset } from "./feed/desktopFeedLayout";
 import { LeftMetaRail } from "./feed/LeftMetaRail";
 import { isReplayChatUnavailable } from "./feed/chatMessages";
 import { ChatMuteContext, useChatMutes } from "./feed/PlayerChatMenu";
@@ -117,8 +118,12 @@ import {
   upsertKnightDisplayOverride
 } from "./effects/devCardPlayPresentation";
 import { getPendingProduction, getVisibleGameLog } from "./feed/animatedGameLog";
+import { duelDiceRest, duelHudMode, duelSideWidth, getDuelLayout } from "./mobile-duel/mobileDuel";
+import { useMobileDuel, getPlayedCardSlot as getDuelCardSlot } from "./mobile-duel/useMobileDuel";
+import "./mobile-duel/mobileDuel.css";
 import useWindowSize from "../../../lib/client/useWindowSize";
-import { getBoardLayout, shouldResetBoardViewport } from "./board/boardLayout";
+import { duelHudScale } from "./hud/desktopDuelLayout";
+import { DEFAULT_RESERVED_UI_HEIGHT, getBoardLayout, shouldResetBoardViewport } from "./board/boardLayout";
 import {
   DEFAULT_ROBBER_PLACEMENT_MOTION_MODE
 } from "./board/robberPlacementMotion";
@@ -298,12 +303,46 @@ export function GameScreen(bgioProps) {
   const robberStealGateRef = useRef(null);
   if (!robberStealGateRef.current) robberStealGateRef.current = createRobberStealGate();
   const effectsBus = useMemo(() => createEffectBus(), []);
-  const { width, height, isMeasured } = useWindowSize();
-  const isPhoneLayout = width > 0 && width < (bgioProps.isReplay === true ? REPLAY_RAIL_MIN_WIDTH : 640);
+  const viewport = useWindowSize();
+  const { width, height, isMeasured } = viewport;
+  const liveMatch = React.useContext(LiveMatchContext);
+  const { duelPreview } = bgioProps;
+  const duelMode = duelPreview ? "compact" : duelHudMode(bgioProps, viewport);
+  const compactDuel = duelMode === "compact";
+  const overlayFeeds = duelMode === "tablet";
+  const desktopDuel = overlayFeeds || duelMode === "desktop";
+  const mobileDuel = useMobileDuel({
+    enabled: compactDuel, presented: bgioProps, live: liveMatch, camera: boardTransformRef,
+    buildPickup, setPlayerAction, setBuildPickup,
+  });
+  const getPlayedCardSlot = compactDuel ? getDuelCardSlot : undefined;
+  useEffect(() => {
+    if (!getPlayedCardSlot) return;
+    for (const actor of devCardPlayActorStoreRef.current.values()) actor.reposition?.();
+  }, [getPlayedCardSlot, width, height]);
+  const isPhoneLayout = width > 0 && (compactDuel ||
+    width < (bgioProps.isReplay === true ? REPLAY_RAIL_MIN_WIDTH : 640));
+  const sideWidth = compactDuel || (isPhoneLayout && bgioProps.isReplay &&
+    bgioProps.ctx.numPlayers === 2) ? duelSideWidth(viewport) : 0;
+  const largeDuel = desktopDuel || (bgioProps.isReplay && bgioProps.ctx.numPlayers === 2);
+  const hudScale = largeDuel ? duelHudScale(viewport, duelMode) : 1;
+  const MatchMenu = duelPreview?.Menu ?? MobileMatchMenu;
   // In a compact replay, leave room above and below for the two visible hands.
-  const boardLayoutReservedHeight = !isPhoneLayout ? undefined
+  const boardLayoutReservedHeight = !isPhoneLayout ? DEFAULT_RESERVED_UI_HEIGHT * hudScale
     : bgioProps.isReplay ? Math.min(380, height * 0.67) : 0;
-  const leftMetaRailLayoutInset = 0;
+  const fitBoardToHands = compactDuel || overlayFeeds;
+  const leftInset = useMemo(
+    () => duelMode === "desktop" ? desktopDuelInset({ width, height }, bgioProps.G.tiles) : 0,
+    [duelMode, width, height, bgioProps.G.tiles]
+  );
+  // The board and its moving pieces must use the same origin and tile size.
+  const boardLayout = useMemo(
+    () => fitBoardToHands || sideWidth
+        ? getDuelLayout({ width, height }, bgioProps.isReplay === true)
+        : getBoardLayout({ width, height, leftInset, reservedUiHeight: boardLayoutReservedHeight }),
+    [fitBoardToHands, sideWidth, bgioProps.isReplay, width, height, leftInset, boardLayoutReservedHeight]
+  );
+  const diceRest = compactDuel ? duelDiceRest(viewport, boardLayout) : null;
 
   useEffect(() => {
     if (!isMeasured) return;
@@ -324,7 +363,7 @@ export function GameScreen(bgioProps) {
       settledBoardViewportRef.current = nextViewport;
     }, 150);
     return () => window.clearTimeout(timeout);
-  }, [width, height, isMeasured]);
+  }, [width, height, isMeasured, boardTransformRef]);
   const playfieldCenterOffsetX = 0;
   const moves = bgioProps.moves;
   const isReplay = bgioProps.isReplay === true;
@@ -413,7 +452,6 @@ export function GameScreen(bgioProps) {
     [effectsBus, playerID, resolveLandingCueForViewer]
   );
 
-  const liveMatch = React.useContext(LiveMatchContext);
   const turnFrame = getTurnInteractionFrame(bgioProps, liveMatch);
   const turnCore = turnFrame.G.core;
   const boardPlayerAction = getBoardPlayerAction(turnFrame, playerID, playerAction);
@@ -1348,6 +1386,7 @@ export function GameScreen(bgioProps) {
   //we get a username here, being 'playerID' currently..
 
   const handleScreenClickCapture = (event) => {
+    if (mobileDuel) return mobileDuel.onClickCapture(event);
     const target = event?.target;
     if (target?.closest?.(".player-chat-trigger, [data-player-chat]")) return;
     const targetIsActionCircle = Boolean(
@@ -1429,20 +1468,13 @@ export function GameScreen(bgioProps) {
   }, [isReplay, resourceDisplay, themeId]);
 
   const effects = useMemo(() => {
+    const getLayout = () => width && height ? boardLayout : null;
     return {
       resourceDistribution: ({ layerRef, boardRef, emitCue }) => {
         const runner = createResourceDistributionRunner({
           getLayerEl: () => layerRef.current,
           getTileEl: id => boardRef.current?.querySelector(`[data-board-tile="${id}"]`),
-          getLayout: () => {
-            if (!width || !height) return null;
-            return getBoardLayout({
-              width,
-              height,
-              leftInset: leftMetaRailLayoutInset,
-              reservedUiHeight: boardLayoutReservedHeight,
-            });
-          },
+          getLayout,
           getBoardRect: () =>
             boardRef?.current?.getBoundingClientRect() ?? new DOMRect(),
           emitCue,
@@ -1461,15 +1493,7 @@ export function GameScreen(bgioProps) {
             payload?.pieceType === "road"
               ? placementRoadLayerRef.current
               : placementLayerRef.current,
-          getLayout: () => {
-            if (!width || !height) return null;
-            return getBoardLayout({
-              width,
-              height,
-              leftInset: leftMetaRailLayoutInset,
-              reservedUiHeight: boardLayoutReservedHeight,
-            });
-          },
+          getLayout,
           getBoardRect: () =>
             boardRef?.current?.getBoundingClientRect() ?? new DOMRect(),
           getTiles: () => latestGRef.current?.tiles ?? [],
@@ -1553,15 +1577,7 @@ export function GameScreen(bgioProps) {
         const runner = createRobberMoveRunner({
           afterPaint,
           getLayerEl: () => placementLayerRef.current,
-          getLayout: () => {
-            if (!width || !height) return null;
-            return getBoardLayout({
-              width,
-              height,
-              leftInset: leftMetaRailLayoutInset,
-              reservedUiHeight: boardLayoutReservedHeight,
-            });
-          },
+          getLayout,
           getTiles: () => latestGRef.current?.tiles ?? [],
           viewerPlayerId: playerID,
           emitCue,
@@ -1595,6 +1611,7 @@ export function GameScreen(bgioProps) {
       },
       devCardPlay: ({ layerRef, emitCue, afterPaint }) => {
         const runner = createDevCardPlayRunner({
+          getPlayedCardSlot,
           getLayerEl: () => layerRef.current,
           afterPaint,
           getSourceEl: (payload, id) => {
@@ -1660,13 +1677,13 @@ export function GameScreen(bgioProps) {
   }, [
     width,
     height,
-    boardLayoutReservedHeight,
+    boardLayout,
     onPieceLanding,
     pieceHandoff,
     effectiveColorByPlayerId,
     handleDevCardPlayResolveComplete,
+    getPlayedCardSlot,
     freezeKnightDisplayFromPayload,
-    leftMetaRailLayoutInset,
     playerID,
     resolveLandingCueForViewer,
     startDevCardRevealFromEffect,
@@ -1783,12 +1800,31 @@ export function GameScreen(bgioProps) {
     ["Friendly robber", friendlyRobberRule],
     ["Development cards", ruleset.devCardsEnabled === false ? "Off" : "On"],
   ];
+  const postgameActions = showResultsButton && (
+    <PostgameResultsButton onShow={reopenResult} buttonRef={resultPillButtonRef} onExit={navigation.exit}
+      liveFinish={desktopFinish}
+      onStats={bgioProps.onMatchStatsOpen ? event => openStats(event.currentTarget) : undefined}
+      replayStatus={bgioProps.queuedReplayStatus} onRetry={bgioProps.onRetryReplay} />
+  );
   return <ChatMuteContext.Provider value={chatMutes}>
     <AvatarReactionProvider match={liveMatch ?? bgioProps} blocked={isReplay || isGameOver || resourceActionBlocked}>
     <ResourceDisplayContext.Provider value={resourceDisplay}>
     <div
-      className="settlehex-game-screen select-none"
+      className={`settlehex-game-screen select-none${compactDuel ? " mobile-duel" : ""}`}
+      {...mobileDuel?.gestures}
+      data-desktop-duel={desktopDuel || undefined}
+      data-overlay-feeds={overlayFeeds || undefined}
+      data-side-hands={sideWidth || undefined}
+      data-large-duel={hudScale > 1 || undefined}
+      data-duel-finished={compactDuel && !isReplay && isGameOver || undefined}
+      data-opening={compactDuel ? bgioProps.ctx.phase === "placement" : undefined}
+      data-reviewing={duelPreview ? isReplay : undefined}
+      data-duel-stage={compactDuel ? bgioProps.ctx.activePlayers?.[playerID] ?? "waiting" : undefined}
       style={{
+        "--duel-side": sideWidth ? `${sideWidth}px` : undefined,
+        "--duel-dice-scale": diceRest?.scale,
+        "--duel-dice-clearance": diceRest?.clearance ? `${diceRest.clearance}px` : undefined,
+        "--duel-hud-scale": hudScale,
         background: SETTLEHEX_TABLE_BACKGROUND,
         width: "100vw", // Use viewport width to take the full screen width
         height: "100vh", // Use viewport height to take the full screen height
@@ -1801,6 +1837,7 @@ export function GameScreen(bgioProps) {
       onClickCapture={handleScreenClickCapture}
       onContextMenu={handleContextMenu}
     >
+      {compactDuel && !duelPreview && <meta name="theme-color" content="#3985d4" />}
       {/* board in zoom/pan/pinch wrapper  */}
       <TransformWrapper
         ref={boardTransformRef}
@@ -1814,7 +1851,7 @@ export function GameScreen(bgioProps) {
         maxScale={6}
         minScale={0.3}
         disablePadding={true}
-        doubleClick={{ mode: "toggle" }}
+        doubleClick={{ mode: "toggle", disabled: compactDuel }}
         {...boardMomentum?.transformProps}
       >
         <TransformComponent wrapperClass="game-board-viewport">
@@ -1825,6 +1862,7 @@ export function GameScreen(bgioProps) {
             placementRoadLayerRef={placementRoadLayerRef}
             landingPieces={landingPieces}
             pieceHandoff={pieceHandoff}
+            mobileDuel={mobileDuel}
             placementFrame={getPlacementInputFrame(bgioProps, liveMatch)}
             liveFrame={liveMatch}
             playerAction={boardPlayerAction}
@@ -1835,10 +1873,10 @@ export function GameScreen(bgioProps) {
             playerNames={nameMap}
             robberPlacementMotionMode={robberPlacementMotionMode}
             onRobberLanded={handleLocalRobberLanded}
-            boardLayoutLeftInset={leftMetaRailLayoutInset}
-            boardLayoutReservedHeight={boardLayoutReservedHeight}
             themeId={themeId}
             {...bgioProps}
+            viewport={viewport}
+            boardLayout={boardLayout}
           />
         </TransformComponent>
       </TransformWrapper>
@@ -1857,6 +1895,7 @@ export function GameScreen(bgioProps) {
 
       <TooltipProvider delay={0}>
         <div
+          hidden={compactDuel ? true : undefined}
           className="fixed left-3 top-3 z-40 hidden sm:flex items-center gap-ui-1.5 sm:left-4 sm:top-4 sm:gap-ui-2"
           data-game-utility-cluster="true"
           data-allow-interaction="true"
@@ -1903,7 +1942,7 @@ export function GameScreen(bgioProps) {
           </Tooltip>
         </div>
         {!isReplay && !isGameOver && !!player && !isPhoneLayout && (
-          <div className="fixed right-3 top-3 z-40 hidden sm:block sm:right-4 sm:top-4" data-allow-interaction="true">
+          <div data-game-resign="" className="fixed right-3 top-3 z-40 hidden sm:block sm:right-4 sm:top-4" data-allow-interaction="true">
             <Tooltip label="Resign match" side="bottom" disabled={showResignConfirm}>
               <IconButton
                 variant="utility"
@@ -1923,10 +1962,11 @@ export function GameScreen(bgioProps) {
 
       {!showResultsButton ? (
         <div
-          className="fixed right-3 top-3 z-40 sm:hidden"
+          className={compactDuel ? "duel-menu" : "fixed right-3 top-3 z-40 sm:hidden"}
           data-allow-interaction="true"
         >
-          <MobileMatchMenu
+          <MatchMenu
+            compact={compactDuel}
             isMuted={isMuted}
             onToggleMute={handleToggleMute}
             onOpenGameRules={() => setShowGameRules(true)}
@@ -1937,15 +1977,12 @@ export function GameScreen(bgioProps) {
         </div>
       ) : null}
 
-      {showResultsButton && (
-        <PostgameResultsButton onShow={reopenResult} buttonRef={resultPillButtonRef} onExit={navigation.exit}
-          liveFinish={desktopFinish}
-          onStats={bgioProps.onMatchStatsOpen ? event => openStats(event.currentTarget) : undefined}
-          replayStatus={bgioProps.queuedReplayStatus} onRetry={bgioProps.onRetryReplay} />
-      )}
+      {!compactDuel && postgameActions}
 
       {isMeasured && (
         <LeftMetaRail
+          hudScale={hudScale}
+          overlay={overlayFeeds}
           entries={visibleLogEntries}
           logArrivalMode={isReplay ? "quiet" : "live"}
           logContext={isReplay ? lastState?.ctx ?? bgioProps.ctx : latestLogProps.ctx}
@@ -1975,7 +2012,7 @@ export function GameScreen(bgioProps) {
           {!isReplay && spectatorStatus}
         </div>
       )}
-      {compactReplay && (
+      {compactReplay && !duelPreview && (
         <div className="pointer-events-none fixed inset-x-0 top-ui-1 z-30 flex justify-center px-ui-3 max-sm:pr-ui-16">
           {spectatorStatus}
         </div>
@@ -1989,6 +2026,7 @@ export function GameScreen(bgioProps) {
       <GameSettingsDialog
         open={showGameSettings}
         onOpenChange={setShowGameSettings}
+        mobileConfirmations={mobileDuel?.confirmations}
         isMuted={isMuted}
         onToggleMute={handleToggleMute}
         resourceDisplay={resourceDisplay}
@@ -2014,7 +2052,7 @@ export function GameScreen(bgioProps) {
           playerID={playerID}
           phase={bgioProps.ctx?.phase}
           gameOverState={gameOverState}
-          animateDiceResult={Boolean(player && !isPhoneLayout && !isGameOver)}
+          animateDiceResult={Boolean(player && (!isPhoneLayout || compactDuel) && !isGameOver)}
           onHoldLogRows={holdLogRows}
           onReleaseLogRows={releaseLogRows}
           onWinningCard={holdWinningCard}
@@ -2050,6 +2088,10 @@ TODO: accurately colour it
       {!!player &&
         (isPhoneLayout ? (
           <MobilePlayerCockpit
+            mobileDuel={mobileDuel}
+            postgameActions={compactDuel && postgameActions}
+            duelLog={compactDuel ? canonicalGameLogEntries : undefined}
+            pendingTurn={compactDuel && turnCommandPending ? command : null}
             setPlayerAction={setPlayerAction}
             buildPickup={buildPickup}
             setBuildPickup={setBuildPickup}
@@ -2091,13 +2133,16 @@ TODO: accurately colour it
             activeMobileMetaPanel={mobileMetaPanel}
             chatDisabled={chatDisabled}
             onMobileMetaPanelOpen={handleMobileMetaPanelChange}
-            showTurnControls={isReplay ? !isDiscarding : !isGameOver}
+            showTurnControls={isReplay || !isGameOver}
             diceRoll={mobileCommandDiceRoll}
+            dicePosition={duelPreview?.dicePosition ?? (sideWidth && !turnState.viewerIsTurnOwner ? "top" : "bottom")}
             readOnly={isReplay}
-            replayStatusText={replayStatusText}
+            replayStatusText={duelPreview ? replayStatusText : null}
           />
         ) : (
           <PlayerActionContainer
+            desktopFeedReady={isMeasured && duelMode === "desktop"}
+            hudScale={hudScale}
             effectsBus={effectsBus}
             setPlayerAction={setPlayerAction}
             buildPickup={buildPickup}
@@ -2202,6 +2247,8 @@ TODO: accurately colour it
       <div>
       {(displayedOpponents.length > 0 || showConnectionBanner) && (
         <div
+          data-game-opponents=""
+          data-duel-opponent={compactDuel ? "" : undefined}
           data-postgame-opponents={(desktopFinish || isReplay) && !isPhoneLayout && displayedOpponents.length > 1
             ? displayedOpponents.length : undefined}
           className={
@@ -2218,7 +2265,7 @@ TODO: accurately colour it
           {displayedOpponents.length > 0 && (
             <div
               data-opponent-count={displayedOpponents.length}
-              data-live-phone={isPhoneLayout && !isReplay && !bgioProps.mobileStudy || undefined}
+              data-live-phone={isPhoneLayout && !isReplay && !compactDuel || undefined}
               data-live-desktop={!isPhoneLayout && !isReplay && !desktopFinish || undefined}
               aria-label={handStrip ? "Replay players" : undefined}
               onKeyDown={handStrip ? (event) => event.stopPropagation() : undefined}

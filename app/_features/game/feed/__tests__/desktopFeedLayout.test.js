@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { desktopFeedLayout, desktopFeedWidth, desktopFeedWidths, resizeDesktopFeed, toggleDesktopFeed } from "../desktopFeedLayout";
+import { getBoardLayout } from "../../board/boardLayout";
+import { getPortRenderModel } from "../../board/portLayout";
+import { desktopDuelInset, desktopFeedLayout, desktopFeedWidth, desktopFeedWidths, resizeDesktopFeed, toggleDesktopFeed } from "../desktopFeedLayout";
 import { normalizeLeftMetaRailDesktopPrefs } from "../leftMetaRailPreferences";
 
 const both = normalizeLeftMetaRailDesktopPrefs(null);
@@ -11,6 +13,49 @@ const resize = (prefs, edge, value) => {
 };
 
 describe("desktop game feed", () => {
+  it("gives floating panels reading room without letting a resize cross the middle", () => {
+    const viewport = { width: 820, height: 1180 };
+    const widths = desktopFeedWidths({ ...viewport, overlay: true });
+    expect(widths.automatic).toBeGreaterThan(desktopFeedWidths(viewport).automatic);
+    expect(widths.automatic).toBeGreaterThan(widths.min);
+    expect(widths.max).toBeGreaterThan(widths.automatic);
+    expect(desktopFeedWidth({ customWidth: true, panelWidth: 448 }, widths) + 16)
+      .toBeLessThan(viewport.width / 2);
+  });
+
+  it("uses extra reading room on large tables without overriding saved sizes", () => {
+    const viewport = { width: 1920, height: 1080 };
+    const widths = desktopFeedWidths(viewport, [], 16, 2);
+    expect(widths.automatic).toBeGreaterThan(desktopFeedWidths(viewport).automatic);
+    expect(desktopFeedWidth({ ...both, customWidth: true, panelWidth: 330 }, widths)).toBe(330);
+    const layout = desktopFeedLayout(both, 840, 16, 840, 2);
+    expect(layout.log).toBeGreaterThan(desktopFeedLayout(both, 840).log);
+    expect(desktopFeedLayout({ ...both, panelHeights: { log: .4 } }, 840, 16, 840, 2).log)
+      .toBe(Math.round(layout.room * .4));
+  });
+
+  it("keeps a widened log beside the opponent when the panels start higher", () => {
+    const viewport = { width: 1024, height: 576 };
+    const sizes = desktopFeedWidths({ ...viewport, feedTop: 80 });
+    expect(sizes.max + 16).toBeLessThanOrEqual(viewport.width / 2 - 200 - 16);
+    expect(desktopFeedWidths({ ...viewport, feedTop: 152 }).max).toBeGreaterThan(sizes.max);
+  });
+
+  it("clears the minimum rail on a tall duel without shifting widescreen boards", () => {
+    const port = { type: "Port", coordinate: [-3, 3, 0], tile: { direction: "WEST" } };
+    for (const viewport of [{ width: 1024, height: 940 }, { width: 1200, height: 1300 }]) {
+      const leftInset = desktopDuelInset(viewport, [port]);
+      const { size, center } = getBoardLayout({ ...viewport, leftInset });
+      const { marker } = getPortRenderModel({
+        coordinate: port.coordinate, size, boardCenter: center, direction: port.tile.direction,
+      });
+      expect(marker.left).toBeGreaterThanOrEqual(desktopFeedWidths(viewport, [port]).min + 32);
+      expect(viewport.width - center[0]).toBeGreaterThan(5.5 * size);
+    }
+    expect(desktopDuelInset({ width: 1440, height: 900 }, [port])).toBe(0);
+    expect(desktopDuelInset({ width: 3840, height: 2160 }, [port])).toBe(0);
+  });
+
   it("keeps the responsive default until the user chooses a width", () => {
     const laptop = desktopFeedWidths({ width: 1440, height: 900 });
     const desktop = desktopFeedWidths({ width: 1920, height: 1080 });

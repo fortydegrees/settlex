@@ -77,6 +77,13 @@
   margin-bottom: 0;
 }
 
+/* Give projected corners room inside WebKit's filter bounds. Keep the
+   layout, roll target and glowing outline at their original dimensions. */
+[data-desktop-duel] .turn-control-cluster__dice-content:has(.jk-die > svg):not([data-dice-tone="live"]) {
+  width: max-content;
+  @apply -m-ui-5 p-ui-5;
+}
+
 /* Last turn's faces sit back until the turn owner rolls. */
 .turn-control-cluster__dice-content[data-dice-tone="stale"] {
   filter: grayscale(1) saturate(0.32) brightness(0.88);

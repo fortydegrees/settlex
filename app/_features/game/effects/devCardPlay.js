@@ -2,7 +2,7 @@ import { gsap } from "gsap";
 import { isDocumentHidden } from "../../../../lib/client/visibility";
 import { isChoiceDevCardType } from "../../../../lib/game-runtime/moves/devCardFlow";
 import { removeDevCardPlayActor } from "./devCardPlayPresentation";
-import { createArrivalCounter, createResourceFlight, createResourceImage, resourceAnchor } from "./resourceFlight";
+import { createArrivalCounter, createResourceFlight, createResourceImage, resourceAnchor, resourceLanding } from "./resourceFlight";
 import { DEV_CARD_SVGS } from "../cards/devCardDisplayUtils";
 
 const DEV_CARD_BACK_SRC = "/svgs/cards/development/card_devcardback.svg";
@@ -218,7 +218,10 @@ const runDevCardResourceFlow = ({
     const pickerRect = plentyOrigins?.get(card.resource);
     const start = pickerRect ? getCenterPosition(pickerRect, RESOURCE_CARD_WIDTH, RESOURCE_CARD_HEIGHT)
       : getActorCenter(sourceEl) ?? neutralStart;
-    const end = endpoint()?.getBoundingClientRect?.();
+    const landing = () => resourceLanding(
+      endpoint(), layer.dataset?.resourceDisplay ?? resourceDisplay, RESOURCE_CARD_WIDTH
+    );
+    const end = landing()?.rect;
     if (!start || !end) return;
     const hover = getHoverPosition({
       start,
@@ -285,11 +288,9 @@ const runDevCardResourceFlow = ({
       })
       .to(el, {
         onUpdate() {
-          const target = endpoint();
-          const rect = target?.getBoundingClientRect?.() ?? end;
-          const to = getCenterPosition(rect, RESOURCE_CARD_WIDTH, RESOURCE_CARD_HEIGHT);
-          const scale = target?.dataset?.resourceArrival != null
-            ? rect.width / RESOURCE_CARD_WIDTH : config.travelScale;
+          const target = landing();
+          const to = getCenterPosition(target?.rect ?? end, RESOURCE_CARD_WIDTH, RESOURCE_CARD_HEIGHT);
+          const scale = target?.scale ?? config.travelScale;
           move({
             x: hover.x + (to.x - hover.x) * this.ratio,
             y: hover.y + (to.y - hover.y) * this.ratio,
@@ -301,7 +302,7 @@ const runDevCardResourceFlow = ({
         ease: "power2.inOut"
       })
       .to(el, {
-        opacity: () => endpoint()?.dataset?.resourceArrival != null ? 1 : 0,
+        opacity: () => landing()?.scale != null ? 1 : 0,
         duration: RESOURCE_FLOW_FADE_DURATION,
         ease: "power1.out"
       });
@@ -350,6 +351,7 @@ export function createDevCardPlayRunner({
   getSourceEl,
   getTargetEl,
   getPerspective,
+  getPlayedCardSlot,
   getMotionPolicy,
   actorStore,
   afterPaint,
@@ -399,11 +401,15 @@ export function createDevCardPlayRunner({
 
     const perspective = getPerspective?.(payload) ?? "opponent";
     const viewportWidth = document.documentElement?.clientWidth;
-    const playedScale = getDevCardPlayedScale(perspective, viewportWidth);
+    const slot = getPlayedCardSlot?.(perspective);
+    const playedScale = slot ? slot.width / PLAYED_CARD_WIDTH : getDevCardPlayedScale(perspective, viewportWidth);
+    const inSlot = ({ centerX, centerY }) => ({
+      x: centerX - PLAYED_CARD_WIDTH / 2, y: centerY - PLAYED_CARD_HEIGHT / 2,
+    });
     const localChoice = perspective === "local" && isChoiceDevCardType(payload.cardType);
     const getChoiceDrawerTop = () =>
       getTargetEl?.(payload, "local-resource-choice-drawer")?.getBoundingClientRect?.().top;
-    const getPark = sourceRect => getDevCardPlayParkPosition({
+    const getPark = sourceRect => slot ? inSlot(slot) : getDevCardPlayParkPosition({
       sourceRect, perspective, viewportWidth,
       parkRect: perspective !== "local"
         ? document.getElementById(`p${payload.playerId}-opponent-box`)?.getBoundingClientRect?.() : null,
@@ -429,6 +435,16 @@ export function createDevCardPlayRunner({
       }
       layer.appendChild(el);
       const actor = { el, payload };
+      if (slot) {
+        // A layout change may move the slot mid-choice. Keep the same actor,
+        // including any remaining-road badge and the existing cue timeline.
+        actor.reposition = () => {
+          if (actor.resolving || store.current.get(key) !== actor) return;
+          const next = getPlayedCardSlot(perspective);
+          actor.park = inSlot(next);
+          gsap.set(el, { ...actor.park, scale: next.width / PLAYED_CARD_WIDTH });
+        };
+      }
       if (perspective === "local" && payload.cardType === "roadBuilding" && payload.pendingRoads > 0) {
         const badge = addPlayBadge(el);
         badge.style.opacity = "0";
@@ -477,10 +493,10 @@ export function createDevCardPlayRunner({
 
         // The phone tray collapses as the choice drawer opens. Track that
         // movement during the lift so the card settles next to the picker.
-        const followY = localChoice || (perspective === "local" && viewportWidth < 640)
+        const followY = !slot && (localChoice || (perspective === "local" && viewportWidth < 640))
           ? gsap.quickSetter(el, "y", "px") : null;
         actor.intro = gsap
-          .timeline()
+          .timeline(slot ? { onComplete: actor.reposition } : undefined)
           .to(el, {
             opacity: 1,
             scale: playedScale * 1.035,

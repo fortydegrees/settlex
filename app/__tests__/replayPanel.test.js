@@ -1,11 +1,24 @@
 import { describe, expect, it } from "vitest";
 import {
   getReplayDiagnosticLines,
+  isReplayChartOpen,
   getReplayMobileDockClassName,
   getReplayRailOffset,
   getSegmentedReplayPerspectiveOptions,
   shouldUseSegmentedReplayPerspective,
 } from "../_features/replay/components/replayPanelLayout";
+
+describe("score chart and hand clearance", () => {
+  it("keeps the chart available but initially folded on short seated desktops", () => {
+    const laptop = { width: 1280, height: 720, perspectiveId: "1" };
+    expect(isReplayChartOpen(laptop)).toBe(false);
+    expect(isReplayChartOpen({ ...laptop, preference: true })).toBe(true);
+    expect(isReplayChartOpen({ ...laptop, height: 900 })).toBe(true);
+    expect(isReplayChartOpen({ ...laptop, height: 900, preference: false })).toBe(false);
+    expect(isReplayChartOpen({ ...laptop, perspectiveId: null })).toBe(true);
+    expect(isReplayChartOpen({ ...laptop, width: 844, height: 390 })).toBe(true);
+  });
+});
 
 describe("replay diagnostics", () => {
   const replayMetadata = {

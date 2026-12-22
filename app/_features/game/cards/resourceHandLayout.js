@@ -37,16 +37,19 @@ function needsCount(count, stack, cardWidth) {
 
 // Leave a gap between types and distribute spare room among duplicate copies.
 // In phone drawers reserve the tap area before spacing out the card faces.
-export function layoutResourceCards(slots, width, compact = false, preferred = compact ? 30 : 36) {
+export function layoutResourceCards(slots, width, compact = false, preferred = compact ? 32 : 36) {
   const sizes = slots.map(slot => slot.count + slot.arriving);
   const groups = sizes.filter(Boolean).length || 1;
   const pairs = sizes.filter(size => size > 1).length;
   const copies = sizes.reduce((sum, n) => sum + Math.max(0, n - 1), 0);
   const space = width - preferred * groups - (preferred + 3) * copies;
-  const gap = Math.min(9, width / (groups * 3), Math.max(6, space / groups));
-  // On the narrowest rails leave a visible edge behind each stacked face.
-  const cardWidth = Math.min(preferred, (width - gap * groups) / (groups + pairs * 0.25));
   const drawer = compact && slots.some(slot => slot.discardControl || slot.tradeControl);
+  const phoneHand = compact && !drawer;
+  const gap = Math.min(9, width / (groups * 3), Math.max(phoneHand ? 3 : 6, space / groups));
+  // In the phone hand the badge can carry the count. Leave a thin edge
+  // for duplicates before sacrificing the size of the front face.
+  const edge = phoneHand ? 1 / 32 : 0.25;
+  const cardWidth = Math.min(preferred, (width - gap * groups) / (groups + pairs * edge));
   const minWidth = drawer ? Math.min(44, width / groups) : 0;
   const base = Math.max(minWidth, cardWidth + gap);
   const room = Math.max(0, width - base * groups);

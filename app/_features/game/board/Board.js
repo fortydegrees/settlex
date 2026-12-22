@@ -1,3 +1,4 @@
+import { Targets as DuelTargets } from "../mobile-duel/DuelPlacement";
 import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from "react";
 import { getRobberStealTargets } from "@settlehex/game-core";
 import { LazyDialog } from "../../../ui/LazyDialog";
@@ -10,8 +11,6 @@ import { getPortOwnerColor, Port } from "./Port";
 import { BoardUnderlay } from "./BoardUnderlay";
 import { BoardPortChannels } from "./BoardPortChannels";
 import "./Board.css";
-import { getBoardLayout } from "./boardLayout";
-import useWindowSize from "../../../../lib/client/useWindowSize";
 import {
   useLatestPropsOnEffect,
   useEffectListener,
@@ -96,6 +95,7 @@ robber (and merchant etc)
 
 //TODO: allow user to hover/click nodes/edges to build (if their turn and is possible)
 export function CatanBoard({
+  mobileDuel,
   playerAction,
   placementFrame,
   landingPieces,
@@ -106,8 +106,8 @@ export function CatanBoard({
   setBuildPickup,
   robberPlacementMotionMode,
   onRobberLanded,
-  boardLayoutLeftInset = 0,
-  boardLayoutReservedHeight,
+  viewport,
+  boardLayout,
   themeId,
   isMobile,
   isReplay,
@@ -200,19 +200,8 @@ export function CatanBoard({
 
   const divRef = useRef(null); //ref for whole page (to get x/y for card holders)
   const flashTimeoutsRef = useRef(new Set());
-  const { width, height, isMeasured } = useWindowSize();
-  // TODO: Keep in sync with CSS
-  // Memoized so `center` keeps a stable identity for the memoized leaf layers.
-  const { containerWidth, containerHeight, center, size } = useMemo(
-    () =>
-      getBoardLayout({
-        width,
-        height,
-        leftInset: boardLayoutLeftInset,
-        reservedUiHeight: boardLayoutReservedHeight,
-      }),
-    [width, height, boardLayoutLeftInset, boardLayoutReservedHeight]
-  );
+  const { width, isMeasured } = viewport;
+  const { containerWidth, containerHeight, center, size } = boardLayout;
   const [boardCenterX, boardCenterY] = center;
   const { nodeRenderById, edgeRenderById } = useMemo(
     () => buildRenderMaps(G.tiles),
@@ -226,6 +215,7 @@ export function CatanBoard({
   const explicitBuildPieceType = getBuildPickupPieceType(playerAction);
   const activeBuildPickupPieceType = buildPickup?.pieceType ?? null;
   const isBuildPickupActive =
+    !mobileDuel &&
     isInteractiveStageOwner &&
     ctx.phase === "main" &&
     G.core?.phase === "normal" &&
@@ -254,7 +244,7 @@ export function CatanBoard({
   );
 
   const [placePiecePayload, isPlacePieceActive] = useEffectState("placePiece");
-  const suppressBuildActions = shouldSuppressBuildActions({
+  const suppressBuildActions = Boolean(mobileDuel) || shouldSuppressBuildActions({
     commitPending: buildPending,
     placementEffectActive: isPlacePieceActive,
     followUpPlacement: isPlacementSettlementStage || isPlacementRoadStage || playerStage === "roadBuilding"
@@ -751,7 +741,7 @@ export function CatanBoard({
             isRobberPlacementActive && tile.id == G.core?.robberTileId
           }
           robberPending={isWatchingRobberPlacement && tile.id == G.core?.robberTileId}
-          canPlaceRobber={robberTiles && robberTiles.includes(tile.id)}
+          canPlaceRobber={!mobileDuel && robberTiles && robberTiles.includes(tile.id)}
           showRobberHoverGhost={resolvedRobberPlacementMotionMode === "minimal"}
           onRobberTargetHoverChange={handleRobberTargetHoverChange}
           onRobberTargetRegister={handleRobberTargetRegister}
@@ -1162,6 +1152,16 @@ export function CatanBoard({
 
         {buildings}
         {actions}
+        {mobileDuel && isInteractiveStageOwner && (
+          <DuelTargets
+            duel={mobileDuel} playerID={playerID} buildPickup={buildPickup}
+            robberTiles={robberTiles} onPlaceRobber={handleRobberPlace}
+            nodes={isPlacementSettlementStage ? G.valids.nodes : mainBuildableNodes}
+            edges={isPlacementRoadStage ? G.valids.edges : buildableRoads}
+            nodeRenderById={nodeRenderById} edgeRenderById={edgeRenderById}
+            center={center} size={size} color={currentPlayerView?.color} themeId={themeId}
+          />
+        )}
         {isReplay && replayAnalysisOverlay ? (
           <ReplayAnalysisOverlay
             overlay={replayAnalysisOverlay}

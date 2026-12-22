@@ -13,7 +13,7 @@ export const createReplaySessionState = ({
   revealAllHands: true,
   panelOpen: true,
   mobilePanelOpen: false,
-  chartOpen: true,
+  chartOpen: null, // Follow the available space until the viewer chooses.
   resultsOpen: false,
   terminalResultsSeen: startAtResult,
 });

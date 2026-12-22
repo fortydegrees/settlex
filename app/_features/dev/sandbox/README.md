@@ -30,6 +30,26 @@ three highlighted roads. Listen for Ripple as the settlements and roads lift
 in pairs, starting at that road. Press Reset to repeat the move. Roll immediately
 to skip the transition, or use reduced motion to hear just the cue.
 
+## Desktop 1v1 hand
+
+Open the [full hand at seat 0](/dev/sandbox?viewportWall=1&preset=duel-full-hand&viewerSeat=0&resources=icons)
+and compare 1023 × 768, 1024 × 768, 1200 × 750, 1440 × 900 and 1600 × 900.
+Use `count=0` through `count=7` to deal a smaller opening hand or
+`resources=cards` to change the display. The regular game owns the layout.
+
+- Hover over the fan to check that it lifts and brightens while the build
+  buttons stay visible. Click or tap to toggle the tray. Watch the buttons
+  tuck away before the cards rise and return only once the cards disappear.
+  Reopen mid-slide to check that the tray reverses without pausing.
+  At 1200 × 750, [the drawer check](../../../../scripts/design-system/duel-dev-tray.js)
+  samples both directions with Playwright CLI `run-code`. Repeat with reduced motion.
+- ArrowUp or ArrowDown focuses a card and Escape returns focus to the fan.
+  Try Year of Plenty to check the handoff from the fan to the resource picker.
+- Open Trade, give four wheat and widen the log. Resize the viewport with
+  the drawer open. Receiving wood should enable Confirm in both displays.
+- Compare a 1920 × 1080 CSS viewport with 3840 × 2160. Check the feed,
+  player panels, trade flights, End Turn and the opponent’s dice anchor.
+
 ## Before Editing
 
 - Read `docs/agent/UI_CONTEXT.md`.

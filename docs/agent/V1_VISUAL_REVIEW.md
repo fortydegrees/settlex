@@ -13,13 +13,15 @@ The shared switches in settings and replay now use a deeper lime.
 
 ## Responsive handoff
 
-Keep 1440 × 900 as the approved visual reference. The phone duel study
-explores touch controls. Repeat the [size checks](#reproduce-the-size-checks)
+Keep 1440 × 900 as the approved visual reference. The [phone 1v1 review](MOBILE_1V1_REVIEW.md)
+covers the integrated game, touch controls and updated tablet layouts.
+Repeat the [size checks](#reproduce-the-size-checks)
 in the regular game, lobby and replay as well. The measurements below came
 from the desktop review build, including the pending replay changes.
 
 1. **Keep the board playable at intermediate sizes.** In the paid-builds
-   sandbox, compare 768 × 1024 and 640 × 600 with the feeds open and folded.
+   sandbox, compare 768 × 1024 and 640 × 600 with the feed drawer open and closed.
+   At 1024 × 768 and 1280 × 800 try `duel-full-hand` with both feeds open.
    Check 844 × 390 in landscape too. A clear board can still be too small
    to read or tap. Try placing a road, trading with a full hand and opening
    chat after rotation. Preserve the same available actions as desktop.
@@ -165,7 +167,7 @@ An intersection counts even if the number is partly visible through the pane.
 | 844 × 390 | No token intersects the feed, but tokens were about 9px wide against 35px on desktop. Chat touched the hand. |
 | 375 × 667, 390 × 844, 430 × 932 | Phone dock present. Tried trade, log/chat, early release and a completed End Turn hold at 390px with a pointer. |
 | Lobby Room → Host Ready To Start | Start game began around y=716 at 1440 × 900 and 1280 × 720, and around y=1006 on the two smaller phones. Scrolling restored the action. |
-| Live Finish → Finished Match | 1200px showed the replay rail and 1199px the tray. Live play uses 640px. Keep the two layout decisions independent. |
+| Live Finish → Finished Match | 1200px showed the replay rail and 1199px the tray. Live 1v1 uses the [compact layout thresholds](MOBILE_1V1_REVIEW.md). Keep the two layout decisions independent. |
 | Notation Archive → Terminal · 1440 × 900 | The long fixture took a second check to capture. Once settled, Left and Right moved from event 2541 to 2540 and back. Compared the current and trophy treatments at turn 952. |
 
 Local Chromium, Next development routes, Storybook and the board sandbox.

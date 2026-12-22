@@ -107,19 +107,23 @@
   padding-inline: var(--settlehex-ui-space-1);
   height: 1.25rem;
 }
-/* A corner badge can cover the whole picture on a narrow rail. */
+/* Straddle the bottom edge without covering the resource illustration. */
 .resource-card-hand[data-compact][data-stacked] .resource-stack-faces {
-  transform: translateY(calc(-1 * var(--settlehex-ui-space-1-5)));
+  transform: translateY(calc(-1 * var(--settlehex-ui-space-0-5)));
 }
 .resource-card-hand[data-compact] .resource-stack-badge {
   right: 50%;
-  bottom: -.875rem;
+  bottom: -.5rem;
   transform: translateX(50%);
   height: 1rem;
   min-width: 1rem;
   padding-inline: var(--settlehex-ui-space-0-5);
 }
 .resource-card-hand[data-compact] .resource-stack-count { left: 0; }
+/* Spend the first extra pixels on the five faces before widening the gaps. */
+@media (width < 26rem) {
+  .mobile-player-hand-row:has(.resource-card-hand) { column-gap: var(--settlehex-ui-space-1); }
+}
 @media (width <= 380px) {
   /* Leave room for five 44px controls on the 320px drawer. */
   [data-hand-drawer] .mobile-player-inventory:has(.resource-card-hand) {
@@ -148,6 +152,7 @@
 @media (prefers-reduced-motion: no-preference) {
   .resource-card-hand:not([data-read-only]) :is(.resource-card-slot, [data-resource-copy]) {
     transition: transform var(--settlehex-ui-motion-resize) var(--settlehex-ui-motion-settle),
+      left var(--settlehex-ui-motion-resize) var(--settlehex-ui-motion-settle),
       width var(--settlehex-ui-motion-resize) var(--settlehex-ui-motion-settle),
       filter var(--settlehex-ui-motion-fade);
   }

@@ -27,7 +27,7 @@ function isTradeDrawerRising(hud) {
   )));
 }
 
-export function useResourceActionFlight(themeId) {
+export function useResourceActionFlight(themeId, hudScale = 1) {
   const resourceDisplay = React.useContext(ResourceDisplayContext);
   const flightLayer = useRef(null);
   const flights = useRef(new Map());
@@ -44,7 +44,7 @@ export function useResourceActionFlight(themeId) {
       }
       activeFlights.clear();
     };
-  }, [themeId, resourceDisplay]);
+  }, [themeId, resourceDisplay, hudScale]);
 
   useLayoutEffect(() => {
     if (!pendingShift.current) return;
@@ -55,7 +55,7 @@ export function useResourceActionFlight(themeId) {
       const card = hud.querySelector(`[data-resource-action-slot="${firstSlot + offset}"] img`);
       if (!card?.animate) return;
       const after = card.getBoundingClientRect();
-      card.animate([{ transform: `translate(${before.left - after.left}px, ${before.top - after.top}px)` }, { transform: "none" }], timing);
+      card.animate([{ transform: `translate(${(before.left - after.left) / hudScale}px, ${(before.top - after.top) / hudScale}px)` }, { transform: "none" }], timing);
     });
   });
 
@@ -80,8 +80,8 @@ export function useResourceActionFlight(themeId) {
     if (lane && lane.scrollHeight > lane.clientHeight) {
       const bounds = lane.getBoundingClientRect();
       const target = slot.getBoundingClientRect();
-      if (target.bottom > bounds.bottom) lane.scrollTop += target.bottom - bounds.bottom;
-      else if (target.top < bounds.top) lane.scrollTop += target.top - bounds.top;
+      if (target.bottom > bounds.bottom) lane.scrollTop += (target.bottom - bounds.bottom) / hudScale;
+      else if (target.top < bounds.top) lane.scrollTop += (target.top - bounds.top) / hudScale;
     }
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const prior = flights.current.get(index);
@@ -119,11 +119,12 @@ export function useResourceActionFlight(themeId) {
       };
     }
     const { width, height } = (discardIcon ? ghost : slot).getBoundingClientRect();
-    ghost.style.width = `${width}px`;
-    ghost.style.height = `${height}px`;
+    // Screen rectangles include the desktop HUD zoom. Transforms run inside it.
+    ghost.style.width = `${width / hudScale}px`;
+    ghost.style.height = `${height / hudScale}px`;
     const startScale = prior || (!reverse && resourceDisplay === "cards") ? start.width / width : reverse ? 1 : 0.65;
     const at = (rect, scale) => (
-      `translate(${rect.left + (rect.width - width) / 2 - layerRect.left}px, ${rect.top + (rect.height - height) / 2 - layerRect.top}px) scale(${scale})`
+      `translate(${(rect.left + (rect.width - width) / 2 - layerRect.left) / hudScale}px, ${(rect.top + (rect.height - height) / 2 - layerRect.top) / hudScale}px) scale(${scale})`
     );
     if (!reverse) slot.dataset.cardInFlight = "true";
     const keyframes = (target, landingOnCard = false) => [
@@ -146,7 +147,7 @@ export function useResourceActionFlight(themeId) {
         face.dataset.cardInFlight = "true";
         const { top, width, height } = face.getBoundingClientRect();
         const rail = handSlot.parentElement.getBoundingClientRect();
-        const left = rail.left + Number(handSlot.dataset.returnX) - width / 2;
+        const left = rail.left + Number(handSlot.dataset.returnX) * hudScale - width / 2;
         animation.effect.setKeyframes(keyframes({ left, top, width, height }, true));
       };
     }
@@ -161,7 +162,7 @@ export function useResourceActionFlight(themeId) {
     animation.onfinish = finish;
     animation.oncancel = finish;
     if (reverse) delete slot.dataset.cardInFlight;
-  }, [themeId, resourceDisplay]);
+  }, [themeId, resourceDisplay, hudScale]);
 
   // Measure the outgoing copies now, while they're still in the hand. Their
   // matching slots in the offer will be mounted in the next layout pass.

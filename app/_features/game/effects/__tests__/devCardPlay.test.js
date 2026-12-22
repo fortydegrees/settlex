@@ -90,6 +90,36 @@ describe("devCardPlay runner", () => {
       .toEqual(["knight", "monopoly"]);
   });
 
+  it("moves a played card with its optional slot without replaying its cue", () => {
+    const rect = { left: 0, top: 0, width: 52, height: 72 };
+    const actorStore = { current: new Map() };
+    const emitCue = vi.fn();
+    let slot = { centerX: 350, centerY: 200, width: 52 };
+    const layer = makeElement(rect);
+    vi.stubGlobal("document", {
+      hidden: false,
+      createElement: tag => ({ ...makeElement(rect), tagName: tag.toUpperCase() }),
+    });
+    try {
+      const run = createDevCardPlayRunner({
+        actorStore, layerEl: layer, emitCue,
+        getSourceEl: () => makeElement(rect),
+        getPerspective: () => "local",
+        getMotionPolicy: () => "reduced",
+        getPlayedCardSlot: () => slot,
+      });
+      run({ playerId: "0", effectId: "played", cardType: "knight", phase: "start" });
+      expect(gsap.set).toHaveBeenLastCalledWith(layer.children[0], expect.objectContaining({x:298,y:128,scale:.5}));
+      const before = emitCue.mock.calls.length;
+      slot = { centerX: 610, centerY: 54, width: 39 };
+      actorStore.current.get("played").reposition();
+      expect(gsap.set).toHaveBeenLastCalledWith(layer.children[0], expect.objectContaining({x:558,y:-18,scale:.375}));
+      expect(emitCue).toHaveBeenCalledTimes(before);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("shows the revealed opponent card and emits its cue under reduced motion", () => {
     const rect = { left: 0, top: 0, bottom: 72, width: 52, height: 72 };
     const layer = makeElement(rect);

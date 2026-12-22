@@ -16,7 +16,6 @@ const LazyMobileMetaDrawer = React.lazy(() =>
 );
 
 const panelIds = new Set(["log", "chat"]);
-const defaultDesktopOpenPanels = ["log", "chat"];
 
 const mobileButtonIconClassName = "h-6 w-6 drop-shadow-[0_1px_0_rgba(255,255,255,0.22)]";
 const desktopFeedPanelClassName =
@@ -176,6 +175,8 @@ const buildMetaPanels = ({
 ];
 
 const DesktopMetaDockComponent = ({
+  hudScale,
+  overlay = false,
   entries = [],
   activeEntryKey = null,
   onEntrySelect,
@@ -189,7 +190,7 @@ const DesktopMetaDockComponent = ({
   onDraftChange,
   logContext = bgioProps?.ctx,
   boardTiles = bgioProps?.G?.tiles,
-  initialOpenPanels = defaultDesktopOpenPanels,
+  initialOpenPanels,
 }) => {
   const chatMessages = bgioProps?.chatMessages ?? EMPTY_CHAT_MESSAGES;
   const chatDisabled = isReplayChatUnavailable(bgioProps);
@@ -238,7 +239,9 @@ const DesktopMetaDockComponent = ({
   );
   return (
     <DesktopFeedStack
-      key={JSON.stringify([bgioProps?.matchID, bgioProps?.isReplay ? "replay" : playerID])}
+      hudScale={hudScale}
+      overlay={overlay}
+      key={JSON.stringify([bgioProps?.matchID, bgioProps?.isReplay ? "replay" : playerID, overlay])}
       matchID={bgioProps?.matchID}
       panels={panels}
       boardTiles={boardTiles}

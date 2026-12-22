@@ -52,6 +52,7 @@ function MobileMatchMenuItem({
 }
 
 export function MobileMatchMenu({
+  compact = false,
   isMuted,
   onToggleMute,
   onOpenGameRules,
@@ -97,9 +98,12 @@ export function MobileMatchMenu({
       align="end"
       sideOffset={8}
       triggerAriaLabel="Open match menu"
-      triggerClassName="settlehex-ui-button settlehex-ui-button-secondary settlehex-ui-button-utility settlehex-ui-game-utility h-11 w-11"
+      triggerClassName={joinClassNames(
+        "settlehex-ui-button settlehex-ui-button-utility settlehex-ui-game-utility h-11 w-11",
+        !compact && "settlehex-ui-button-secondary"
+      )}
       triggerContent={
-        <EllipsisHorizontalIcon className="h-5 w-5" aria-hidden="true" />
+        <EllipsisHorizontalIcon className={compact ? "h-8 w-8" : "h-5 w-5"} aria-hidden="true" />
       }
       className="!w-[15.75rem]"
     >

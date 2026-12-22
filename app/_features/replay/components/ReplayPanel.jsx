@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ChartBarIcon, ChevronDownIcon, ChevronUpIcon } from "@heroicons/react/24/outline";
 import { Drawer } from "vaul";
 import {
@@ -8,6 +8,8 @@ import {
   META_PANEL_GLASS_STYLE,
   META_PANEL_HEADER_CLASS_NAME,
 } from "../../game/feed/metaPanelChrome";
+import { duelSideWidth } from "../../game/mobile-duel/mobileDuel";
+import { duelHudScale } from "../../game/hud/desktopDuelLayout";
 import useWindowSize from "../../../../lib/client/useWindowSize";
 import { Button } from "../../../ui/Button";
 import { Disclosure } from "../../../ui/Disclosure";
@@ -26,10 +28,40 @@ import {
   REPLAY_RAIL_WIDTH_CLASS_NAME,
   getReplayDiagnosticLines,
   getReplayMobileDockClassName,
+  isReplayChartOpen,
   getSegmentedReplayPerspectiveOptions,
   shouldUseSegmentedReplayPerspective,
 } from "./replayPanelLayout";
 import "./ReplayPanel.css";
+
+// The chart can expand inside an already full panel. Watch its contents
+// as well as the viewport, without re-rendering the chart on each scroll.
+function ReplayScroller({ children, className = "" }) {
+  const ref = useRef(null);
+  useLayoutEffect(() => {
+    const viewport = ref.current;
+    const update = () => {
+      const { scrollTop, scrollHeight, clientHeight } = viewport;
+      const range = scrollHeight - clientHeight;
+      viewport.toggleAttribute("data-more-above", range > 1 && scrollTop > 1);
+      viewport.toggleAttribute("data-more-below", range > 1 && range - scrollTop > 1);
+    };
+    const observer = new ResizeObserver(update);
+    observer.observe(viewport);
+    observer.observe(viewport.firstElementChild);
+    viewport.addEventListener("scroll", update);
+    update();
+    return () => {
+      observer.disconnect();
+      viewport.removeEventListener("scroll", update);
+    };
+  }, []);
+  return (
+    <div ref={ref} className={`replay-scroll feed-panel-scroll feed-panel-fade min-h-0 overflow-y-auto ${className}`}>
+      <div className="flow-root">{children}</div>
+    </div>
+  );
+}
 
 function ReplayScoreHistory({ moments, playerMap, onJump, ...chartProps }) {
   const [moment, setMoment] = useState(null);
@@ -103,7 +135,7 @@ export function ReplayPanel({
   settleGraph = null,
   open,
   mobileOpen,
-  chartOpen = false,
+  chartOpen: chartPreference = false,
   onOpenChange,
   onMobileOpenChange,
   onChartOpenChange,
@@ -114,9 +146,13 @@ export function ReplayPanel({
   onNextTurn,
   onSeek,
 }) {
-  const { width, isMeasured } = useWindowSize();
+  const { width, height, isMeasured } = useWindowSize();
+  const hudScale = timeline.players.length === 2 ? duelHudScale({ width, height }) : 1;
   const [chartMode, setChartMode] = useState("score");
   const isPhoneLayout = isMeasured && width < REPLAY_RAIL_MIN_WIDTH;
+  const sideWidth = isPhoneLayout && timeline.players.length === 2
+    ? duelSideWidth({ width, height }) : 0;
+  const chartOpen = isReplayChartOpen({ width, height, perspectiveId, preference: chartPreference });
   const eventCount = timeline.events.length;
   const preserveBoardPointerDown = useCallback((event) => {
     // Keep the tray in place while a postgame action opens above it.
@@ -269,6 +305,12 @@ export function ReplayPanel({
         <aside
           className={`pointer-events-auto fixed right-4 top-[var(--replay-top)] z-[45] [--replay-top:5.25rem] ${REPLAY_RAIL_WIDTH_CLASS_NAME}`}
           data-replay-panel="desktop"
+          style={{
+            zoom: hudScale,
+            "--duel-hud-scale": hudScale,
+            "--replay-viewport": `calc(100dvh / ${hudScale})`,
+            "--replay-bottom": perspectiveId == null ? "4rem" : "15rem",
+          }}
           data-live-finish={preview || undefined}
           inert={preview}
           data-allow-interaction="true"
@@ -277,7 +319,7 @@ export function ReplayPanel({
             open={open}
             onOpenChange={onOpenChange}
             className="settlehex-ui-hud relative overflow-clip select-none"
-            contentClassName="flex max-h-[calc(100dvh-var(--replay-top)-4rem)] flex-col"
+            contentClassName="flex max-h-[calc(var(--replay-viewport)-var(--replay-top)-var(--replay-bottom))] flex-col"
             trigger={
               <button type="button" ref={replayPanelTriggerRef}
                 className={`${META_PANEL_HEADER_CLASS_NAME} settlehex-ui-focus settlehex-ui-focus-inset settlehex-ui-motion-feedback w-full hover:bg-decoration-fill hover:text-ink-primary ${open ? "rounded-t-panel" : "rounded-panel !border-transparent"}`}
@@ -289,7 +331,7 @@ export function ReplayPanel({
               </button>
             }
           >
-            <div className="min-h-0 overflow-y-auto">
+            <ReplayScroller>
               <div className="relative z-10 shrink-0 px-ui-3.5 pb-ui-3 pt-ui-3">
                 {controls}
                 {settleGraphSection}
@@ -316,7 +358,7 @@ export function ReplayPanel({
                 </button>}>
                 {scoreChart}
               </Disclosure>
-            </div>
+            </ReplayScroller>
             {statsButton && <div className="relative z-10 shrink-0 px-ui-3.5 py-ui-2">{statsButton}</div>}
           </Disclosure>
         </aside>
@@ -332,8 +374,10 @@ export function ReplayPanel({
           noBodyStyles
         >
           <div
-            className={getReplayMobileDockClassName(perspectiveId)}
+            className={getReplayMobileDockClassName(perspectiveId, Boolean(sideWidth))}
             data-replay-mobile-dock="true"
+            data-side-hands={sideWidth || undefined}
+            style={sideWidth ? { "--duel-side": `${sideWidth}px` } : undefined}
             data-allow-interaction="true"
           >
             <div
@@ -388,7 +432,7 @@ export function ReplayPanel({
               <Drawer.Description className="sr-only">
                 Replay navigation and victory point history.
               </Drawer.Description>
-              <div className="mt-ui-1 min-h-0 overflow-y-auto">
+              <ReplayScroller className="mt-ui-1">
                 {controls}
                 {settleGraphSection}
                 <Disclosure open={chartOpen} onOpenChange={onChartOpenChange}
@@ -403,7 +447,7 @@ export function ReplayPanel({
                 </button>}>
                   {scoreChart}
                 </Disclosure>
-              </div>
+              </ReplayScroller>
               {statsButton && <div className="mt-ui-3 shrink-0">{statsButton}</div>}
             </Drawer.Content>
           </Drawer.Portal>

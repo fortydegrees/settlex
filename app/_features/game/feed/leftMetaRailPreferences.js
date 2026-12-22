@@ -1,6 +1,10 @@
 import { getLocalStorage, readBrowserStorage, writeBrowserStorage } from "../../../../lib/client/browserStorage.js";
 export const LEFT_META_RAIL_DESKTOP_STORAGE_KEY =
   "settlehex:left-meta-rail:desktop";
+// A panel left open beside the board should not cover it after rotation.
+const storageKey = (options) => options?.overlay
+  ? "settlehex:left-meta-rail:overlay"
+  : LEFT_META_RAIL_DESKTOP_STORAGE_KEY;
 export const LEFT_META_RAIL_DESKTOP_MIN_WIDTH = 300;
 export const LEFT_META_RAIL_DESKTOP_DEFAULT_WIDTH = 350;
 export const LEFT_META_RAIL_DESKTOP_MAX_WIDTH = 448;
@@ -41,7 +45,7 @@ export const clampLeftMetaRailDesktopPanelWidth = (
 
 export const normalizeLeftMetaRailDesktopPrefs = (
   value,
-  { initialOpenPanels = ["log", "chat"], viewportWidth } = {}
+  { overlay, initialOpenPanels = overlay ? [] : ["log", "chat"], viewportWidth } = {}
 ) => {
   const fallbackOpenPanels = normalizeOpenPanels(initialOpenPanels);
   const hasExplicitOpenPanels = Array.isArray(value?.openPanels);
@@ -69,7 +73,7 @@ export function readLeftMetaRailDesktopPrefs(
   options
 ) {
   try {
-    const raw = readBrowserStorage(storage, LEFT_META_RAIL_DESKTOP_STORAGE_KEY);
+    const raw = readBrowserStorage(storage, storageKey(options));
     if (!raw) {
       return normalizeLeftMetaRailDesktopPrefs(null, options);
     }
@@ -93,7 +97,7 @@ export function writeLeftMetaRailDesktopPrefs(
 
   try {
     writeBrowserStorage(storage,
-      LEFT_META_RAIL_DESKTOP_STORAGE_KEY,
+      storageKey(options),
       JSON.stringify({ ...normalized, matchID: options?.matchID })
     );
   } catch (error) {

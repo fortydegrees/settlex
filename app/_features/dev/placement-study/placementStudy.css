@@ -1,0 +1,567 @@
+/* Give Safari a real page colour beneath the fixed game and the safe areas. */
+html:has(.opening-study), body:has(.opening-study) {
+  background: #3985d4;
+  overscroll-behavior: none;
+}
+
+.opening-study {
+  --settlehex-opening-gutter: clamp(var(--settlehex-ui-space-2), 3vw, var(--settlehex-ui-space-4));
+  --settlehex-opening-insets: max(var(--settlehex-opening-gutter), env(safe-area-inset-top))
+    max(var(--settlehex-opening-gutter), env(safe-area-inset-right))
+    max(var(--settlehex-opening-gutter), env(safe-area-inset-bottom))
+    max(var(--settlehex-opening-gutter), env(safe-area-inset-left));
+  --settlehex-opening-bleed: calc(-1 * var(--settlehex-opening-gutter));
+  --edge: 1px solid rgb(255 255 255 / .48);
+  --settle: var(--settlehex-ui-motion-settle);
+  --fade: var(--settlehex-ui-motion-fade);
+  position: fixed;
+  inset: 0;
+  height: 100dvh;
+  display: grid;
+  grid-template: "opponent" auto "map" minmax(0, 1fr) "dock" auto / minmax(0, 1fr);
+  gap: var(--settlehex-ui-space-3);
+  padding: var(--settlehex-opening-insets);
+  overflow: hidden;
+  color: var(--settlehex-ui-text-primary);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  isolation: isolate;
+}
+.opening-study button { touch-action: manipulation; }
+.opening-study img { -webkit-user-drag: none; }
+.opening-methods { grid-area: opponent; z-index: 3; display: flex; align-self: start; justify-self: end; }
+.opening-label, .opening-inventory, .opening-seat, .opening-clock {
+  display: flex;
+  align-items: center;
+  gap: var(--settlehex-ui-space-2);
+}
+.opening-options {
+  width: min(352px, calc(100vw - 16px));
+  max-height: min(var(--available-height, 100dvh), calc(100dvh - 16px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  gap: var(--settlehex-ui-space-2);
+}
+.opening-motion-note { text-align: center; color: var(--settlehex-ui-text-secondary); }
+.opening-motion-reduced { display: none; }
+.opening-utilities { display: grid; grid-template-columns: 1fr 48px 48px; gap: var(--settlehex-ui-space-2); }
+.opening-timer-setting, .opening-utilities .opening-tool {
+  min-height: 46px;
+  border-radius: var(--settlehex-ui-radius-control);
+  background: var(--settlehex-ui-surface-inset);
+}
+.opening-timer-setting {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--settlehex-ui-space-1);
+}
+.opening-timer-setting svg { width: 20px; }
+.opening-timer-setting select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.opening-timer-setting:focus-within { outline: 2px solid var(--settlehex-ui-focus); }
+
+/* The game menu and the nameplate share a row. Neither takes width
+   from the opponent's hand. */
+.opening-opponent {
+  grid-area: opponent;
+  z-index: 2;
+  display: grid;
+  justify-content: center;
+  min-width: 0;
+  padding-top: var(--settlehex-ui-space-12);
+  padding-bottom: var(--settlehex-ui-space-3);
+}
+/* Leave the award icons clear of the score at the avatar corner. */
+.opening-opponent .settlehex-hud-vp-badge { right: var(--settlehex-ui-space-0-5); }
+@media (max-width: 389px) {
+  .opening-opponent .opponent-player-box { zoom: .92; }
+}
+@media (max-width: 365px) {
+  .opening-opponent .opponent-player-box { zoom: .8; }
+}
+.opening-avatar {
+  position: relative;
+  width: 54px;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(155deg, #b52c35, #fa9387);
+}
+.opening-avatar img { width: 78%; }
+.opening-score {
+  position: absolute;
+  inset: -6px auto auto -7px;
+  display: grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  border: var(--edge);
+  border-radius: var(--settlehex-ui-radius-pill);
+}
+.opening-stats {
+  display: grid;
+  grid-template-columns: 20px 16px;
+  place-items: center;
+  gap: var(--settlehex-ui-space-1);
+  filter: drop-shadow(0 1px 1px rgb(15 23 42 / .58));
+}
+.opening-stats img { width: 20px; height: 20px; object-fit: contain; }
+
+/* Game coordinates stay fixed. Only the camera and hit mapping scale. */
+.opening-map { grid-area: map; position: relative; z-index: 0; min-height: 0; min-width: 0; margin-inline: var(--settlehex-opening-bleed); }
+.opening-touch, .opening-pieces, .opening-drop { position: absolute; inset: 0; }
+.opening-touch {
+  cursor: grab;
+  touch-action: none;
+  border-radius: var(--settlehex-ui-radius-panel);
+  -webkit-touch-callout: none;
+}
+.opening-touch:active { cursor: grabbing; }
+.opening-world { position: absolute; transform-origin: 0 0; }
+.opening-map[data-glide=true] .opening-world { transition: transform 200ms var(--settle); }
+.opening-map[data-glide=true] .opening-near { transition: left 200ms var(--settle), top 200ms var(--settle); }
+.opening-world [data-board-tile] { transition: opacity var(--fade); }
+.opening-world img { max-width: none; }
+.opening-world [data-board-tile] img { max-width: 100%; }
+.opening-target {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  transform: translate(-50%, -50%);
+  border-radius: var(--settlehex-ui-radius-pill);
+  z-index: 4;
+  touch-action: none !important;
+  cursor: pointer;
+  transition: opacity var(--fade);
+}
+.opening-target span {
+  width: 26px;
+  height: 26px;
+  border-radius: var(--settlehex-ui-radius-pill);
+  background: radial-gradient(circle, rgb(255 255 255 / .76), transparent);
+  border: 1.6px solid rgb(255 255 255 / .94);
+  box-shadow: 0 1px 4px rgb(40 64 106 / .33);
+  transition: transform 140ms var(--settle), opacity var(--fade), background-color var(--fade);
+}
+.opening-target[data-muted=true] { opacity: .43; }
+.opening-target[aria-pressed=true] span { transform: scale(1.8); }
+.opening-target[data-contact=true] span {
+  background-color: var(--settlehex-ui-surface-selected);
+  box-shadow: 0 0 0 5px rgb(255 255 255 / .6);
+}
+.opening-road-option {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  opacity: .55;
+  transition: opacity var(--fade);
+  filter: drop-shadow(0 0 2px rgb(255 255 255 / .9));
+}
+.opening-road-option[data-muted=true] { opacity: .23; }
+.opening-pieces, .opening-drop { z-index: 6; pointer-events: none; }
+.opening-drop { filter: drop-shadow(0 2px 4px rgb(77 19 23 / .45)); }
+.opening-drop[data-set=false] { opacity: .82; filter: drop-shadow(0 0 6px white); }
+.opening-drop[data-set=true] { animation: opening-land 240ms var(--settle); }
+.opening-drop[data-set=false] > div { animation: opening-preview 160ms var(--settle); }
+.opening-near-layer { position: absolute; z-index: 8; inset: 0; pointer-events: none; }
+.opening-near-layer[data-open=true] .opening-tick { pointer-events: auto; }
+.opening-near { position: absolute; width: 0; height: 0; }
+.opening-tick { position: relative; left: -24px; top: -24px; width: 48px; height: 48px; }
+.opening-tick .settlehex-ui-heavy-face { border: 2px solid white; }
+.opening-tick svg { width: 28px; height: 28px; }
+@keyframes opening-preview { from { opacity: .45; } }
+@keyframes opening-land {
+  from { transform: translateY(-9px); }
+  70% { transform: translateY(2px); }
+  to { transform: translateY(0); }
+}
+
+
+.opening-dock {
+  grid-area: dock;
+  z-index: 2;
+  width: min(100%, 28rem);
+  justify-self: center;
+  display: grid;
+  align-self: end;
+  gap: var(--settlehex-ui-space-2);
+  min-width: 0;
+  pointer-events: none;
+}
+.opening-supply, .opening-controls { pointer-events: auto; }
+.opening-supply { min-width: 0; position: relative; }
+.opening-build {
+  --dock-action-size: clamp(40px, 12.3vw, 48px);
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  gap: var(--settlehex-ui-space-4);
+  position: relative;
+  z-index: 2;
+  top: 0;
+  height: var(--dock-action-size);
+  transition: height var(--settlehex-ui-motion-resize) var(--settle), opacity var(--fade), visibility 0s;
+}
+.opening-inventory {
+  --settlehex-opening-overlap: calc(-1 * var(--settlehex-ui-space-5));
+  min-width: 0;
+  margin-top: var(--settlehex-opening-overlap);
+  padding: var(--settlehex-ui-space-5) var(--settlehex-ui-space-2-5) var(--settlehex-ui-space-2-5);
+  border: 1px solid rgb(255 255 255 / .32);
+  transition: background-color var(--fade), border-color var(--fade), box-shadow var(--fade),
+    margin-top var(--settlehex-ui-motion-resize) var(--settle), padding-top var(--settlehex-ui-motion-resize) var(--settle);
+}
+.opening-inventory .mobile-player-divider { width: 1px; height: 40px; }
+/* Keep the two changing counters separate from the blurred panel. In
+   Chrome the whole inventory could blink when a digit finished moving. */
+@media (prefers-reduced-motion: no-preference) {
+  .opening-inventory .opening-seat .animated-count { will-change: transform; }
+}
+.opening-hand { display: flex; min-width: 0; align-items: center; justify-content: space-around; flex: 1; height: 54px; }
+.opening-controls {
+  display: grid;
+  grid-template-columns: 96px 0 minmax(0, 1fr);
+  grid-auto-rows: 58px;
+  gap: var(--settlehex-ui-space-1-5);
+  transition: grid-template-columns var(--settlehex-ui-motion-resize) var(--settle);
+}
+.opening-controls[data-back=true] { grid-template-columns: 96px 56px minmax(0, 1fr); }
+.opening-access { min-width: 0; }
+.opening-access .mobile-command-row__feed-trigger { width: 100%; height: 100%; }
+.opening-methods .mobile-command-row__feed-trigger { width: 96px; height: 46px; }
+.opening-study .mobile-command-row__feed-trigger svg { width: 24px; height: 24px; }
+.opening-access:has(.settlehex-ui-game-utility) { display: grid; place-items: center; }
+.opening-study .opening-back {
+  --heavy-edge: rgb(38 92 150 / .58);
+  --heavy-shadow: rgb(13 70 112 / .2);
+  border-radius: var(--settlehex-ui-radius-control);
+  margin-left: var(--settlehex-ui-space-2);
+  min-width: 0;
+  transition: opacity var(--fade);
+}
+.opening-back .settlehex-ui-heavy-face {
+  background: linear-gradient(180deg, white, #e3f1ff);
+  border-color: rgb(255 255 255 / .86);
+  color: var(--settlehex-ui-text-danger);
+  overflow: hidden;
+}
+.opening-back svg { width: 28px; height: 28px; stroke: currentColor; stroke-width: 1px; }
+.opening-back:disabled { opacity: 0; pointer-events: none; }
+.opening-tool {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  color: var(--settlehex-ui-text-brand);
+  transition: opacity var(--fade), background-color var(--fade), transform 140ms var(--settle);
+}
+.opening-tool svg, .opening-label svg, .opening-label img { width: 22px; height: 22px; flex-shrink: 0; }
+.opening-tool:active { transform: translateY(2px); transition-duration: var(--settlehex-ui-motion-press); }
+.opening-command {
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+.opening-action { flex: 1; min-width: 0; container-type: inline-size; }
+.opening-clock {
+  min-width: 56px;
+  min-height: 24px;
+  border-left: var(--edge);
+  justify-content: center;
+}
+.opening-clock[data-urgent=true] { color: var(--settlehex-ui-text-danger); text-shadow: none; }
+@container (max-width: 156px) {
+  .opening-action .opening-label { @apply type-hud-status-compact; }
+  .opening-action .opening-label img, .opening-action .opening-label svg { display: none; }
+}
+@container (max-width: 116px) {
+  .opening-action .opening-label span { @apply type-caption; white-space: normal; }
+}
+.opening-study .opening-primary {
+  --heavy-shadow: rgb(13 70 112 / .2);
+  min-width: 0;
+  border-radius: var(--settlehex-ui-radius-control);
+}
+.opening-primary .settlehex-ui-heavy-face {
+  background: rgb(255 255 255 / .2);
+  border-color: rgb(255 255 255 / .4);
+  isolation: isolate;
+  text-shadow: 0 1px 2px rgb(15 39 78 / .4);
+}
+.opening-primary .settlehex-ui-heavy-face::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(180deg, #b5ee52, #65c626);
+  transition: opacity var(--fade);
+}
+.opening-primary:disabled .settlehex-ui-heavy-face { box-shadow: none; }
+.opening-primary:disabled .settlehex-ui-heavy-face::before { opacity: 0; }
+.opening-label { justify-content: center; gap: var(--settlehex-ui-space-1); }
+
+.opening-deck { position: relative; }
+.opening-deck .settlehex-hud-piece-count-badge {
+  transform: translate(23%, -10%) scale(.9);
+  pointer-events: none;
+  transition: opacity var(--fade);
+}
+.opening-deck { flex: none; }
+.opening-deck [aria-expanded=true] + span { opacity: 0; }
+.opening-deck .mobile-devcard-collapse-chevron { transform: rotate(225deg); }
+.opening-supply[data-tray=true] .opening-build .dock-card-container { opacity: 0; }
+.opening-build .dock-card-container { transition: opacity var(--fade); }
+.opening-tray {
+  position: absolute;
+  z-index: 4;
+  inset-inline: 0;
+  top: -13px;
+  max-width: 100%;
+  transform-origin: bottom right;
+}
+.opening-tray .mobile-devcard-tray {
+  margin-top: 0;
+  padding-block: var(--settlehex-ui-space-0-5);
+  background: rgb(227 247 255 / .26);
+  border-color: transparent;
+  box-shadow: none;
+}
+.opening-tray .mobile-devcard-tray > div { gap: var(--settlehex-ui-space-5); }
+.opening-tray .mobile-devcard-group[aria-disabled=true] { opacity: 1; cursor: default; }
+.opening-tray .mobile-devcard-sleep-veil { opacity: .3; }
+.opening-tray .mobile-devcard-group img { filter: none; }
+
+/* Keep the glass, avatar rims, count badges and primary action legible.
+   The small repeated outlines are the variable under comparison. */
+.opening-study:not([data-layout=original]) :is(.mobile-command-row__feed-trigger, .opening-inventory, .dock-card:disabled) {
+  border-color: transparent;
+  box-shadow: none;
+}
+.opening-study:not([data-layout=original]) .dock-card:disabled { background: rgb(225 246 255 / .24); }
+.opening-study:not([data-layout=original]) .opening-inventory { background: rgb(232 247 255 / .18); }
+.opening-study[data-layout=light] .opening-inventory .mobile-player-divider { opacity: .5; }
+
+/* Only the opening has no build choices. Keep the inventory and turn
+   control anchored across both pieces. Full hand retains the usual tools. */
+.opening-study[data-layout=light] .opening-supply[data-dealt=false] .opening-build {
+  height: 0;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition-delay: 0s, 0s, var(--settlehex-ui-motion-fade-duration);
+}
+.opening-study[data-layout=light] .opening-supply[data-dealt=false] .opening-inventory {
+  margin-top: 0;
+  padding-top: var(--settlehex-ui-space-2-5);
+}
+
+/* The two destinations open different tabs of the same sheet. Preserve
+   the shared triggers, giving each its own face and touch feedback. */
+.opening-study[data-layout=light] .mobile-command-row__feed-trigger {
+  gap: var(--settlehex-ui-space-1-5);
+  background: none;
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.opening-study[data-layout=light] .settlehex-mobile-feed-control {
+  border: 0;
+  border-radius: var(--settlehex-ui-radius-control);
+  color: var(--settlehex-ui-text-hud-on-glass);
+  background: rgb(17 83 160 / .46);
+}
+.opening-study[data-layout=light] .settlehex-mobile-feed-control svg {
+  width: 29px;
+  height: 29px;
+}
+.opening-study[data-layout=light] .settlehex-mobile-feed-control[aria-pressed=true] {
+  background: rgb(16 79 152 / .72);
+}
+
+/* Grouped has one continuous surface. The action row stays put. */
+.opening-study[data-layout=grouped] .opening-supply {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: stretch;
+  background: rgb(222 246 255 / .18);
+  border: var(--edge);
+  border-radius: var(--settlehex-ui-radius-panel);
+  backdrop-filter: blur(30px);
+  -webkit-backdrop-filter: blur(30px);
+}
+.opening-study[data-layout=grouped] .opening-inventory {
+  margin: 0;
+  padding-block: var(--settlehex-ui-space-2);
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.opening-study[data-layout=grouped] .opening-build {
+  height: auto;
+  margin-inline: var(--settlehex-ui-space-3);
+  padding-block: var(--settlehex-ui-space-3) var(--settlehex-ui-space-1-5);
+  border-top: 1px solid rgb(255 255 255 / .44);
+  justify-content: space-around;
+  gap: 0;
+}
+.opening-study[data-layout=grouped] .dock-card:disabled {
+  background: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.opening-study[data-layout=grouped] .opening-build .settlehex-hud-piece-count-badge {
+  transform: translate(35%, -35%) scale(.9);
+}
+.opening-study[data-layout=grouped] .opening-tray {
+  top: auto;
+  bottom: var(--settlehex-ui-space-1);
+  transform-origin: top right;
+}
+.opening-study[data-layout=grouped] .mobile-devcard-tray { background: none; }
+.opening-study[data-layout=grouped] .mobile-devcard-collapse-chevron { transform: rotate(45deg); }
+
+@media (hover: hover) {
+  .opening-tool:hover { background-color: var(--settlehex-ui-surface-selected); }
+  .opening-target:hover { opacity: 1; }
+  .opening-target:hover span { background-color: var(--settlehex-ui-surface-solid); }
+}
+@media (max-width: 380px) {
+  .opening-avatar { width: 46px; }
+  .opening-seat, .opening-inventory { gap: var(--settlehex-ui-space-1); }
+  .opening-hand { height: 48px; }
+  .opening-build { gap: var(--settlehex-ui-space-3); }
+  .opening-controls { grid-auto-rows: 52px; }
+  .opening-controls .opening-primary { @apply type-hud-status-compact; }
+  .opening-tray { top: -16px; }
+}
+@media (max-width: 354px) {
+  .opening-label img { display: none; }
+  .opening-supply[data-dealt=true] .opening-inventory { gap: var(--settlehex-ui-space-1); padding-inline: var(--settlehex-ui-space-1-5); }
+  .opening-supply[data-dealt=true] .opening-stats { grid-template-columns: 15px 12px; }
+  .opening-supply[data-dealt=true] .opening-stats img { width: 16px; }
+}
+@media (orientation: portrait) and (max-height: 650px) {
+  .opening-study { gap: var(--settlehex-ui-space-1-5); --settlehex-opening-gutter: var(--settlehex-ui-space-2); }
+}
+@media (orientation: landscape) and (min-width: 480px) {
+  .opening-study {
+    --settlehex-opening-gutter: clamp(var(--settlehex-ui-space-1-5), 2vh, var(--settlehex-ui-space-4));
+    grid-template: "opponent map dock" minmax(0, 1fr)
+      / clamp(102px, 17vw, 238px) minmax(0, 1fr) clamp(164px, 27vw, 340px);
+    gap: var(--settlehex-opening-gutter);
+  }
+  .opening-map { margin-inline: 0; }
+  .opening-methods { justify-self: center; align-self: end; }
+  .opening-opponent { align-self: center; padding-block: var(--settlehex-ui-space-6) var(--settlehex-ui-space-12); }
+  .opening-opponent .opponent-player-box { zoom: .7; }
+  .opening-opponent .player-avatar-stats__seat { flex-direction: column; align-items: center; }
+  .opening-opponent .player-avatar-stats__panel {
+    --settlehex-opening-avatar-overlap: calc(-1 * var(--settlehex-ui-space-4));
+    margin: var(--settlehex-opening-avatar-overlap) 0 0;
+    min-width: 0;
+    height: auto;
+    border-radius: var(--settlehex-ui-radius-panel);
+    border-left-width: 1px;
+    padding: var(--settlehex-ui-space-10) var(--settlehex-ui-space-2) var(--settlehex-ui-space-3);
+  }
+  .opening-opponent .player-avatar-stats__turn-tab { left: 50%; transform: translateX(-50%); bottom: calc(100% + 68px); }
+  .opening-opponent .player-avatar-stats__panel > .flex { flex-direction: column; }
+  .opening-opponent .player-avatar-stats__awards { flex-direction: row; }
+  .opening-opponent .settlehex-hud-divider {
+    margin: var(--settlehex-ui-space-1-5) 0;
+    height: 1px;
+    width: 92%;
+  }
+  .opening-dock { align-self: center; }
+  .opening-build { --dock-action-size: clamp(30px, 4.4vw, 47px); gap: var(--settlehex-ui-space-2); }
+  .opening-build .settlehex-hud-piece-count-badge { transform: translate(32%, -55%) scale(.9); }
+  .opening-inventory { flex-direction: column; gap: var(--settlehex-ui-space-1); padding: var(--settlehex-ui-space-6) var(--settlehex-ui-space-1) var(--settlehex-ui-space-1-5); }
+  .opening-inventory .mobile-player-divider { width: 88%; height: 1px; }
+  .opening-hand { width: 100%; flex: none; height: 46px; }
+  .opening-supply[data-dealt=true] .opening-inventory {
+    display: grid;
+    grid-template-columns: minmax(max-content, 1fr) minmax(46px, 1fr);
+    justify-content: center;
+    justify-items: center;
+  }
+  .opening-supply[data-dealt=true] .opening-hand,
+  .opening-supply[data-dealt=true] .mobile-player-divider { grid-column: 1 / -1; }
+  .opening-deck { grid-area: 1 / 2; }
+  .opening-tray { top: -18px; }
+  .opening-tray .mobile-devcard-tray { padding-inline: 0; }
+  .opening-tray .mobile-devcard-tray > div { gap: var(--settlehex-ui-space-1); }
+  .opening-tray .mobile-devcard-group { min-width: 40px; padding-inline: 0; }
+  .opening-study[data-layout=grouped] .opening-tray { bottom: 0; }
+  .opening-study[data-layout=grouped] .mobile-devcard-tray { transform: scale(.85); transform-origin: bottom; }
+  .opening-study[data-layout=grouped] .opening-build { margin-inline: var(--settlehex-ui-space-1-5); }
+  .opening-controls, .opening-controls[data-back=true] {
+    grid-template-columns: 0 minmax(0, 1fr);
+    column-gap: 0;
+    grid-auto-rows: 48px;
+  }
+  .opening-controls[data-back=true] { grid-template-columns: 52px minmax(0, 1fr); }
+  .opening-controls .opening-back { grid-row: 1; margin: 0 var(--settlehex-ui-space-1-5) 0 0; }
+  .opening-primary { grid-row: 1; grid-column: 2; }
+  .opening-access { grid-row: 2; grid-column: 1 / -1; }
+}
+@media (orientation: landscape) and (max-width: 740px) {
+  .opening-controls[data-back=true] .opening-clock { min-width: 44px; }
+  .opening-avatar { width: 44px; }
+  .opening-tray .mobile-devcard-tray { transform: scale(.86); transform-origin: top; }
+  .opening-build { --dock-action-size: clamp(26px, 4.4vw, 32px); gap: var(--settlehex-ui-space-1-5); }
+  .opening-build .settlehex-hud-piece-count-badge { transform: translate(28%, -60%) scale(.78); }
+  .opening-study[data-layout=grouped] .opening-build .settlehex-hud-piece-count-badge {
+    transform: translate(30%, -55%) scale(.75);
+  }
+  .opening-controls .opening-primary { @apply type-hud-status-compact; }
+  .opening-hand img { width: 22px; height: 22px; }
+}
+@media (orientation: landscape) and (min-width: 480px) and (max-width: 790px) {
+  .opening-opponent .opponent-player-box { zoom: .54; }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  .opening-options {
+    width: min(640px, calc(100vw - 16px));
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+    padding: var(--settlehex-ui-space-2);
+    gap: var(--settlehex-ui-space-1);
+  }
+  .opening-motion-note { grid-column: 1 / -1; }
+}
+@media (orientation: landscape) and (max-height: 389px) {
+  /* Neither side of the trigger fits the options on short phones. Centre
+     just this study's positioner, leaving the popup's own motion intact. */
+  .settlehex-ui-layer-popover:has(> .opening-options) {
+    transform: translate(calc(50dvw - 50%), calc(50dvh - 50%)) !important;
+  }
+  .opening-options { max-height: calc(100dvh - 16px); transform-origin: center; }
+}
+@media (orientation: landscape) and (max-height: 338px) {
+  .opening-avatar { width: 40px; }
+  .opening-hand { height: 44px; }
+  .opening-controls { grid-auto-rows: 44px; }
+  .opening-deck .mobile-devcard-button { height: 44px; }
+  .opening-deck .mobile-devcard-button > img { max-height: 38px; }
+  .opening-inventory {
+    gap: 0;
+    padding-block: var(--settlehex-ui-space-5) var(--settlehex-ui-space-1);
+  }
+  .opening-study[data-layout=grouped] .opening-inventory { padding-block: var(--settlehex-ui-space-1); }
+  .opening-study[data-layout=grouped] .opening-build { padding-block: var(--settlehex-ui-space-2-5) var(--settlehex-ui-space-1); }
+  .opening-study[data-layout=grouped] .mobile-devcard-tray { transform: scale(.7); }
+  .opening-tray { top: -10px; }
+  .opening-tray .mobile-devcard-tray { transform: scale(.65); transform-origin: top; }
+  .opening-hand .resource-card-hand { transform: scale(.85); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .opening-motion-reduced { display: block; }
+  .opening-study *, .opening-study *::before, .opening-study *::after { animation: none !important; transition: none !important; }
+}

@@ -13,12 +13,13 @@ export function MobileDevCardButton({
   playableCountsByType = {},
   playerId = null,
   isOpen = false,
+  disabled = false,
   onToggle,
   containerRef = null,
   forceMount = false,
   reserving = false,
 }) {
-  const { totalCount, previewType } = useMemo(
+  const { totalCount, previewType, hasPlayableCards } = useMemo(
     () => getMobileDevCardButtonState({ cards, playableCountsByType }),
     [cards, playableCountsByType]
   );
@@ -74,6 +75,8 @@ export function MobileDevCardButton({
       className={buttonClassName}
       aria-label={`Development cards: ${totalCount}`}
       aria-expanded={isOpen}
+      disabled={disabled}
+      data-playable={hasPlayableCards && !disabled}
       aria-controls={isOpen ? "mobile-devcard-tray" : undefined}
       onClick={onToggle}
       onContextMenu={(event) => event.preventDefault()}

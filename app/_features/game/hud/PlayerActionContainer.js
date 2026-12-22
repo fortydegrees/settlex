@@ -2,6 +2,7 @@
 import { Dock } from "./ActionsDock/Dock";
 import { DockCard } from "./ActionsDock/DockCard";
 import { ResizeRegion } from "../../../ui/ResizeRegion";
+import { DuelDevCards } from "./DuelDevCards";
 import { DevCardDisplay } from "../cards/DevCardDisplay";
 import { PlayerAvatarStats } from "./PlayerAvatarStats";
 import { PlayerAvatarMenu } from "../feed/PlayerChatMenu";
@@ -10,10 +11,11 @@ import { ResourceHand } from "../cards/ResourceHand";
 import { ResourceDisplayContext } from "./resourceDisplay";
 import React, { useCallback, useEffect } from "react";
 import { RollReadyPair } from "./RollReadyPair";
-import { Die, useDie } from "./Die";
+import { Die, TURN_DIE_SIZE } from "./Die";
+import { SolidDieFaces } from "./SolidDieFaces";
+import { isSeatedDuel } from "../mobile-duel/mobileDuel";
+import { useDicePair } from "./useDicePair";
 import { getVisibleDiceRoll } from "../model/gameScreenCommandState";
-import { buildDiceAnimationPair } from "./diceAnimationPlan";
-import { useEffectListener } from "bgio-effects/react";
 import { useLocalPlayerCommands } from "./useLocalPlayerCommands";
 import { useLocalPlayerDockModel } from "./useLocalPlayerDockModel";
 import { ResourceActionStrip, useResourceActionFlight } from "./ResourceActionStrip";
@@ -23,9 +25,11 @@ import { useHandDrawerHandoff } from "./useHandDrawerHandoff";
 import { chooseStripKind, nextLastLiveKind } from "./actionStripChoice";
 import "../../theme/hudGlass.css";
 
-const FALLBACK_DICE_ROLL_MS = 1000;
-const FALLBACK_DICE_SLOWDOWN_START_MS = 400;
 const HAND_CARD_WIDTH = 46;
+
+function duelFeed(hand) {
+  return hand?.closest("[data-desktop-duel]")?.querySelector("[data-meta-left-rail-shell]");
+}
 
 export const PlayerActionContainer = ({
   effectsBus = null,
@@ -58,6 +62,8 @@ export const PlayerActionContainer = ({
   canEnd,
   timerSnapshot,
   themeId,
+  desktopFeedReady = false,
+  hudScale = 1,
   showTurnControls = true,
   layoutOffsetX = 0,
   readOnly = false,
@@ -67,6 +73,7 @@ export const PlayerActionContainer = ({
   pendingPayout,
 }) => {
   const { G, ctx, moves } = bgioProps;
+  const CardDisplay = !readOnly && isSeatedDuel(bgioProps) ? DuelDevCards : DevCardDisplay;
   const resourceDisplay = React.useContext(ResourceDisplayContext);
 
   const { startBuildPickup, startDevCardPlay, startDevCardPurchaseReveal } = useLocalPlayerCommands({
@@ -80,8 +87,9 @@ export const PlayerActionContainer = ({
     readOnly,
   });
 
-  const [firstDieProps, rollTo] = useDie(G.diceRoll[0]);
-  const [secondDieProps, rollTo2] = useDie(G.diceRoll[1]);
+  const [firstDieProps, secondDieProps] = useDicePair({
+    effectsBus, initialFaces: G.diceRoll, enabled: showTurnControls
+  });
   const clientPlayerID = bgioProps.playerID;
   const isMe = clientPlayerID === player.id;
   const playerHudRef = React.useRef(null);
@@ -120,7 +128,7 @@ export const PlayerActionContainer = ({
   });
   const isSeatWarning =
     presence?.status === "disconnected" || presence?.status === "idle";
-  const { flightLayer, playFlight, queueGiveFlights, captureDiscardSlots, captureTradeSlots } = useResourceActionFlight(themeId);
+  const { flightLayer, playFlight, queueGiveFlights, captureDiscardSlots, captureTradeSlots } = useResourceActionFlight(themeId, hudScale);
   const { current: liveResourceAction, lastAction } = useResourceAction({
     action: readOnly ? null : resourceAction,
     core: G.core,
@@ -139,44 +147,17 @@ export const PlayerActionContainer = ({
     captureTradeSlots,
   });
   const tradeOpen = Boolean(liveTrade);
-  const { handDrawer, motionRef } = useHandDrawerHandoff(liveResourceAction?.kind ?? liveTrade?.kind);
+  const [devTrayOpen, setDevTrayOpen] = React.useState(false);
+  const devTrayRequested = devTrayOpen && showDevCardBay && CardDisplay === DuelDevCards;
+  const { handDrawer, motionRef } = useHandDrawerHandoff(
+    liveResourceAction?.kind ?? liveTrade?.kind ?? (devTrayRequested ? "development" : undefined)
+  );
+  const devTray = handDrawer === "development";
   const lastLiveKind = React.useRef(null);
   lastLiveKind.current = nextLastLiveKind(lastLiveKind.current, { trade: tradeOpen, resource: Boolean(liveResourceAction) });
   const stripKind = chooseStripKind({ trade: tradeOpen, resource: Boolean(liveResourceAction), lastKind: lastLiveKind.current });
   const discardSelecting = liveResourceAction?.kind === "discard" && liveResourceAction.selecting;
   const discardComplete = liveResourceAction?.kind === "discard" && !liveResourceAction.selecting;
-
-  const playDiceRoll = useCallback(
-    ({ dice, timeline = {}, onComplete }) => {
-      if (!showTurnControls || !Array.isArray(dice) || dice.length < 2) {
-        onComplete?.();
-        return;
-      }
-      const [firstDieAnimation, secondDieAnimation] = buildDiceAnimationPair({
-        dice,
-        timeline
-      });
-      let diceInMotion = 2;
-      const onSettled = () => {
-        diceInMotion -= 1;
-        if (diceInMotion === 0) onComplete?.();
-      };
-      rollTo(firstDieAnimation, onSettled);
-      rollTo2(secondDieAnimation, onSettled);
-    },
-    [rollTo, rollTo2, showTurnControls]
-  );
-
-  useEffect(() => {
-    if (!effectsBus) return undefined;
-    return effectsBus.on("dice:roll:timeline", (event) => {
-      playDiceRoll({
-        dice: event.payload?.dice,
-        timeline: event.payload?.timeline,
-        onComplete: event.onComplete
-      });
-    });
-  }, [effectsBus, playDiceRoll]);
 
   const updateLocalDockAnchor = useCallback(() => {
     const hudNode = playerHudRef.current;
@@ -188,21 +169,26 @@ export const PlayerActionContainer = ({
 
     const hudRect = hudNode.getBoundingClientRect();
     const railRect = railNode.getBoundingClientRect();
+    // The hand can move left when development stacks arrive. Reserve the
+    // live feed width for the drawer, including a player's custom resize.
+    const feed = desktopFeedReady && duelFeed(hudNode);
     const nextStyle = {
-      left: Math.round(railRect.left - hudRect.left),
-      width: Math.round(railRect.width),
+      feedRight: feed ? Math.ceil((feed.getBoundingClientRect().right - hudRect.left) / hudScale) : 0,
+      left: Math.round((railRect.left - hudRect.left) / hudScale),
+      width: Math.round(railRect.width / hudScale),
     };
 
     setLocalDockAnchorStyle((currentStyle) => {
       if (
         currentStyle?.left === nextStyle.left &&
-        currentStyle?.width === nextStyle.width
+        currentStyle?.width === nextStyle.width &&
+        currentStyle?.feedRight === nextStyle.feedRight
       ) {
         return currentStyle;
       }
       return nextStyle;
     });
-  }, []);
+  }, [desktopFeedReady, hudScale]);
 
   useEffect(() => {
     updateLocalDockAnchor();
@@ -213,15 +199,18 @@ export const PlayerActionContainer = ({
     visibleDevCards.length,
   ]);
 
-  useEffect(() => {
-    if (typeof window === "undefined") return undefined;
-
+  // The feed mounts after the first viewport measurement. Subscribe again
+  // at that point, and include the grid for resizes that only move the hand.
+  React.useLayoutEffect(() => {
     updateLocalDockAnchor();
 
     const observer =
       typeof ResizeObserver !== "undefined"
         ? new ResizeObserver(updateLocalDockAnchor)
         : null;
+    const feed = desktopFeedReady && duelFeed(playerHudRef.current);
+    if (feed) observer?.observe(feed);
+    if (playerHudRef.current?.parentElement) observer?.observe(playerHudRef.current.parentElement);
     if (playerHudRef.current) observer?.observe(playerHudRef.current);
     if (localResourceRailRef.current) observer?.observe(localResourceRailRef.current);
 
@@ -230,23 +219,8 @@ export const PlayerActionContainer = ({
       observer?.disconnect();
       window.removeEventListener("resize", updateLocalDockAnchor);
     };
-  }, [updateLocalDockAnchor]);
+  }, [desktopFeedReady, updateLocalDockAnchor]);
 
-  // dice roll animation
-  useEffectListener(
-    "roll",
-    (dice) => {
-      if (effectsBus) return;
-      playDiceRoll({
-        dice,
-        timeline: {
-          rollMs: FALLBACK_DICE_ROLL_MS,
-          slowdownStartMs: FALLBACK_DICE_SLOWDOWN_START_MS
-        }
-      });
-    },
-    [effectsBus, playDiceRoll]
-  );
   const localDockStyle = localDockAnchorStyle
     ? {
         left: `${localDockAnchorStyle.left}px`,
@@ -258,11 +232,15 @@ export const PlayerActionContainer = ({
         width: 0,
       };
 
+  // WebKit can paint the inner faces of a translucent 3D die over its pips.
+  // Keep the existing roll and use the same projected faces as compact duels.
+  const faceRenderer = !readOnly && isSeatedDuel(bgioProps) &&
+    globalThis.CSS?.supports?.("-webkit-backdrop-filter", "blur(1px)") ? SolidDieFaces : undefined;
   const rollContent = readOnly && !getVisibleDiceRoll(G) ? null : (
     <>
       {!readOnly && turnControlMode === "roll" && <RollReadyPair />}
-      <Die {...(readOnly ? { face: G.diceRoll[0] } : firstDieProps)} dieSize="3.15rem" />
-      <Die {...(readOnly ? { face: G.diceRoll[1] } : secondDieProps)} dieSize="3.15rem" />
+      <Die {...(readOnly ? { face: G.diceRoll[0] } : firstDieProps)} dieSize={TURN_DIE_SIZE} faceRenderer={faceRenderer} />
+      <Die {...(readOnly ? { face: G.diceRoll[1] } : secondDieProps)} dieSize={TURN_DIE_SIZE} faceRenderer={faceRenderer} />
     </>
   );
   const handleEndTurn = useCallback(() => {
@@ -282,6 +260,7 @@ export const PlayerActionContainer = ({
           data-trade-selecting={tradeOpen || undefined}
           className="player-action-hand absolute left-1/2 bottom-0 flex items-end pointer-events-auto -translate-x-1/2"
           style={{
+            "--feed-right": `${localDockAnchorStyle?.feedRight ?? 0}px`,
             "--resource-rail-center": localDockAnchorStyle
               ? `${localDockAnchorStyle.left + localDockAnchorStyle.width / 2}px`
               : undefined,
@@ -330,7 +309,11 @@ export const PlayerActionContainer = ({
                         className="settlehex-hud-divider ml-ui-0 mr-ui-4 mb-ui-3 h-14 w-px shrink-0 rounded-pill"
                         aria-hidden={true}
                       />
-                      <DevCardDisplay
+                      <CardDisplay
+                        expanded={devTrayOpen}
+                        setExpanded={setDevTrayOpen}
+                        trayMotionRef={devTray ? motionRef : null}
+                        drawerBusy={Boolean((handDrawer && !devTray) || buildPickup || purchaseBusy)}
                         cards={visibleDevCards}
                         incomingCard={incomingDevCard}
                         cardWidth={HAND_CARD_WIDTH}
@@ -375,7 +358,7 @@ export const PlayerActionContainer = ({
               lastAction={stripKind === "trade" ? lastTrade : lastAction}
               themeId={themeId}
               playFlight={playFlight}
-              motionRef={motionRef}
+              motionRef={devTray ? null : motionRef}
               dockAvailable={!handDrawer}
             />
           )}
@@ -385,6 +368,7 @@ export const PlayerActionContainer = ({
         <div className="player-action-turn-controls pointer-events-none flex-1 flex items-end justify-end self-end pr-0">
           {showTurnControls ? (
             <TurnControlCluster
+              hudScale={hudScale}
               mode={readOnly ? "replay" : turnControlMode}
               statusText={readOnly ? replayStatusText : discardSelecting ? "Discard" : gameStatus?.title}
               statusLines={turnStatusLines}

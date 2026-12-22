@@ -10,7 +10,7 @@ export function computeDefaultSize({ width, height }) {
   return width / numLevels / SQRT3;
 }
 
-const DEFAULT_RESERVED_UI_HEIGHT = 144 + 38 + 40;
+export const DEFAULT_RESERVED_UI_HEIGHT = 144 + 38 + 40;
 
 export function shouldResetBoardViewport(previous, next, isCoarsePointer = false) {
   if (!previous) return false;

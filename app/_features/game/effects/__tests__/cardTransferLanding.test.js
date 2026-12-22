@@ -207,14 +207,14 @@ it("lands a face-down purchase on the buyer's hand after the turn controls disap
   expect(landed).toHaveBeenCalledOnce();
 });
 
-function runFirstPayout() {
+function runPayout(opponent) {
   const layer = cardElement();
   const position = { left: 90, top: 240, width: 36, height: 50 };
-  const spot = { getBoundingClientRect: () => position, dataset: { firstArrival: "true" } };
+  const spot = { getBoundingClientRect: () => position, dataset: { resourceArrival: "0", firstArrival: "true" } };
   const slot = { querySelector: () => spot };
   vi.stubGlobal("document", {
     createElement: () => ({ ...cardElement(), remove: vi.fn() }),
-    getElementById: () => slot,
+    getElementById: id => id === "p1-resources" ? opponent : id.startsWith("p1-") ? null : slot,
   });
   const onLanded = vi.fn();
   const run = createResourceDistributionRunner({
@@ -222,13 +222,34 @@ function runFirstPayout() {
     getLayout: () => ({ size: 100, center: [0, 0], containerWidth: 800 }),
     getBoardRect: () => ({ left: 0, top: 0, width: 800 }),
   });
-  run(["Wood", "Ore"].map(resource => ({ coordinate: [0, 0, 0], playerID: 0, resource })), onLanded);
+  run(["Wood", "Ore"].map((resource, i) => ({ coordinate: [0, 0, 0], playerID: opponent ? i : 0, resource })), onLanded);
   const flights = layer.children.map(el => gsap.getTweensOf(el)[0].parent.pause());
   return { cards: layer.children, flights, onLanded, position, spot };
 }
 
+it("fits a later payout to a moving face and to one public back, even when larger than the flight", () => {
+  const front = { left: 182, top: 52, width: 48, height: 66 };
+  const opponent = {
+    getBoundingClientRect: () => ({ left: 130, top: 52, width: 100, height: 66 }),
+    querySelector: selector => selector === "[data-stack-front]" && { getBoundingClientRect: () => front },
+  };
+  const { cards, flights, position, spot } = runPayout(opponent);
+  spot.dataset = { resourceAnchor: "" };
+  flights.forEach(flight => flight.progress(.8));
+  position.width = 32;
+  front.left += 10;
+  flights.forEach(flight => flight.progress(1));
+  for (const [i, rect] of [position, front].entries()) {
+    const el = cards[i];
+    const width = parseFloat(el.style.width);
+    expect(parseFloat(el.x) + width / 2).toBeCloseTo(rect.left + rect.width / 2);
+    expect(parseFloat(el.scaleX) * width).toBeCloseTo(rect.width, 1);
+    expect(parseFloat(el.scaleY)).toBeCloseTo(parseFloat(el.scaleX));
+  }
+});
+
 it("keeps the first payout visible until the whole hand takes over, without delaying the log", () => {
-  const { cards: [wood, ore], flights: [first, last], onLanded, position } = runFirstPayout();
+  const { cards: [wood, ore], flights: [first, last], onLanded, position } = runPayout();
   first.progress(1);
   expect(wood.opacity).toBe(1);
   expect(wood.remove).not.toHaveBeenCalled();
@@ -236,7 +257,7 @@ it("keeps the first payout visible until the whole hand takes over, without dela
   last.progress(1);
   expect(onLanded).toHaveBeenCalledOnce();
   expect(ore.opacity).toBe(1);
-  expect(wood.scale * parseFloat(wood.style.width)).toBeCloseTo(position.width);
+  expect(parseFloat(wood.scaleX) * parseFloat(wood.style.width)).toBeCloseTo(position.width, 1);
   gsap.getTweensOf(wood).forEach(tween => tween.progress(1));
   expect(wood.remove).toHaveBeenCalledOnce();
   expect(ore.remove).toHaveBeenCalledOnce();
@@ -244,17 +265,17 @@ it("keeps the first payout visible until the whole hand takes over, without dela
 });
 
 it("clears waiting cards when the rest of the payout is interrupted", () => {
-  const { cards, flights: [first, last], onLanded } = runFirstPayout();
+  const { cards, flights: [first, last], onLanded } = runPayout();
   first.progress(1);
   last.progress(0.5).kill();
   expect(onLanded).toHaveBeenCalledOnce();
   for (const card of cards) expect(card.remove).toHaveBeenCalledOnce();
 });
 
-it("uses the normal fade if the empty hand is gone by the time the cards land", () => {
-  const { cards, flights, onLanded, spot } = runFirstPayout();
+it("uses the normal fade if the card slot is gone by the time the cards land", () => {
+  const { cards, flights, onLanded, spot } = runPayout();
   flights.forEach(flight => flight.progress(0.5));
-  delete spot.dataset.firstArrival;
+  spot.dataset = {};
   flights.forEach(flight => flight.progress(1));
   expect(onLanded).toHaveBeenCalledOnce();
   for (const card of cards) {
@@ -333,6 +354,28 @@ it.each([
   const { cards } = runTrade(false, { hidden: true }, display);
   expect(cards[0].children[0].src).toContain("card_rescardback.svg");
   expect(cards[1].children[0].src).toBe(src);
+});
+
+it.each(["cards", "icons"])("lands a bank transfer on the current %s target", display => {
+  const layer = cardElement();
+  const rect = { left: 245, top: 88, width: 32, height: 44 };
+  const face = { getBoundingClientRect: () => rect, dataset: { resourceArrival: "0" } };
+  const slot = {
+    querySelector: () => display === "cards" ? face : null,
+    getBoundingClientRect: () => rect,
+  };
+  vi.stubGlobal("document", { createElement: cardElement });
+  vi.stubGlobal("window", { innerWidth: 390, innerHeight: 699 });
+  const run = createCardTransferRunner({ getLayerEl: () => layer, getEndpointEl: () => slot, resourceDisplay: display });
+  run({ transfers: [{ kind: "resource", resource: "Wood", fromKind: "bank", toKind: "player", toPlayerId: "0" }] });
+  const [card] = layer.children;
+  const timeline = gsap.getTweensOf(card)[0].parent.pause().progress(.6);
+  rect.width = 48;
+  rect.left += 20;
+  timeline.progress(1);
+  const width = parseFloat(card.style.width);
+  expect(parseFloat(card.x) + width / 2).toBeCloseTo(rect.left + rect.width / 2);
+  expect(parseFloat(card.scaleX)).toBeCloseTo(display === "cards" ? rect.width / width : .88);
 });
 
 it("releases the tray as the last card lands, while its fade is still playing", () => {

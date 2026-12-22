@@ -1,0 +1,101 @@
+.duel-dev-hand { position: relative; height: 5rem; }
+.duel-dev-hand[data-folded="true"] { width: 6rem; }
+[data-desktop-duel] [data-player-action-hud] .player-action-hand .player-action-dev-bay:has(.duel-dev-hand[data-folded="true"]) {
+  overflow: visible;
+  z-index: 8;
+}
+.duel-dev-hand__fan {
+  display: grid;
+  position: relative;
+  z-index: 1;
+  margin-inline: var(--settlehex-ui-space-2);
+  width: 5rem;
+  height: 100%;
+  place-items: center;
+  background: transparent;
+  cursor: pointer;
+}
+.duel-dev-hand__fan:disabled { cursor: default; }
+.duel-dev-hand__cards {
+  position: relative;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.duel-dev-hand__cards img {
+  grid-area: 1 / 1;
+  width: 46px;
+  height: 64px;
+  object-fit: contain;
+  transform-origin: center bottom;
+  user-select: none;
+}
+.duel-dev-hand__cards img:first-child { transform: translate(-7px, 2px) rotate(-8deg); }
+.duel-dev-hand__cards img:nth-child(2) { transform: translate(7px, 2px) rotate(8deg); }
+.duel-dev-hand__cards img:nth-child(3) { transform: translateY(-2px); }
+
+.duel-dev-hand__fan .duel-dev-hand__count {
+  top: var(--settlehex-ui-space-1);
+  right: var(--settlehex-ui-space-2);
+  pointer-events: none;
+}
+.duel-dev-hand__fan .duel-dev-hand__close {
+  inset: auto auto var(--settlehex-ui-space-2);
+  transform: none;
+  padding: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+[data-hand-drawer] .duel-dev-hand__count { opacity: 0; }
+.duel-dev-hand__fan[aria-expanded="true"] .duel-dev-hand__close { opacity: 1; }
+.duel-dev-hand__fan[aria-expanded="true"] .duel-dev-hand__cards { transform: translateY(-6px) scale(.86); }
+.duel-dev-hand__fan[aria-expanded="true"] img:first-child { transform: translateX(-6px); }
+.duel-dev-hand__fan[aria-expanded="true"] img:nth-child(2) { transform: translateX(6px); }
+.duel-dev-hand__fan[data-playable="false"] .duel-dev-hand__cards {
+  opacity: .55;
+  filter: saturate(.72);
+}
+@media (hover: hover) {
+  .duel-dev-hand__fan:enabled:hover .duel-dev-hand__cards { filter: brightness(1.07); }
+}
+
+/* The same slide, glass and dock handoff as Trade, anchored to the fan.
+   Clip below the rim while leaving space above for a raised card. */
+.duel-dev-hand[data-folded="true"] .duel-dev-hand__window {
+  position: absolute;
+  bottom: 100%;
+  right: var(--settlehex-ui-space-2);
+  width: max-content;
+  clip-path: inset(-100% -100% 0);
+  pointer-events: none;
+}
+/* The inline row starts visible. Folding it on load or resize must not
+   play a closing transition through the build buttons. */
+.duel-dev-hand__window .resource-action-slide[data-entry="idle"] { transition: none; }
+.duel-dev-hand__window [data-entry="reverse"] { --drawer-open-delay: 0s; }
+.duel-dev-hand .duel-dev-hand__row {
+  display: flex;
+  padding: var(--settlehex-ui-space-2) var(--settlehex-ui-space-1);
+}
+.duel-dev-hand__row .devcard-box { flex: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .duel-dev-hand__cards {
+    --fan-feedback: var(--settlehex-ui-motion-feedback) var(--settlehex-ui-motion-settle);
+    transition: transform var(--settlehex-ui-motion-selection) var(--settlehex-ui-motion-settle),
+      translate var(--fan-feedback), scale var(--fan-feedback),
+      opacity var(--settlehex-ui-motion-fade), filter var(--settlehex-ui-motion-fade);
+  }
+  @media (hover: hover) {
+    .duel-dev-hand__fan:enabled:hover .duel-dev-hand__cards { translate: 0 -1px; }
+  }
+  .duel-dev-hand__fan:active:enabled .duel-dev-hand__cards {
+    --fan-feedback: var(--settlehex-ui-motion-press) var(--settlehex-ui-motion-press-ease);
+    translate: 0 1px;
+    scale: var(--settlehex-ui-motion-press-scale);
+  }
+  .duel-dev-hand__cards img {
+    transition: transform var(--settlehex-ui-motion-selection) var(--settlehex-ui-motion-settle);
+  }
+  .duel-dev-hand__fan .settlehex-hud-piece-count-badge { transition: opacity var(--settlehex-ui-motion-fade); }
+}

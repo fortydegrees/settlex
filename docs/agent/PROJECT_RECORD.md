@@ -1,5 +1,38 @@
 # Project record and provenance
 
+## 22 December 2026 — Responsive 1v1 play and replay
+
+The [1v1 layout](MOBILE_1V1_REVIEW.md) uses the available CSS width and
+height. Compact landscape reuses the portrait hands beside the board.
+On desktop the measured hand can fold development cards into a fan. Trade
+tracks the mounted feed and the hand, and takes priority over chat while
+they move. A single scale for the fixed controls keeps text, hit targets
+and animation anchors together on large displays. Board zoom stays separate.
+
+Portrait tablets can fit the desktop hand before there is room for a
+permanent sidebar. They reuse the centred board and float the existing
+log and chat over it. The panels start minimized and keep their own
+preferences so rotating from a docked layout leaves the island clear.
+Opening them changes neither board geometry nor the space for Trade.
+
+In compact replay the event appears once in the replay controls. Short
+desktop replays start with the chart folded to leave room for the hand.
+An explicit chart choice survives subsequent resizes in the same replay.
+
+## 21 December 2026 — Responsive duels in GameScreen
+
+Seated two-player phone and tablet matches use the same GameScreen, server
+moves, player views, clock and effect runners as desktop. The compact layout owns
+tentative choices and their presentation in `app/_features/game/mobile-duel`.
+Board targets, the camera and moving pieces share one layout. The regular
+replay, spectator view and larger tables keep their own controls. The study
+supplies a local practice opponent and scene controls through the same UI.
+The space available for the hand and feeds determines which controls appear.
+Desktop duels reserve room for the minimum feed width when necessary. Opening
+and closing a feed never changes the board camera. WebKit uses the same
+projected dice faces as compact duels to keep the pips visible.
+See the [scope, test routes and review notes](MOBILE_1V1_REVIEW.md).
+
 ## 21 December 2026 — Link previews and search
 
 The website, rules guide, leaderboard, lobbies, invitations and games each

@@ -1,7 +1,7 @@
 import { gsap } from "gsap";
 import { isDocumentHidden } from "../../../../lib/client/visibility";
 import { DEV_CARD_BACK_SRC } from "../cards/devCardDisplayUtils";
-import { createArrivalCounter, createResourceFlight, followResourceTarget, resourceAnchor } from "./resourceFlight";
+import { createArrivalCounter, createResourceFlight, followResourceTarget, resourceAnchor, resourceLanding } from "./resourceFlight";
 import { reserveOpponentDraw } from "./opponentDraws";
 
 const RESOURCE_CARD_WIDTH = 44;
@@ -59,16 +59,6 @@ function liftDuelCard(layer, timeline, el, { size, from }) {
   return shade;
 }
 
-const getElementCenter = (el, size, fitCard) => {
-  const rect = el?.getBoundingClientRect?.();
-  if (!rect) return null;
-  return {
-    x: rect.left + rect.width / 2 - size.width / 2,
-    y: rect.top + rect.height / 2 - size.height / 2,
-    ...(fitCard ? { scale: Math.min(1, rect.width / size.width) } : {})
-  };
-};
-
 const getBankPoint = (size) => {
   if (typeof window === "undefined") return { x: 0, y: 0 };
   return {
@@ -100,11 +90,20 @@ const getPlayerAnchorEl = ({ transfer, endpoint, getEndpointEl, arrival }) => {
     id => getEndpointEl?.(transfer, id), arrival);
 };
 
-const getEndpointPoint = ({ transfer, endpoint, size, getEndpointEl, arrival }) => {
+const getEndpointPoint = ({ transfer, endpoint, size, getEndpointEl, arrival, resourceDisplay }) => {
   const kind = endpoint === "from" ? transfer.fromKind : transfer.toKind;
   if (kind === "bank" || kind === "discard") return getBankPoint(size);
   const el = getPlayerAnchorEl({ transfer, endpoint, getEndpointEl, arrival });
-  return getElementCenter(el, size, transfer.kind === "dev");
+  const landing = transfer.kind !== "dev" && endpoint === "to"
+    ? resourceLanding(el, resourceDisplay, size.width) : null;
+  const rect = landing?.rect ?? el?.getBoundingClientRect?.();
+  if (!rect) return null;
+  return {
+    x: rect.left + (rect.width - size.width) / 2,
+    y: rect.top + (rect.height - size.height) / 2,
+    scale: transfer.kind === "dev" ? Math.min(1, rect.width / size.width)
+      : landing?.scale ?? transfer.endScale ?? 0.88,
+  };
 };
 
 const createCardElement = ({ layer, transfer, size, themeId, resourceDisplay }) => {
@@ -207,6 +206,7 @@ export function createCardTransferRunner({
         arrival,
         endpoint: "to",
         size,
+        resourceDisplay: layer.dataset?.resourceDisplay ?? resourceDisplay,
         getEndpointEl
       });
       const to = destination();
@@ -265,7 +265,7 @@ export function createCardTransferRunner({
         }
       }
       const departure = timeline.duration();
-      const departureScale = lift ? 1 : POP_SCALE;
+      const departureScale = lift || slot ? 1 : POP_SCALE;
       timeline.call(() => {
         if (transfer.toKind === "discard") emitCue?.(cue, { sequenceIndex: index });
         else emitCue?.(cue);
@@ -274,9 +274,8 @@ export function createCardTransferRunner({
           // The hand can shift mid-flight, especially when a winning draw
           // removes the turn controls from the opponent's panel.
           ...(transfer.toKind === "player"
-            ? { onUpdate: followResourceTarget(el, from, destination, to, devDraw ? departureScale : undefined) }
-            : to),
-          ...(!devDraw && { scale: transfer.endScale ?? 0.88 }),
+            ? { onUpdate: followResourceTarget(el, from, destination, to, departureScale) }
+            : { ...to, scale: transfer.endScale ?? 0.88 }),
           rotation: 0,
           duration: lift ? DUEL_FLIGHT : transfer.duration ?? TRANSFER_DURATION,
           ease: "power2.inOut",

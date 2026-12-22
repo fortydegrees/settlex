@@ -150,20 +150,46 @@ const DieRotations = [
   'rotateX(-160deg) rotateZ(-45deg)',
 ];
 
+function DieFaces() {
+  return (
+    <>
+      <div className="jk-internal" style={{ transform: 'rotateZ(0deg)' }} />
+      <div className="jk-internal" style={{ transform: 'rotateX(90deg)' }} />
+      <div className="jk-internal" style={{ transform: 'rotateY(90deg)' }} />
+      {PipFaces.map((face, i) => (
+        <React.Fragment key={i}>
+          <div
+            className="jk-face"
+            style={{
+              transform: `${FaceRotations[i]} translateZ(calc(var(--jk-die-size) * .5))`,
+            }}
+          >
+            {face}
+          </div>
+          <div
+            className="jk-inner-face"
+            style={{
+              transform: `${FaceRotations[i]} translateZ(calc(var(--jk-die-size) * .49))`,
+            }}
+          />
+        </React.Fragment>
+      ))}
+    </>
+  );
+}
 
+export const TURN_DIE_SIZE = "3.15rem";
 
-/**
- * Render a six-sided die.
- */
+/** Render a six-sided die. */
 const DieView = ({
   dieSize = "2em",
+  faceRenderer: FaceRenderer,
   face = 6,
   rollId = 0,
   rollMs = 0,
   slowdownStartMs = 0,
   rollVariant = 0
 }) => {
-  const faces = PipFaces;
   const bodyRef = useRef(null);
   const shadowRef = useRef(null);
 
@@ -243,28 +269,18 @@ const DieView = ({
         style={{ "--jk-die-target-rotation": DieRotations[face - 1] }}
         aria-hidden={true}
       >
-        <div className="jk-internal" style={{ transform: 'rotateZ(0deg)' }} />
-        <div className="jk-internal" style={{ transform: 'rotateX(90deg)' }} />
-        <div className="jk-internal" style={{ transform: 'rotateY(90deg)' }} />
-        {faces.map((face, i) => (
-          <React.Fragment key={i}>
-            <div
-              className="jk-face"
-              style={{
-                transform: `${FaceRotations[i]} translateZ(calc(var(--jk-die-size) * .5))`,
-              }}
-            >
-              {face}
-            </div>
-            <div
-              className="jk-inner-face"
-              style={{
-                transform: `${FaceRotations[i]} translateZ(calc(var(--jk-die-size) * .49))`,
-              }}
-            />
-          </React.Fragment>
-        ))}
+        {!FaceRenderer && <DieFaces />}
       </div>
+      {FaceRenderer && (
+        <FaceRenderer
+          bodyRef={bodyRef}
+          rotation={DieRotations[face - 1]}
+          rollMs={rollMs}
+          rollId={rollId}
+          faces={PipFaces}
+          faceRotations={FaceRotations}
+        />
+      )}
     </div>
   );
 };
