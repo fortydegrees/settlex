@@ -756,14 +756,26 @@
   .settlehex-ui-switch:hover:not(:disabled) { background: var(--settlehex-ui-surface-hover); }
   .settlehex-ui-switch:disabled { opacity: .5; cursor: not-allowed; }
   .settlehex-ui-switch-track { display: flex; flex: none; width: 2.75rem; height: 1.5rem; padding: var(--settlehex-ui-space-0-5); border-radius: var(--settlehex-ui-radius-pill); background: var(--settlehex-ui-border-default); transition: background-color var(--settlehex-ui-motion-fade); }
-  .settlehex-ui-switch-thumb { width: 1.25rem; height: 1.25rem; border-radius: var(--settlehex-ui-radius-pill); background: var(--settlehex-ui-surface-solid); box-shadow: var(--settlehex-ui-shadow-selected); transition: transform var(--settlehex-ui-motion-selection) var(--settlehex-ui-motion-overshoot), width var(--settlehex-ui-motion-press) var(--settlehex-ui-motion-press-ease); }
-  /* Holding the switch stretches the thumb toward its next position. */
-  .settlehex-ui-switch:where(:not([data-motion=quick])):active:not(:disabled) .settlehex-ui-switch-thumb { width: 1.5rem; }
+  /* The padded track fits two thumbs. Measure travel against that same
+     space so both ends keep the same inset under HUD zoom and in RTL. */
+  .settlehex-ui-switch-thumb {
+    position: relative;
+    inset-inline-start: 0%;
+    flex: none;
+    width: 50%;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--settlehex-ui-surface-selected);
+    box-shadow: 0 0 0 1px rgb(15 23 42 / .22), var(--settlehex-ui-shadow-selected);
+    transition: inset-inline-start var(--settlehex-ui-motion-selection) var(--settlehex-ui-motion-overshoot),
+      width var(--settlehex-ui-motion-press) var(--settlehex-ui-motion-press-ease),
+      margin-inline-start var(--settlehex-ui-motion-press) var(--settlehex-ui-motion-press-ease);
+  }
   .settlehex-ui-switch[aria-checked=true] .settlehex-ui-switch-track { background: var(--settlehex-ui-switch-track-on); }
-  .settlehex-ui-switch[aria-checked=true] .settlehex-ui-switch-thumb { transform: translateX(1.25rem); }
-  .settlehex-ui-switch:where(:not([data-motion=quick]))[aria-checked=true]:active:not(:disabled) .settlehex-ui-switch-thumb { transform: translateX(1rem); }
-  .settlehex-ui-switch:dir(rtl)[aria-checked=true] .settlehex-ui-switch-thumb { transform: translateX(-1.25rem); }
-  .settlehex-ui-switch:where(:not([data-motion=quick])):dir(rtl)[aria-checked=true]:active:not(:disabled) .settlehex-ui-switch-thumb { transform: translateX(-1rem); }
+  .settlehex-ui-switch[aria-checked=true] .settlehex-ui-switch-thumb { inset-inline-start: 50%; }
+  /* Stretch towards the next position while keeping the outer edge still. */
+  .settlehex-ui-switch:where(:not([data-motion=quick])):active:not(:disabled) .settlehex-ui-switch-thumb { width: 60%; }
+  .settlehex-ui-switch:where(:not([data-motion=quick]))[aria-checked=true]:active:not(:disabled) .settlehex-ui-switch-thumb { margin-inline-start: -10%; }
   @media (prefers-reduced-motion: no-preference) {
     .settlehex-ui-switch[data-motion=quick] .settlehex-ui-switch-track,
     .settlehex-ui-switch[data-motion=quick] .settlehex-ui-switch-thumb {

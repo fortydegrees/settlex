@@ -133,17 +133,18 @@
 [data-resource-display="icons"] .offer-stacks { min-height: 2.75rem; }
 [data-resource-display="icons"] .resource-action-slots {
   --discard-card-width: var(--resource-drawer-tile-size, 2.75rem);
-  flex-wrap: wrap;
   gap: var(--settlehex-ui-space-1);
   max-height: calc(6.5rem + 2 * var(--settlehex-ui-space-2-5));
-  overflow-y: auto;
 }
 [data-resource-display="icons"] .resource-action-slot-rail {
-  flex: 0 0 min(2.75rem, calc((100% - var(--settlehex-ui-space-4)) / 5));
-  height: var(--resource-drawer-tile-size, 2.75rem);
+  height: var(--discard-card-width);
 }
-[data-resource-display="icons"] .resource-action-slot { width: 100%; border-radius: var(--settlehex-ui-radius-control); }
-[data-resource-display="icons"] .resource-action-slot:not([data-filled])::before { inset: 0; }
+[data-resource-display="icons"] .resource-action-slot { border-radius: var(--settlehex-ui-radius-control); }
+[data-resource-display="icons"] .resource-action-slot:not([data-filled])::before {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+}
 [data-resource-display="icons"] .resource-action-selected { display: grid; place-items: center; }
 @container discard-drawer (max-width: 22rem) {
   [data-resource-display="icons"] :is(.offer-pick, .offer-stack) { width: 2.55rem; }

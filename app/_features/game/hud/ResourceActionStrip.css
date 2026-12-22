@@ -188,22 +188,22 @@
   --discard-card-width: 2.75rem;
   /* Give focus rings and corner controls room inside the scrollport. */
   @apply py-ui-2.5 px-ui-1.5 -my-ui-2.5 -mx-ui-1.5;
+  /* Fixed grid tracks can stay unscaled under HUD zoom. Let each slot
+     size itself inside one of five equal columns, even on a partial row. */
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  justify-items: center;
+  gap: var(--settlehex-ui-space-1) var(--settlehex-ui-space-1-5);
+  max-height: calc(8rem + 2 * var(--settlehex-ui-space-2-5));
   overflow-x: hidden;
-  display: flex;
-  justify-content: center;
-  align-items: center;
+  overflow-y: auto;
   min-width: 0;
 }
 
 .resource-action-slot-rail {
   position: relative;
-  /* Leave space after each card, then fan them only when the row fills up. */
-  flex: 0 1 calc(var(--discard-card-width) + var(--settlehex-ui-space-2));
+  width: min(100%, var(--discard-card-width));
   height: 3.875rem;
-}
-
-.resource-action-slot-rail:last-child {
-  flex: 0 0 var(--discard-card-width);
 }
 
 .resource-action-slot-rail:has(.resource-action-slot:not([data-filled])) {
@@ -217,18 +217,18 @@
 
 .resource-action-slot {
   position: absolute;
-  inset: 0 auto 0 0;
+  inset: 0;
   display: grid;
-  width: var(--discard-card-width);
   place-items: center;
   border: 1px solid transparent;
 }
 
 .resource-action-slot:not([data-filled])::before {
-  /* Match the visible card face inside the artwork's transparent margin. */
   content: "";
-  position: absolute;
-  inset: 3px 1px;
+  /* Match the painted 1208 × 1630 face inside the 1256 × 1750 card SVG.
+     As a column narrows, the outline and the contained card shrink together. */
+  width: 96%;
+  aspect-ratio: 1208 / 1630;
   border-radius: inherit;
   border: 1px dashed var(--settlehex-ui-text-hud-on-glass-muted);
   background: rgb(211 230 255 / .12);
@@ -268,7 +268,7 @@
 .resource-action-selected img {
   width: 100%;
   height: 100%;
-  object-fit: fill;
+  object-fit: contain;
 }
 
 .resource-action-confirm {
@@ -509,6 +509,12 @@
 [data-large-duel] :is([data-game-utility-cluster], [data-game-resign], [data-game-opponents],
     [data-player-action-hud], .settlehex-ui-feed-stack, .replay-rail-width) {
   zoom: var(--duel-hud-scale);
+}
+
+/* Give the transcript half the extra desktop scale, keeping it within
+   12.5% of the HUD at 4K. The panel, controls and chat keep their size. */
+[data-large-duel]:not([data-overlay-feeds]) [data-desktop-feed="log"] .settlehex-ui-log-list {
+  zoom: max(.875, .5 + .5 / var(--duel-hud-scale));
 }
 
 /* Reserve the turn column at rest, so opening a drawer only replaces the
@@ -752,20 +758,12 @@
   }
   .resource-action-confirm { width: 2.75rem; height: 2.75rem; }
   .resource-action-slots {
-    flex-wrap: wrap;
-    row-gap: var(--settlehex-ui-space-1);
-    max-height: calc(6.5rem + 2 * var(--settlehex-ui-space-2-5));
-    overflow-y: auto;
     overscroll-behavior: contain;
   }
-  .resource-action-slot-rail,
-  .resource-action-slot-rail:last-child {
-    flex: 0 0 min(2.75rem, 20%);
-    height: 3.125rem;
-  }
-  .resource-action-slot { width: 100%; grid-template-rows: minmax(0, 1fr); }
-  .resource-action-slot:not([data-filled])::before { inset: 2px max(2px, calc((100% - 2rem) / 2)); }
-  .resource-action-selected img { object-fit: contain; }
+  .resource-action-slot-rail { height: 3.125rem; }
+  .resource-action-slot { grid-template-rows: minmax(0, 1fr); }
+  /* The 3rem available to the image now limits the visible face width. */
+  [data-resource-display="cards"] .resource-action-slot:not([data-filled])::before { max-width: 2.0625rem; }
 }
 
 @container discard-drawer (max-width: 22rem) {
@@ -840,15 +838,6 @@
   .resource-action-strip[data-kind="picker"] .resource-action-confirm { grid-area: 1 / 2; }
   .resource-action-bank { grid-column: 1 / -1; gap: var(--settlehex-ui-space-0-5); }
 }
-.resource-action-slots {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, var(--discard-card-width)));
-  justify-content: space-between;
-  gap: var(--settlehex-ui-space-1) var(--settlehex-ui-space-1-5);
-  max-height: calc(8rem + 2 * var(--settlehex-ui-space-2-5));
-  overflow-y: auto;
-}
-.resource-action-slot { max-width: 100%; }
 .resource-action-strip[data-kind="discard"] .resource-action-confirm {
   width: var(--resource-drawer-tile-size, 2.85rem);
   height: var(--resource-drawer-tile-size, 2.85rem);

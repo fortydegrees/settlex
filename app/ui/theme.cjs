@@ -7,7 +7,7 @@ const colours = {
   'text-danger': '#be123c', 'text-brand': '#143f60', 'text-link': '#1d4ed8',
   'text-home-chrome': 'rgb(255 255 255 / .93)', 'text-home-chrome-muted': 'rgb(255 255 255 / .8)',
   'text-positive': '#365314', 'surface-positive': '#d9f99d',
-  'switch-track-on': '#5b960e',
+  'switch-track-on': '#84cc16',
   'text-highlight': '#92400e', 'surface-winner': '#fef3c7', 'border-winner': '#fcd34d',
   'text-hud-roll': '#451a03',
   'text-hud-on-glass': '#fff', 'text-hud-on-glass-muted': 'rgb(255 255 255 / .72)',

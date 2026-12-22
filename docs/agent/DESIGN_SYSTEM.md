@@ -507,8 +507,10 @@ Use the existing `Button`/`IconButton` for feedback, `SegmentedControl` for
 mutually exclusive actions, and `Switch` for a labelled boolean. These controls
 inherit their recipes. The segmented indicator supports any option count and
 RTL; compact density is for narrow replay controls, not a separate motion style.
-Switches use a deeper lime (`switch-track-on`) behind the white thumb and
-blue-grey (`border-default`) when off, so both positions read on pale glass.
+Switches use the replay progress bar’s lime (`switch-track-on`) when on and
+blue-grey (`border-default`) when off. A fine shadow separates the white thumb
+from either track. The thumb travels half the padded track width so its inset
+stays even when the HUD scales.
 Keep the light `surface-positive` wash for labels such as Ready.
 
 ```jsx
