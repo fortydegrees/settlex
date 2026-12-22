@@ -6,6 +6,14 @@ A compatible checkpoint upgrade changes the model store, not app source. The sto
 
 The web server uses the selected name for new matches. The game server passes the selected model path/hash to the native worker; worker startup verifies bytes, format and embedded probe, and the client pins identity across decisions and restarts. Neither server hot-reloads selection; restart both after switching. Existing match labels are historical snapshots; an active match may resume with the new policy after restart, as with an app release.
 
+## SettleGraph move timing
+
+The live game server spaces SettleGraph moves using the [opening and effect timings](../../server/timers/settleGraphPacing.js). At 0.3 pace the bot waits 4.5 s and 2.25 s for its settlements, 1.05 s before a normal roll and 1.275 s between ordinary builds. The roll pause includes the animation and lasts 2.25 s without a payout or 5.25 s with one.
+
+`SETTLEHEX_BOT_MOVE_DELAY_MS` sets the minimum pause (450 ms by default). A shared discard deadline can shorten it. Set it to `0` to skip delays in local testing.
+
+Hosted LLM seats keep the fixed delay. Headless duels, analysis and replay run independently of the live bot timer.
+
 ## Play a private hosted LLM duel
 
 Start a local SettleHex installation using the [development setup](../getting-started.md#develop-with-node-and-pnpm). Create a guest identity or sign in. In that browser, open `/api/account/me` and copy `account.id`.

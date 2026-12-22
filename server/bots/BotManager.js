@@ -35,6 +35,10 @@ export class BotManager {
     return isLlmBotKey(this.matchBots.get(String(matchID))?.get(String(playerID))?.botKey);
   }
 
+  isSettleGraphPlayerForMatch(matchID, playerID) {
+    return this.matchBots.get(String(matchID))?.get(String(playerID))?.botKey === NATIVE_BOT_KEY;
+  }
+
   syncMatchBots(matchID, metadata) {
     this.setMatchSeats(matchID, Object.entries(metadata?.players ?? {}));
   }

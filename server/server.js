@@ -70,6 +70,7 @@ const timerManager = new TimerManager({
   isBotPlayer: ({ matchID, playerID }) =>
     botManager.isBotPlayerForMatch(matchID, playerID),
   isLlmPlayer: ({ matchID, playerID }) => botManager.isLlmPlayerForMatch(matchID, playerID),
+  isSettleGraphPlayer: ({ matchID, playerID }) => botManager.isSettleGraphPlayerForMatch(matchID, playerID),
   botMoveDelayMs
 })
 const disconnectManager = new DisconnectPresenceManager({ dispatch })

@@ -7,6 +7,7 @@ import {
   resolveTurnTimerPreset,
   resolveStageKey
 } from "../stagePolicy.js";
+import { settleGraphDelayMs } from "./settleGraphPacing.js";
 
 const LLM_MIN_STAGE_TIMER_MS = 30000;
 const TURN_TIMEOUT_MOVES = {
@@ -37,9 +38,16 @@ const getStageProgressKey = (state, stageKey) => {
 };
 
 export class TimerManager {
-  constructor({ dispatch, isBotPlayer, isLlmPlayer = () => false, botMoveDelayMs = 400 }) {
+  constructor({
+    dispatch,
+    isBotPlayer,
+    isLlmPlayer = () => false,
+    isSettleGraphPlayer = () => false,
+    botMoveDelayMs = 400
+  }) {
     this.dispatch = dispatch;
     this.isLlmPlayer = isLlmPlayer;
+    this.isSettleGraphPlayer = isSettleGraphPlayer;
     this.isBotPlayer = typeof isBotPlayer === "function" ? isBotPlayer : null;
     this.botMoveDelayMs = botMoveDelayMs;
     this.matches = new Map();
@@ -312,9 +320,9 @@ export class TimerManager {
     record.botDispatchKeys = {};
   }
 
-  scheduleBotDispatch(matchID, record, stage, stateID, playerID) {
+  scheduleBotDispatch(matchID, record, stage, state, playerID) {
     const key = String(playerID);
-    const dispatchKey = `${stateID}:${stage}:${key}`;
+    const dispatchKey = `${state._stateID ?? 0}:${stage}:${key}`;
     if (record.botDispatchKeys?.[key] === dispatchKey) {
       return;
     }
@@ -329,17 +337,25 @@ export class TimerManager {
     if (record.botTimeoutIds[key]) {
       clearTimeout(record.botTimeoutIds[key]);
     }
+    let delayMs = this.botMoveDelayMs;
+    if (delayMs > 0 && this.isSettleGraphPlayer({ matchID, playerID: key })) {
+      delayMs = Math.max(delayMs, settleGraphDelayMs(state, stage));
+      // Discards share a deadline. A human may have used nearly all of it.
+      if (stage === "main:robberDiscard" && record.stageKey === stage && record.stageTimeoutId) {
+        const remaining = record.stageStartedAtMs + record.stageDurationMs - Date.now();
+        delayMs = Math.min(delayMs, Math.max(0, Math.floor(remaining / 2)));
+      }
+    }
     record.botDispatchKeys[key] = dispatchKey;
     record.botTimeoutIds[key] = setTimeout(() => {
       this.dispatch({ matchID, move: "autoBot", playerID: key });
-    }, this.botMoveDelayMs);
+    }, delayMs);
   }
 
   scheduleBotAction(matchID, state, record, stageKey) {
     if (!this.isBotPlayer || !state) return;
 
     const stage = stageKey ?? this.getStageKey(state);
-    const stateID = state._stateID ?? 0;
 
     if (stage === "preGame:waiting") {
       const readyByPlayerId = state.G?.preGame?.readyByPlayerId ?? {};
@@ -368,7 +384,7 @@ export class TimerManager {
           matchID,
           record,
           stage,
-          stateID,
+          state,
           targetPlayerId
         );
       }
@@ -386,6 +402,6 @@ export class TimerManager {
     for (const scheduledId of Object.keys(record.botDispatchKeys ?? {})) {
       if (scheduledId !== String(playerID)) this.clearBotDispatch(record, scheduledId);
     }
-    this.scheduleBotDispatch(matchID, record, stage, stateID, playerID);
+    this.scheduleBotDispatch(matchID, record, stage, state, playerID);
   }
 }

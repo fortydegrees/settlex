@@ -11,6 +11,7 @@ import { SettleGraphV2Client } from "../bots/SettleGraphV2Client.js";
 import { SettleGraphV2BotManager } from "../bots/settleGraphV2BotManager.js";
 
 import { readBotModelSelection } from "../../lib/server/bots/modelSelection.js";
+import { buildBotMatchSetupData } from "../../lib/server/matches/botMatch.js";
 
 const RUN_E2E = process.env.SETTLEHEX_RUN_SETTLEGRAPH_V2_E2E === "1";
 const MATCH_ID = "settlegraph-v2-e2e";
@@ -77,16 +78,11 @@ describe("SettleGraph sealed-runtime integration", () => {
           }
         }
       };
+      const setupData = buildBotMatchSetupData();
       const initialState = InitializeGame({
         game: E2E_GAME,
         numPlayers: 2,
-        setupData: {
-          modeId: "duel",
-          rulesetId: "duel",
-          boardSourceId: "settlegraph-v2-native-v1",
-          matchKind: "bot_game",
-          botKey: "settlegraph-v2"
-        }
+        setupData
       });
       const db = createSyncDb();
       db.createMatch(MATCH_ID, { initialState, metadata });
@@ -106,11 +102,12 @@ describe("SettleGraph sealed-runtime integration", () => {
         modelPath,
         timeoutMs: 10_000
       });
+      const logger = { error: vi.fn(), warn: vi.fn() };
       const botManager = new BotManager({
+        logger,
         settleGraphV2Manager: new SettleGraphV2BotManager({ client })
       });
       const nativeDecisions = vi.spyOn(client, "decide");
-      const logger = { error: vi.fn() };
 
       const state = () => db.fetch(MATCH_ID, { state: true }).state;
       const apply = async (move, args, playerID) => {
@@ -134,6 +131,8 @@ describe("SettleGraph sealed-runtime integration", () => {
           game: E2E_GAME,
           logger
         });
+        // A stage fallback can advance the game even when the worker refuses the board.
+        expect(logger.warn).not.toHaveBeenCalled();
         expect(state()._stateID).toBeGreaterThan(beforeStateId);
       };
       const playHumanSetupPair = async () => {
@@ -148,7 +147,7 @@ describe("SettleGraph sealed-runtime integration", () => {
         await apply("readyUp", [], "0");
         await dispatchBot();
         expect(state()).toMatchObject({
-          G: { boardSourceId: "settlegraph-v2-native-v1" },
+          G: { boardSourceId: setupData.boardSourceId },
           ctx: { phase: "placement", currentPlayer: "0" }
         });
 

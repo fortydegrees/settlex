@@ -312,16 +312,20 @@ fn imports_post_roll_state_history_ports_observation_and_legality() {
 }
 
 #[test]
-fn accepts_the_freeform_duel_source_and_rejects_arbitrary_board_sources() {
+fn accepts_both_freeform_duel_catalogues_and_rejects_arbitrary_board_sources() {
     let mut snapshot = base_snapshot();
-    snapshot.game.board_source_id = "duel-fair-freeform-v1".to_owned();
-    import_snapshot(&snapshot, "1").expect("import freeform duel snapshot");
+    for source in ["duel-fair-freeform-v1", "duel-fair-freeform-v2"] {
+        snapshot.game.board_source_id = source.to_owned();
+        import_snapshot(&snapshot, "1").expect("import freeform duel snapshot");
+    }
 
-    snapshot.game.board_source_id = "generated-random-v1".to_owned();
-    let error = import_snapshot(&snapshot, "1")
-        .err()
-        .expect("unsupported source");
-    assert!(error.contains("board source"), "{error}");
+    for source in ["generated-random-v1", "duel-fair-freeform-v3"] {
+        snapshot.game.board_source_id = source.to_owned();
+        let error = import_snapshot(&snapshot, "1")
+            .err()
+            .expect("unsupported source");
+        assert!(error.contains("board source"), "{error}");
+    }
 }
 
 #[test]

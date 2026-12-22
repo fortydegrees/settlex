@@ -18,7 +18,7 @@ use crate::protocol::{WebsiteGameLogEntry, WebsiteSnapshot, WebsiteTile};
 use crate::topology::{TopologyMap, WebsiteLandTile};
 
 pub const EXPECTED_BOARD_SOURCE_ID: &str = "settlegraph-v2-native-v1";
-const FREEFORM_DUEL_BOARD_SOURCE_ID: &str = "duel-fair-freeform-v1";
+const FREEFORM_DUEL_BOARD_SOURCES: [&str; 2] = ["duel-fair-freeform-v1", "duel-fair-freeform-v2"];
 
 pub struct ImportedSnapshot {
     pub game: CatanGame,
@@ -200,7 +200,7 @@ fn validate_contract(snapshot: &WebsiteSnapshot) -> Result<(), String> {
         return Err("SettleGraph V2 requires the duel mode and duel ruleset".to_owned());
     }
     if game.board_source_id != EXPECTED_BOARD_SOURCE_ID
-        && game.board_source_id != FREEFORM_DUEL_BOARD_SOURCE_ID
+        && !FREEFORM_DUEL_BOARD_SOURCES.contains(&game.board_source_id.as_str())
     {
         return Err(format!(
             "SettleGraph V2 received unsupported board source {:?}",
